@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>狙い台予測ツール v1.0</title>
+<style>
+  :root {
+    --bg-base: #0b0f19;
+    --bg-card: #131b2e;
+    --bg-elevated: #1c2640;
+    --bg-input: #0e1422;
+    --border: #263354;
+    --border-focus: #38bdf8;
+    --text-main: #f1f5f9;
+    --text-muted: #94a3b8;
+    --text-dim: #64748b;
+    --accent: #38bdf8;
+    --accent-hover: #0ea5e9;
+    --pink: #ec4899;
+    --green: #10b981;
+    --green-bg: rgba(16, 185, 129, 0.16);
+    --blue: #3b82f6;
+    --blue-bg: rgba(59, 130, 246, 0.16);
+    --red: #f43f5e;
+    --red-bg: rgba(244, 63, 94, 0.16);
+    --amber: #f59e0b;
+    --amber-bg: rgba(245, 158, 11, 0.16);
+    --gray-bg: rgba(100, 116, 139, 0.22);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    padding: 0 0 80px 0;
+    background-color: var(--bg-base);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+    line-height: 1.5;
+    font-size: 14px;
+  }
+
+  /* ヘッダー */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: rgba(11, 15, 25, 0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px;
+  }
+  .header-inner {
+    max-width: 960px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: -0.02em;
+  }
+  .brand-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px var(--accent);
+  }
+  .header-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  /* ボタン共通 */
+  button, .btn {
+    font-family: inherit;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--text-main);
+    padding: 7px 11px;
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    font-weight: 600;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+  button:hover { background: #263559; }
+  button:active { transform: scale(0.97); }
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #0b0f19;
+    font-weight: 700;
+  }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-green {
+    background: var(--green);
+    border-color: var(--green);
+    color: #052e16;
+    font-weight: 700;
+  }
+  .btn-danger {
+    background: rgba(244, 63, 94, 0.15);
+    border-color: rgba(244, 63, 94, 0.4);
+    color: #fda4af;
+  }
+  .btn-danger:hover { background: rgba(244, 63, 94, 0.28); }
+  .btn-sm { padding: 4px 8px; font-size: 11px; }
+
+  /* タブナビゲーション */
+  .tab-bar {
+    position: sticky;
+    top: 49px;
+    z-index: 35;
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border);
+    padding: 0 8px;
+  }
+  .tab-bar-inner {
+    max-width: 960px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+  }
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-bottom: 3px solid transparent;
+    border-radius: 0;
+    padding: 12px 4px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+  .tab-btn:hover { background: rgba(255,255,255,0.03); color: var(--text-main); }
+  .tab-btn.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  /* メインコンテナ */
+  main {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 14px;
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; animation: fadeIn 0.2s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* カード */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .card-title {
+    font-size: 14px;
+    font-weight: 700;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--bg-elevated);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+  }
+  .badge-warn { background: var(--amber-bg); color: #fcd34d; border-color: rgba(245, 158, 11, 0.4); }
+  .badge-danger { background: var(--red-bg); color: #fda4af; border-color: rgba(244, 63, 94, 0.4); }
+  .badge-green { background: var(--green-bg); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.4); }
+  .badge-blue { background: var(--blue-bg); color: #93c5fd; border-color: rgba(59, 130, 246, 0.4); }
+
+  /* フォーム */
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  @media (max-width: 640px) {
+    .grid-3, .grid-4, .grid-5 { grid-template-columns: repeat(2, 1fr); }
+  }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 11px; font-weight: 600; color: var(--text-muted); }
+  input[type="text"], input[type="number"], input[type="date"], select, textarea {
+    width: 100%;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text-main);
+    padding: 9px 10px;
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--border-focus); }
+  textarea { resize: vertical; min-height: 90px; font-family: monospace; font-size: 12px; }
+
+  /* 折りたたみ */
+  details {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    margin-top: 10px;
+  }
+  details summary {
+    padding: 10px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    color: var(--text-main);
+    user-select: none;
+  }
+  .details-body {
+    padding: 12px;
+    border-top: 1px solid var(--border);
+    background: var(--bg-card);
+    border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  }
+
+  /* テーブル */
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  th, td {
+    padding: 8px 10px;
+    text-align: right;
+    border-bottom: 1px solid var(--border);
+  }
+  th {
+    background: var(--bg-elevated);
+    color: var(--text-muted);
+    font-weight: 700;
+    font-size: 11px;
+  }
+  th:first-child, td:first-child { text-align: left; }
+  tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: rgba(255,255,255,0.02); }
+
+  /* KPIカード */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 640px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+  .kpi-box {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    text-align: center;
+  }
+  .kpi-label { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
+  .kpi-val { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+  /* テキスト色 */
+  .text-plus { color: #34d399; }
+  .text-minus { color: #fb7185; }
+  .text-muted { color: var(--text-muted); }
+
+  /* 横棒グラフ */
+  .bar-list { display: flex; flex-direction: column; gap: 10px; }
+  .bar-row { display: grid; grid-template-columns: 76px 1fr 110px; align-items: center; gap: 10px; font-size: 12px; }
+  .bar-track { height: 14px; background: var(--bg-input); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); position: relative; }
+  .bar-fill { height: 100%; border-radius: 999px; transition: width 0.3s ease; }
+  .bar-meta { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; font-size: 11px; }
+
+  /* マトリクス（直近推移マップ） */
+  .matrix-cell {
+    display: inline-block;
+    width: 28px;
+    height: 24px;
+    line-height: 24px;
+    text-align: center;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+  }
+  .cell-high { background: var(--green-bg); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.5); }
+  .cell-plus { background: var(--blue-bg); color: #93c5fd; border: 1px solid rgba(59,130,246,0.4); }
+  .cell-minus { background: var(--red-bg); color: #fda4af; border: 1px solid rgba(244,63,94,0.4); }
+  .cell-low { background: var(--gray-bg); color: #94a3b8; border: 1px solid rgba(148,163,184,0.3); }
+  .cell-none { color: #475569; }
+
+  /* 予測ランキングカード */
+  .rank-card {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .rank-card.top-rank { border-color: rgba(56, 189, 248, 0.6); box-shadow: 0 0 16px rgba(56, 189, 248, 0.08); }
+  .rank-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .rank-left { display: flex; align-items: center; gap: 10px; }
+  .rank-num {
+    width: 30px; height: 30px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 13px; background: var(--bg-card); border: 1px solid var(--border);
+  }
+  .rank-1 { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border-color: #f59e0b; }
+  .rank-2 { background: rgba(148, 163, 184, 0.2); color: #e2e8f0; border-color: #94a3b8; }
+  .rank-3 { background: rgba(217, 119, 6, 0.2); color: #fdba74; border-color: #d97706; }
+  .unit-title { font-size: 16px; font-weight: 800; }
+  .score-box { text-align: right; }
+  .score-val { font-size: 22px; font-weight: 800; color: var(--accent); line-height: 1; }
+  .score-unit { font-size: 11px; color: var(--text-muted); }
+  .tag-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .prev-summary { font-size: 11px; color: var(--text-muted); background: var(--bg-card); padding: 6px 10px; border-radius: 6px; }
+
+  /* アラートバナー */
+  .alert-banner {
+    padding: 12px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    line-height: 1.5;
+  }
+  .alert-warn { background: var(--amber-bg); border: 1px solid rgba(245, 158, 11, 0.5); color: #fde68a; }
+  .alert-danger { background: var(--red-bg); border: 1px solid rgba(244, 63, 94, 0.5); color: #fecdd3; }
+
+  /* 確認バー＆トースト */
+  .confirm-bar {
+    display: none;
+    background: #3f1222;
+    border: 1px solid var(--red);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .confirm-bar.show { display: flex; }
+  #toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #10b981;
+    color: #052e16;
+    font-weight: 800;
+    font-size: 12px;
+    padding: 10px 18px;
+    border-radius: 999px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.25s ease;
+    z-index: 100;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .filter-bar {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    margin-bottom: 14px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 12px;
+    border-radius: var(--radius);
+  }
+  .filter-bar .field { flex: 1; min-width: 130px; }
+
+  .empty-state {
+    text-align: center;
+    padding: 36px 16px;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>狙い台予測ツール <span style="color:var(--accent); font-size:12px; font-weight:700;">v1.0</span></span>
+    </div>
+    <div class="header-actions">
+      <button type="button" id="btnSample" class="btn-sm">サンプル読込</button>
+      <button type="button" id="btnExportJson" class="btn-sm">JSON保存</button>
+      <button type="button" id="btnImportJson" class="btn-sm">JSON読込</button>
+      <button type="button" id="btnExportCsv" class="btn-sm">CSV出力</button>
+      <button type="button" id="btnClearAll" class="btn-sm btn-danger">全初期化</button>
+      <input type="file" id="fileImportJson" accept=".json" style="display:none">
+    </div>
+  </div>
+</header>
+
+<nav class="tab-bar">
+  <div class="tab-bar-inner">
+    <button type="button" class="tab-btn active" data-tab="input">1. データ入力</button>
+    <button type="button" class="tab-btn" data-tab="base">2. 店舗ベース</button>
+    <button type="button" class="tab-btn" data-tab="habit">3. 傾向分析</button>
+    <button type="button" class="tab-btn" data-tab="predict">4. 狙い台予測</button>
+  </div>
+</nav>
+
+<main>
+  <!-- 確認バー（confirm代替） -->
+  <div id="confirmBar" class="confirm-bar">
+    <span id="confirmMsg" style="font-size:12px; font-weight:700; color:#fecdd3;"></span>
+    <div style="display:flex; gap:8px;">
+      <button type="button" id="btnConfirmCancel" class="btn-sm">キャンセル</button>
+      <button type="button" id="btnConfirmOk" class="btn-sm btn-danger">実行する</button>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- タブ1：データ入力 -->
+  <!-- ========================================== -->
+  <section id="tab-input" class="tab-panel active">
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">対象ホール・機種・日付</h2>
+        <span class="badge" id="totalRecordsBadge">累計 0 件</span>
+      </div>
+      <div class="grid-4">
+        <div class="field">
+          <label>店舗名（自由入力可）</label>
+          <input type="text" id="inStore" list="storeList" placeholder="例: ホールA">
+          <datalist id="storeList"></datalist>
+        </div>
+        <div class="field">
+          <label>機種名（選択/自由入力）</label>
+          <input type="text" id="inMachine" list="machineList" placeholder="例: マイジャグラーⅥ">
+          <datalist id="machineList"></datalist>
+        </div>
+        <div class="field">
+          <label>日付</label>
+          <input type="date" id="inDate">
+        </div>
+        <div class="field">
+          <label>日区分</label>
+          <select id="inDayType">
+            <option value="通常日">通常日</option>
+            <option value="特定日">特定日</option>
+            <option value="新台入替">新台入替</option>
+            <option value="その他">その他</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 機種基準設定（折りたたみ） -->
+      <details>
+        <summary>⚙ 機種ごとの「高設定挙動」判定基準をカスタマイズ</summary>
+        <div class="details-body">
+          <p style="font-size:11px; color:var(--text-muted); margin:0 0 10px 0;">
+            現在選択中の機種（<strong id="ruleMachineName" style="color:var(--accent);">-</strong>）に対する高設定挙動の判定ルールです。
+          </p>
+          <div class="grid-4">
+            <div class="field">
+              <label>機種タイプ</label>
+              <select id="ruleType">
+                <option value="A">Aタイプ（合算確率重視）</option>
+                <option value="AT">AT機・スマスロ（差枚重視）</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>最低回転数 (G)</label>
+              <input type="number" id="ruleMinGames" value="3000" step="500">
+            </div>
+            <div class="field">
+              <label>高設定合算基準 (1/X以下)</label>
+              <input type="number" id="ruleMaxCombined" value="135" step="1">
+            </div>
+            <div class="field">
+              <label>高設定差枚基準 (+枚以上)</label>
+              <input type="number" id="ruleMinDiff" value="1500" step="100">
+            </div>
+          </div>
+          <div style="margin-top:10px; display:flex; justify-content:flex-end;">
+            <button type="button" id="btnSaveRule" class="btn-primary btn-sm">この機種の基準を保存</button>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <!-- 連続入力フォーム -->
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">⚡ 連続入力フォーム</h2>
+        <span style="font-size:11px; color:var(--text-muted);">保存すると台番号が自動で+1されます</span>
+      </div>
+      <form id="singleForm">
+        <div class="grid-5">
+          <div class="field">
+            <label>台番号 *</label>
+            <input type="number" id="inUnit" inputmode="numeric" required placeholder="101">
+          </div>
+          <div class="field">
+            <label>総回転数 (G) *</label>
+            <input type="number" id="inGames" inputmode="numeric" required placeholder="5500">
+          </div>
+          <div class="field">
+            <label>差枚数 (±) *</label>
+            <input type="number" id="inDiff" inputmode="numeric" required placeholder="1200">
+          </div>
+          <div class="field">
+            <label>BIG回数 (任意)</label>
+            <input type="number" id="inBig" inputmode="numeric" placeholder="22">
+          </div>
+          <div class="field">
+            <label>REG回数 (任意)</label>
+            <input type="number" id="inReg" inputmode="numeric" placeholder="18">
+          </div>
+        </div>
+        <div style="margin-top:12px; display:flex; gap:8px; justify-content:flex-end;">
+          <button type="submit" class="btn-primary" style="padding:10px 18px; font-size:13px;">保存して次の台へ (+1)</button>
+        </div>
+      </form>
+
+      <!-- 一括ペースト取込 -->
+      <details style="margin-top:14px;">
+        <summary>📋 一括ペースト取込（CSV / TSV・スプレッドシート対応）</summary>
+        <div class="details-body">
+          <p style="font-size:11px; color:var(--text-muted); margin:0 0 8px 0;">
+            1行に1台ずつ「<code>台番号, 総回転数, 差枚数, BIG(任意), REG(任意)</code>」の順で貼り付けてください（カンマ区切り・タブ区切り両対応）。
+          </p>
+          <textarea id="bulkText" placeholder="101&#9;6200&#9;1850&#9;26&#9;24&#10;102&#9;4800&#9;-950&#9;14&#9;11"></textarea>
+          <div style="margin-top:8px; display:flex; gap:8px;">
+            <button type="button" id="btnBulkPreview" class="btn-sm">プレビュー確認</button>
+            <button type="button" id="btnBulkImport" class="btn-green btn-sm" disabled>一括登録を実行</button>
+          </div>
+          <div id="bulkPreviewArea" style="margin-top:10px;"></div>
+        </div>
+      </details>
+    </div>
+
+    <!-- 選択中の日付・店舗・機種の登録済み一覧 -->
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">登録済みデータ一覧（選択中の条件）</h2>
+        <span id="dayListCount" class="badge">0 台</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>台番</th>
+              <th>回転数</th>
+              <th>差枚</th>
+              <th>BIG / REG</th>
+              <th>合算</th>
+              <th>判定</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="dayListBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================== -->
+  <!-- タブ2：店舗ベース -->
+  <!-- ========================================== -->
+  <section id="tab-base" class="tab-panel">
+    <div class="filter-bar">
+      <div class="field">
+        <label>対象店舗</label>
+        <select id="baseStore"></select>
+      </div>
+      <div class="field">
+        <label>対象機種</label>
+        <select id="baseMachine"></select>
+    
