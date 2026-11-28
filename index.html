@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>狙い台予測分析ツール v1.1.3</title>
+<title>狙い台予測分析ツール v1.1.4</title>
 <style>
   :root {
     --bg: #0f172a;
@@ -32,48 +32,45 @@
   }
   header {
     background: #0b1120; border-bottom: 1px solid var(--border);
-    padding: 9px 12px; position: sticky; top: 0; z-index: 50;
+    padding: 9px 12px; position: sticky; top: 0; z-index: 60;
   }
   .header-top {
     max-width: 860px; margin: 0 auto;
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
   }
   .title-wrap { display: flex; align-items: center; gap: 6px; }
-  h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: 0.01em; white-space: nowrap; }
+  h1 { margin: 0; font-size: 15px; font-weight: 700; white-space: nowrap; }
   .ver-badge {
     font-size: 10px; font-weight: 700; padding: 2px 6px;
     border-radius: 999px; background: rgba(56, 189, 248, 0.18); color: var(--accent);
     border: 1px solid rgba(56, 189, 248, 0.35); white-space: nowrap;
   }
-  .header-right {
-    display: flex; gap: 6px; align-items: center; margin-left: auto;
-  }
-  .tool-nav {
+  .header-right { display: flex; gap: 6px; align-items: center; margin-left: auto; }
+  .global-nav {
     max-width: 860px; margin: 8px auto 0 auto;
-    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
   }
-  button, .nav-link {
+  .gnav-item {
+    padding: 8px 4px; font-size: 12px; font-weight: 700; text-align: center;
+    border-radius: 8px; text-decoration: none;
+    background: var(--card-alt); color: var(--muted);
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .gnav-item:active { opacity: 0.75; }
+  .gnav-item.active {
+    background: var(--accent-dark); color: #fff; border-color: var(--accent);
+    box-shadow: 0 2px 8px rgba(2, 132, 199, 0.35);
+  }
+  button {
     font-family: inherit; font-size: 12px; font-weight: 600;
     border: 1px solid var(--border); border-radius: 8px;
-    padding: 6px 9px; cursor: pointer; text-decoration: none;
+    padding: 6px 9px; cursor: pointer;
     background: var(--card-alt); color: var(--text);
     display: inline-flex; align-items: center; justify-content: center;
-    transition: opacity 0.15s; white-space: nowrap;
+    white-space: nowrap;
   }
-  button:active, .nav-link:active { opacity: 0.75; }
-  .nav-link.tool-btn {
-    padding: 8px 10px; font-size: 13px; font-weight: 700;
-    background: linear-gradient(135deg, rgba(2, 132, 199, 0.32), rgba(56, 189, 248, 0.18));
-    border: 1px solid rgba(56, 189, 248, 0.65);
-    color: #e0f2fe;
-    box-shadow: 0 2px 8px rgba(2, 132, 199, 0.2);
-  }
-  .nav-link.tool-btn.log-btn {
-    background: linear-gradient(135deg, rgba(21, 128, 61, 0.32), rgba(34, 197, 94, 0.18));
-    border-color: rgba(34, 197, 94, 0.65);
-    color: #dcfce7;
-    box-shadow: 0 2px 8px rgba(21, 128, 61, 0.2);
-  }
+  button:active { opacity: 0.75; }
   button.primary { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
   button.success { background: #15803d; border-color: var(--green); color: #fff; }
   button.danger { background: #991b1b; border-color: var(--red); color: #fff; }
@@ -214,9 +211,7 @@
   }
   summary { cursor: pointer; font-weight: 700; font-size: 13px; color: var(--accent); }
 
-  .preview-input {
-    width: 58px; padding: 4px 5px; font-size: 12px; text-align: right;
-  }
+  .preview-input { width: 58px; padding: 4px 5px; font-size: 12px; text-align: right; }
   .preview-input.unit-in { width: 52px; text-align: left; }
 
   .modal-backdrop {
@@ -252,16 +247,17 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析ツール</h1>
-      <span class="ver-badge">v1.1.3</span>
+      <span class="ver-badge">v1.1.4</span>
     </div>
     <div class="header-right">
-      <button class="small" onclick="loadSampleData()">サンプル</button>
-      <button class="small" onclick="openDataModal()">データ管理</button>
+      <button type="button" class="small" onclick="loadSampleData()">サンプル</button>
+      <button type="button" class="small" onclick="openDataModal()">データ管理</button>
     </div>
   </div>
-  <nav class="tool-nav">
-    <a class="nav-link tool-btn" href="estimator.html">設定判別ツール →</a>
-    <a class="nav-link tool-btn log-btn" href="log.html">実戦収支記録 →</a>
+  <nav class="global-nav">
+    <a class="gnav-item active" href="index.html">狙い台予測</a>
+    <a class="gnav-item" href="estimator.html">設定判別</a>
+    <a class="gnav-item" href="log.html">実戦収支</a>
   </nav>
 </header>
 
@@ -560,7 +556,7 @@
 </div>
 
 <footer>
-  狙い台予測分析ツール v1.1.3 ｜ データは端末ブラウザ内（localStorage）に保存されます
+  狙い台予測分析ツール v1.1.4 ｜ データは端末ブラウザ内（localStorage）に保存されます
 </footer>
 
 <!-- 機種追加・基準設定モーダル -->
@@ -614,336 +610,3 @@
 <div id="dataModal" class="modal-backdrop" onclick="if(event.target===this)closeDataModal()">
   <div class="modal">
     <h2>データ管理（バックアップ・仲間と統合）</h2>
-    <p style="font-size:12px;color:var(--muted);margin-top:0;">
-      仲間とデータ入力を分担する場合は「JSONマージ（統合）」を使うと既存データを消さずに合体できます。
-    </p>
-    <div class="btn-row" style="flex-direction:column;">
-      <button class="primary" onclick="exportJSON()">JSONファイルとして書き出し</button>
-      <button class="success" onclick="triggerImport('merge')">JSONをマージ読み込み（既存データと統合）</button>
-      <button onclick="triggerImport('replace')">JSONを上書き読み込み（完全復元）</button>
-      <input type="file" id="importFile" accept=".json,application/json" style="display:none;" onchange="handleImportJSON(event)">
-      <button class="danger" onclick="clearAllData()">全データを初期化（削除）</button>
-    </div>
-    <div class="btn-row">
-      <button onclick="closeDataModal()">閉じる</button>
-    </div>
-  </div>
-</div>
-
-<div id="toast" class="toast"></div>
-
-<script>
-const STORAGE_KEY = 'neraidai_predictor_v1_data';
-const DAY_TYPES = {
-  normal: '通常日',
-  event: '特定日',
-  new: '新台入替',
-  weekend: '土日祝'
-};
-const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
-
-const DEFAULT_MACHINES_LIST = [
-  { id: 'm1', name: 'マイジャグラーⅥ', ruleType: 'comb', combThreshold: 135, regThreshold: 300, diffThreshold: 1500, minGames: 3000 },
-  { id: 'm2', name: 'スマスロ北斗の拳', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, minGames: 3000 },
-  { id: 'm3', name: 'スマスロ カバネリ海門決戦', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, minGames: 3000 },
-  { id: 'm4', name: 'L 東京喰種（スマスロ東京グール）', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, minGames: 3000 },
-  { id: 'm5', name: 'L戦国乙女5 業火を穿つ宿焔の双刃', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, minGames: 3000 },
-  { id: 'm6', name: 'L南国育ち SPECIAL', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, minGames: 3000 }
-];
-
-let importMode = 'merge';
-let parsedDraft = [];
-
-let state = {
-  stores: [{ id: 's1', name: 'マイホールA' }],
-  machines: DEFAULT_MACHINES_LIST.map(m => ({ ...m })),
-  records: [],
-  currentStoreId: 's1',
-  currentMachineId: 'm1'
-};
-
-function loadState() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed && Array.isArray(parsed.stores) && Array.isArray(parsed.machines)) {
-        parsed.machines.forEach(m => {
-          if (m.regThreshold === undefined) m.regThreshold = 0;
-        });
-        DEFAULT_MACHINES_LIST.forEach(dm => {
-          if (!parsed.machines.some(x => x.id === dm.id || x.name === dm.name)) {
-            parsed.machines.push({ ...dm });
-          }
-        });
-        state = parsed;
-      }
-    }
-  } catch (e) {
-    console.warn('localStorage load error:', e);
-  }
-}
-
-function saveState() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch (e) {
-    showToast('保存エラー: ブラウザの保存領域を確認してください');
-  }
-}
-
-function showToast(msg) {
-  const el = document.getElementById('toast');
-  el.textContent = msg;
-  el.classList.add('show');
-  setTimeout(() => el.classList.remove('show'), 2300);
-}
-
-function todayStr() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-function addDaysStr(dateStr, days) {
-  const d = new Date(dateStr + 'T00:00:00');
-  d.setDate(d.getDate() + days);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-function getCurrentMachine() {
-  return state.machines.find(m => m.id === state.currentMachineId) || state.machines[0];
-}
-
-function getFilteredRecords() {
-  return state.records.filter(r => r.storeId === state.currentStoreId && r.machineId === state.currentMachineId);
-}
-
-function evalRecord(rec, machine) {
-  const games = Number(rec.games) || 0;
-  const big = Number(rec.big) || 0;
-  const reg = Number(rec.reg) || 0;
-  const totalBonus = big + reg;
-  const comb = totalBonus > 0 ? games / totalBonus : Infinity;
-  const regProb = reg > 0 ? games / reg : Infinity;
-  const diff = (rec.diff !== '' && rec.diff !== null && rec.diff !== undefined) ? Number(rec.diff) : null;
-
-  if (games < machine.minGames) {
-    return { status: 'short', label: '回転不足', comb, regProb, diff };
-  }
-  let isHigh = false;
-  if (machine.ruleType === 'comb') {
-    const passComb = comb <= machine.combThreshold;
-    const regLim = Number(machine.regThreshold) || 0;
-    const passReg = regLim > 0 ? (regProb <= regLim) : true;
-    isHigh = passComb && passReg;
-  } else {
-    isHigh = diff !== null && diff >= machine.diffThreshold;
-  }
-  return { status: isHigh ? 'high' : 'low', label: isHigh ? '高挙動' : '低?中', comb, regProb, diff };
-}
-
-function escapeHtml(str) {
-  return String(str).replace(/[&<>"']/g, s => ({ '&': '&', '<': '<', '>': '>', '"': '"', "'": ''' }[s]));
-}
-
-function renderSelectors() {
-  const sSel = document.getElementById('storeSelect');
-  sSel.innerHTML = state.stores.map(s => `<option value="${s.id}" ${s.id === state.currentStoreId ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('');
-
-  const mSel = document.getElementById('machineSelect');
-  mSel.innerHTML = state.machines.map(m => `<option value="${m.id}" ${m.id === state.currentMachineId ? 'selected' : ''}>${escapeHtml(m.name)}</option>`).join('');
-
-  const m = getCurrentMachine();
-  const sumEl = document.getElementById('criteriaSummary');
-  if (m.ruleType === 'comb') {
-    const regTxt = (Number(m.regThreshold) || 0) > 0 ? ` かつ REG1/${m.regThreshold}以下` : '';
-    sumEl.textContent = `基準: 合算1/${m.combThreshold}以下${regTxt} (${m.minGames}G以上)`;
-  } else {
-    sumEl.textContent = `基準: 差枚+${m.diffThreshold}枚以上 (${m.minGames}G以上)`;
-  }
-}
-
-function onContextChange() {
-  state.currentStoreId = document.getElementById('storeSelect').value;
-  state.currentMachineId = document.getElementById('machineSelect').value;
-  saveState();
-  renderSelectors();
-  refreshAllViews();
-}
-
-function addStorePrompt() {
-  const name = prompt('追加する店舗名を入力してください:');
-  if (!name || !name.trim()) return;
-  const id = 's' + Date.now();
-  state.stores.push({ id, name: name.trim() });
-  state.currentStoreId = id;
-  saveState();
-  renderSelectors();
-  refreshAllViews();
-  showToast(`店舗「${name.trim()}」を追加しました`);
-}
-
-function openMachineModal() {
-  document.getElementById('mMode').value = 'edit';
-  onMachineModalMode();
-  document.getElementById('machineModal').classList.add('open');
-}
-function closeMachineModal() { document.getElementById('machineModal').classList.remove('open'); }
-function onMachineModalMode() {
-  const mode = document.getElementById('mMode').value;
-  if (mode === 'edit') {
-    const m = getCurrentMachine();
-    document.getElementById('mName').value = m.name;
-    document.getElementById('mRuleType').value = m.ruleType;
-    document.getElementById('mComb').value = m.combThreshold;
-    document.getElementById('mReg').value = m.regThreshold || 0;
-    document.getElementById('mDiff').value = m.diffThreshold;
-    document.getElementById('mMinGames').value = m.minGames;
-  } else {
-    document.getElementById('mName').value = '';
-    document.getElementById('mRuleType').value = 'comb';
-    document.getElementById('mComb').value = 135;
-    document.getElementById('mReg').value = 300;
-    document.getElementById('mDiff').value = 1500;
-    document.getElementById('mMinGames').value = 3000;
-  }
-  toggleRuleInputs();
-}
-function toggleRuleInputs() {
-  const t = document.getElementById('mRuleType').value;
-  document.getElementById('mCombWrap').style.display = t === 'comb' ? 'flex' : 'none';
-  document.getElementById('mRegWrap').style.display = t === 'comb' ? 'flex' : 'none';
-  document.getElementById('mDiffWrap').style.display = t === 'diff' ? 'flex' : 'none';
-}
-function saveMachineModal() {
-  const mode = document.getElementById('mMode').value;
-  const name = document.getElementById('mName').value.trim();
-  if (!name) { alert('機種名を入力してください'); return; }
-  const ruleType = document.getElementById('mRuleType').value;
-  const combThreshold = Number(document.getElementById('mComb').value) || 135;
-  const regThreshold = Number(document.getElementById('mReg').value) || 0;
-  const diffThreshold = Number(document.getElementById('mDiff').value) || 1500;
-  const minGames = Number(document.getElementById('mMinGames').value) || 3000;
-
-  if (mode === 'edit') {
-    const m = getCurrentMachine();
-    m.name = name;
-    m.ruleType = ruleType;
-    m.combThreshold = combThreshold;
-    m.regThreshold = regThreshold;
-    m.diffThreshold = diffThreshold;
-    m.minGames = minGames;
-  } else {
-    const id = 'm' + Date.now();
-    state.machines.push({ id, name, ruleType, combThreshold, regThreshold, diffThreshold, minGames });
-    state.currentMachineId = id;
-  }
-  saveState();
-  closeMachineModal();
-  renderSelectors();
-  refreshAllViews();
-  showToast('機種設定を保存しました');
-}
-
-function switchTab(tabId) {
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
-  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + tabId));
-  refreshAllViews();
-}
-
-function upsertRecord(recObj) {
-  const idx = state.records.findIndex(r =>
-    r.storeId === recObj.storeId &&
-    r.machineId === recObj.machineId &&
-    r.date === recObj.date &&
-    Number(r.unit) === Number(recObj.unit)
-  );
-  if (idx >= 0) {
-    recObj.id = state.records[idx].id;
-    state.records[idx] = recObj;
-  } else {
-    recObj.id = 'r' + Date.now() + Math.random().toString(36).slice(2, 6);
-    state.records.push(recObj);
-  }
-}
-
-function saveRecord(nextUnit) {
-  const date = document.getElementById('inDate').value;
-  const dayType = document.getElementById('inDayType').value;
-  const unit = document.getElementById('inUnit').value.trim();
-  const games = document.getElementById('inGames').value;
-  const big = document.getElementById('inBig').value || '0';
-  const reg = document.getElementById('inReg').value || '0';
-  const diff = document.getElementById('inDiff').value;
-  const memo = document.getElementById('inMemo').value.trim();
-
-  if (!date || !unit || games === '') {
-    alert('稼働日・台番号・総回転数は必須です');
-    return;
-  }
-
-  upsertRecord({
-    storeId: state.currentStoreId,
-    machineId: state.currentMachineId,
-    date, dayType,
-    unit: Number(unit),
-    games: Number(games),
-    big: Number(big),
-    reg: Number(reg),
-    diff: diff === '' ? null : Number(diff),
-    memo
-  });
-  saveState();
-  refreshAllViews();
-  showToast(`${unit}番台を保存しました`);
-
-  if (nextUnit) {
-    document.getElementById('inUnit').value = Number(unit) + 1;
-    document.getElementById('inGames').value = '';
-    document.getElementById('inBig').value = '';
-    document.getElementById('inReg').value = '';
-    document.getElementById('inDiff').value = '';
-    document.getElementById('inMemo').value = '';
-    document.getElementById('inGames').focus();
-  }
-}
-
-// === スマートパーサー ===
-function normalizeText(str) {
-  return str.replace(/[０-９＋－?ー]/g, s => {
-    if (s === '＋') return '+';
-    if (s === '－' || s === '?' || s === 'ー') return '-';
-    return String.fromCharCode(s.charCodeAt(0) - 0xFEE0);
-  });
-}
-
-function runSmartParse() {
-  const raw = document.getElementById('bulkText').value;
-  if (!raw.trim()) { alert('貼り付けテキストが空です'); return; }
-  const order = document.getElementById('parseOrder').value;
-  const lines = normalizeText(raw).split(/\r?\n/);
-
-  parsedDraft = [];
-  for (const line of lines) {
-    const trimmed = line.trim();
-    if (!trimmed) continue;
-    let cleaned = trimmed.replace(/1\s*\/\s*\d+(?:\.\d+)?/g, ' ');
-    cleaned = cleaned.replace(/(\d),(\d{3})/g, '$1$2');
-    const nums = cleaned.match(/[+-]?\d+/g);
-    if (!nums || nums.length < 2) continue;
-
-    let unit = null, games = 0, big = 0, reg = 0, diff = null;
-    const v = nums.map(n => Number(n));
-
-    if (order === 'u_g_b_r_d') {
-      unit = Math.abs(v[0]);
-      games = Math.abs(v[1]);
-      big = v[2] !== undefined ? Math.abs(v[2]) : 0;
-      reg = v[3] !== undefined ? Math.abs(v[3]) : 0;
-      diff = v[4] !== undefined ? v[4] : null;
-    } else if (order === 'u_b_r_g_d') {
-      unit = Math.abs(v[0]);
-      big = v[1] !== undefined ? Math.abs(v[1]) : 0;
-      reg = v[2] !== undefined ? Math.abs(v[2]) : 0;
-      games = v[3] !== undefined ? Math.abs(v[3]) : 0;
-      diff = v[4] !== undefined ? v[4] : null
