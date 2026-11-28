@@ -741,7 +741,14 @@ function showToast(msg) {
 }
 
 function escapeHtml(str) {
-  return String(str).replace(/[&<>"']/g, s => ({ '&': '&', '<': '<', '>': '>', '"': '"', "'": ''' }[s]));
+  const a = '&';
+  return String(str).replace(/[&<>"']/g, s => ({
+    '&': a + 'amp;',
+    '<': a + 'lt;',
+    '>': a + 'gt;',
+    '"': a + 'quot;',
+    "'": a + '#39;'
+  }[s]));
 }
 
 function fmtSign(num, suffix = '') {
