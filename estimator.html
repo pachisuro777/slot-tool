@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>設定期待度計算ツール v1.1</title>
+<title>設定期待度計算ツール v1.2</title>
 <style>
   :root {
     --bg: #0f172a;
@@ -172,9 +172,12 @@
   <a class="nav-link back-link" href="index.html">← 狙い台予測</a>
   <div class="title-wrap">
     <h1>設定期待度計算</h1>
-    <span class="ver-badge">v1.1</span>
+    <span class="ver-badge">v1.2</span>
   </div>
-  <button class="small" onclick="resetInputs()">リセット</button>
+  <div style="display:flex;gap:4px;align-items:center;">
+    <a class="nav-link back-link" href="log.html">収支記録</a>
+    <button class="small" onclick="resetInputs()">リセット</button>
+  </div>
 </header>
 
 <div class="sticky-summary">
@@ -239,13 +242,14 @@
     <div id="resultBars"></div>
     <div class="btn-row">
       <button class="primary" onclick="copyResult()">判定結果をコピー</button>
+      <button style="background:#15803d;border-color:#22c55e;color:#fff;" onclick="sendToLog()">この結果で収支記録へ →</button>
     </div>
     <div class="source-note" id="sourceNote"></div>
   </div>
 </div>
 
 <footer>
-  多機種対応・設定期待度計算ツール v1.1 ｜ ベイズ推定による統計的目安であり結果を保証するものではありません
+  多機種対応・設定期待度計算ツール v1.2 ｜ ベイズ推定による統計的目安であり結果を保証するものではありません
 </footer>
 
 <div id="toast" class="toast"></div>
@@ -341,7 +345,7 @@ const MACHINES = {
       { label: '設定5以上濃厚（喰種柄トロフィー / ED金カード:隻眼の梟）', allowed: [5,6] },
       { label: '設定6濃厚（あんていく全員 / 有馬カード / 666・1000-7OVER / 虹トロフィー）', allowed: [6] }
     ],
-    note: '※AT初当たり・CZ合算・機械割・エピボ・AT直撃・上位CZ・下段リプレイ確率は公表・解析値（一撃・ななプレス・DMMぱちタウン参照）。AT初当たりとCZ合算は相関が高いため、両方入力時は二重計上を抑える相関補正を適用しています。実戦では「100G以内CZ当選率（設定1:19.6%〜設定6:36.0%）」と「AT引き戻し率（7.8%〜15.2%）」も併せて注目してください。'
+    note: '※AT初当たり・CZ合算・機械割・エピボ・AT直撃・上位CZ・下段リプレイ確率は公表・解析値（一撃・ななプレス・DMMぱちタウン参照）。AT初当たりとCZ合算は相関が高いため、両方入力時は二重計上を抑える相関補正を適用しています。実戦では「100G以内CZ当選率（設定1:19.6%?設定6:36.0%）」と「AT引き戻し率（7.8%?15.2%）」も併せて注目してください。'
   },
 
   kabaneri_unato: {
@@ -404,6 +408,68 @@ const MACHINES = {
       { label: '虹トロフィー / おみくじ大吉 / +66・77枚等（設定6濃厚）', allowed: [6] }
     ],
     note: '※ボーナス合算・ST合算・機械割・共通6枚ベルは公表・解析値（DMMぱちタウン・777パチガブ参照）。ボーナス回数とST回数を両方入力した場合は条件付き確率で計算し二重計上を防止します。'
+  },
+
+  otome5: {
+    name: 'L戦国乙女5 業火を穿つ宿焔の双刃',
+    category: 'スマスロAT（6段階・2026年導入）',
+    settings: [1, 2, 3, 4, 5, 6],
+    payout: [97.9, 98.9, 101.0, 106.2, 111.1, 114.9],
+    priors: {
+      strict: [0.46, 0.36, 0.09, 0.06, 0.02, 0.01],
+      event:  [0.24, 0.24, 0.14, 0.16, 0.13, 0.09],
+      flat:   [1/6, 1/6, 1/6, 1/6, 1/6, 1/6]
+    },
+    mode: 'at_simple',
+    primary: [
+      { id: 'games', label: '通常時 総回転数 (G)', placeholder: '例: 3500' },
+      { id: 'atHit', label: 'AT初当たり回数', denom: [359.5, 350.8, 332.5, 302.8, 281.0, 262.9], placeholder: '0' }
+    ],
+    details: [
+      { id: 'myGames',    label: '自力カウント区間 通常時回転数 (G)', isTrial: true, placeholder: '例: 2000' },
+      { id: 'otomeBonus', label: '戦国乙女ボーナス回数', denom: [21206.7, 15648.9, 13143.5, 8143.4, 6427.6, 5502.7], steps: [1] },
+      { id: 'mikoTrials', label: '巫女pt 0pt到達回数（カンスケ除く）', isRateTrial: true, steps: [1] },
+      { id: 'mikoHits',   label: 'うち乙女アタック当選回数', rateTrialId: 'mikoTrials', rate: [0.203, 0.214, 0.232, 0.247, 0.252, 0.257], steps: [1] }
+    ],
+    confirms: [
+      { label: 'なし（確定演出未確認）', allowed: [1,2,3,4,5,6] },
+      { label: '設定2否定（ED中ゴエモン「なになに、気になるー？」）', allowed: [1,3,4,5,6] },
+      { label: '設定3否定（ED中ゴエモン「ちょ～っとホンキ出しちゃおっかな？」）', allowed: [1,2,4,5,6] },
+      { label: '設定2以上濃厚（可スタンプ / 222枚OVER / 乙女集合(金) / 隠れ凪:青）', allowed: [2,3,4,5,6] },
+      { label: '設定3以上濃厚（吉スタンプ / 333枚OVER / 隠れ凪:緑）', allowed: [3,4,5,6] },
+      { label: '設定4以上濃厚（良スタンプ / 444枚OVER / ハルルナPUSH / 隠れ凪:赤）', allowed: [4,5,6] },
+      { label: '設定5以上濃厚（優スタンプ / 555枚OVER / 隠れ凪:銀）', allowed: [5,6] },
+      { label: '設定6濃厚（極スタンプ / 666枚OVER / 隠れ凪:金）', allowed: [6] }
+    ],
+    note: '※AT初当たり確率・機械割・戦国乙女ボーナス確率・巫女pt0pt時乙女アタック当選率は公表・解析値（DMMぱちタウン・ななプレス・P-WORLD・一撃参照）。巫女ptの乙女アタック当選は乙女ストラップ「カンスケ」滞在時（全設定共通40.2%）およびリールロック2段階契機を除外してカウントしてください。'
+  },
+
+  nangoku_sp: {
+    name: 'L南国育ち SPECIAL',
+    category: 'スマスロAT（5段階：設定3なし・2026年導入）',
+    settings: [1, 2, 4, 5, 6],
+    payout: [97.5, 98.6, 102.6, 105.0, 110.4],
+    priors: {
+      strict: [0.50, 0.36, 0.09, 0.035, 0.015],
+      event:  [0.25, 0.25, 0.22, 0.16, 0.12],
+      flat:   [0.2, 0.2, 0.2, 0.2, 0.2]
+    },
+    mode: 'at_simple',
+    primary: [
+      { id: 'games', label: '通常時 総回転数 (G)', placeholder: '例: 3000' },
+      { id: 'atHit', label: 'ボーナス初当たり回数', denom: [299.7, 296.2, 276.3, 269.1, 262.4], placeholder: '0' }
+    ],
+    details: [
+      { id: 'suikaExTrials', label: '規定外スイカ回数（通常A/B推測・3/5/7/9回目除く）', isRateTrial: true, steps: [1, 5] },
+      { id: 'suikaExHits',   label: 'うちボーナス当選回数', rateTrialId: 'suikaExTrials', rate: [0.012, 0.012, 0.051, 0.051, 0.051], steps: [1] }
+    ],
+    confirms: [
+      { label: 'なし（確定演出未確認）', allowed: [1,2,4,5,6] },
+      { label: '終了時ボイス「今日の運勢は…可！」（設定2以上濃厚）', allowed: [2,4,5,6] },
+      { label: '終了時ボイス「今日の運勢は…良！」（設定4以上濃厚）', allowed: [4,5,6] },
+      { label: '終了時ボイス「今日の運勢は…極み！」（設定6濃厚）', allowed: [6] }
+    ],
+    note: '※ボーナス初当たり確率・機械割・規定外スイカ当選率・終了時ボイスは公表・解析値（P-WORLD・DMMぱちタウン・ちょんぼりすた・ななプレス・777パチガブ参照）。本機は初当たり確率の設定差が小さいため、規定回数（3/5/7/9回目）以外のスイカからのボーナス当選（通常A/B時：設定1・2は1.2%、設定4?6は5.1%）と終了時PUSHボイスを重視してください。設定3は非搭載（設定Lは除外）。'
   }
 };
 
@@ -526,11 +592,16 @@ function updateHints(m) {
 
   const mg = getNum('myGames') || 0;
   m.details.forEach(f => {
-    if (f.isTrial) return;
+    if (f.isTrial || f.isRateTrial) return;
     const el = document.getElementById('hint_' + f.id);
     if (!el) return;
     const v = getNum(f.id);
-    el.textContent = (mg > 0 && v !== null && v > 0) ? `1/${(mg / v).toFixed(1)}` : '';
+    if (f.rateTrialId) {
+      const tr = getNum(f.rateTrialId) || 0;
+      el.textContent = (tr > 0 && v !== null) ? `${((v / tr) * 100).toFixed(1)}%` : '';
+    } else {
+      el.textContent = (mg > 0 && v !== null && v > 0) ? `1/${(mg / v).toFixed(1)}` : '';
+    }
   });
 }
 
@@ -593,9 +664,14 @@ function recalc() {
       if (games > 0 && atHit !== null) lp += logBinomLik(atHit, games, pAt);
 
       m.details.forEach(f => {
-        if (f.isTrial) return;
+        if (f.isTrial || f.isRateTrial) return;
         const v = getNum(f.id);
-        if (myGames > 0 && v !== null) lp += logBinomLik(v, myGames, 1 / f.denom[idx]);
+        if (f.rateTrialId) {
+          const tr = getNum(f.rateTrialId) || 0;
+          if (tr > 0 && v !== null && v <= tr) lp += logBinomLik(v, tr, f.rate[idx]);
+        } else if (myGames > 0 && v !== null) {
+          lp += logBinomLik(v, myGames, 1 / f.denom[idx]);
+        }
       });
     } else if (m.mode === 'tokyoghoul') {
       const atHit = getNum('atHit');
@@ -603,7 +679,6 @@ function recalc() {
       const pAt = 1 / m.primary.find(f => f.id === 'atHit').denom[idx];
       const pCz = 1 / m.primary.find(f => f.id === 'czHit').denom[idx];
 
-      // AT初当たりとCZ合算は相関が高いため、両方入力時は相関補正（0.7 / 0.5）で二重計上を抑制
       if (games > 0 && atHit !== null && czHit !== null) {
         lp += 0.7 * logBinomLik(atHit, games, pAt);
         lp += 0.5 * logBinomLik(czHit, games, pCz);
@@ -613,7 +688,6 @@ function recalc() {
         lp += logBinomLik(czHit, games, pCz);
       }
 
-      // 詳細要素（エピボ・直撃・上位CZ・下段リプレイ）
       m.details.forEach(f => {
         if (f.isTrial) return;
         const v = getNum(f.id);
@@ -665,10 +739,19 @@ function recalc() {
   payEl.textContent = expPayout.toFixed(1) + '%';
   payEl.className = 's-val ' + (expPayout >= 100 ? 'pos' : 'neg');
 
+  const hasRateInput = m.details.some(f => f.rateTrialId && (getNum(f.rateTrialId) || 0) > 0 && getNum(f.id) !== null);
   let alerts = [];
-  if (games === 0 && myGames === 0) {
+  if (games === 0 && myGames === 0 && !hasRateInput) {
     alerts.push('<div class="alert info">総回転数と当たり回数を入力すると、自動で設定期待度を算出します。</div>');
   } else {
+    m.details.forEach(f => {
+      if (!f.rateTrialId) return;
+      const tr = getNum(f.rateTrialId) || 0;
+      const v = getNum(f.id);
+      if (v !== null && v > tr) {
+        alerts.push(`<div class="alert danger"><strong>入力矛盾:</strong> 「${f.label}」が試行回数を超えています。入力値を確認してください。</div>`);
+      }
+    });
     if (games > 0 && games < 2000) {
       alerts.push('<div class="alert warn"><strong>試行回数不足（2,000G未満）:</strong> 確率のブレが非常に大きい段階です。事前確率（ホール配分）の影響が強く出ます。</div>');
     }
@@ -703,7 +786,7 @@ function recalc() {
   }).join('');
   document.getElementById('resultBars').innerHTML = barsHtml;
 
-  window._lastSummary = { machine: m.name, games, p4plus, p56, expPayout, settings: m.settings, probs };
+  window._lastSummary = { machine: m.name, games, myGames, p4plus, p56, expPayout, settings: m.settings, probs };
 }
 
 function copyResult() {
@@ -716,6 +799,22 @@ function copyResult() {
   } else {
     fallbackCopy(text);
   }
+}
+
+function sendToLog() {
+  const s = window._lastSummary;
+  if (!s) return;
+  const params = new URLSearchParams();
+  params.set('machine', s.machine);
+  if (s.myGames > 0) {
+    params.set('myGames', String(s.myGames));
+  } else if (s.games > 0) {
+    params.set('myGames', String(s.games));
+    params.set('isTotalGames', '1');
+  }
+  params.set('expPayout', s.expPayout.toFixed(1));
+  params.set('p4plus', (s.p4plus * 100).toFixed(1));
+  window.location.href = 'log.html?' + params.toString();
 }
 
 function fallbackCopy(text) {

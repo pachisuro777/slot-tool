@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>狙い台予測分析ツール v1.1.1</title>
+<title>狙い台予測分析ツール v1.1.2</title>
 <style>
   :root {
     --bg: #0f172a;
@@ -43,7 +43,7 @@
     border-radius: 999px; background: rgba(56, 189, 248, 0.18); color: var(--accent);
     border: 1px solid rgba(56, 189, 248, 0.35); white-space: nowrap;
   }
-  .header-actions { display: flex; gap: 4px; align-items: center; }
+  .header-actions { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
   button, .nav-link {
     font-family: inherit; font-size: 12px; font-weight: 600;
     border: 1px solid var(--border); border-radius: 8px;
@@ -235,10 +235,11 @@
 <header>
   <div class="title-wrap">
     <h1>狙い台予測分析ツール</h1>
-    <span class="ver-badge">v1.1.1</span>
+    <span class="ver-badge">v1.1.2</span>
   </div>
   <div class="header-actions">
-    <a class="nav-link est-link" href="estimator.html">設定判別 →</a>
+    <a class="nav-link est-link" href="estimator.html">設定判別</a>
+    <a class="nav-link est-link" href="log.html">収支記録</a>
     <button class="small" onclick="loadSampleData()">サンプル</button>
     <button class="small" onclick="openDataModal()">データ管理</button>
   </div>
@@ -342,7 +343,8 @@
             <option value="u_g_d">AT機簡易：台番 → 総回転 → 差枚（B/Rなし）</option>
           </select>
         </div>
-        <textarea id="bulkText" rows="5" placeholder="101番台 7,200G 30回 28回 +2,100枚&#10;102番台 4,800G 15回 12回 -850枚"></textarea>
+        <textarea id="bulkText" rows="5" placeholder="101番台 7,200G 30回 28回 +2,100枚
+102番台 4,800G 15回 12回 -850枚"></textarea>
         <div class="btn-row" style="margin-top:8px;">
           <button class="primary" onclick="runSmartParse()">解析してプレビュー表示</button>
         </div>
@@ -489,7 +491,7 @@
     </div>
 
     <div class="card">
-      <h2>台番号 末尾別ヒートマップ（0〜9）</h2>
+      <h2>台番号 末尾別ヒートマップ（0?9）</h2>
       <div id="tailHeatmap" class="heatmap-grid"></div>
     </div>
 
@@ -497,7 +499,7 @@
       <h2>直近推移マップ（最大10日分）</h2>
       <p style="font-size:11px;color:var(--muted);margin-top:0;">
         <span class="matrix-cell mc-high">高</span> 高設定挙動 /
-        <span class="matrix-cell mc-low">低</span> 低〜中間挙動 /
+        <span class="matrix-cell mc-low">低</span> 低?中間挙動 /
         <span class="matrix-cell mc-short">少</span> 回転数不足（対象外）
       </p>
       <div class="table-wrap" id="recentMatrixWrap"></div>
@@ -530,7 +532,7 @@
     <div class="card">
       <h2>狙い台ランキング（スコア順）</h2>
       <p style="font-size:12px;color:var(--muted);margin-top:0;">
-        「前日挙動からの遷移率」「末尾の強さ」「台別の過去実績」「並び頻出箇所」を合算し、相対スコア（0〜100）で順位付けしています。
+        「前日挙動からの遷移率」「末尾の強さ」「台別の過去実績」「並び頻出箇所」を合算し、相対スコア（0?100）で順位付けしています。
       </p>
       <div id="rankingList"></div>
     </div>
@@ -538,7 +540,7 @@
 </div>
 
 <footer>
-  狙い台予測分析ツール v1.1.1 ｜ データは端末ブラウザ内（localStorage）に保存されます
+  狙い台予測分析ツール v1.1.2 ｜ データは端末ブラウザ内（localStorage）に保存されます
 </footer>
 
 <!-- 機種追加・基準設定モーダル -->
@@ -620,17 +622,21 @@ const DAY_TYPES = {
 };
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 
+const DEFAULT_MACHINES_LIST = [
+  { id: 'm1', name: 'マイジャグラーⅥ', ruleType: 'comb', combThreshold: 135, regThreshold: 300, diffThreshold: 1500, minGames: 3000 },
+  { id: 'm2', name: 'スマスロ北斗の拳', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, minGames: 3000 },
+  { id: 'm3', name: 'スマスロ カバネリ海門決戦', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, minGames: 3000 },
+  { id: 'm4', name: 'L 東京喰種（スマスロ東京グール）', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, minGames: 3000 },
+  { id: 'm5', name: 'L戦国乙女5 業火を穿つ宿焔の双刃', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, minGames: 3000 },
+  { id: 'm6', name: 'L南国育ち SPECIAL', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, minGames: 3000 }
+];
+
 let importMode = 'merge';
 let parsedDraft = [];
 
 let state = {
   stores: [{ id: 's1', name: 'マイホールA' }],
-  machines: [
-    { id: 'm1', name: 'マイジャグラーⅥ', ruleType: 'comb', combThreshold: 135, regThreshold: 300, diffThreshold: 1500, minGames: 3000 },
-    { id: 'm2', name: 'スマスロ北斗の拳', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, minGames: 3000 },
-    { id: 'm3', name: 'スマスロ カバネリ海門決戦', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, minGames: 3000 },
-    { id: 'm4', name: 'L 東京喰種（スマスロ東京グール）', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, minGames: 3000 }
-  ],
+  machines: DEFAULT_MACHINES_LIST.map(m => ({ ...m })),
   records: [],
   currentStoreId: 's1',
   currentMachineId: 'm1'
@@ -644,6 +650,11 @@ function loadState() {
       if (parsed && Array.isArray(parsed.stores) && Array.isArray(parsed.machines)) {
         parsed.machines.forEach(m => {
           if (m.regThreshold === undefined) m.regThreshold = 0;
+        });
+        DEFAULT_MACHINES_LIST.forEach(dm => {
+          if (!parsed.machines.some(x => x.id === dm.id || x.name === dm.name)) {
+            parsed.machines.push({ ...dm });
+          }
         });
         state = parsed;
       }
@@ -708,11 +719,11 @@ function evalRecord(rec, machine) {
   } else {
     isHigh = diff !== null && diff >= machine.diffThreshold;
   }
-  return { status: isHigh ? 'high' : 'low', label: isHigh ? '高挙動' : '低〜中', comb, regProb, diff };
+  return { status: isHigh ? 'high' : 'low', label: isHigh ? '高挙動' : '低?中', comb, regProb, diff };
 }
 
 function escapeHtml(str) {
-  return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+  return String(str).replace(/[&<>"']/g, s => ({ '&': '&', '<': '<', '>': '>', '"': '"', "'": ''' }[s]));
 }
 
 function renderSelectors() {
@@ -879,9 +890,9 @@ function saveRecord(nextUnit) {
 
 // === スマートパーサー ===
 function normalizeText(str) {
-  return str.replace(/[０-９＋－−ー]/g, s => {
+  return str.replace(/[０-９＋－?ー]/g, s => {
     if (s === '＋') return '+';
-    if (s === '－' || s === '−' || s === 'ー') return '-';
+    if (s === '－' || s === '?' || s === 'ー') return '-';
     return String.fromCharCode(s.charCodeAt(0) - 0xFEE0);
   });
 }
@@ -1171,7 +1182,7 @@ function calcTransitions(recs, machine) {
   });
 
   const buckets = {
-    lowToNext: { label: '前日 低〜中挙動（上げ狙い）', n: 0, high: 0, diffSum: 0, diffCnt: 0 },
+    lowToNext: { label: '前日 低?中挙動（上げ狙い）', n: 0, high: 0, diffSum: 0, diffCnt: 0 },
     highToNext: { label: '前日 高設定挙動（据え置き）', n: 0, high: 0, diffSum: 0, diffCnt: 0 },
     negDiffToNext: { label: '前日 差枚マイナス（凹み上げ）', n: 0, high: 0, diffSum: 0, diffCnt: 0 },
     shortToNext: { label: '前日 回転数不足', n: 0, high: 0, diffSum: 0, diffCnt: 0 }
@@ -1241,7 +1252,7 @@ function calcClusters(recs, machine) {
         clusteredHighUnits += run.length;
         if (run.length === 2) count2++;
         else count3plus++;
-        const key = `${run[0]}〜${run[run.length - 1]} (${run.length}台)`;
+        const key = `${run[0]}?${run[run.length - 1]} (${run.length}台)`;
         if (!spotMap[key]) spotMap[key] = { label: key, count: 0, lastDate: date };
         spotMap[key].count++;
         spotMap[key].lastDate = date;
@@ -1602,12 +1613,7 @@ function clearAllData() {
   localStorage.removeItem(STORAGE_KEY);
   state = {
     stores: [{ id: 's1', name: 'マイホールA' }],
-    machines: [
-      { id: 'm1', name: 'マイジャグラーⅥ', ruleType: 'comb', combThreshold: 135, regThreshold: 300, diffThreshold: 1500, minGames: 3000 },
-      { id: 'm2', name: 'スマスロ北斗の拳', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, minGames: 3000 },
-      { id: 'm3', name: 'スマスロ カバネリ海門決戦', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, minGames: 3000 },
-      { id: 'm4', name: 'L 東京喰種（スマスロ東京グール）', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, minGames: 3000 }
-    ],
+    machines: DEFAULT_MACHINES_LIST.map(m => ({ ...m })),
     records: [],
     currentStoreId: 's1',
     currentMachineId: 'm1'
@@ -1627,7 +1633,7 @@ function loadSampleData() {
     state.stores.push({ id: storeId, name: 'サンプルホール（検証用）' });
   }
   if (!state.machines.find(m => m.id === machineId)) {
-    state.machines.push({ id: machineId, name: 'マイジャグラーⅥ', ruleType: 'comb', combThreshold: 135, regThreshold: 300, diffThreshold: 1500, minGames: 3000 });
+    state.machines.push({ ...DEFAULT_MACHINES_LIST[0] });
   }
   state.records = state.records.filter(r => r.storeId !== storeId);
 
