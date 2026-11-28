@@ -6,621 +6,1367 @@
 <title>狙い台予測ツール v1.0</title>
 <style>
   :root {
-    --bg-base: #0b0f19;
-    --bg-card: #131b2e;
-    --bg-elevated: #1c2640;
-    --bg-input: #0e1422;
-    --border: #263354;
-    --border-focus: #38bdf8;
-    --text-main: #f1f5f9;
-    --text-muted: #94a3b8;
-    --text-dim: #64748b;
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-alt: #263348;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
     --accent: #38bdf8;
-    --accent-hover: #0ea5e9;
-    --pink: #ec4899;
-    --green: #10b981;
-    --green-bg: rgba(16, 185, 129, 0.16);
-    --blue: #3b82f6;
-    --blue-bg: rgba(59, 130, 246, 0.16);
-    --red: #f43f5e;
-    --red-bg: rgba(244, 63, 94, 0.16);
+    --accent-dark: #0284c7;
+    --green: #22c55e;
+    --green-bg: rgba(34, 197, 94, 0.15);
     --amber: #f59e0b;
-    --amber-bg: rgba(245, 158, 11, 0.16);
-    --gray-bg: rgba(100, 116, 139, 0.22);
-    --radius: 12px;
-    --radius-sm: 8px;
+    --amber-bg: rgba(245, 158, 11, 0.15);
+    --red: #ef4444;
+    --red-bg: rgba(239, 68, 68, 0.15);
+    --radius: 10px;
   }
-
-  * {
-    box-sizing: border-box;
-    -webkit-tap-highlight-color: transparent;
-  }
-
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body {
-    margin: 0;
-    padding: 0 0 80px 0;
-    background-color: var(--bg-base);
-    color: var(--text-main);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
-    line-height: 1.5;
-    font-size: 14px;
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    font-size: 14px; line-height: 1.5;
+    padding-bottom: 40px;
   }
-
-  /* ヘッダー */
   header {
-    position: sticky;
-    top: 0;
-    z-index: 40;
-    background: rgba(11, 15, 25, 0.92);
-    backdrop-filter: blur(10px);
-    border-bottom: 1px solid var(--border);
-    padding: 10px 14px;
+    background: #0b1120; border-bottom: 1px solid var(--border);
+    padding: 12px 14px; position: sticky; top: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
   }
-  .header-inner {
-    max-width: 960px;
-    margin: 0 auto;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    flex-wrap: wrap;
+  .title-wrap { display: flex; align-items: center; gap: 8px; }
+  h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: 0.02em; }
+  .ver-badge {
+    font-size: 11px; font-weight: 700; padding: 2px 6px;
+    border-radius: 999px; background: rgba(56, 189, 248, 0.18); color: var(--accent);
+    border: 1px solid rgba(56, 189, 248, 0.35);
   }
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-weight: 800;
-    font-size: 15px;
-    letter-spacing: -0.02em;
+  .header-actions { display: flex; gap: 6px; }
+  button {
+    font-family: inherit; font-size: 13px; font-weight: 600;
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 7px 11px; cursor: pointer;
+    background: var(--card-alt); color: var(--text);
+    transition: opacity 0.15s, background 0.15s;
   }
-  .brand-dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: var(--accent);
-    box-shadow: 0 0 10px var(--accent);
+  button:active { opacity: 0.75; }
+  button.primary { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
+  button.success { background: #15803d; border-color: var(--green); color: #fff; }
+  button.danger { background: #991b1b; border-color: var(--red); color: #fff; }
+  button.small { padding: 5px 8px; font-size: 12px; }
+
+  .container { max-width: 860px; margin: 0 auto; padding: 12px; }
+
+  .context-bar {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 10px 12px; margin-bottom: 12px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
   }
-  .header-actions {
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
+  @media (max-width: 520px) { .context-bar { grid-template-columns: 1fr; } }
+  .ctx-group { display: flex; flex-direction: column; gap: 4px; }
+  .ctx-label { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+  .ctx-row { display: flex; gap: 6px; }
+
+  select, input, textarea {
+    width: 100%; background: var(--bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; font-size: 14px; font-family: inherit;
+  }
+  select:focus, input:focus, textarea:focus {
+    outline: none; border-color: var(--accent);
   }
 
-  /* ボタン共通 */
-  button, .btn {
-    font-family: inherit;
-    cursor: pointer;
-    border: 1px solid var(--border);
-    background: var(--bg-elevated);
-    color: var(--text-main);
-    padding: 7px 11px;
-    border-radius: var(--radius-sm);
-    font-size: 12px;
-    font-weight: 600;
-    transition: all 0.15s ease;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-  }
-  button:hover { background: #263559; }
-  button:active { transform: scale(0.97); }
-  .btn-primary {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: #0b0f19;
-    font-weight: 700;
-  }
-  .btn-primary:hover { background: var(--accent-hover); }
-  .btn-green {
-    background: var(--green);
-    border-color: var(--green);
-    color: #052e16;
-    font-weight: 700;
-  }
-  .btn-danger {
-    background: rgba(244, 63, 94, 0.15);
-    border-color: rgba(244, 63, 94, 0.4);
-    color: #fda4af;
-  }
-  .btn-danger:hover { background: rgba(244, 63, 94, 0.28); }
-  .btn-sm { padding: 4px 8px; font-size: 11px; }
-
-  /* タブナビゲーション */
-  .tab-bar {
-    position: sticky;
-    top: 49px;
-    z-index: 35;
-    background: var(--bg-card);
-    border-bottom: 1px solid var(--border);
-    padding: 0 8px;
-  }
-  .tab-bar-inner {
-    max-width: 960px;
-    margin: 0 auto;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 4px;
+  .tabs {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    margin-bottom: 12px;
   }
   .tab-btn {
-    background: transparent;
-    border: none;
-    border-bottom: 3px solid transparent;
-    border-radius: 0;
-    padding: 12px 4px;
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--text-muted);
+    padding: 9px 4px; font-size: 12px; text-align: center;
+    background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    border-radius: 8px; font-weight: 700;
   }
-  .tab-btn:hover { background: rgba(255,255,255,0.03); color: var(--text-main); }
   .tab-btn.active {
-    color: var(--accent);
-    border-bottom-color: var(--accent);
+    background: var(--accent-dark); color: #fff; border-color: var(--accent);
   }
 
-  /* メインコンテナ */
-  main {
-    max-width: 960px;
-    margin: 0 auto;
-    padding: 14px;
-  }
-  .tab-panel { display: none; }
-  .tab-panel.active { display: block; animation: fadeIn 0.2s ease; }
-  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  .panel { display: none; }
+  .panel.active { display: block; }
 
-  /* カード */
   .card {
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 16px;
-    margin-bottom: 14px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px; margin-bottom: 12px;
   }
-  .card-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 12px;
-    gap: 8px;
-    flex-wrap: wrap;
+  .card h2 {
+    margin: 0 0 10px 0; font-size: 15px; display: flex;
+    align-items: center; justify-content: space-between; gap: 8px;
   }
-  .card-title {
-    font-size: 14px;
-    font-weight: 700;
-    margin: 0;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 2px 8px;
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 700;
-    background: var(--bg-elevated);
-    color: var(--text-muted);
-    border: 1px solid var(--border);
-  }
-  .badge-warn { background: var(--amber-bg); color: #fcd34d; border-color: rgba(245, 158, 11, 0.4); }
-  .badge-danger { background: var(--red-bg); color: #fda4af; border-color: rgba(244, 63, 94, 0.4); }
-  .badge-green { background: var(--green-bg); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.4); }
-  .badge-blue { background: var(--blue-bg); color: #93c5fd; border-color: rgba(59, 130, 246, 0.4); }
+  .card h3 { margin: 12px 0 8px 0; font-size: 13px; color: var(--accent); }
 
-  /* フォーム */
-  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-  .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
-  @media (max-width: 640px) {
-    .grid-3, .grid-4, .grid-5 { grid-template-columns: repeat(2, 1fr); }
+  .form-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
+  }
+  .form-grid-3 {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
   }
   .field { display: flex; flex-direction: column; gap: 4px; }
-  .field label { font-size: 11px; font-weight: 600; color: var(--text-muted); }
-  input[type="text"], input[type="number"], input[type="date"], select, textarea {
-    width: 100%;
-    background: var(--bg-input);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    color: var(--text-main);
-    padding: 9px 10px;
-    font-size: 14px;
-    font-family: inherit;
-    outline: none;
-    transition: border-color 0.15s;
-  }
-  input:focus, select:focus, textarea:focus { border-color: var(--border-focus); }
-  textarea { resize: vertical; min-height: 90px; font-family: monospace; font-size: 12px; }
+  .field label { font-size: 12px; color: var(--muted); }
+  .btn-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .btn-row button { flex: 1; min-width: 120px; padding: 11px; }
 
-  /* 折りたたみ */
-  details {
-    background: var(--bg-elevated);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    margin-top: 10px;
+  .alert {
+    padding: 10px 12px; border-radius: 8px; margin-bottom: 12px;
+    font-size: 13px; border: 1px solid transparent;
   }
-  details summary {
-    padding: 10px 12px;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    color: var(--text-main);
-    user-select: none;
-  }
-  .details-body {
-    padding: 12px;
-    border-top: 1px solid var(--border);
-    background: var(--bg-card);
-    border-radius: 0 0 var(--radius-sm) var(--radius-sm);
-  }
+  .alert.warn { background: var(--amber-bg); border-color: rgba(245,158,11,0.4); color: #fde68a; }
+  .alert.danger { background: var(--red-bg); border-color: rgba(239,68,68,0.4); color: #fecaca; }
+  .alert.info { background: rgba(56,189,248,0.12); border-color: rgba(56,189,248,0.35); color: #bae6fd; }
+  .alert.good { background: var(--green-bg); border-color: rgba(34,197,94,0.4); color: #bbf7d0; }
 
-  /* テーブル */
-  .table-wrap {
-    overflow-x: auto;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-  }
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 12px;
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 340px; }
+  th, td {
+    padding: 7px 6px; text-align: right; border-bottom: 1px solid var(--border);
     white-space: nowrap;
   }
-  th, td {
-    padding: 8px 10px;
-    text-align: right;
-    border-bottom: 1px solid var(--border);
-  }
-  th {
-    background: var(--bg-elevated);
-    color: var(--text-muted);
-    font-weight: 700;
-    font-size: 11px;
-  }
+  th { color: var(--muted); font-weight: 600; background: rgba(15,23,42,0.5); }
   th:first-child, td:first-child { text-align: left; }
-  tr:last-child td { border-bottom: none; }
-  tbody tr:hover { background: rgba(255,255,255,0.02); }
 
-  /* KPIカード */
-  .kpi-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 10px;
-    margin-bottom: 14px;
+  .pill {
+    display: inline-block; padding: 2px 7px; border-radius: 999px;
+    font-size: 11px; font-weight: 700;
   }
-  @media (max-width: 640px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
-  .kpi-box {
-    background: var(--bg-elevated);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 12px;
-    text-align: center;
+  .pill.high { background: var(--green-bg); color: #4ade80; border: 1px solid rgba(34,197,94,0.4); }
+  .pill.mid { background: var(--amber-bg); color: #fbbf24; border: 1px solid rgba(245,158,11,0.4); }
+  .pill.low { background: var(--red-bg); color: #f87171; border: 1px solid rgba(239,68,68,0.4); }
+  .pill.none { background: rgba(148,163,184,0.15); color: var(--muted); }
+
+  .num-pos { color: #4ade80; font-weight: 600; }
+  .num-neg { color: #f87171; font-weight: 600; }
+
+  .heatmap-grid {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;
   }
-  .kpi-label { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
-  .kpi-val { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .heat-cell {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 4px; text-align: center;
+  }
+  .heat-digit { font-size: 14px; font-weight: 700; }
+  .heat-rate { font-size: 13px; font-weight: 700; margin-top: 2px; }
+  .heat-sub { font-size: 10px; color: var(--muted); }
 
-  /* テキスト色 */
-  .text-plus { color: #34d399; }
-  .text-minus { color: #fb7185; }
-  .text-muted { color: var(--text-muted); }
-
-  /* 横棒グラフ */
-  .bar-list { display: flex; flex-direction: column; gap: 10px; }
-  .bar-row { display: grid; grid-template-columns: 76px 1fr 110px; align-items: center; gap: 10px; font-size: 12px; }
-  .bar-track { height: 14px; background: var(--bg-input); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); position: relative; }
-  .bar-fill { height: 100%; border-radius: 999px; transition: width 0.3s ease; }
-  .bar-meta { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; font-size: 11px; }
-
-  /* マトリクス（直近推移マップ） */
   .matrix-cell {
-    display: inline-block;
-    width: 28px;
-    height: 24px;
-    line-height: 24px;
-    text-align: center;
-    border-radius: 4px;
-    font-size: 10px;
-    font-weight: 700;
+    display: inline-block; width: 20px; height: 20px; line-height: 20px;
+    text-align: center; border-radius: 4px; font-size: 11px; font-weight: 700;
   }
-  .cell-high { background: var(--green-bg); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.5); }
-  .cell-plus { background: var(--blue-bg); color: #93c5fd; border: 1px solid rgba(59,130,246,0.4); }
-  .cell-minus { background: var(--red-bg); color: #fda4af; border: 1px solid rgba(244,63,94,0.4); }
-  .cell-low { background: var(--gray-bg); color: #94a3b8; border: 1px solid rgba(148,163,184,0.3); }
-  .cell-none { color: #475569; }
+  .mc-high { background: #15803d; color: #fff; }
+  .mc-low { background: #334155; color: #cbd5e1; }
+  .mc-short { background: #1e293b; color: #64748b; border: 1px dashed #475569; }
+  .mc-empty { color: #475569; }
 
-  /* 予測ランキングカード */
-  .rank-card {
-    background: var(--bg-elevated);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 14px;
-    margin-bottom: 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+  .rank-item {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 12px; margin-bottom: 8px;
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
   }
-  .rank-card.top-rank { border-color: rgba(56, 189, 248, 0.6); box-shadow: 0 0 16px rgba(56, 189, 248, 0.08); }
-  .rank-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .rank-left { display: flex; align-items: center; gap: 10px; }
-  .rank-num {
-    width: 30px; height: 30px; border-radius: 50%;
+  .rank-left { display: flex; gap: 10px; align-items: flex-start; }
+  .rank-no {
+    width: 28px; height: 28px; border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
-    font-weight: 800; font-size: 13px; background: var(--bg-card); border: 1px solid var(--border);
+    font-weight: 800; font-size: 13px; flex-shrink: 0;
+    background: var(--card-alt); color: var(--text);
   }
-  .rank-1 { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border-color: #f59e0b; }
-  .rank-2 { background: rgba(148, 163, 184, 0.2); color: #e2e8f0; border-color: #94a3b8; }
-  .rank-3 { background: rgba(217, 119, 6, 0.2); color: #fdba74; border-color: #d97706; }
-  .unit-title { font-size: 16px; font-weight: 800; }
-  .score-box { text-align: right; }
-  .score-val { font-size: 22px; font-weight: 800; color: var(--accent); line-height: 1; }
-  .score-unit { font-size: 11px; color: var(--text-muted); }
-  .tag-list { display: flex; flex-wrap: wrap; gap: 6px; }
-  .prev-summary { font-size: 11px; color: var(--text-muted); background: var(--bg-card); padding: 6px 10px; border-radius: 6px; }
+  .rank-no.top1 { background: #ca8a04; color: #fff; }
+  .rank-no.top2 { background: #64748b; color: #fff; }
+  .rank-no.top3 { background: #9a3412; color: #fff; }
+  .rank-unit { font-size: 15px; font-weight: 700; }
+  .rank-reasons { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .rank-score { text-align: right; flex-shrink: 0; }
+  .score-val { font-size: 18px; font-weight: 800; color: var(--accent); }
+  .score-lbl { font-size: 10px; color: var(--muted); }
 
-  /* アラートバナー */
-  .alert-banner {
-    padding: 12px 14px;
-    border-radius: var(--radius-sm);
-    font-size: 12px;
-    font-weight: 600;
-    margin-bottom: 12px;
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    line-height: 1.5;
+  details {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px; margin-top: 10px;
   }
-  .alert-warn { background: var(--amber-bg); border: 1px solid rgba(245, 158, 11, 0.5); color: #fde68a; }
-  .alert-danger { background: var(--red-bg); border: 1px solid rgba(244, 63, 94, 0.5); color: #fecdd3; }
+  summary { cursor: pointer; font-weight: 600; font-size: 13px; color: var(--accent); }
 
-  /* 確認バー＆トースト */
-  .confirm-bar {
-    display: none;
-    background: #3f1222;
-    border: 1px solid var(--red);
-    border-radius: var(--radius-sm);
-    padding: 10px 14px;
-    margin-bottom: 12px;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    flex-wrap: wrap;
+  .modal-backdrop {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+    z-index: 100; align-items: center; justify-content: center; padding: 14px;
   }
-  .confirm-bar.show { display: flex; }
-  #toast {
-    position: fixed;
-    bottom: 24px;
-    left: 50%;
-    transform: translateX(-50%) translateY(20px);
-    background: #10b981;
-    color: #052e16;
-    font-weight: 800;
-    font-size: 12px;
-    padding: 10px 18px;
-    border-radius: 999px;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
-    opacity: 0;
-    pointer-events: none;
-    transition: all 0.25s ease;
-    z-index: 100;
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); width: 100%; max-width: 460px;
+    padding: 16px; max-height: 90vh; overflow-y: auto;
   }
-  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .modal h2 { margin: 0 0 12px 0; font-size: 16px; }
 
-  .filter-bar {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    margin-bottom: 14px;
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    padding: 12px;
-    border-radius: var(--radius);
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: #0ea5e9; color: #fff; padding: 9px 16px; border-radius: 999px;
+    font-weight: 700; font-size: 13px; z-index: 200;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.4);
   }
-  .filter-bar .field { flex: 1; min-width: 130px; }
+  .toast.show { opacity: 1; }
 
-  .empty-state {
-    text-align: center;
-    padding: 36px 16px;
-    color: var(--text-muted);
-    font-size: 13px;
+  footer {
+    text-align: center; color: var(--muted); font-size: 11px;
+    margin-top: 24px; padding: 12px; border-top: 1px solid var(--border);
   }
 </style>
 </head>
 <body>
 
 <header>
-  <div class="header-inner">
-    <div class="brand">
-      <span class="brand-dot"></span>
-      <span>狙い台予測ツール <span style="color:var(--accent); font-size:12px; font-weight:700;">v1.0</span></span>
-    </div>
-    <div class="header-actions">
-      <button type="button" id="btnSample" class="btn-sm">サンプル読込</button>
-      <button type="button" id="btnExportJson" class="btn-sm">JSON保存</button>
-      <button type="button" id="btnImportJson" class="btn-sm">JSON読込</button>
-      <button type="button" id="btnExportCsv" class="btn-sm">CSV出力</button>
-      <button type="button" id="btnClearAll" class="btn-sm btn-danger">全初期化</button>
-      <input type="file" id="fileImportJson" accept=".json" style="display:none">
-    </div>
+  <div class="title-wrap">
+    <h1>狙い台予測ツール</h1>
+    <span class="ver-badge">v1.0</span>
+  </div>
+  <div class="header-actions">
+    <button class="small" onclick="loadSampleData()">サンプル読込</button>
+    <button class="small" onclick="openDataModal()">データ管理</button>
   </div>
 </header>
 
-<nav class="tab-bar">
-  <div class="tab-bar-inner">
-    <button type="button" class="tab-btn active" data-tab="input">1. データ入力</button>
-    <button type="button" class="tab-btn" data-tab="base">2. 店舗ベース</button>
-    <button type="button" class="tab-btn" data-tab="habit">3. 傾向分析</button>
-    <button type="button" class="tab-btn" data-tab="predict">4. 狙い台予測</button>
-  </div>
-</nav>
-
-<main>
-  <!-- 確認バー（confirm代替） -->
-  <div id="confirmBar" class="confirm-bar">
-    <span id="confirmMsg" style="font-size:12px; font-weight:700; color:#fecdd3;"></span>
-    <div style="display:flex; gap:8px;">
-      <button type="button" id="btnConfirmCancel" class="btn-sm">キャンセル</button>
-      <button type="button" id="btnConfirmOk" class="btn-sm btn-danger">実行する</button>
+<div class="container">
+  <!-- 店舗・機種セレクタ -->
+  <div class="context-bar">
+    <div class="ctx-group">
+      <div class="ctx-label">
+        <span>対象店舗</span>
+        <button class="small" style="padding:2px 6px;font-size:11px;" onclick="addStorePrompt()">＋店舗追加</button>
+      </div>
+      <div class="ctx-row">
+        <select id="storeSelect" onchange="onContextChange()"></select>
+      </div>
+    </div>
+    <div class="ctx-group">
+      <div class="ctx-label">
+        <span>対象機種（高設定挙動の判定基準）</span>
+        <button class="small" style="padding:2px 6px;font-size:11px;" onclick="openMachineModal()">＋追加 / 基準設定</button>
+      </div>
+      <div class="ctx-row">
+        <select id="machineSelect" onchange="onContextChange()"></select>
+      </div>
     </div>
   </div>
 
-  <!-- ========================================== -->
-  <!-- タブ1：データ入力 -->
-  <!-- ========================================== -->
-  <section id="tab-input" class="tab-panel active">
+  <!-- タブ -->
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="input" onclick="switchTab('input')">1. データ入力</button>
+    <button class="tab-btn" data-tab="base" onclick="switchTab('base')">2. 店舗ベース</button>
+    <button class="tab-btn" data-tab="trend" onclick="switchTab('trend')">3. 傾向分析</button>
+    <button class="tab-btn" data-tab="predict" onclick="switchTab('predict')">4. 狙い台予測</button>
+  </div>
+
+  <!-- 1. データ入力 -->
+  <section id="panel-input" class="panel active">
     <div class="card">
-      <div class="card-header">
-        <h2 class="card-title">対象ホール・機種・日付</h2>
-        <span class="badge" id="totalRecordsBadge">累計 0 件</span>
-      </div>
-      <div class="grid-4">
+      <h2>
+        <span>稼働データ登録</span>
+        <span id="criteriaSummary" style="font-size:11px;color:var(--muted);font-weight:400;"></span>
+      </h2>
+      <div class="form-grid">
         <div class="field">
-          <label>店舗名（自由入力可）</label>
-          <input type="text" id="inStore" list="storeList" placeholder="例: ホールA">
-          <datalist id="storeList"></datalist>
-        </div>
-        <div class="field">
-          <label>機種名（選択/自由入力）</label>
-          <input type="text" id="inMachine" list="machineList" placeholder="例: マイジャグラーⅥ">
-          <datalist id="machineList"></datalist>
-        </div>
-        <div class="field">
-          <label>日付</label>
-          <input type="date" id="inDate">
+          <label>稼働日</label>
+          <input type="date" id="inDate" onchange="renderDayRecords()">
         </div>
         <div class="field">
           <label>日区分</label>
           <select id="inDayType">
-            <option value="通常日">通常日</option>
-            <option value="特定日">特定日</option>
-            <option value="新台入替">新台入替</option>
-            <option value="その他">その他</option>
+            <option value="normal">通常日</option>
+            <option value="event">特定日（イベント）</option>
+            <option value="new">新台入替</option>
+            <option value="weekend">土日祝</option>
           </select>
         </div>
       </div>
+      <div class="form-grid" style="margin-top:10px;">
+        <div class="field">
+          <label>台番号</label>
+          <input type="number" id="inUnit" inputmode="numeric" placeholder="例: 101">
+        </div>
+        <div class="field">
+          <label>総回転数 (G)</label>
+          <input type="number" id="inGames" inputmode="numeric" placeholder="例: 6500">
+        </div>
+      </div>
+      <div class="form-grid-3" style="margin-top:10px;">
+        <div class="field">
+          <label>BIG回数</label>
+          <input type="number" id="inBig" inputmode="numeric" placeholder="0">
+        </div>
+        <div class="field">
+          <label>REG回数</label>
+          <input type="number" id="inReg" inputmode="numeric" placeholder="0">
+        </div>
+        <div class="field">
+          <label>差枚数 (任意)</label>
+          <input type="number" id="inDiff" inputmode="numeric" placeholder="例: +1500">
+        </div>
+      </div>
+      <div class="field" style="margin-top:10px;">
+        <label>メモ（任意）</label>
+        <input type="text" id="inMemo" placeholder="例: 角台、並び挙動など">
+      </div>
 
-      <!-- 機種基準設定（折りたたみ） -->
+      <div class="btn-row">
+        <button class="primary" onclick="saveRecord(true)">保存して次の台へ (+1)</button>
+        <button class="success" onclick="saveRecord(false)">この台を保存</button>
+      </div>
+
       <details>
-        <summary>⚙ 機種ごとの「高設定挙動」判定基準をカスタマイズ</summary>
-        <div class="details-body">
-          <p style="font-size:11px; color:var(--text-muted); margin:0 0 10px 0;">
-            現在選択中の機種（<strong id="ruleMachineName" style="color:var(--accent);">-</strong>）に対する高設定挙動の判定ルールです。
-          </p>
-          <div class="grid-4">
-            <div class="field">
-              <label>機種タイプ</label>
-              <select id="ruleType">
-                <option value="A">Aタイプ（合算確率重視）</option>
-                <option value="AT">AT機・スマスロ（差枚重視）</option>
-              </select>
-            </div>
-            <div class="field">
-              <label>最低回転数 (G)</label>
-              <input type="number" id="ruleMinGames" value="3000" step="500">
-            </div>
-            <div class="field">
-              <label>高設定合算基準 (1/X以下)</label>
-              <input type="number" id="ruleMaxCombined" value="135" step="1">
-            </div>
-            <div class="field">
-              <label>高設定差枚基準 (+枚以上)</label>
-              <input type="number" id="ruleMinDiff" value="1500" step="100">
-            </div>
-          </div>
-          <div style="margin-top:10px; display:flex; justify-content:flex-end;">
-            <button type="button" id="btnSaveRule" class="btn-primary btn-sm">この機種の基準を保存</button>
-          </div>
+        <summary>一括ペースト取込（CSV / タブ区切り）</summary>
+        <p style="font-size:12px;color:var(--muted);margin:6px 0;">
+          上の「稼働日」「日区分」に対して複数台をまとめて登録します。<br>
+          形式：<code>台番号,総回転数,BIG,REG,差枚数</code>（カンマまたはタブ区切り、差枚数は省略可）
+        </p>
+        <textarea id="bulkText" rows="5" placeholder="101,7200,30,28,2100&#10;102,4800,15,12,-850&#10;103,8100,35,33,3200"></textarea>
+        <div class="btn-row" style="margin-top:8px;">
+          <button class="primary" onclick="importBulk()">一括取込を実行</button>
         </div>
       </details>
     </div>
 
-    <!-- 連続入力フォーム -->
     <div class="card">
-      <div class="card-header">
-        <h2 class="card-title">⚡ 連続入力フォーム</h2>
-        <span style="font-size:11px; color:var(--text-muted);">保存すると台番号が自動で+1されます</span>
-      </div>
-      <form id="singleForm">
-        <div class="grid-5">
-          <div class="field">
-            <label>台番号 *</label>
-            <input type="number" id="inUnit" inputmode="numeric" required placeholder="101">
-          </div>
-          <div class="field">
-            <label>総回転数 (G) *</label>
-            <input type="number" id="inGames" inputmode="numeric" required placeholder="5500">
-          </div>
-          <div class="field">
-            <label>差枚数 (±) *</label>
-            <input type="number" id="inDiff" inputmode="numeric" required placeholder="1200">
-          </div>
-          <div class="field">
-            <label>BIG回数 (任意)</label>
-            <input type="number" id="inBig" inputmode="numeric" placeholder="22">
-          </div>
-          <div class="field">
-            <label>REG回数 (任意)</label>
-            <input type="number" id="inReg" inputmode="numeric" placeholder="18">
-          </div>
-        </div>
-        <div style="margin-top:12px; display:flex; gap:8px; justify-content:flex-end;">
-          <button type="submit" class="btn-primary" style="padding:10px 18px; font-size:13px;">保存して次の台へ (+1)</button>
-        </div>
-      </form>
-
-      <!-- 一括ペースト取込 -->
-      <details style="margin-top:14px;">
-        <summary>📋 一括ペースト取込（CSV / TSV・スプレッドシート対応）</summary>
-        <div class="details-body">
-          <p style="font-size:11px; color:var(--text-muted); margin:0 0 8px 0;">
-            1行に1台ずつ「<code>台番号, 総回転数, 差枚数, BIG(任意), REG(任意)</code>」の順で貼り付けてください（カンマ区切り・タブ区切り両対応）。
-          </p>
-          <textarea id="bulkText" placeholder="101&#9;6200&#9;1850&#9;26&#9;24&#10;102&#9;4800&#9;-950&#9;14&#9;11"></textarea>
-          <div style="margin-top:8px; display:flex; gap:8px;">
-            <button type="button" id="btnBulkPreview" class="btn-sm">プレビュー確認</button>
-            <button type="button" id="btnBulkImport" class="btn-green btn-sm" disabled>一括登録を実行</button>
-          </div>
-          <div id="bulkPreviewArea" style="margin-top:10px;"></div>
-        </div>
-      </details>
-    </div>
-
-    <!-- 選択中の日付・店舗・機種の登録済み一覧 -->
-    <div class="card">
-      <div class="card-header">
-        <h2 class="card-title">登録済みデータ一覧（選択中の条件）</h2>
-        <span id="dayListCount" class="badge">0 台</span>
-      </div>
+      <h2>
+        <span id="dayListTitle">登録済みデータ</span>
+        <span id="dayListCount" style="font-size:12px;color:var(--muted);"></span>
+      </h2>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
               <th>台番</th>
               <th>回転数</th>
-              <th>差枚</th>
-              <th>BIG / REG</th>
+              <th>B / R</th>
               <th>合算</th>
+              <th>差枚</th>
               <th>判定</th>
               <th>操作</th>
             </tr>
           </thead>
-          <tbody id="dayListBody"></tbody>
+          <tbody id="dayRecordsBody"></tbody>
         </table>
       </div>
     </div>
   </section>
 
-  <!-- ========================================== -->
-  <!-- タブ2：店舗ベース -->
-  <!-- ========================================== -->
-  <section id="tab-base" class="tab-panel">
-    <div class="filter-bar">
-      <div class="field">
-        <label>対象店舗</label>
-        <select id="baseStore"></select>
+  <!-- 2. 店舗ベース -->
+  <section id="panel-base" class="panel">
+    <div id="baseAlert"></div>
+    <div class="card">
+      <h2>日区分別 店舗ベース集計</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>日区分</th>
+              <th>延べ台数</th>
+              <th>平均回転</th>
+              <th>平均差枚</th>
+              <th>高挙動率</th>
+              <th>全体合算</th>
+            </tr>
+          </thead>
+          <tbody id="dayTypeStatsBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <h2>曜日別 集計</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>曜日</th>
+              <th>延べ台数</th>
+              <th>平均回転</th>
+              <th>平均差枚</th>
+              <th>高挙動率</th>
+            </tr>
+          </thead>
+          <tbody id="weekdayStatsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 傾向分析 -->
+  <section id="panel-trend" class="panel">
+    <div id="trendAlert"></div>
+    <div class="card">
+      <h2>前日挙動 → 翌日遷移分析（上げ・据え置き傾向）</h2>
+      <p style="font-size:12px;color:var(--muted);margin-top:0;">
+        同一台で連続した稼働日データがある組み合わせから、翌日に高設定挙動へ遷移した割合を集計します。
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>前日の状態</th>
+              <th>サンプル数</th>
+              <th>翌日 高挙動数</th>
+              <th>翌日 高挙動率</th>
+              <th>翌日 平均差枚</th>
+            </tr>
+          </thead>
+          <tbody id="transitionStatsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>台番号 末尾別ヒートマップ（0$301C9）</h2>
+      <div id="tailHeatmap" class="heatmap-grid"></div>
+    </div>
+
+    <div class="card">
+      <h2>直近推移マップ（最大10日分）</h2>
+      <p style="font-size:11px;color:var(--muted);margin-top:0;">
+        <span class="matrix-cell mc-high">高</span> 高設定挙動 /
+        <span class="matrix-cell mc-low">低</span> 低$301C中間挙動 /
+        <span class="matrix-cell mc-short">少</span> 回転数不足（対象外）
+      </p>
+      <div class="table-wrap" id="recentMatrixWrap"></div>
+    </div>
+  </section>
+
+  <!-- 4. 狙い台予測 -->
+  <section id="panel-predict" class="panel">
+    <div class="card">
+      <h2>予測条件の設定</h2>
+      <div class="form-grid">
+        <div class="field">
+          <label>基準日（最新データの翌日を予測）</label>
+          <select id="predBaseDate" onchange="renderPrediction()"></select>
+        </div>
+        <div class="field">
+          <label>予測日の日区分</label>
+          <select id="predDayType" onchange="renderPrediction()">
+            <option value="event">特定日（イベント）</option>
+            <option value="normal">通常日</option>
+            <option value="new">新台入替</option>
+            <option value="weekend">土日祝</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div id="predictAlert"></div>
+
+    <div class="card">
+      <h2>狙い台ランキング（スコア順）</h2>
+      <p style="font-size:12px;color:var(--muted);margin-top:0;">
+        「前日挙動からの遷移率」「末尾番号の強さ」「台別の過去高挙動実績」を合算し、相対スコア（0$301C100）で順位付けしています。
+      </p>
+      <div id="rankingList"></div>
+    </div>
+  </section>
+</div>
+
+<footer>
+  狙い台予測ツール v1.0 ｜ データは端末ブラウザ内（localStorage）に保存されます
+</footer>
+
+<!-- 機種追加・基準設定モーダル -->
+<div id="machineModal" class="modal-backdrop" onclick="if(event.target===this)closeMachineModal()">
+  <div class="modal">
+    <h2>機種の追加・判定基準設定</h2>
+    <div class="field" style="margin-bottom:10px;">
+      <label>操作モード</label>
+      <select id="mMode" onchange="onMachineModalMode()">
+        <option value="edit">現在選択中の機種の基準を変更</option>
+        <option value="add">新しい機種を追加</option>
+      </select>
+    </div>
+    <div class="field" style="margin-bottom:10px;">
+      <label>機種名</label>
+      <input type="text" id="mName" placeholder="例: マイジャグラーⅥ / 北斗の拳">
+    </div>
+    <div class="field" style="margin-bottom:10px;">
+      <label>高設定挙動の判定方式</label>
+      <select id="mRuleType" onchange="toggleRuleInputs()">
+        <option value="comb">Aタイプ向け（ボーナス合算確率 1/X 以下）</option>
+        <option value="diff">AT機向け（差枚数 +X 枚以上）</option>
+      </select>
+    </div>
+    <div class="form-grid" style="margin-bottom:10px;">
+      <div class="field" id="mCombWrap">
+        <label>合算基準 (1/X 以下)</label>
+        <input type="number" id="mComb" value="135" inputmode="decimal">
+      </div>
+      <div class="field" id="mDiffWrap" style="display:none;">
+        <label>差枚基準 (+X 枚以上)</label>
+        <input type="number" id="mDiff" value="1500" inputmode="numeric">
       </div>
       <div class="field">
-        <label>対象機種</label>
-        <select id="baseMachine"></select>
-    
+        <label>最低回転数フィルタ (G)</label>
+        <input type="number" id="mMinGames" value="3000" inputmode="numeric">
+      </div>
+    </div>
+    <div class="btn-row">
+      <button onclick="closeMachineModal()">閉じる</button>
+      <button class="primary" onclick="saveMachineModal()">保存する</button>
+    </div>
+  </div>
+</div>
+
+<!-- データ管理モーダル -->
+<div id="dataModal" class="modal-backdrop" onclick="if(event.target===this)closeDataModal()">
+  <div class="modal">
+    <h2>データ管理（バックアップ・共有）</h2>
+    <p style="font-size:12px;color:var(--muted);margin-top:0;">
+      入力データは端末ブラウザ内に保存されています。機種変更や仲間へのデータ共有時はJSON書き出し・読込を使用してください。
+    </p>
+    <div class="btn-row" style="flex-direction:column;">
+      <button class="primary" onclick="exportJSON()">JSONファイルとして書き出し</button>
+      <button onclick="document.getElementById('importFile').click()">JSONファイルを読み込み（上書き）</button>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none;" onchange="importJSON(event)">
+      <button class="danger" onclick="clearAllData()">全データを初期化（削除）</button>
+    </div>
+    <div class="btn-row">
+      <button onclick="closeDataModal()">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const STORAGE_KEY = 'neraidai_predictor_v1_data';
+const DAY_TYPES = {
+  normal: '通常日',
+  event: '特定日',
+  new: '新台入替',
+  weekend: '土日祝'
+};
+const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
+
+let state = {
+  stores: [{ id: 's1', name: 'マイホールA' }],
+  machines: [
+    { id: 'm1', name: 'マイジャグラーⅥ', ruleType: 'comb', combThreshold: 135, diffThreshold: 1500, minGames: 3000 },
+    { id: 'm2', name: '汎用AT機', ruleType: 'diff', combThreshold: 135, diffThreshold: 1500, minGames: 3000 }
+  ],
+  records: [],
+  currentStoreId: 's1',
+  currentMachineId: 'm1'
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.stores) && Array.isArray(parsed.machines)) {
+        state = parsed;
+      }
+    }
+  } catch (e) {
+    console.warn('localStorage load error:', e);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+    showToast('保存エラー: ブラウザの保存領域を確認してください');
+  }
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function todayStr() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function getCurrentMachine() {
+  return state.machines.find(m => m.id === state.currentMachineId) || state.machines[0];
+}
+
+function getFilteredRecords() {
+  return state.records.filter(r => r.storeId === state.currentStoreId && r.machineId === state.currentMachineId);
+}
+
+function evalRecord(rec, machine) {
+  const games = Number(rec.games) || 0;
+  const big = Number(rec.big) || 0;
+  const reg = Number(rec.reg) || 0;
+  const totalBonus = big + reg;
+  const comb = totalBonus > 0 ? games / totalBonus : Infinity;
+  const diff = (rec.diff !== '' && rec.diff !== null && rec.diff !== undefined) ? Number(rec.diff) : null;
+
+  if (games < machine.minGames) {
+    return { status: 'short', label: '回転不足', comb, diff };
+  }
+  let isHigh = false;
+  if (machine.ruleType === 'comb') {
+    isHigh = comb <= machine.combThreshold;
+  } else {
+    isHigh = diff !== null && diff >= machine.diffThreshold;
+  }
+  return { status: isHigh ? 'high' : 'low', label: isHigh ? '高挙動' : '低$301C中', comb, diff };
+}
+
+function renderSelectors() {
+  const sSel = document.getElementById('storeSelect');
+  sSel.innerHTML = state.stores.map(s => `<option value="${s.id}" ${s.id === state.currentStoreId ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('');
+
+  const mSel = document.getElementById('machineSelect');
+  mSel.innerHTML = state.machines.map(m => `<option value="${m.id}" ${m.id === state.currentMachineId ? 'selected' : ''}>${escapeHtml(m.name)}</option>`).join('');
+
+  const m = getCurrentMachine();
+  const sumEl = document.getElementById('criteriaSummary');
+  if (m.ruleType === 'comb') {
+    sumEl.textContent = `基準: 合算1/${m.combThreshold}以下 (${m.minGames}G以上)`;
+  } else {
+    sumEl.textContent = `基準: 差枚+${m.diffThreshold}枚以上 (${m.minGames}G以上)`;
+  }
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+}
+
+function onContextChange() {
+  state.currentStoreId = document.getElementById('storeSelect').value;
+  state.currentMachineId = document.getElementById('machineSelect').value;
+  saveState();
+  renderSelectors();
+  refreshAllViews();
+}
+
+function addStorePrompt() {
+  const name = prompt('追加する店舗名を入力してください:');
+  if (!name || !name.trim()) return;
+  const id = 's' + Date.now();
+  state.stores.push({ id, name: name.trim() });
+  state.currentStoreId = id;
+  saveState();
+  renderSelectors();
+  refreshAllViews();
+  showToast(`店舗「${name.trim()}」を追加しました`);
+}
+
+function openMachineModal() {
+  document.getElementById('mMode').value = 'edit';
+  onMachineModalMode();
+  document.getElementById('machineModal').classList.add('open');
+}
+function closeMachineModal() {
+  document.getElementById('machineModal').classList.remove('open');
+}
+function onMachineModalMode() {
+  const mode = document.getElementById('mMode').value;
+  if (mode === 'edit') {
+    const m = getCurrentMachine();
+    document.getElementById('mName').value = m.name;
+    document.getElementById('mRuleType').value = m.ruleType;
+    document.getElementById('mComb').value = m.combThreshold;
+    document.getElementById('mDiff').value = m.diffThreshold;
+    document.getElementById('mMinGames').value = m.minGames;
+  } else {
+    document.getElementById('mName').value = '';
+    document.getElementById('mRuleType').value = 'comb';
+    document.getElementById('mComb').value = 135;
+    document.getElementById('mDiff').value = 1500;
+    document.getElementById('mMinGames').value = 3000;
+  }
+  toggleRuleInputs();
+}
+function toggleRuleInputs() {
+  const t = document.getElementById('mRuleType').value;
+  document.getElementById('mCombWrap').style.display = t === 'comb' ? 'flex' : 'none';
+  document.getElementById('mDiffWrap').style.display = t === 'diff' ? 'flex' : 'none';
+}
+function saveMachineModal() {
+  const mode = document.getElementById('mMode').value;
+  const name = document.getElementById('mName').value.trim();
+  if (!name) { alert('機種名を入力してください'); return; }
+  const ruleType = document.getElementById('mRuleType').value;
+  const combThreshold = Number(document.getElementById('mComb').value) || 135;
+  const diffThreshold = Number(document.getElementById('mDiff').value) || 1500;
+  const minGames = Number(document.getElementById('mMinGames').value) || 3000;
+
+  if (mode === 'edit') {
+    const m = getCurrentMachine();
+    m.name = name;
+    m.ruleType = ruleType;
+    m.combThreshold = combThreshold;
+    m.diffThreshold = diffThreshold;
+    m.minGames = minGames;
+  } else {
+    const id = 'm' + Date.now();
+    state.machines.push({ id, name, ruleType, combThreshold, diffThreshold, minGames });
+    state.currentMachineId = id;
+  }
+  saveState();
+  closeMachineModal();
+  renderSelectors();
+  refreshAllViews();
+  showToast('機種設定を保存しました');
+}
+
+function switchTab(tabId) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + tabId));
+  refreshAllViews();
+}
+
+function saveRecord(nextUnit) {
+  const date = document.getElementById('inDate').value;
+  const dayType = document.getElementById('inDayType').value;
+  const unit = document.getElementById('inUnit').value.trim();
+  const games = document.getElementById('inGames').value;
+  const big = document.getElementById('inBig').value || '0';
+  const reg = document.getElementById('inReg').value || '0';
+  const diff = document.getElementById('inDiff').value;
+  const memo = document.getElementById('inMemo').value.trim();
+
+  if (!date || !unit || games === '') {
+    alert('稼働日・台番号・総回転数は必須です');
+    return;
+  }
+
+  const idx = state.records.findIndex(r =>
+    r.storeId === state.currentStoreId &&
+    r.machineId === state.currentMachineId &&
+    r.date === date &&
+    String(r.unit) === String(unit)
+  );
+  const rec = {
+    id: idx >= 0 ? state.records[idx].id : ('r' + Date.now() + Math.random().toString(36).slice(2, 6)),
+    storeId: state.currentStoreId,
+    machineId: state.currentMachineId,
+    date, dayType,
+    unit: Number(unit),
+    games: Number(games),
+    big: Number(big),
+    reg: Number(reg),
+    diff: diff === '' ? null : Number(diff),
+    memo
+  };
+  if (idx >= 0) {
+    state.records[idx] = rec;
+  } else {
+    state.records.push(rec);
+  }
+  saveState();
+  refreshAllViews();
+  showToast(`${unit}番台を保存しました`);
+
+  if (nextUnit) {
+    document.getElementById('inUnit').value = Number(unit) + 1;
+    document.getElementById('inGames').value = '';
+    document.getElementById('inBig').value = '';
+    document.getElementById('inReg').value = '';
+    document.getElementById('inDiff').value = '';
+    document.getElementById('inMemo').value = '';
+    document.getElementById('inGames').focus();
+  }
+}
+
+function importBulk() {
+  const date = document.getElementById('inDate').value;
+  const dayType = document.getElementById('inDayType').value;
+  const text = document.getElementById('bulkText').value.trim();
+  if (!date || !text) { alert('稼働日とペーストデータを入力してください'); return; }
+
+  const lines = text.split(/\r?\n/);
+  let count = 0;
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    const cols = trimmed.split(/[,\t\s]+/);
+    if (cols.length < 2) continue;
+    const unit = Number(cols[0]);
+    const games = Number(cols[1]);
+    if (isNaN(unit) || isNaN(games)) continue;
+    const big = cols[2] !== undefined && !isNaN(Number(cols[2])) ? Number(cols[2]) : 0;
+    const reg = cols[3] !== undefined && !isNaN(Number(cols[3])) ? Number(cols[3]) : 0;
+    const diff = cols[4] !== undefined && cols[4] !== '' && !isNaN(Number(cols[4])) ? Number(cols[4]) : null;
+
+    const idx = state.records.findIndex(r =>
+      r.storeId === state.currentStoreId &&
+      r.machineId === state.currentMachineId &&
+      r.date === date &&
+      Number(r.unit) === unit
+    );
+    const rec = {
+      id: idx >= 0 ? state.records[idx].id : ('r' + Date.now() + Math.random().toString(36).slice(2, 6)),
+      storeId: state.currentStoreId,
+      machineId: state.currentMachineId,
+      date, dayType, unit, games, big, reg, diff, memo: ''
+    };
+    if (idx >= 0) state.records[idx] = rec;
+    else state.records.push(rec);
+    count++;
+  }
+  if (count > 0) {
+    saveState();
+    document.getElementById('bulkText').value = '';
+    refreshAllViews();
+    showToast(`${count}台分を一括登録しました`);
+  } else {
+    alert('読み込めるデータ行が見つかりませんでした');
+  }
+}
+
+function deleteRecord(id) {
+  if (!confirm('このレコードを削除しますか？')) return;
+  state.records = state.records.filter(r => r.id !== id);
+  saveState();
+  refreshAllViews();
+  showToast('削除しました');
+}
+
+function editRecord(id) {
+  const r = state.records.find(x => x.id === id);
+  if (!r) return;
+  document.getElementById('inDate').value = r.date;
+  document.getElementById('inDayType').value = r.dayType;
+  document.getElementById('inUnit').value = r.unit;
+  document.getElementById('inGames').value = r.games;
+  document.getElementById('inBig').value = r.big;
+  document.getElementById('inReg').value = r.reg;
+  document.getElementById('inDiff').value = r.diff !== null ? r.diff : '';
+  document.getElementById('inMemo').value = r.memo || '';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderDayRecords() {
+  const date = document.getElementById('inDate').value;
+  const machine = getCurrentMachine();
+  const list = getFilteredRecords()
+    .filter(r => r.date === date)
+    .sort((a, b) => a.unit - b.unit);
+
+  document.getElementById('dayListTitle').textContent = `${date || '未選択'} の登録データ`;
+  document.getElementById('dayListCount').textContent = `${list.length}台`;
+
+  const tbody = document.getElementById('dayRecordsBody');
+  if (list.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:16px;">この日のデータはまだありません</td></tr>';
+    return;
+  }
+  tbody.innerHTML = list.map(r => {
+    const ev = evalRecord(r, machine);
+    const combStr = isFinite(ev.comb) ? `1/${ev.comb.toFixed(1)}` : '-';
+    const diffStr = ev.diff !== null ? `<span class="${ev.diff >= 0 ? 'num-pos' : 'num-neg'}">${ev.diff >= 0 ? '+' : ''}${ev.diff}</span>` : '-';
+    const pillClass = ev.status === 'high' ? 'high' : (ev.status === 'short' ? 'none' : 'low');
+    return `<tr>
+      <td><strong>${r.unit}</strong></td>
+      <td>${r.games.toLocaleString()}</td>
+      <td>${r.big}/${r.reg}</td>
+      <td>${combStr}</td>
+      <td>${diffStr}</td>
+      <td><span class="pill ${pillClass}">${ev.label}</span></td>
+      <td>
+        <button class="small" onclick="editRecord('${r.id}')">編集</button>
+        <button class="small danger" onclick="deleteRecord('${r.id}')">×</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function renderBaseStats() {
+  const recs = getFilteredRecords();
+  const machine = getCurrentMachine();
+  const alertEl = document.getElementById('baseAlert');
+
+  if (recs.length === 0) {
+    alertEl.innerHTML = '<div class="alert info">データがまだ登録されていません。「1. データ入力」または右上の「サンプル読込」からデータを追加してください。</div>';
+    document.getElementById('dayTypeStatsBody').innerHTML = '';
+    document.getElementById('weekdayStatsBody').innerHTML = '';
+    return;
+  }
+
+  // 日区分別
+  const byType = {};
+  Object.keys(DAY_TYPES).forEach(k => byType[k] = { count: 0, valid: 0, high: 0, games: 0, bonus: 0, diffSum: 0, diffCnt: 0 });
+  const byWd = Array.from({ length: 7 }, () => ({ count: 0, valid: 0, high: 0, games: 0, diffSum: 0, diffCnt: 0 }));
+
+  recs.forEach(r => {
+    const ev = evalRecord(r, machine);
+    const t = byType[r.dayType] || byType.normal;
+    t.count++;
+    t.games += r.games;
+    t.bonus += (r.big + r.reg);
+    if (ev.status !== 'short') {
+      t.valid++;
+      if (ev.status === 'high') t.high++;
+    }
+    if (ev.diff !== null) { t.diffSum += ev.diff; t.diffCnt++; }
+
+    const wd = new Date(r.date + 'T00:00:00').getDay();
+    if (!isNaN(wd)) {
+      const w = byWd[wd];
+      w.count++;
+      w.games += r.games;
+      if (ev.status !== 'short') {
+        w.valid++;
+        if (ev.status === 'high') w.high++;
+      }
+      if (ev.diff !== null) { w.diffSum += ev.diff; w.diffCnt++; }
+    }
+  });
+
+  // 客観アラート
+  const evStats = byType.event;
+  const normStats = byType.normal;
+  let alerts = [];
+  if (recs.length < 20) {
+    alerts.push('<div class="alert warn"><strong>サンプル不足:</strong> 延べ台数が20台未満のため、店舗ベースの傾向は確率のブレの影響を大きく受けます。</div>');
+  }
+  if (normStats.diffCnt >= 5 && (normStats.diffSum / normStats.diffCnt) < -200) {
+    alerts.push(`<div class="alert danger"><strong>通常日の回収傾向:</strong> 通常日の平均差枚が <strong>${Math.round(normStats.diffSum / normStats.diffCnt)}枚</strong> です。通常日の稼働は控えるのが合理的です。</div>`);
+  }
+  if (evStats.valid >= 5 && (evStats.high / evStats.valid) >= 0.25) {
+    alerts.push(`<div class="alert good"><strong>特定日の還元傾向:</strong> 特定日の高挙動率が <strong>${Math.round(evStats.high / evStats.valid * 100)}%</strong> あり、狙い台選定の優位性が期待できます。</div>`);
+  }
+  alertEl.innerHTML = alerts.join('');
+
+  document.getElementById('dayTypeStatsBody').innerHTML = Object.keys(DAY_TYPES).map(k => {
+    const d = byType[k];
+    if (d.count === 0) return '';
+    const avgG = Math.round(d.games / d.count);
+    const avgDiff = d.diffCnt > 0 ? Math.round(d.diffSum / d.diffCnt) : null;
+    const rate = d.valid > 0 ? (d.high / d.valid * 100).toFixed(1) + '%' : '-';
+    const comb = d.bonus > 0 ? '1/' + (d.games / d.bonus).toFixed(1) : '-';
+    const diffHtml = avgDiff !== null ? `<span class="${avgDiff >= 0 ? 'num-pos' : 'num-neg'}">${avgDiff >= 0 ? '+' : ''}${avgDiff}</span>` : '-';
+    return `<tr>
+      <td><strong>${DAY_TYPES[k]}</strong></td>
+      <td>${d.count}台</td>
+      <td>${avgG.toLocaleString()}G</td>
+      <td>${diffHtml}</td>
+      <td>${rate}</td>
+      <td>${comb}</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('weekdayStatsBody').innerHTML = byWd.map((w, i) => {
+    if (w.count === 0) return '';
+    const avgG = Math.round(w.games / w.count);
+    const avgDiff = w.diffCnt > 0 ? Math.round(w.diffSum / w.diffCnt) : null;
+    const rate = w.valid > 0 ? (w.high / w.valid * 100).toFixed(1) + '%' : '-';
+    const diffHtml = avgDiff !== null ? `<span class="${avgDiff >= 0 ? 'num-pos' : 'num-neg'}">${avgDiff >= 0 ? '+' : ''}${avgDiff}</span>` : '-';
+    return `<tr>
+      <td><strong>${WEEKDAYS[i]}曜</strong></td>
+      <td>${w.count}台</td>
+      <td>${avgG.toLocaleString()}G</td>
+      <td>${diffHtml}</td>
+      <td>${rate}</td>
+    </tr>`;
+  }).join('');
+}
+
+function calcTransitions(recs, machine) {
+  const byUnit = {};
+  recs.forEach(r => {
+    if (!byUnit[r.unit]) byUnit[r.unit] = [];
+    byUnit[r.unit].push(r);
+  });
+
+  const buckets = {
+    lowToNext: { label: '前日 低$301C中挙動（上げ狙い）', n: 0, high: 0, diffSum: 0, diffCnt: 0 },
+    highToNext: { label: '前日 高設定挙動（据え置き）', n: 0, high: 0, diffSum: 0, diffCnt: 0 },
+    negDiffToNext: { label: '前日 差枚マイナス（凹み上げ）', n: 0, high: 0, diffSum: 0, diffCnt: 0 },
+    shortToNext: { label: '前日 回転数不足', n: 0, high: 0, diffSum: 0, diffCnt: 0 }
+  };
+
+  Object.values(byUnit).forEach(arr => {
+    arr.sort((a, b) => a.date.localeCompare(b.date));
+    for (let i = 0; i < arr.length - 1; i++) {
+      const prev = arr[i];
+      const next = arr[i + 1];
+      const d1 = new Date(prev.date + 'T00:00:00');
+      const d2 = new Date(next.date + 'T00:00:00');
+      const diffDays = Math.round((d2 - d1) / 86400000);
+      if (diffDays !== 1) continue;
+
+      const evPrev = evalRecord(prev, machine);
+      const evNext = evalRecord(next, machine);
+      if (evNext.status === 'short') continue;
+
+      const add = (b) => {
+        b.n++;
+        if (evNext.status === 'high') b.high++;
+        if (evNext.diff !== null) { b.diffSum += evNext.diff; b.diffCnt++; }
+      };
+
+      if (evPrev.status === 'low') add(buckets.lowToNext);
+      else if (evPrev.status === 'high') add(buckets.highToNext);
+      else if (evPrev.status === 'short') add(buckets.shortToNext);
+
+      if (evPrev.diff !== null && evPrev.diff < 0) add(buckets.negDiffToNext);
+    }
+  });
+  return buckets;
+}
+
+function calcTailStats(recs, machine) {
+  const tails = Array.from({ length: 10 }, (_, d) => ({ digit: d, valid: 0, high: 0, diffSum: 0, diffCnt: 0 }));
+  recs.forEach(r => {
+    const ev = evalRecord(r, machine);
+    const d = Math.abs(Number(r.unit)) % 10;
+    const t = tails[d];
+    if (ev.status !== 'short') {
+      t.valid++;
+      if (ev.status === 'high') t.high++;
+    }
+    if (ev.diff !== null) { t.diffSum += ev.diff; t.diffCnt++; }
+  });
+  return tails;
+}
+
+function renderTrendStats() {
+  const recs = getFilteredRecords();
+  const machine = getCurrentMachine();
+  const alertEl = document.getElementById('trendAlert');
+
+  if (recs.length === 0) {
+    alertEl.innerHTML = '<div class="alert info">データがありません。</div>';
+    document.getElementById('transitionStatsBody').innerHTML = '';
+    document.getElementById('tailHeatmap').innerHTML = '';
+    document.getElementById('recentMatrixWrap').innerHTML = '';
+    return;
+  }
+
+  const trans = calcTransitions(recs, machine);
+  const totalPairs = trans.lowToNext.n + trans.highToNext.n + trans.shortToNext.n;
+  alertEl.innerHTML = totalPairs < 10
+    ? '<div class="alert warn"><strong>連続日サンプル不足:</strong> 同一台の連続日ペアが10組未満です。傾向の信頼性を高めるため、複数日分のデータ蓄積を推奨します。</div>'
+    : '';
+
+  document.getElementById('transitionStatsBody').innerHTML = Object.values(trans).map(b => {
+    const rate = b.n > 0 ? (b.high / b.n * 100).toFixed(1) + '%' : '-';
+    const avgD = b.diffCnt > 0 ? Math.round(b.diffSum / b.diffCnt) : null;
+    const diffHtml = avgD !== null ? `<span class="${avgD >= 0 ? 'num-pos' : 'num-neg'}">${avgD >= 0 ? '+' : ''}${avgD}</span>` : '-';
+    return `<tr>
+      <td>${b.label}</td>
+      <td>${b.n}</td>
+      <td>${b.high}</td>
+      <td><strong>${rate}</strong></td>
+      <td>${diffHtml}</td>
+    </tr>`;
+  }).join('');
+
+  // 末尾ヒートマップ
+  const tails = calcTailStats(recs, machine);
+  document.getElementById('tailHeatmap').innerHTML = tails.map(t => {
+    const rate = t.valid > 0 ? (t.high / t.valid * 100) : null;
+    let bg = 'var(--bg)';
+    let border = 'var(--border)';
+    if (rate !== null) {
+      if (rate >= 35) { bg = 'rgba(34,197,94,0.22)'; border = 'rgba(34,197,94,0.5)'; }
+      else if (rate >= 20) { bg = 'rgba(245,158,11,0.18)'; border = 'rgba(245,158,11,0.45)'; }
+    }
+    return `<div class="heat-cell" style="background:${bg};border-color:${border};">
+      <div class="heat-digit">末尾 ${t.digit}</div>
+      <div class="heat-rate">${rate !== null ? rate.toFixed(0) + '%' : '-'}</div>
+      <div class="heat-sub">${t.high}/${t.valid}台</div>
+    </div>`;
+  }).join('');
+
+  // 直近推移マップ
+  const dates = [...new Set(recs.map(r => r.date))].sort().slice(-10);
+  const units = [...new Set(recs.map(r => r.unit))].sort((a, b) => a - b);
+  const lookup = {};
+  recs.forEach(r => { lookup[`${r.unit}_${r.date}`] = evalRecord(r, machine); });
+
+  let html = '<table><thead><tr><th>台番</th>';
+  dates.forEach(d => { html += `<th style="text-align:center;">${d.slice(5)}</th>`; });
+  html += '</tr></thead><tbody>';
+  units.forEach(u => {
+    html += `<tr><td><strong>${u}</strong></td>`;
+    dates.forEach(d => {
+      const ev = lookup[`${u}_${d}`];
+      if (!ev) html += '<td style="text-align:center;"><span class="matrix-cell mc-empty">-</span></td>';
+      else if (ev.status === 'high') html += '<td style="text-align:center;"><span class="matrix-cell mc-high">高</span></td>';
+      else if (ev.status === 'short') html += '<td style="text-align:center;"><span class="matrix-cell mc-short">少</span></td>';
+      else html += '<td style="text-align:center;"><span class="matrix-cell mc-low">低</span></td>';
+    });
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  document.getElementById('recentMatrixWrap').innerHTML = html;
+}
+
+function populatePredDates() {
+  const recs = getFilteredRecords();
+  const dates = [...new Set(recs.map(r => r.date))].sort().reverse();
+  const sel = document.getElementById('predBaseDate');
+  const prevVal = sel.value;
+  if (dates.length === 0) {
+    sel.innerHTML = '<option value="">データなし</option>';
+    return;
+  }
+  sel.innerHTML = dates.map(d => `<option value="${d}">${d} の翌日を予測</option>`).join('');
+  if (dates.includes(prevVal)) sel.value = prevVal;
+}
+
+function renderPrediction() {
+  const recs = getFilteredRecords();
+  const machine = getCurrentMachine();
+  const baseDate = document.getElementById('predBaseDate').value;
+  const targetDayType = document.getElementById('predDayType').value;
+  const alertEl = document.getElementById('predictAlert');
+  const listEl = document.getElementById('rankingList');
+
+  if (!baseDate || recs.length === 0) {
+    alertEl.innerHTML = '<div class="alert info">予測に必要なデータがありません。</div>';
+    listEl.innerHTML = '';
+    return;
+  }
+
+  // 店舗ベース確認
+  const typeRecs = recs.filter(r => r.dayType === targetDayType);
+  const typeValid = typeRecs.filter(r => evalRecord(r, machine).status !== 'short');
+  const typeHigh = typeValid.filter(r => evalRecord(r, machine).status === 'high');
+  const typeDiffs = typeRecs.filter(r => r.diff !== null).map(r => r.diff);
+  const avgTypeDiff = typeDiffs.length > 0 ? typeDiffs.reduce((a, b) => a + b, 0) / typeDiffs.length : null;
+
+  let alerts = [];
+  if (recs.length < 30) {
+    alerts.push('<div class="alert warn"><strong>注意（サンプル不足）:</strong> 蓄積データが少ないため、スコアは参考値として扱ってください。</div>');
+  }
+  if (avgTypeDiff !== null && avgTypeDiff < -150) {
+    alerts.push(`<div class="alert danger"><strong>稼働注意アラート:</strong> 選択した「${DAY_TYPES[targetDayType]}」の過去平均差枚は <strong>${Math.round(avgTypeDiff)}枚</strong> です。店舗ベースが低いため、無理に打たない選択も検討してください。</div>`);
+  } else if (typeValid.length >= 5) {
+    alerts.push(`<div class="alert info">選択日区分「${DAY_TYPES[targetDayType]}」の過去高挙動率: <strong>${(typeHigh.length / typeValid.length * 100).toFixed(1)}%</strong>（${typeHigh.length}/${typeValid.length}台）</div>`);
+  }
+  alertEl.innerHTML = alerts.join('');
+
+  const trans = calcTransitions(recs, machine);
+  const tails = calcTailStats(recs, machine);
+  const units = [...new Set(recs.map(r => r.unit))].sort((a, b) => a - b);
+
+  const scored = units.map(unit => {
+    const unitRecs = recs.filter(r => r.unit === unit);
+    const baseRec = unitRecs.find(r => r.date === baseDate);
+    const reasons = [];
+    let score = 40; // ベース点
+
+    // 1. 前日挙動からの遷移スコア
+    if (baseRec) {
+      const ev = evalRecord(baseRec, machine);
+      if (ev.status === 'low' && trans.lowToNext.n > 0) {
+        const r = trans.lowToNext.high / trans.lowToNext.n;
+        const pts = Math.round(r * 35);
+        score += pts;
+        reasons.push(`前日低挙動→翌日上げ率 ${(r * 100).toFixed(0)}% (+${pts})`);
+      } else if (ev.status === 'high' && trans.highToNext.n > 0) {
+        const r = trans.highToNext.high / trans.highToNext.n;
+        const pts = Math.round(r * 35);
+        score += pts;
+        reasons.push(`前日高挙動→据え置き率 ${(r * 100).toFixed(0)}% (+${pts})`);
+      }
+      if (ev.diff !== null && ev.diff < -500 && trans.negDiffToNext.n > 0) {
+        const r = trans.negDiffToNext.high / trans.negDiffToNext.n;
+        const pts = Math.round(r * 15);
+        score += pts;
+        reasons.push(`前日凹み(${ev.diff}枚)→上げ傾向 (+${pts})`);
+      }
+    } else {
+      reasons.push('基準日のデータなし');
+    }
+
+    // 2. 末尾スコア
+    const digit = Math.abs(unit) % 10;
+    const tail = tails[digit];
+    if (tail.valid >= 2) {
+      const tr = tail.high / tail.valid;
+      const pts = Math.round((tr - 0.15) * 40);
+      score += pts;
+      if (pts > 0) reasons.push(`末尾${digit}が高挙動率 ${(tr * 100).toFixed(0)}% (+${pts})`);
+      else if (pts < 0) reasons.push(`末尾${digit}が弱め (${pts})`);
+    }
+
+    // 3. 台単体の過去実績（高設定投入歴）
+    const uValid = unitRecs.filter(r => evalRecord(r, machine).status !== 'short');
+    const uHigh = uValid.filter(r => evalRecord(r, machine).status === 'high');
+    if (uValid.length >= 3) {
+      const ur = uHigh.length / uValid.length;
+      const pts = Math.round(ur * 15);
+      score += pts;
+      if (pts > 0) reasons.push(`台実績 高挙動${uHigh.length}/${uValid.length}回 (+${pts})`);
+    }
+
+    score = Math.max(0, Math.min(100, Math.round(score)));
+    return { unit, score, reasons };
+  }).sort((a, b) => b.score - a.score);
+
+  listEl.innerHTML = scored.map((item, idx) => {
+    const topClass = idx === 0 ? 'top1' : (idx === 1 ? 'top2' : (idx === 2 ? 'top3' : ''));
+    return `<div class="rank-item">
+      <div class="rank-left">
+        <div class="rank-no ${topClass}">${idx + 1}</div>
+        <div>
+          <div class="rank-unit">${item.unit}番台 <span style="font-size:11px;color:var(--muted);font-weight:400;">(末尾${Math.abs(item.unit) % 10})</span></div>
+          <div class="rank-reasons">${item.reasons.join(' ／ ') || '根拠データ不足'}</div>
+        </div>
+      </div>
+      <div class="rank-score">
+        <div class="score-val">${item.score}</div>
+        <div class="score-lbl">スコア</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function refreshAllViews() {
+  renderDayRecords();
+  renderBaseStats();
+  renderTrendStats();
+  populatePredDates();
+  renderPrediction();
+}
+
+// データ管理モーダル
+function openDataModal() { document.getElementById('dataModal').classList.add('open'); }
+function closeDataModal() { document.getElementById('dataModal').classList.remove('open'); }
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `neraidai_backup_${todayStr()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('JSONを書き出しました');
+}
+
+function importJSON(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (!parsed.stores || !parsed.machines || !Array.isArray(parsed.records)) {
+        throw new Error('不正なデータ形式です');
+      }
+      state = parsed;
+      saveState();
+      renderSelectors();
+      refreshAllViews();
+      closeDataModal();
+      showToast('データを読み込みました');
+    } catch (err) {
+      alert('読み込みに失敗しました: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+function clearAllData() {
+  if (!confirm('登録済みの全データを削除して初期化しますか？')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  state = {
+    stores: [{ id: 's1', name: 'マイホールA' }],
+    machines: [
+      { id: 'm1', name: 'マイジャグラーⅥ', ruleType: 'comb', combThreshold: 135, diffThreshold: 1500, minGames: 3000 },
+      { id: 'm2', name: '汎用AT機', ruleType: 'diff', combThreshold: 135, diffThreshold: 1500, minGames: 3000 }
+    ],
+    records: [],
+    currentStoreId: 's1',
+    currentMachineId: 'm1'
+  };
+  saveState();
+  renderSelectors();
+  refreshAllViews();
+  closeDataModal();
+  showToast('全データを初期化しました');
+}
+
+// サンプルデータ生成（マイジャグラーⅥ 8台×14日分）
+function loadSampleData() {
+  if (state.records.length > 0 && !confirm('現在のデータにサンプル店舗（8台×14日分）を追加・切替しますか？')) return;
+  const storeId = 's_sample';
+  const machineId = 'm1';
+  if (!state.stores.find(s => s.id === storeId)) {
+    state.stores.push({ id: storeId, name: 'サンプルホール（検証用）' });
+  }
+  if (!state.machines.find(m => m.id === machineId)) {
+    state.machines.push({ id: machineId, name: 'マイジャグラーⅥ', ruleType: 'comb', combThreshold: 135, diffThreshold: 1500, minGames: 3000 });
+  }
+  state.records = state.records.filter(r => r.storeId !== storeId);
+
+  const units = [101, 102, 103, 104, 105, 106, 107, 108];
+  const baseDate = new Date();
+  baseDate.setDate(baseDate.getDate() - 14);
+
+  const prevHigh = {};
+  for (let d = 0; d < 14; d++) {
+    const dt = new Date(baseDate);
+    dt.setDate(baseDate.getDate() + d);
+    const dateStr = dt.toISOString().slice(0, 10);
+    const dayNum = dt.getDate();
+    const isEvent = (dayNum % 5 === 0 || d === 3 || d === 8 || d === 13);
+    const dayType = isEvent ? 'event' : (dt.getDay() === 0 || dt.getDay() === 6 ? 'weekend' : 'normal');
+
+    units.forEach(u => {
+      const tail = u % 10;
+      let highProb = isEvent ? 0.35 : 0.08;
+      if (tail === 3 || tail === 7) highProb += 0.22;
+      if (prevHigh[u] === false && isEvent) highProb += 0.20; // 上げ傾向
+      if (prevHigh[u] === true) highProb -= 0.15;
+
+      const isHigh = Math.random() < highProb;
+      prevHigh[u] = isHigh;
+
+      const games = isHigh
+        ? Math.floor(6200 + Math.random() * 2400)
+        : Math.floor(2400 + Math.random() * 3800);
+      const comb = isHigh
+        ? (115 + Math.random() * 18)
+        : (145 + Math.random() * 45);
+      const totalB = Math.max(1, Math.round(games / comb));
+      const big = Math.round(totalB * (isHigh ? 0.52 : 0.60));
+      const reg = Math.max(0, totalB - big);
+      const diff = isHigh
+        ? Math.round((800 + Math.random() * 2600) / 50) * 50
+        : Math.round((-1800 + Math.random() * 2100) / 50) * 50;
+
+      state.records.push({
+        id: `smp_${d}_${u}`,
+        storeId, machineId,
+        date: dateStr, dayType, unit: u,
+        games, big, reg, diff, memo: ''
+      });
+    });
+  }
+
+  state.currentStoreId = storeId;
+  state.currentMachineId = machineId;
+  saveState();
+  renderSelectors();
+  document.getElementById('inDate').value = new Date(baseDate.getTime() + 13 * 86400000).toISOString().slice(0, 10);
+  refreshAllViews();
+  showToast('サンプルデータ（8台×14日分）を読み込みました');
+}
+
+// 初期化
+loadState();
+document.getElementById('inDate').value = todayStr();
+renderSelectors();
+refreshAllViews();
+</script>
+</body>
+</html>
