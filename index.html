@@ -610,3 +610,1120 @@
 <div id="dataModal" class="modal-backdrop" onclick="if(event.target===this)closeDataModal()">
   <div class="modal">
     <h2>データ管理（バックアップ・仲間と統合）</h2>
+    <p style="font-size:12px;color:var(--muted);margin-top:0;">
+      仲間とデータ入力を分担する場合は「JSONマージ（統合）」を使うと既存データを消さずに合体できます。
+    </p>
+    <div class="btn-row" style="flex-direction:column;">
+      <button class="primary" onclick="exportJSON()">JSONファイルとして書き出し</button>
+      <button class="success" onclick="triggerImport('merge')">JSONをマージ読み込み（既存データと統合）</button>
+      <button onclick="triggerImport('replace')">JSONを上書き読み込み（完全復元）</button>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none;" onchange="handleImportJSON(event)">
+      <button class="danger" onclick="clearAllData()">全データを初期化（削除）</button>
+    </div>
+    <div class="btn-row">
+      <button onclick="closeDataModal()">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const STORAGE_KEY = 'neraidai_predictor_v1_data';
+const DAY_TYPES = {
+  normal: '通常日',
+  event: '特定日',
+  new: '新台入替',
+  weekend: '土日祝'
+};
+const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
+
+const DEFAULT_MACHINES_LIST = [
+  { id: 'm1', name: 'マイジャグラーⅥ', ruleType: 'comb', combThreshold: 135, regThreshold: 300, diffThreshold: 1500, minGames: 3000 },
+  { id: 'm2', name: 'スマスロ北斗の拳', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, minGames: 3000 },
+  { id: 'm3', name: 'スマスロ カバネリ海門決戦', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, minGames: 3000 },
+  { id: 'm4', name: 'L 東京喰種（スマスロ東京グール）', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, minGames: 3000 },
+  { id: 'm5', name: 'L戦国乙女5 業火を穿つ宿焔の双刃', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, minGames: 3000 },
+  { id: 'm6', name: 'L南国育ち SPECIAL', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, minGames: 3000 }
+];
+
+let importMode = 'merge';
+let parsedDraft = [];
+
+let state = {
+  stores: [{ id: 's1', name: 'マイホールA' }],
+  machines: DEFAULT_MACHINES_LIST.map(m => ({ ...m })),
+  records: [],
+  currentStoreId: 's1',
+  currentMachineId: 'm1'
+};
+
+function formatDateLocal(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function todayStr() {
+  return formatDateLocal(new Date());
+}
+
+function addDaysStr(dateStr, days) {
+  const d = new Date(dateStr + 'T00:00:00');
+  d.setDate(d.getDate() + days);
+  return formatDateLocal(d);
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.stores) && Array.isArray(parsed.machines)) {
+        parsed.machines.forEach(m => {
+          if (m.regThreshold === undefined) m.regThreshold = 0;
+        });
+        DEFAULT_MACHINES_LIST.forEach(dm => {
+          if (!parsed.machines.some(x => x.id === dm.id || x.name === dm.name)) {
+            parsed.machines.push({ ...dm });
+          }
+        });
+        state = parsed;
+      }
+    }
+  } catch (e) {
+    console.warn('localStorage load error:', e);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+    showToast('保存エラー: ブラウザの保存領域を確認してください');
+  }
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2300);
+}
+
+function getCurrentMachine() {
+  return state.machines.find(m => m.id === state.currentMachineId) || state.machines[0];
+}
+
+function getFilteredRecords() {
+  return state.records.filter(r => r.storeId === state.currentStoreId && r.machineId === state.currentMachineId);
+}
+
+function evalRecord(rec, machine) {
+  const games = Number(rec.games) || 0;
+  const big = Number(rec.big) || 0;
+  const reg = Number(rec.reg) || 0;
+  const totalBonus = big + reg;
+  const comb = totalBonus > 0 ? games / totalBonus : Infinity;
+  const regProb = reg > 0 ? games / reg : Infinity;
+  const diff = (rec.diff !== '' && rec.diff !== null && rec.diff !== undefined) ? Number(rec.diff) : null;
+
+  if (games < machine.minGames) {
+    return { status: 'short', label: '回転不足', comb, regProb, diff };
+  }
+  let isHigh = false;
+  if (machine.ruleType === 'comb') {
+    const passComb = comb <= machine.combThreshold;
+    const regLim = Number(machine.regThreshold) || 0;
+    const passReg = regLim > 0 ? (regProb <= regLim) : true;
+    isHigh = passComb && passReg;
+  } else {
+    isHigh = diff !== null && diff >= machine.diffThreshold;
+  }
+  return { status: isHigh ? 'high' : 'low', label: isHigh ? '高挙動' : '低?中', comb, regProb, diff };
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, s => ({ '&': '&', '<': '<', '>': '>', '"': '"', "'": ''' }[s]));
+}
+
+function renderSelectors() {
+  const sSel = document.getElementById('storeSelect');
+  sSel.innerHTML = state.stores.map(s => `<option value="${s.id}" ${s.id === state.currentStoreId ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('');
+
+  const mSel = document.getElementById('machineSelect');
+  mSel.innerHTML = state.machines.map(m => `<option value="${m.id}" ${m.id === state.currentMachineId ? 'selected' : ''}>${escapeHtml(m.name)}</option>`).join('');
+
+  const m = getCurrentMachine();
+  const sumEl = document.getElementById('criteriaSummary');
+  if (m.ruleType === 'comb') {
+    const regTxt = (Number(m.regThreshold) || 0) > 0 ? ` かつ REG1/${m.regThreshold}以下` : '';
+    sumEl.textContent = `基準: 合算1/${m.combThreshold}以下${regTxt} (${m.minGames}G以上)`;
+  } else {
+    sumEl.textContent = `基準: 差枚+${m.diffThreshold}枚以上 (${m.minGames}G以上)`;
+  }
+}
+
+function onContextChange() {
+  state.currentStoreId = document.getElementById('storeSelect').value;
+  state.currentMachineId = document.getElementById('machineSelect').value;
+  saveState();
+  renderSelectors();
+  refreshAllViews();
+}
+
+function addStorePrompt() {
+  const name = prompt('追加する店舗名を入力してください:');
+  if (!name || !name.trim()) return;
+  const id = 's' + Date.now();
+  state.stores.push({ id, name: name.trim() });
+  state.currentStoreId = id;
+  saveState();
+  renderSelectors();
+  refreshAllViews();
+  showToast(`店舗「${name.trim()}」を追加しました`);
+}
+
+function openMachineModal() {
+  document.getElementById('mMode').value = 'edit';
+  onMachineModalMode();
+  document.getElementById('machineModal').classList.add('open');
+}
+function closeMachineModal() { document.getElementById('machineModal').classList.remove('open'); }
+function onMachineModalMode() {
+  const mode = document.getElementById('mMode').value;
+  if (mode === 'edit') {
+    const m = getCurrentMachine();
+    document.getElementById('mName').value = m.name;
+    document.getElementById('mRuleType').value = m.ruleType;
+    document.getElementById('mComb').value = m.combThreshold;
+    document.getElementById('mReg').value = m.regThreshold || 0;
+    document.getElementById('mDiff').value = m.diffThreshold;
+    document.getElementById('mMinGames').value = m.minGames;
+  } else {
+    document.getElementById('mName').value = '';
+    document.getElementById('mRuleType').value = 'comb';
+    document.getElementById('mComb').value = 135;
+    document.getElementById('mReg').value = 300;
+    document.getElementById('mDiff').value = 1500;
+    document.getElementById('mMinGames').value = 3000;
+  }
+  toggleRuleInputs();
+}
+function toggleRuleInputs() {
+  const t = document.getElementById('mRuleType').value;
+  document.getElementById('mCombWrap').style.display = t === 'comb' ? 'flex' : 'none';
+  document.getElementById('mRegWrap').style.display = t === 'comb' ? 'flex' : 'none';
+  document.getElementById('mDiffWrap').style.display = t === 'diff' ? 'flex' : 'none';
+}
+function saveMachineModal() {
+  const mode = document.getElementById('mMode').value;
+  const name = document.getElementById('mName').value.trim();
+  if (!name) { alert('機種名を入力してください'); return; }
+  const ruleType = document.getElementById('mRuleType').value;
+  const combThreshold = Number(document.getElementById('mComb').value) || 135;
+  const regThreshold = Number(document.getElementById('mReg').value) || 0;
+  const diffThreshold = Number(document.getElementById('mDiff').value) || 1500;
+  const minGames = Number(document.getElementById('mMinGames').value) || 3000;
+
+  if (mode === 'edit') {
+    const m = getCurrentMachine();
+    m.name = name;
+    m.ruleType = ruleType;
+    m.combThreshold = combThreshold;
+    m.regThreshold = regThreshold;
+    m.diffThreshold = diffThreshold;
+    m.minGames = minGames;
+  } else {
+    const id = 'm' + Date.now();
+    state.machines.push({ id, name, ruleType, combThreshold, regThreshold, diffThreshold, minGames });
+    state.currentMachineId = id;
+  }
+  saveState();
+  closeMachineModal();
+  renderSelectors();
+  refreshAllViews();
+  showToast('機種設定を保存しました');
+}
+
+function switchTab(tabId) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + tabId));
+  refreshAllViews();
+}
+
+function upsertRecord(recObj) {
+  const idx = state.records.findIndex(r =>
+    r.storeId === recObj.storeId &&
+    r.machineId === recObj.machineId &&
+    r.date === recObj.date &&
+    Number(r.unit) === Number(recObj.unit)
+  );
+  if (idx >= 0) {
+    recObj.id = state.records[idx].id;
+    state.records[idx] = recObj;
+  } else {
+    recObj.id = 'r' + Date.now() + Math.random().toString(36).slice(2, 6);
+    state.records.push(recObj);
+  }
+}
+
+function saveRecord(nextUnit) {
+  const date = document.getElementById('inDate').value;
+  const dayType = document.getElementById('inDayType').value;
+  const unit = document.getElementById('inUnit').value.trim();
+  const games = document.getElementById('inGames').value;
+  const big = document.getElementById('inBig').value || '0';
+  const reg = document.getElementById('inReg').value || '0';
+  const diff = document.getElementById('inDiff').value;
+  const memo = document.getElementById('inMemo').value.trim();
+
+  if (!date || !unit || games === '') {
+    alert('稼働日・台番号・総回転数は必須です');
+    return;
+  }
+
+  upsertRecord({
+    storeId: state.currentStoreId,
+    machineId: state.currentMachineId,
+    date, dayType,
+    unit: Number(unit),
+    games: Number(games),
+    big: Number(big),
+    reg: Number(reg),
+    diff: diff === '' ? null : Number(diff),
+    memo
+  });
+  saveState();
+  refreshAllViews();
+  showToast(`${unit}番台を保存しました`);
+
+  if (nextUnit) {
+    document.getElementById('inUnit').value = Number(unit) + 1;
+    document.getElementById('inGames').value = '';
+    document.getElementById('inBig').value = '';
+    document.getElementById('inReg').value = '';
+    document.getElementById('inDiff').value = '';
+    document.getElementById('inMemo').value = '';
+    document.getElementById('inGames').focus();
+  }
+}
+
+// === スマートパーサー ===
+function normalizeText(str) {
+  return str.replace(/[０-９＋－?ー]/g, s => {
+    if (s === '＋') return '+';
+    if (s === '－' || s === '?' || s === 'ー') return '-';
+    return String.fromCharCode(s.charCodeAt(0) - 0xFEE0);
+  });
+}
+
+function runSmartParse() {
+  const raw = document.getElementById('bulkText').value;
+  if (!raw.trim()) { alert('貼り付けテキストが空です'); return; }
+  const order = document.getElementById('parseOrder').value;
+  const lines = normalizeText(raw).split(/\r?\n/);
+
+  parsedDraft = [];
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    let cleaned = trimmed.replace(/1\s*\/\s*\d+(?:\.\d+)?/g, ' ');
+    cleaned = cleaned.replace(/(\d),(\d{3})/g, '$1$2');
+    const nums = cleaned.match(/[+-]?\d+/g);
+    if (!nums || nums.length < 2) continue;
+
+    let unit = null, games = 0, big = 0, reg = 0, diff = null;
+    const v = nums.map(n => Number(n));
+
+    if (order === 'u_g_b_r_d') {
+      unit = Math.abs(v[0]);
+      games = Math.abs(v[1]);
+      big = v[2] !== undefined ? Math.abs(v[2]) : 0;
+      reg = v[3] !== undefined ? Math.abs(v[3]) : 0;
+      diff = v[4] !== undefined ? v[4] : null;
+    } else if (order === 'u_b_r_g_d') {
+      unit = Math.abs(v[0]);
+      big = v[1] !== undefined ? Math.abs(v[1]) : 0;
+      reg = v[2] !== undefined ? Math.abs(v[2]) : 0;
+      games = v[3] !== undefined ? Math.abs(v[3]) : 0;
+      diff = v[4] !== undefined ? v[4] : null;
+    } else if (order === 'u_g_d') {
+      unit = Math.abs(v[0]);
+      games = Math.abs(v[1]);
+      diff = v[2] !== undefined ? v[2] : null;
+    }
+
+    if (unit === null || isNaN(unit)) continue;
+    parsedDraft.push({ checked: true, unit, games, big, reg, diff });
+  }
+
+  if (parsedDraft.length === 0) {
+    alert('数値データを含む行が検出できませんでした。列順や入力形式を確認してください。');
+    return;
+  }
+
+  document.getElementById('parsePreviewArea').style.display = 'block';
+  document.getElementById('parsePreviewInfo').textContent = `${parsedDraft.length}台分を検出しました。数値にズレがあれば下の欄で直接修正してから登録してください。`;
+  renderParsePreview();
+}
+
+function renderParsePreview() {
+  const tbody = document.getElementById('parsePreviewBody');
+  tbody.innerHTML = parsedDraft.map((row, idx) => `<tr>
+    <td style="text-align:center;"><input type="checkbox" ${row.checked ? 'checked' : ''} onchange="parsedDraft[${idx}].checked=this.checked" style="width:16px;height:16px;"></td>
+    <td><input type="number" class="preview-input unit-in" value="${row.unit}" onchange="parsedDraft[${idx}].unit=Number(this.value)"></td>
+    <td><input type="number" class="preview-input" value="${row.games}" onchange="parsedDraft[${idx}].games=Number(this.value)"></td>
+    <td><input type="number" class="preview-input" value="${row.big}" onchange="parsedDraft[${idx}].big=Number(this.value)"></td>
+    <td><input type="number" class="preview-input" value="${row.reg}" onchange="parsedDraft[${idx}].reg=Number(this.value)"></td>
+    <td><input type="number" class="preview-input" value="${row.diff !== null ? row.diff : ''}" placeholder="-" onchange="parsedDraft[${idx}].diff=this.value===''?null:Number(this.value)"></td>
+  </tr>`).join('');
+}
+
+function clearPreview() {
+  parsedDraft = [];
+  document.getElementById('parsePreviewArea').style.display = 'none';
+}
+
+function commitParsedRecords() {
+  const date = document.getElementById('inDate').value;
+  const dayType = document.getElementById('inDayType').value;
+  if (!date) { alert('稼働日を選択してください'); return; }
+  const targets = parsedDraft.filter(r => r.checked && !isNaN(r.unit));
+  if (targets.length === 0) { alert('登録対象が選択されていません'); return; }
+
+  targets.forEach(t => {
+    upsertRecord({
+      storeId: state.currentStoreId,
+      machineId: state.currentMachineId,
+      date, dayType,
+      unit: Number(t.unit),
+      games: Number(t.games) || 0,
+      big: Number(t.big) || 0,
+      reg: Number(t.reg) || 0,
+      diff: t.diff === null || isNaN(t.diff) ? null : Number(t.diff),
+      memo: ''
+    });
+  });
+  saveState();
+  clearPreview();
+  document.getElementById('bulkText').value = '';
+  refreshAllViews();
+  showToast(`${targets.length}台分を確定登録しました`);
+}
+
+function deleteRecord(id) {
+  if (!confirm('このレコードを削除しますか？')) return;
+  state.records = state.records.filter(r => r.id !== id);
+  saveState();
+  refreshAllViews();
+  showToast('削除しました');
+}
+
+function editRecord(id) {
+  const r = state.records.find(x => x.id === id);
+  if (!r) return;
+  document.getElementById('inDate').value = r.date;
+  document.getElementById('inDayType').value = r.dayType;
+  document.getElementById('inUnit').value = r.unit;
+  document.getElementById('inGames').value = r.games;
+  document.getElementById('inBig').value = r.big;
+  document.getElementById('inReg').value = r.reg;
+  document.getElementById('inDiff').value = r.diff !== null ? r.diff : '';
+  document.getElementById('inMemo').value = r.memo || '';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderDayRecords() {
+  const date = document.getElementById('inDate').value;
+  const machine = getCurrentMachine();
+  const list = getFilteredRecords()
+    .filter(r => r.date === date)
+    .sort((a, b) => a.unit - b.unit);
+
+  document.getElementById('dayListTitle').textContent = `${date || '未選択'} の登録データ`;
+  document.getElementById('dayListCount').textContent = `${list.length}台`;
+
+  const tbody = document.getElementById('dayRecordsBody');
+  if (list.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:16px;">この日のデータはまだありません</td></tr>';
+    return;
+  }
+  tbody.innerHTML = list.map(r => {
+    const ev = evalRecord(r, machine);
+    const combStr = isFinite(ev.comb) ? `1/${ev.comb.toFixed(1)}` : '-';
+    const diffStr = ev.diff !== null ? `<span class="${ev.diff >= 0 ? 'num-pos' : 'num-neg'}">${ev.diff >= 0 ? '+' : ''}${ev.diff}</span>` : '-';
+    const pillClass = ev.status === 'high' ? 'high' : (ev.status === 'short' ? 'none' : 'low');
+    return `<tr>
+      <td><strong>${r.unit}</strong></td>
+      <td>${r.games.toLocaleString()}</td>
+      <td>${r.big}/${r.reg}</td>
+      <td>${combStr}</td>
+      <td>${diffStr}</td>
+      <td><span class="pill ${pillClass}">${ev.label}</span></td>
+      <td>
+        <button class="small" onclick="editRecord('${r.id}')">編集</button>
+        <button class="small danger" onclick="deleteRecord('${r.id}')">×</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// === 2. 店舗ベース ===
+function calcDateTailStats(recs, machine) {
+  const tails = Array.from({ length: 10 }, (_, d) => ({ digit: d, valid: 0, high: 0, diffSum: 0, diffCnt: 0 }));
+  recs.forEach(r => {
+    const dayNum = Number(r.date.slice(8, 10));
+    if (isNaN(dayNum)) return;
+    const d = dayNum % 10;
+    const ev = evalRecord(r, machine);
+    const t = tails[d];
+    if (ev.status !== 'short') {
+      t.valid++;
+      if (ev.status === 'high') t.high++;
+    }
+    if (ev.diff !== null) { t.diffSum += ev.diff; t.diffCnt++; }
+  });
+  return tails;
+}
+
+function renderBaseStats() {
+  const recs = getFilteredRecords();
+  const machine = getCurrentMachine();
+  const alertEl = document.getElementById('baseAlert');
+
+  if (recs.length === 0) {
+    alertEl.innerHTML = '<div class="alert info">データがまだ登録されていません。「1. データ入力」または右上の「サンプル」からデータを追加してください。</div>';
+    document.getElementById('dayTypeStatsBody').innerHTML = '';
+    document.getElementById('weekdayStatsBody').innerHTML = '';
+    document.getElementById('dateTailHeatmap').innerHTML = '';
+    return;
+  }
+
+  const byType = {};
+  Object.keys(DAY_TYPES).forEach(k => byType[k] = { count: 0, valid: 0, high: 0, games: 0, bonus: 0, diffSum: 0, diffCnt: 0 });
+  const byWd = Array.from({ length: 7 }, () => ({ count: 0, valid: 0, high: 0, games: 0, diffSum: 0, diffCnt: 0 }));
+
+  recs.forEach(r => {
+    const ev = evalRecord(r, machine);
+    const t = byType[r.dayType] || byType.normal;
+    t.count++;
+    t.games += r.games;
+    t.bonus += (r.big + r.reg);
+    if (ev.status !== 'short') {
+      t.valid++;
+      if (ev.status === 'high') t.high++;
+    }
+    if (ev.diff !== null) { t.diffSum += ev.diff; t.diffCnt++; }
+
+    const wd = new Date(r.date + 'T00:00:00').getDay();
+    if (!isNaN(wd)) {
+      const w = byWd[wd];
+      w.count++;
+      w.games += r.games;
+      if (ev.status !== 'short') {
+        w.valid++;
+        if (ev.status === 'high') w.high++;
+      }
+      if (ev.diff !== null) { w.diffSum += ev.diff; w.diffCnt++; }
+    }
+  });
+
+  const evStats = byType.event;
+  const normStats = byType.normal;
+  let alerts = [];
+  if (recs.length < 20) {
+    alerts.push('<div class="alert warn"><strong>サンプル不足:</strong> 延べ台数が20台未満のため、確率のブレの影響を大きく受けます。</div>');
+  }
+  if (normStats.diffCnt >= 5 && (normStats.diffSum / normStats.diffCnt) < -200) {
+    alerts.push(`<div class="alert danger"><strong>通常日の回収傾向:</strong> 通常日の平均差枚が <strong>${Math.round(normStats.diffSum / normStats.diffCnt)}枚</strong> です。通常日の稼働は控えるのが合理的です。</div>`);
+  }
+  if (evStats.valid >= 5 && (evStats.high / evStats.valid) >= 0.25) {
+    alerts.push(`<div class="alert good"><strong>特定日の還元傾向:</strong> 特定日の高挙動率が <strong>${Math.round(evStats.high / evStats.valid * 100)}%</strong> あり、狙い台選定の優位性が期待できます。</div>`);
+  }
+  alertEl.innerHTML = alerts.join('');
+
+  document.getElementById('dayTypeStatsBody').innerHTML = Object.keys(DAY_TYPES).map(k => {
+    const d = byType[k];
+    if (d.count === 0) return '';
+    const avgG = Math.round(d.games / d.count);
+    const avgDiff = d.diffCnt > 0 ? Math.round(d.diffSum / d.diffCnt) : null;
+    const rate = d.valid > 0 ? (d.high / d.valid * 100).toFixed(1) + '%' : '-';
+    const comb = d.bonus > 0 ? '1/' + (d.games / d.bonus).toFixed(1) : '-';
+    const diffHtml = avgDiff !== null ? `<span class="${avgDiff >= 0 ? 'num-pos' : 'num-neg'}">${avgDiff >= 0 ? '+' : ''}${avgDiff}</span>` : '-';
+    return `<tr>
+      <td><strong>${DAY_TYPES[k]}</strong></td>
+      <td>${d.count}台</td>
+      <td>${avgG.toLocaleString()}G</td>
+      <td>${diffHtml}</td>
+      <td>${rate}</td>
+      <td>${comb}</td>
+    </tr>`;
+  }).join('');
+
+  const dTails = calcDateTailStats(recs, machine);
+  document.getElementById('dateTailHeatmap').innerHTML = dTails.map(t => {
+    const rate = t.valid > 0 ? (t.high / t.valid * 100) : null;
+    const avgD = t.diffCnt > 0 ? Math.round(t.diffSum / t.diffCnt) : null;
+    let bg = 'var(--bg)', border = 'var(--border)';
+    if (rate !== null) {
+      if (rate >= 35) { bg = 'rgba(34,197,94,0.22)'; border = 'rgba(34,197,94,0.5)'; }
+      else if (rate >= 20) { bg = 'rgba(245,158,11,0.18)'; border = 'rgba(245,158,11,0.45)'; }
+    }
+    const diffSub = avgD !== null ? `${avgD >= 0 ? '+' : ''}${avgD}枚` : `${t.high}/${t.valid}台`;
+    return `<div class="heat-cell" style="background:${bg};border-color:${border};">
+      <div class="heat-digit">${t.digit}の日</div>
+      <div class="heat-rate">${rate !== null ? rate.toFixed(0) + '%' : '-'}</div>
+      <div class="heat-sub">${diffSub}</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('weekdayStatsBody').innerHTML = byWd.map((w, i) => {
+    if (w.count === 0) return '';
+    const avgG = Math.round(w.games / w.count);
+    const avgDiff = w.diffCnt > 0 ? Math.round(w.diffSum / w.diffCnt) : null;
+    const rate = w.valid > 0 ? (w.high / w.valid * 100).toFixed(1) + '%' : '-';
+    const diffHtml = avgDiff !== null ? `<span class="${avgDiff >= 0 ? 'num-pos' : 'num-neg'}">${avgDiff >= 0 ? '+' : ''}${avgDiff}</span>` : '-';
+    return `<tr>
+      <td><strong>${WEEKDAYS[i]}曜</strong></td>
+      <td>${w.count}台</td>
+      <td>${avgG.toLocaleString()}G</td>
+      <td>${diffHtml}</td>
+      <td>${rate}</td>
+    </tr>`;
+  }).join('');
+}
+
+// === 3. 傾向分析 ===
+function calcTransitions(recs, machine) {
+  const byUnit = {};
+  recs.forEach(r => {
+    if (!byUnit[r.unit]) byUnit[r.unit] = [];
+    byUnit[r.unit].push(r);
+  });
+
+  const buckets = {
+    lowToNext: { label: '前日 低?中挙動（上げ狙い）', n: 0, high: 0, diffSum: 0, diffCnt: 0 },
+    highToNext: { label: '前日 高設定挙動（据え置き）', n: 0, high: 0, diffSum: 0, diffCnt: 0 },
+    negDiffToNext: { label: '前日 差枚マイナス（凹み上げ）', n: 0, high: 0, diffSum: 0, diffCnt: 0 },
+    shortToNext: { label: '前日 回転数不足', n: 0, high: 0, diffSum: 0, diffCnt: 0 }
+  };
+
+  Object.values(byUnit).forEach(arr => {
+    arr.sort((a, b) => a.date.localeCompare(b.date));
+    for (let i = 0; i < arr.length - 1; i++) {
+      const prev = arr[i], next = arr[i + 1];
+      const diffDays = Math.round((new Date(next.date + 'T00:00:00') - new Date(prev.date + 'T00:00:00')) / 86400000);
+      if (diffDays !== 1) continue;
+      const evPrev = evalRecord(prev, machine);
+      const evNext = evalRecord(next, machine);
+      if (evNext.status === 'short') continue;
+
+      const add = (b) => {
+        b.n++;
+        if (evNext.status === 'high') b.high++;
+        if (evNext.diff !== null) { b.diffSum += evNext.diff; b.diffCnt++; }
+      };
+      if (evPrev.status === 'low') add(buckets.lowToNext);
+      else if (evPrev.status === 'high') add(buckets.highToNext);
+      else if (evPrev.status === 'short') add(buckets.shortToNext);
+      if (evPrev.diff !== null && evPrev.diff < 0) add(buckets.negDiffToNext);
+    }
+  });
+  return buckets;
+}
+
+function calcTailStats(recs, machine) {
+  const tails = Array.from({ length: 10 }, (_, d) => ({ digit: d, valid: 0, high: 0, diffSum: 0, diffCnt: 0 }));
+  recs.forEach(r => {
+    const ev = evalRecord(r, machine);
+    const d = Math.abs(Number(r.unit)) % 10;
+    const t = tails[d];
+    if (ev.status !== 'short') {
+      t.valid++;
+      if (ev.status === 'high') t.high++;
+    }
+    if (ev.diff !== null) { t.diffSum += ev.diff; t.diffCnt++; }
+  });
+  return tails;
+}
+
+function calcClusters(recs, machine) {
+  const byDate = {};
+  recs.forEach(r => {
+    if (!byDate[r.date]) byDate[r.date] = [];
+    byDate[r.date].push(r);
+  });
+
+  let count2 = 0, count3plus = 0, totalHighUnits = 0, clusteredHighUnits = 0;
+  const spotMap = {};
+  const unitClusterHits = {};
+
+  Object.keys(byDate).sort().forEach(date => {
+    const highs = byDate[date]
+      .filter(r => evalRecord(r, machine).status === 'high')
+      .map(r => Number(r.unit))
+      .sort((a, b) => a - b);
+    totalHighUnits += highs.length;
+    if (highs.length < 2) return;
+
+    let run = [highs[0]];
+    const flush = () => {
+      if (run.length >= 2) {
+        clusteredHighUnits += run.length;
+        if (run.length === 2) count2++;
+        else count3plus++;
+        const key = `${run[0]}?${run[run.length - 1]} (${run.length}台)`;
+        if (!spotMap[key]) spotMap[key] = { label: key, count: 0, lastDate: date };
+        spotMap[key].count++;
+        spotMap[key].lastDate = date;
+        run.forEach(u => { unitClusterHits[u] = (unitClusterHits[u] || 0) + 1; });
+      }
+    };
+
+    for (let i = 1; i < highs.length; i++) {
+      if (highs[i] === highs[i - 1] + 1) {
+        run.push(highs[i]);
+      } else {
+        flush();
+        run = [highs[i]];
+      }
+    }
+    flush();
+  });
+
+  const spots = Object.values(spotMap).sort((a, b) => b.count - a.count || b.lastDate.localeCompare(a.lastDate));
+  const clusterRatio = totalHighUnits > 0 ? (clusteredHighUnits / totalHighUnits * 100) : 0;
+  return { count2, count3plus, clusterRatio, spots, unitClusterHits };
+}
+
+function renderTrendStats() {
+  const recs = getFilteredRecords();
+  const machine = getCurrentMachine();
+  const alertEl = document.getElementById('trendAlert');
+
+  if (recs.length === 0) {
+    alertEl.innerHTML = '<div class="alert info">データがありません。</div>';
+    document.getElementById('transitionStatsBody').innerHTML = '';
+    document.getElementById('clusterSummary').innerHTML = '';
+    document.getElementById('clusterSpotBody').innerHTML = '';
+    document.getElementById('tailHeatmap').innerHTML = '';
+    document.getElementById('recentMatrixWrap').innerHTML = '';
+    return;
+  }
+
+  const trans = calcTransitions(recs, machine);
+  const totalPairs = trans.lowToNext.n + trans.highToNext.n + trans.shortToNext.n;
+  alertEl.innerHTML = totalPairs < 10
+    ? '<div class="alert warn"><strong>連続日サンプル不足:</strong> 同一台の連続日ペアが10組未満です。複数日分のデータ蓄積を推奨します。</div>'
+    : '';
+
+  document.getElementById('transitionStatsBody').innerHTML = Object.values(trans).map(b => {
+    const rate = b.n > 0 ? (b.high / b.n * 100).toFixed(1) + '%' : '-';
+    const avgD = b.diffCnt > 0 ? Math.round(b.diffSum / b.diffCnt) : null;
+    const diffHtml = avgD !== null ? `<span class="${avgD >= 0 ? 'num-pos' : 'num-neg'}">${avgD >= 0 ? '+' : ''}${avgD}</span>` : '-';
+    return `<tr>
+      <td>${b.label}</td>
+      <td>${b.n}</td>
+      <td>${b.high}</td>
+      <td><strong>${rate}</strong></td>
+      <td>${diffHtml}</td>
+    </tr>`;
+  }).join('');
+
+  const cl = calcClusters(recs, machine);
+  document.getElementById('clusterSummary').innerHTML = `
+    <div class="stat-box"><div class="val">${cl.count2}回</div><div class="lbl">2台並び発生</div></div>
+    <div class="stat-box"><div class="val">${cl.count3plus}回</div><div class="lbl">3台以上並び</div></div>
+    <div class="stat-box"><div class="val">${cl.clusterRatio.toFixed(0)}%</div><div class="lbl">高挙動の並び率</div></div>
+  `;
+  const spotBody = document.getElementById('clusterSpotBody');
+  if (cl.spots.length === 0) {
+    spotBody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:var(--muted);padding:12px;">並び（2台以上連続の高挙動）はまだ検出されていません</td></tr>';
+  } else {
+    spotBody.innerHTML = cl.spots.slice(0, 6).map(s => `<tr>
+      <td><strong>${s.label}</strong></td>
+      <td>${s.count}回</td>
+      <td>${s.lastDate}</td>
+    </tr>`).join('');
+  }
+
+  const tails = calcTailStats(recs, machine);
+  document.getElementById('tailHeatmap').innerHTML = tails.map(t => {
+    const rate = t.valid > 0 ? (t.high / t.valid * 100) : null;
+    let bg = 'var(--bg)', border = 'var(--border)';
+    if (rate !== null) {
+      if (rate >= 35) { bg = 'rgba(34,197,94,0.22)'; border = 'rgba(34,197,94,0.5)'; }
+      else if (rate >= 20) { bg = 'rgba(245,158,11,0.18)'; border = 'rgba(245,158,11,0.45)'; }
+    }
+    return `<div class="heat-cell" style="background:${bg};border-color:${border};">
+      <div class="heat-digit">末尾 ${t.digit}</div>
+      <div class="heat-rate">${rate !== null ? rate.toFixed(0) + '%' : '-'}</div>
+      <div class="heat-sub">${t.high}/${t.valid}台</div>
+    </div>`;
+  }).join('');
+
+  const dates = [...new Set(recs.map(r => r.date))].sort().slice(-10);
+  const units = [...new Set(recs.map(r => r.unit))].sort((a, b) => a - b);
+  const lookup = {};
+  recs.forEach(r => { lookup[`${r.unit}_${r.date}`] = evalRecord(r, machine); });
+
+  let html = '<table><thead><tr><th>台番</th>';
+  dates.forEach(d => { html += `<th style="text-align:center;">${d.slice(5)}</th>`; });
+  html += '</tr></thead><tbody>';
+  units.forEach(u => {
+    html += `<tr><td><strong>${u}</strong></td>`;
+    dates.forEach(d => {
+      const ev = lookup[`${u}_${d}`];
+      if (!ev) html += '<td style="text-align:center;"><span class="matrix-cell mc-empty">-</span></td>';
+      else if (ev.status === 'high') html += '<td style="text-align:center;"><span class="matrix-cell mc-high">高</span></td>';
+      else if (ev.status === 'short') html += '<td style="text-align:center;"><span class="matrix-cell mc-short">少</span></td>';
+      else html += '<td style="text-align:center;"><span class="matrix-cell mc-low">低</span></td>';
+    });
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  document.getElementById('recentMatrixWrap').innerHTML = html;
+}
+
+// === 4. 狙い台予測 ===
+function populatePredDates() {
+  const recs = getFilteredRecords();
+  const dates = [...new Set(recs.map(r => r.date))].sort().reverse();
+  const sel = document.getElementById('predBaseDate');
+  const prevVal = sel.value;
+  if (dates.length === 0) {
+    sel.innerHTML = '<option value="">データなし</option>';
+    return;
+  }
+  sel.innerHTML = dates.map(d => `<option value="${d}">${d} の翌日 (${addDaysStr(d, 1)}) を予測</option>`).join('');
+  if (dates.includes(prevVal)) sel.value = prevVal;
+}
+
+function renderPrediction() {
+  const recs = getFilteredRecords();
+  const machine = getCurrentMachine();
+  const baseDate = document.getElementById('predBaseDate').value;
+  const targetDayType = document.getElementById('predDayType').value;
+  const alertEl = document.getElementById('predictAlert');
+  const listEl = document.getElementById('rankingList');
+
+  if (!baseDate || recs.length === 0) {
+    alertEl.innerHTML = '<div class="alert info">予測に必要なデータがありません。</div>';
+    listEl.innerHTML = '';
+    return;
+  }
+
+  const nextDateStr = addDaysStr(baseDate, 1);
+  const nextDateDigit = Number(nextDateStr.slice(8, 10)) % 10;
+  const dTails = calcDateTailStats(recs, machine);
+  const nextDayTail = dTails[nextDateDigit];
+
+  const typeRecs = recs.filter(r => r.dayType === targetDayType);
+  const typeValid = typeRecs.filter(r => evalRecord(r, machine).status !== 'short');
+  const typeHigh = typeValid.filter(r => evalRecord(r, machine).status === 'high');
+  const typeDiffs = typeRecs.filter(r => r.diff !== null).map(r => r.diff);
+  const avgTypeDiff = typeDiffs.length > 0 ? typeDiffs.reduce((a, b) => a + b, 0) / typeDiffs.length : null;
+
+  let alerts = [];
+  if (recs.length < 30) {
+    alerts.push('<div class="alert warn"><strong>注意（サンプル不足）:</strong> 蓄積データが少ないため、スコアは参考値として扱ってください。</div>');
+  }
+  if (avgTypeDiff !== null && avgTypeDiff < -150) {
+    alerts.push(`<div class="alert danger"><strong>稼働注意アラート:</strong> 選択した「${DAY_TYPES[targetDayType]}」の過去平均差枚は <strong>${Math.round(avgTypeDiff)}枚</strong> です。無理に打たない選択も検討してください。</div>`);
+  } else if (typeValid.length >= 5) {
+    alerts.push(`<div class="alert info">日区分「${DAY_TYPES[targetDayType]}」の高挙動率: <strong>${(typeHigh.length / typeValid.length * 100).toFixed(1)}%</strong>（${typeHigh.length}/${typeValid.length}台）</div>`);
+  }
+  if (nextDayTail && nextDayTail.valid >= 4) {
+    const dtRate = (nextDayTail.high / nextDayTail.valid * 100).toFixed(1);
+    const cls = Number(dtRate) >= 30 ? 'good' : 'info';
+    alerts.push(`<div class="alert ${cls}">予測日（${nextDateStr}＝<strong>${nextDateDigit}のつく日</strong>）の過去高挙動率: <strong>${dtRate}%</strong>（${nextDayTail.high}/${nextDayTail.valid}台）</div>`);
+  }
+  alertEl.innerHTML = alerts.join('');
+
+  const trans = calcTransitions(recs, machine);
+  const tails = calcTailStats(recs, machine);
+  const cl = calcClusters(recs, machine);
+  const units = [...new Set(recs.map(r => r.unit))].sort((a, b) => a - b);
+
+  const scored = units.map(unit => {
+    const unitRecs = recs.filter(r => r.unit === unit);
+    const baseRec = unitRecs.find(r => r.date === baseDate);
+    const reasons = [];
+    let score = 38;
+
+    if (baseRec) {
+      const ev = evalRecord(baseRec, machine);
+      if (ev.status === 'low' && trans.lowToNext.n > 0) {
+        const r = trans.lowToNext.high / trans.lowToNext.n;
+        const pts = Math.round(r * 32);
+        score += pts;
+        reasons.push(`前日低挙動→上げ率 ${(r * 100).toFixed(0)}% (+${pts})`);
+      } else if (ev.status === 'high' && trans.highToNext.n > 0) {
+        const r = trans.highToNext.high / trans.highToNext.n;
+        const pts = Math.round(r * 32);
+        score += pts;
+        reasons.push(`前日高挙動→据え置き率 ${(r * 100).toFixed(0)}% (+${pts})`);
+      }
+      if (ev.diff !== null && ev.diff < -500 && trans.negDiffToNext.n > 0) {
+        const r = trans.negDiffToNext.high / trans.negDiffToNext.n;
+        const pts = Math.round(r * 14);
+        score += pts;
+        reasons.push(`前日凹み(${ev.diff}枚)上げ傾向 (+${pts})`);
+      }
+    } else {
+      reasons.push('基準日のデータなし');
+    }
+
+    const digit = Math.abs(unit) % 10;
+    const tail = tails[digit];
+    if (tail.valid >= 2) {
+      const tr = tail.high / tail.valid;
+      const pts = Math.round((tr - 0.15) * 35);
+      score += pts;
+      if (pts > 0) reasons.push(`末尾${digit} 高挙動率${(tr * 100).toFixed(0)}% (+${pts})`);
+      else if (pts < 0) reasons.push(`末尾${digit} 弱め (${pts})`);
+    }
+
+    const uValid = unitRecs.filter(r => evalRecord(r, machine).status !== 'short');
+    const uHigh = uValid.filter(r => evalRecord(r, machine).status === 'high');
+    if (uValid.length >= 3) {
+      const ur = uHigh.length / uValid.length;
+      const pts = Math.round(ur * 14);
+      score += pts;
+      if (pts > 0) reasons.push(`台実績 ${uHigh.length}/${uValid.length}回 (+${pts})`);
+    }
+
+    const cHits = cl.unitClusterHits[unit] || 0;
+    if (cHits >= 2) {
+      const pts = Math.min(10, cHits * 3);
+      score += pts;
+      reasons.push(`並び実績 ${cHits}回 (+${pts})`);
+    }
+
+    score = Math.max(0, Math.min(100, Math.round(score)));
+    return { unit, score, reasons };
+  }).sort((a, b) => b.score - a.score);
+
+  listEl.innerHTML = scored.map((item, idx) => {
+    const topClass = idx === 0 ? 'top1' : (idx === 1 ? 'top2' : (idx === 2 ? 'top3' : ''));
+    return `<div class="rank-item">
+      <div class="rank-left">
+        <div class="rank-no ${topClass}">${idx + 1}</div>
+        <div>
+          <div class="rank-unit">${item.unit}番台 <span style="font-size:11px;color:var(--muted);font-weight:400;">(末尾${Math.abs(item.unit) % 10})</span></div>
+          <div class="rank-reasons">${item.reasons.join(' ／ ') || '根拠データ不足'}</div>
+        </div>
+      </div>
+      <div class="rank-score">
+        <div class="score-val">${item.score}</div>
+        <div class="score-lbl">スコア</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function refreshAllViews() {
+  renderDayRecords();
+  renderBaseStats();
+  renderTrendStats();
+  populatePredDates();
+  renderPrediction();
+}
+
+// === データ管理（JSONマージ対応） ===
+function openDataModal() { document.getElementById('dataModal').classList.add('open'); }
+function closeDataModal() { document.getElementById('dataModal').classList.remove('open'); }
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `neraidai_backup_${todayStr()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('JSONを書き出しました');
+}
+
+function triggerImport(mode) {
+  importMode = mode;
+  document.getElementById('importFile').click();
+}
+
+function handleImportJSON(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (!parsed.stores || !parsed.machines || !Array.isArray(parsed.records)) {
+        throw new Error('不正なデータ形式です');
+      }
+      if (importMode === 'replace') {
+        parsed.machines.forEach(m => { if (m.regThreshold === undefined) m.regThreshold = 0; });
+        state = parsed;
+        saveState();
+        renderSelectors();
+        refreshAllViews();
+        closeDataModal();
+        showToast('データを上書き復元しました');
+      } else {
+        const storeIdMap = {};
+        parsed.stores.forEach(s => {
+          const existing = state.stores.find(x => x.id === s.id || x.name === s.name);
+          if (existing) {
+            storeIdMap[s.id] = existing.id;
+          } else {
+            state.stores.push(s);
+            storeIdMap[s.id] = s.id;
+          }
+        });
+
+        const machineIdMap = {};
+        parsed.machines.forEach(m => {
+          if (m.regThreshold === undefined) m.regThreshold = 0;
+          const existing = state.machines.find(x => x.id === m.id || x.name === m.name);
+          if (existing) {
+            machineIdMap[m.id] = existing.id;
+          } else {
+            state.machines.push(m);
+            machineIdMap[m.id] = m.id;
+          }
+        });
+
+        let added = 0, updated = 0;
+        parsed.records.forEach(r => {
+          const mappedStore = storeIdMap[r.storeId] || r.storeId;
+          const mappedMachine = machineIdMap[r.machineId] || r.machineId;
+          const idx = state.records.findIndex(x =>
+            x.storeId === mappedStore &&
+            x.machineId === mappedMachine &&
+            x.date === r.date &&
+            Number(x.unit) === Number(r.unit)
+          );
+          const mergedRec = { ...r, storeId: mappedStore, machineId: mappedMachine };
+          if (idx >= 0) {
+            mergedRec.id = state.records[idx].id;
+            state.records[idx] = mergedRec;
+            updated++;
+          } else {
+            mergedRec.id = 'r' + Date.now() + Math.random().toString(36).slice(2, 6);
+            state.records.push(mergedRec);
+            added++;
+          }
+        });
+
+        saveState();
+        renderSelectors();
+        refreshAllViews();
+        closeDataModal();
+        showToast(`統合完了: 新規${added}件 / 更新${updated}件`);
+      }
+    } catch (err) {
+      alert('読み込みに失敗しました: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+function clearAllData() {
+  if (!confirm('登録済みの全データを削除して初期化しますか？')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  state = {
+    stores: [{ id: 's1', name: 'マイホールA' }],
+    machines: DEFAULT_MACHINES_LIST.map(m => ({ ...m })),
+    records: [],
+    currentStoreId: 's1',
+    currentMachineId: 'm1'
+  };
+  saveState();
+  renderSelectors();
+  refreshAllViews();
+  closeDataModal();
+  showToast('全データを初期化しました');
+}
+
+function loadSampleData() {
+  try {
+    const storeId = 's_sample';
+    const machineId = 'm1';
+    if (!state.stores.find(s => s.id === storeId)) {
+      state.stores.push({ id: storeId, name: 'サンプルホール（検証用）' });
+    }
+    if (!state.machines.find(m => m.id === machineId)) {
+      state.machines.push({ ...DEFAULT_MACHINES_LIST[0] });
+    }
+    state.records = state.records.filter(r => r.storeId !== storeId);
+
+    const units = [101, 102, 103, 104, 105, 106, 107, 108];
+    const baseDate = new Date();
+    baseDate.setHours(12, 0, 0, 0);
+    baseDate.setDate(baseDate.getDate() - 13);
+
+    const prevHigh = {};
+    let lastDateStr = todayStr();
+
+    for (let d = 0; d < 14; d++) {
+      const dt = new Date(baseDate.getTime());
+      dt.setDate(baseDate.getDate() + d);
+      const dateStr = formatDateLocal(dt);
+      lastDateStr = dateStr;
+      const dayNum = dt.getDate();
+      const isEvent = (dayNum % 5 === 0 || dayNum % 10 === 7);
+      const dayType = isEvent ? 'event' : (dt.getDay() === 0 || dt.getDay() === 6 ? 'weekend' : 'normal');
+      const forceCluster = isEvent && Math.random() < 0.7;
+
+      units.forEach(u => {
+        const tail = u % 10;
+        let highProb = isEvent ? 0.32 : 0.08;
+        if (tail === 3 || tail === 7) highProb += 0.22;
+        if (prevHigh[u] === false && isEvent) highProb += 0.20;
+        if (prevHigh[u] === true) highProb -= 0.15;
+
+        let isHigh = Math.random() < highProb;
+        if (forceCluster && (u === 102 || u === 103 || u === 104)) isHigh = true;
+        prevHigh[u] = isHigh;
+
+        const games = isHigh
+          ? Math.floor(6500 + Math.random() * 2200)
+          : Math.floor(2600 + Math.random() * 3600);
+        const comb = isHigh
+          ? (115 + Math.random() * 16)
+          : (146 + Math.random() * 44);
+        const totalB = Math.max(1, Math.round(games / comb));
+        const regRatio = isHigh ? (0.46 + Math.random() * 0.06) : (0.34 + Math.random() * 0.08);
+        const reg = Math.max(0, Math.round(totalB * regRatio));
+        const big = Math.max(0, totalB - reg);
+        const diff = isHigh
+          ? Math.round((900 + Math.random() * 2500) / 50) * 50
+          : Math.round((-1800 + Math.random() * 2000) / 50) * 50;
+
+        state.records.push({
+          id: `smp_${d}_${u}`,
+          storeId, machineId,
+          date: dateStr, dayType, unit: u,
+          games, big, reg, diff, memo: ''
+        });
+      });
+    }
+
+    state.currentStoreId = storeId;
+    state.currentMachineId = machineId;
+    saveState();
+    renderSelectors();
+    document.getElementById('inDate').value = lastDateStr;
+    refreshAllViews();
+    showToast('サンプル店舗（8台×14日分）を読み込みました');
+  } catch (e) {
+    showToast('サンプル読込エラー: ' + e.message);
+  }
+}
+
+loadState();
+document.getElementById('inDate').value = todayStr();
+renderSelectors();
+refreshAllViews();
+</script>
+</body>
+</html>
