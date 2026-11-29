@@ -1,0 +1,366 @@
+﻿<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>使い方ガイド＆更新履歴 v1.1</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b1120">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-alt: #263348;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-dark: #0284c7;
+    --green: #22c55e;
+    --green-bg: rgba(34, 197, 94, 0.15);
+    --amber: #f59e0b;
+    --amber-bg: rgba(245, 158, 11, 0.15);
+    --red: #ef4444;
+    --red-bg: rgba(239, 68, 68, 0.15);
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    font-size: 14px; line-height: 1.6;
+    padding-bottom: 44px;
+  }
+  header {
+    background: #0b1120; border-bottom: 1px solid var(--border);
+    padding: 9px 12px; position: sticky; top: 0; z-index: 60;
+  }
+  .header-top {
+    max-width: 860px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .title-wrap { display: flex; align-items: center; gap: 6px; }
+  h1 { margin: 0; font-size: 15px; font-weight: 700; white-space: nowrap; }
+  .ver-badge {
+    font-size: 10px; font-weight: 700; padding: 2px 6px;
+    border-radius: 999px; background: rgba(56, 189, 248, 0.18); color: var(--accent);
+    border: 1px solid rgba(56, 189, 248, 0.35); white-space: nowrap;
+  }
+  .test-badge {
+    font-size: 10px; font-weight: 800; padding: 2px 6px;
+    border-radius: 999px; background: rgba(239, 68, 68, 0.22); color: #fca5a5;
+    border: 1px solid rgba(239, 68, 68, 0.65); white-space: nowrap;
+  }
+  .header-right { display: flex; gap: 6px; align-items: center; margin-left: auto; }
+  .help-link {
+    font-size: 11px; font-weight: 700; padding: 5px 8px;
+    border-radius: 8px; text-decoration: none;
+    background: var(--accent-dark); color: #fff;
+    border: 1px solid var(--accent); white-space: nowrap;
+  }
+  .global-nav {
+    max-width: 860px; margin: 8px auto 0 auto;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+  }
+  .gnav-item {
+    padding: 8px 4px; font-size: 12px; font-weight: 700; text-align: center;
+    border-radius: 8px; text-decoration: none;
+    background: var(--card-alt); color: var(--muted);
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .gnav-item:active { opacity: 0.75; }
+
+  .container { max-width: 860px; margin: 0 auto; padding: 12px; }
+
+  .tabs {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;
+    margin-bottom: 12px;
+  }
+  .tab-btn {
+    padding: 9px 6px; font-size: 13px; text-align: center; cursor: pointer;
+    background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    border-radius: 8px; font-weight: 700; font-family: inherit;
+  }
+  .tab-btn.active { background: var(--accent-dark); color: #fff; border-color: var(--accent); }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px; margin-bottom: 12px;
+  }
+  .card h2 { margin: 0 0 10px 0; font-size: 15px; color: var(--text); }
+
+  details {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px 14px; margin-bottom: 10px;
+  }
+  summary {
+    cursor: pointer; font-weight: 700; font-size: 14px; color: var(--accent);
+    list-style: none; display: flex; justify-content: space-between; align-items: center;
+  }
+  summary::after { content: "▼"; font-size: 11px; color: var(--muted); }
+  details[open] summary::after { content: "▲"; }
+  .detail-body { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 13px; }
+  .detail-body p { margin: 0 0 8px 0; }
+  .detail-body ul, .detail-body ol { margin: 0 0 8px 0; padding-left: 20px; }
+  .detail-body li { margin-bottom: 5px; }
+
+  .flow-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px;
+  }
+  @media (min-width: 600px) { .flow-grid { grid-template-columns: repeat(4, 1fr); } }
+  .flow-step {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px; font-size: 12px;
+  }
+  .flow-num { font-size: 11px; font-weight: 800; color: var(--accent); margin-bottom: 3px; }
+  .flow-title { font-weight: 700; margin-bottom: 4px; color: var(--text); }
+  .flow-desc { font-size: 11px; color: var(--muted); }
+
+  .alert {
+    padding: 10px 12px; border-radius: 8px; margin: 8px 0;
+    font-size: 12px; border: 1px solid transparent;
+  }
+  .alert.warn { background: var(--amber-bg); border-color: rgba(245,158,11,0.4); color: #fde68a; }
+  .alert.info { background: rgba(56,189,248,0.12); border-color: rgba(56,189,248,0.35); color: #bae6fd; }
+
+  .ver-group { margin-bottom: 14px; }
+  .ver-group:last-child { margin-bottom: 0; }
+  .ver-head {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1px solid var(--border);
+  }
+  .ver-tag {
+    font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px;
+    background: rgba(56, 189, 248, 0.16); color: var(--accent);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+  }
+  .ver-tag.tool-log {
+    background: var(--green-bg); color: #4ade80; border-color: rgba(34, 197, 94, 0.4);
+  }
+  .ver-tag.tool-est {
+    background: var(--amber-bg); color: #fbbf24; border-color: rgba(245, 158, 11, 0.4);
+  }
+  .ver-list { margin: 0; padding-left: 18px; font-size: 12px; color: var(--text); }
+  .ver-list li { margin-bottom: 4px; }
+  code {
+    background: var(--bg); padding: 1px 5px; border-radius: 4px;
+    font-size: 12px; border: 1px solid var(--border); color: #bae6fd;
+  }
+  footer {
+    text-align: center; color: var(--muted); font-size: 11px;
+    margin-top: 24px; padding: 12px; border-top: 1px solid var(--border);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="title-wrap">
+      <h1>使い方ガイド＆履歴</h1>
+      <span class="ver-badge">v1.1</span>
+    </div>
+    <div class="header-right">
+      <a class="help-link" href="help.html">ガイド</a>
+    </div>
+  </div>
+  <nav class="global-nav">
+    <a class="gnav-item" href="index.html">狙い台予測</a>
+    <a class="gnav-item" href="estimator.html">設定判別</a>
+    <a class="gnav-item" href="log.html">実戦収支</a>
+  </nav>
+</header>
+
+<div class="container">
+  <div class="tabs">
+    <button type="button" class="tab-btn active" data-tab="manual" onclick="switchTab('manual')">簡易マニュアル</button>
+    <button type="button" class="tab-btn" data-tab="changelog" onclick="switchTab('changelog')">バージョン履歴</button>
+  </div>
+
+  <!-- 1. 簡易マニュアル -->
+  <section id="panel-manual" class="panel active">
+    <div class="card">
+      <h2>3ツールの基本フロー</h2>
+      <div class="flow-grid">
+        <div class="flow-step">
+          <div class="flow-num">STEP 1</div>
+          <div class="flow-title">狙い台予測</div>
+          <div class="flow-desc">過去データから特定日・末尾・並び・角台・店舗全体の傾向を分析し狙い台を選定。</div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">STEP 2</div>
+          <div class="flow-title">設定判別</div>
+          <div class="flow-desc">21機種プリセット＋自作カスタム機種で期待機械割と換金ギャップ目安をリアルタイム算出。</div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">STEP 3</div>
+          <div class="flow-title">実戦収支へ連携</div>
+          <div class="flow-desc">判別画面の「この結果で収支記録へ」から機種・回転数・期待割を引き継いで収支登録。</div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">STEP 4</div>
+          <div class="flow-title">振り返り・照合</div>
+          <div class="flow-desc">カレンダー・時給・最大ドローダウン・閉店データ自動照合で立ち回りを検証。</div>
+        </div>
+      </div>
+    </div>
+
+    <details open>
+      <summary>1. ホーム画面アプリ化（PWA）とオフライン利用</summary>
+      <div class="detail-body">
+        <ul>
+          <li><strong>ホーム画面への追加:</strong>
+            <ul>
+              <li><strong>Android (Chrome):</strong> 右上メニュー「アプリをインストール」または「ホーム画面に追加」。</li>
+              <li><strong>iPhone (Safari):</strong> 下部共有ボタン（□↑）→「ホーム画面に追加」。</li>
+            </ul>
+          </li>
+          <li><strong>オフライン動作（ホール内対策）:</strong> 一度オンラインで開くと全ページが端末にキャッシュされ、電波の届かないホール内でも設定判別や収支入力が可能です。オンライン時は自動で最新版を取得します（Network First方式）。</li>
+        </ul>
+        <div class="alert warn">
+          <strong>iPhone（iOS）利用時の重要注意:</strong> iOSの仕様上、通常のSafariと「ホーム画面に追加したアプリ」では保存データ（<code>localStorage</code>）が分離されます。ホーム画面アプリへ移行する際は、先にSafari側でJSON書き出しを行い、ホーム画面アプリ側から読み込んでください。
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary>2. データ保存・プライバシー・仲間内共有（JSON / CSV）</summary>
+      <div class="detail-body">
+        <ul>
+          <li><strong>完全ローカル保存:</strong> 全データは端末内の <code>localStorage</code> に保存され、外部サーバーへは送信されません。</li>
+          <li><strong>共有データと個人収支の完全分離:</strong> <code>狙い台予測</code>（店舗・台データ）と <code>実戦収支</code>（個人収支）は別領域に保存されます。狙い台予測のJSONを仲間に渡しても個人収支は混ざりません。</li>
+          <li><strong>JSONマージ統合:</strong> 仲間とデータ入力を分担する際は、受け取り側で「JSONをマージ読み込み（既存データと統合）」を使用してください。</li>
+          <li><strong>CSVエクスポート:</strong> 予測・収支ともにExcelやスプレッドシートでそのまま開けるCSV出力に対応しています。</li>
+        </ul>
+      </div>
+    </details>
+
+    <details>
+      <summary>3. 狙い台予測ツール（index.html）のポイント</summary>
+      <div class="detail-body">
+        <ul>
+          <li><strong>店舗全体（全機種横断）集計:</strong> 「2. 店舗ベース」で <code>選択機種のみ</code> と <code>店舗全体(全機種)</code> を切り替え、ホール全体の強い日（特定日・○のつく日）を判定できます。</li>
+          <li><strong>島配置設定:</strong> 「3. 傾向分析」で <code>101-104, 105-108</code> のように島範囲を設定すると、別島またぎの並び誤検出を防ぎ、角台・角2・中台の強さをスコアへ反映できます。</li>
+          <li><strong>スマート一括取込＆個別削除:</strong> コピペ自動整形プレビューに加え、不要な店舗・機種・サンプル店舗のみを個別削除できます。</li>
+        </ul>
+      </div>
+    </details>
+
+    <details>
+      <summary>4. 設定判別ツール（estimator.html）とカスタム機種ビルダー</summary>
+      <div class="detail-body">
+        <p><strong>標準プリセット（計21機種）:</strong></p>
+        <ul>
+          <li><strong>ジャグラーシリーズ（10機種）:</strong> マイジャグラーⅥ、マイジャグラーV、ネオアイムジャグラーEX、アイムジャグラーEX、ゴーゴージャグラー3、ファンキージャグラー2、ハッピージャグラーVⅢ、ジャグラーガールズSS、ミスタージャグラー、ウルトラミラクルジャグラー（全機種 機種別仕様の差枚ブドウ逆算対応）</li>
+          <li><strong>スマスロ・AT機（11機種）:</strong> スマスロ北斗の拳、L 東京喰種、スマスロ 甲鉄城のカバネリ 海門決戦、パチスロ甲鉄城のカバネリ（6.5号機）、L戦国乙女5、L南国育ち SPECIAL、スマスロモンキーターンV、Lパチスロ 革命機ヴァルヴレイヴ2、スマスロ リコリス・リコイル、スロット ソードアート・オンラインⅡ、スマスロ 北斗の拳 転生の章2</li>
+        </ul>
+        <ul>
+          <li><strong>カスタム機種ビルダー（＋機種管理）:</strong> 上記にない新台やマイナー機種を画面上で作成・保存でき、JSONで仲間へ共有できます。</li>
+          <li><strong>換金ギャップ考慮:</strong> 判定結果下で非等価レート（46貸/52換など）を選ぶと、持ちメダル時と現金1万円投資時の期待収支目安・実質ボーダーを確認できます。</li>
+        </ul>
+      </div>
+    </details>
+
+    <details>
+      <summary>5. 実戦収支ログ（log.html）と統計上の注意点</summary>
+      <div class="detail-body">
+        <ul>
+          <li><strong>任意レート・5スロ対応・現金換算:</strong> 20スロ・5スロプリセットに加え、現金投資額（千円）からの枚数自動換算に対応。分析画面では「全レート / 20スロ / 低貸」でフィルタ切替できます。</li>
+          <li><strong>時給・最大ドローダウン・カレンダー:</strong> 稼働時間（h）を入力すると実時給・理論期待時給を算出。累計ピークからの最大凹み（ドローダウン）や月間収支カレンダー、店舗別・機種別ランキングも自動集計します。</li>
+          <li><strong>共有用スコアカード:</strong> 「4. チルト・共有」から現金収支（円）と店舗名を伏せたPNG画像を保存できます。</li>
+        </ul>
+        <div class="alert info">
+          <strong>事後バイアスへの留意:</strong> 実戦後の挙動から算出した期待機械割は「出た台ほど高く見積もられる（事後バイアス）」性質があります。理論期待差枚や4象限分析は立ち回り振り返りの参考指標として活用してください。
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <!-- 2. バージョン履歴 -->
+  <section id="panel-changelog" class="panel">
+    <div class="card">
+      <h2>バージョン履歴（主な変更点）</h2>
+
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag">狙い台予測 v1.3.0</span>
+          <span class="ver-tag tool-est">設定判別 v1.5.0</span>
+          <span class="ver-tag tool-log">実戦収支 v1.3.0</span>
+          <span class="ver-tag">ガイド v1.1</span>
+        </div>
+        <ul class="ver-list">
+          <li><strong>[共通・PWA]</strong> <code>manifest.json</code> と <code>sw.js</code>（Network First戦略）を導入し、ホーム画面アプリ化とオフライン動作に対応（<code>/test/</code> 環境は自動除外）。</li>
+          <li><strong>[設定判別]</strong> 現行ジャグラー全10機種＋主力スマスロAT機5機種を追加し<strong>計21機種プリセット</strong>へ拡充（カテゴリ別プルダウン整理・機種別差枚ブドウ逆算対応）。</li>
+          <li><strong>[設定判別]</strong> 新台・マイナー機種を自作＆JSON共有できる<strong>カスタム機種ビルダー</strong>、小役カウンターの <code>-1</code> ボタン、非等価の換金ギャップ考慮ブロックを追加。</li>
+          <li><strong>[狙い台予測]</strong> 店舗全体（全機種横断）の強い日集計、店舗・機種・サンプルの個別削除、CSVエクスポート、データ容量表示を追加。カバネリ海門決戦の表記を全ツールで完全統一。</li>
+          <li><strong>[実戦収支]</strong> 稼働時間による実時給・理論期待時給算出、最大ドローダウン算出、5スロプリセット＆レートフィルタ、現金投資(千円)→枚数自動換算、CSVエクスポート、サンプル一括削除を追加。</li>
+        </ul>
+      </div>
+
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag">狙い台予測 v1.2.0</span>
+          <span class="ver-tag tool-est">設定判別 v1.3.0</span>
+          <span class="ver-tag tool-log">実戦収支 v1.2.1</span>
+          <span class="ver-tag">ガイド v1.0</span>
+        </div>
+        <ul class="ver-list">
+          <li>簡易マニュアル＆バージョン履歴ページ（<code>help.html</code>）を新規追加。</li>
+          <li>島区切り設定による角台・角2分析、マイジャグラーⅥ差枚ブドウ逆算、入力値自動一時保存、月間収支カレンダー、店舗別・機種別成績集計、バックアップアラート、<code>/test/</code> 自動分離を実装。</li>
+        </ul>
+      </div>
+
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag">狙い台予測 v1.1.4</span>
+          <span class="ver-tag tool-est">設定判別 v1.2.1</span>
+          <span class="ver-tag tool-log">実戦収支 v1.1.2</span>
+        </div>
+        <ul class="ver-list">
+          <li>全ページのヘッダーデザイン統一、閉店データ照合（答え合わせ）、チルト分析、共有用スコアカード（PNG出力）を実装。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</div>
+
+<footer>
+  パチスロ分析ツール群 使い方ガイド＆更新履歴 v1.1
+</footer>
+
+<script>
+const IS_TEST_ENV = /\/test(\/|$)/i.test(window.location.pathname);
+
+function applyTestEnvUI() {
+  if (!IS_TEST_ENV) return;
+  document.title = '[TEST] ' + document.title;
+  const wrap = document.querySelector('.title-wrap');
+  if (wrap && !wrap.querySelector('.test-badge')) {
+    const badge = document.createElement('span');
+    badge.className = 'test-badge';
+    badge.textContent = 'TEST';
+    wrap.appendChild(badge);
+  }
+}
+
+function switchTab(tabId) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + tabId));
+}
+
+applyTestEnvUI();
+
+if ('serviceWorker' in navigator && !IS_TEST_ENV) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('SW register failed:', e));
+  });
+}
+</script>
+</body>
+</html>
