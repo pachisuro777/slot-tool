@@ -55,6 +55,13 @@
     max-width: 860px; margin: 8px auto 0 auto;
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
   }
+  .help-link {
+    font-size: 11px; font-weight: 600; padding: 5px 8px;
+    border-radius: 8px; text-decoration: none;
+    background: var(--card-alt); color: var(--accent);
+    border: 1px solid rgba(56, 189, 248, 0.45); white-space: nowrap;
+  }
+  .help-link:active { opacity: 0.75; }
   .gnav-item {
     padding: 8px 4px; font-size: 12px; font-weight: 700; text-align: center;
     border-radius: 8px; text-decoration: none;
@@ -308,6 +315,7 @@
     <div class="header-right">
       <button type="button" class="small" onclick="loadSampleLogs()">サンプル</button>
       <button type="button" class="small" onclick="openDataModal()">データ管理</button>
+      <a class="help-link" href="help.html">ガイド</a>
     </div>
   </div>
   <nav class="global-nav">

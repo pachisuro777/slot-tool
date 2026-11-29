@@ -1,0 +1,353 @@
+﻿<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>使い方ガイド＆更新履歴 v1.0</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-alt: #263348;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-dark: #0284c7;
+    --green: #22c55e;
+    --green-bg: rgba(34, 197, 94, 0.15);
+    --amber: #f59e0b;
+    --amber-bg: rgba(245, 158, 11, 0.15);
+    --red: #ef4444;
+    --red-bg: rgba(239, 68, 68, 0.15);
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    font-size: 14px; line-height: 1.6;
+    padding-bottom: 44px;
+  }
+  header {
+    background: #0b1120; border-bottom: 1px solid var(--border);
+    padding: 9px 12px; position: sticky; top: 0; z-index: 60;
+  }
+  .header-top {
+    max-width: 860px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .title-wrap { display: flex; align-items: center; gap: 6px; }
+  h1 { margin: 0; font-size: 15px; font-weight: 700; white-space: nowrap; }
+  .ver-badge {
+    font-size: 10px; font-weight: 700; padding: 2px 6px;
+    border-radius: 999px; background: rgba(56, 189, 248, 0.18); color: var(--accent);
+    border: 1px solid rgba(56, 189, 248, 0.35); white-space: nowrap;
+  }
+  .test-badge {
+    font-size: 10px; font-weight: 800; padding: 2px 6px;
+    border-radius: 999px; background: rgba(239, 68, 68, 0.22); color: #fca5a5;
+    border: 1px solid rgba(239, 68, 68, 0.65); white-space: nowrap;
+  }
+  .header-right { display: flex; gap: 6px; align-items: center; margin-left: auto; }
+  .help-link {
+    font-size: 11px; font-weight: 700; padding: 5px 8px;
+    border-radius: 8px; text-decoration: none;
+    background: var(--accent-dark); color: #fff;
+    border: 1px solid var(--accent); white-space: nowrap;
+  }
+  .global-nav {
+    max-width: 860px; margin: 8px auto 0 auto;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+  }
+  .gnav-item {
+    padding: 8px 4px; font-size: 12px; font-weight: 700; text-align: center;
+    border-radius: 8px; text-decoration: none;
+    background: var(--card-alt); color: var(--muted);
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .gnav-item:active { opacity: 0.75; }
+
+  .container { max-width: 860px; margin: 0 auto; padding: 12px; }
+
+  .tabs {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;
+    margin-bottom: 12px;
+  }
+  .tab-btn {
+    padding: 9px 6px; font-size: 13px; text-align: center; cursor: pointer;
+    background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    border-radius: 8px; font-weight: 700; font-family: inherit;
+  }
+  .tab-btn.active { background: var(--accent-dark); color: #fff; border-color: var(--accent); }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px; margin-bottom: 12px;
+  }
+  .card h2 { margin: 0 0 10px 0; font-size: 15px; color: var(--text); }
+
+  details {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px 14px; margin-bottom: 10px;
+  }
+  summary {
+    cursor: pointer; font-weight: 700; font-size: 14px; color: var(--accent);
+    list-style: none; display: flex; justify-content: space-between; align-items: center;
+  }
+  summary::after { content: "▼"; font-size: 11px; color: var(--muted); }
+  details[open] summary::after { content: "▲"; }
+  .detail-body { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 13px; }
+  .detail-body p { margin: 0 0 8px 0; }
+  .detail-body ul, .detail-body ol { margin: 0 0 8px 0; padding-left: 20px; }
+  .detail-body li { margin-bottom: 5px; }
+
+  .flow-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px;
+  }
+  @media (min-width: 600px) { .flow-grid { grid-template-columns: repeat(4, 1fr); } }
+  .flow-step {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px; font-size: 12px;
+  }
+  .flow-num { font-size: 11px; font-weight: 800; color: var(--accent); margin-bottom: 3px; }
+  .flow-title { font-weight: 700; margin-bottom: 4px; color: var(--text); }
+  .flow-desc { font-size: 11px; color: var(--muted); }
+
+  .alert {
+    padding: 10px 12px; border-radius: 8px; margin: 8px 0;
+    font-size: 12px; border: 1px solid transparent;
+  }
+  .alert.warn { background: var(--amber-bg); border-color: rgba(245,158,11,0.4); color: #fde68a; }
+  .alert.info { background: rgba(56,189,248,0.12); border-color: rgba(56,189,248,0.35); color: #bae6fd; }
+
+  .ver-group { margin-bottom: 14px; }
+  .ver-group:last-child { margin-bottom: 0; }
+  .ver-head {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1px solid var(--border);
+  }
+  .ver-tag {
+    font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px;
+    background: rgba(56, 189, 248, 0.16); color: var(--accent);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+  }
+  .ver-tag.tool-log {
+    background: var(--green-bg); color: #4ade80; border-color: rgba(34, 197, 94, 0.4);
+  }
+  .ver-tag.tool-est {
+    background: var(--amber-bg); color: #fbbf24; border-color: rgba(245, 158, 11, 0.4);
+  }
+  .ver-list { margin: 0; padding-left: 18px; font-size: 12px; color: var(--text); }
+  .ver-list li { margin-bottom: 4px; }
+  code {
+    background: var(--bg); padding: 1px 5px; border-radius: 4px;
+    font-size: 12px; border: 1px solid var(--border); color: #bae6fd;
+  }
+  footer {
+    text-align: center; color: var(--muted); font-size: 11px;
+    margin-top: 24px; padding: 12px; border-top: 1px solid var(--border);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="title-wrap">
+      <h1>使い方ガイド＆履歴</h1>
+      <span class="ver-badge">v1.0</span>
+    </div>
+    <div class="header-right">
+      <a class="help-link" href="help.html">ガイド</a>
+    </div>
+  </div>
+  <nav class="global-nav">
+    <a class="gnav-item" href="index.html">狙い台予測</a>
+    <a class="gnav-item" href="estimator.html">設定判別</a>
+    <a class="gnav-item" href="log.html">実戦収支</a>
+  </nav>
+</header>
+
+<div class="container">
+  <div class="tabs">
+    <button type="button" class="tab-btn active" data-tab="manual" onclick="switchTab('manual')">簡易マニュアル</button>
+    <button type="button" class="tab-btn" data-tab="changelog" onclick="switchTab('changelog')">バージョン履歴</button>
+  </div>
+
+  <!-- 1. 簡易マニュアル -->
+  <section id="panel-manual" class="panel active">
+    <div class="card">
+      <h2>3ツールの基本フロー</h2>
+      <div class="flow-grid">
+        <div class="flow-step">
+          <div class="flow-num">STEP 1</div>
+          <div class="flow-title">狙い台予測</div>
+          <div class="flow-desc">ホールの過去データから特定日・末尾・並び・角台の傾向を分析し狙い台を選定。</div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">STEP 2</div>
+          <div class="flow-title">設定判別</div>
+          <div class="flow-desc">実戦中に回転数・当たり・小役・確定演出を入力し、期待機械割をリアルタイム算出。</div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">STEP 3</div>
+          <div class="flow-title">実戦収支へ連携</div>
+          <div class="flow-desc">判別画面の「この結果で収支記録へ」から機種・回転数・期待割を引き継いで収支登録。</div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">STEP 4</div>
+          <div class="flow-title">振り返り・照合</div>
+          <div class="flow-desc">閉店データを予測ツールへ登録すると、収支ログ側で最終結果の答え合わせを自動表示。</div>
+        </div>
+      </div>
+    </div>
+
+    <details open>
+      <summary>1. データ保存とプライバシー（共有・個人データの分離）</summary>
+      <div class="detail-body">
+        <ul>
+          <li><strong>すべて端末内保存:</strong> データはブラウザ内の <code>localStorage</code> に保存され、外部サーバーへは送信されません。</li>
+          <li><strong>共有データと個人収支は完全分離:</strong> <code>狙い台予測</code>（店舗・台データ）と <code>実戦収支</code>（個人の投資・回収・円収支）は別の保存領域に分離されています。狙い台予測のJSONを仲間に渡しても、個人の収支記録は一切含まれません。</li>
+          <li><strong>設定判別の自動一時保存:</strong> 実戦中の入力値は機種ごとに自動保存されるため、誤ってページを再読み込みしてもカウントが消えません。</li>
+        </ul>
+        <div class="alert warn">
+          <strong>データ消失の注意:</strong> ブラウザの「サイトデータ・履歴の削除」や端末変更を行うと保存データが消えます。各画面の「データ管理 → JSONファイルとして書き出し」で定期的にバックアップを取ってください（未バックアップ変更10件以上、または14日経過で通知が出ます）。
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary>2. 仲間内でのデータ分担・統合（JSONマージ）</summary>
+      <div class="detail-body">
+        <p>狙い台予測ツールでは、複数人で店舗データ入力を分担して合体できます。</p>
+        <ol>
+          <li>データを提供側が「データ管理 → JSONファイルとして書き出し」でファイルを保存し、LINE等で共有する。</li>
+          <li>受け取った側が「データ管理 → <strong>JSONをマージ読み込み（既存データと統合）</strong>」を選択する。</li>
+        </ol>
+        <p>※「マージ読み込み」は既存データを消さずに新規分を追加・重複日台のみ更新します。「上書き読み込み」は現在のデータを完全に置き換えるため、端末移行時の復元用途にのみ使用してください。</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>3. 狙い台予測ツールの入力・分析ポイント</summary>
+      <div class="detail-body">
+        <ul>
+          <li><strong>スマート一括取込:</strong> データサイトの表をコピーして貼り付けると、カンマ・G・回・枚などを自動除去してプレビュー表示します。列順がずれる場合はプルダウンを切り替えてください。</li>
+          <li><strong>島配置設定（傾向分析タブ）:</strong> <code>101-104, 105-108</code> のように島ごとの台番号範囲を設定すると、別島をまたぐ「並び」の誤検出を防ぎ、<strong>角台・角2・中台</strong>ごとの高挙動率を分析・予測スコアに反映できます。</li>
+          <li><strong>サンプルボタン:</strong> 既存店舗のデータは消さずに「サンプルホール（検証用）」を追加・表示します。</li>
+        </ul>
+      </div>
+    </details>
+
+    <details>
+      <summary>4. 設定判別ツールのポイントと対応機種</summary>
+      <div class="detail-body">
+        <p><strong>現在の対応機種（7機種）:</strong> マイジャグラーⅥ、スマスロ北斗の拳、L 東京喰種、スマスロ 甲鉄城のカバネリ 海門決戦、甲鉄城のカバネリ（6.5号機）、L戦国乙女5、L南国育ち SPECIAL</p>
+        <ul>
+          <li><strong>ホール配分モデル（事前確率）:</strong> 通常日・特定日・フラットの3種類から選択します。回転数が少ないうちはホール配分の影響が大きく出ます。</li>
+          <li><strong>総回転数と自力回転数の分離:</strong> 空き台から打った場合、「1. 空き台・データカウンター値」には台全体の累計を、「2. 自力カウント」には自分が回したゲーム数と小役を入力します（ジャグラーのREG二重計上は自動で防止されます）。</li>
+          <li><strong>差枚数からのブドウ逆算（マイジャグラーⅥ）:</strong> 自力ブドウ未入力時に差枚数を入力すると、BIG240枚・REG96枚・ブドウ8枚基準でブドウ確率を逆算します。取りこぼし等の誤差を考慮し、減衰係数（0.6）を掛けて反映しています。</li>
+        </ul>
+      </div>
+    </details>
+
+    <details>
+      <summary>5. 実戦収支ログの活用と統計上の注意点</summary>
+      <div class="detail-body">
+        <ul>
+          <li><strong>任意レート＆貯メダル対応:</strong> 貸出枚数・交換枚数を任意入力でき、現金投資（換金ギャップ考慮）と貯メダル再プレイを切り替えて円収支を算出します。</li>
+          <li><strong>閉店データ照合（答え合わせ）:</strong> 実戦登録時に<strong>台番号</strong>を入力し、狙い台予測ツール側にも同日・同台番号の閉店データが登録されていると、最終的な高挙動判定を自動照合します。</li>
+          <li><strong>共有用スコアカード:</strong> 「4. チルト・共有」タブから、<strong>現金収支（円）と店舗名を伏せた</strong>差枚・期待値スコアカードをPNG画像として保存できます。</li>
+        </ul>
+        <div class="alert info">
+          <strong>事後バイアスへの留意:</strong> 実戦終了後の挙動から算出した期待機械割は「ヒキが良くて出た台ほど高く見積もられる（事後バイアス）」性質があります。理論期待差枚や4象限分析は、あくまで立ち回りの傾向を振り返る参考指標として活用してください。
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <!-- 2. バージョン履歴 -->
+  <section id="panel-changelog" class="panel">
+    <div class="card">
+      <h2>バージョン履歴（主な変更点）</h2>
+
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag">狙い台予測 v1.2.0</span>
+          <span class="ver-tag tool-est">設定判別 v1.3.0</span>
+          <span class="ver-tag tool-log">実戦収支 v1.2.1</span>
+          <span class="ver-tag">ガイド v1.0</span>
+        </div>
+        <ul class="ver-list">
+          <li><strong>簡易マニュアル＆バージョン履歴ページ（help.html）</strong>を新規追加し、全画面のヘッダー右端に「ガイド」ボタンを配置。</li>
+          <li><strong>[狙い台予測]</strong> 島区切り設定による別島またぎ並び誤検出の防止、角台・角2・中台の配置別分析および予測スコア反映を追加。</li>
+          <li><strong>[設定判別]</strong> マイジャグラーⅥの差枚数からのブドウ確率逆算機能（重み0.6補正）と、入力値の機種別自動一時保存（リロード対策）を追加。</li>
+          <li><strong>[実戦収支]</strong> 月間収支カレンダー（日付タップ詳細表示）と、店舗別・機種別の成績ランキング集計を追加。</li>
+          <li><strong>[共通]</strong> バックアップ忘れ防止アラート（未保存10件以上または14日経過で通知）および、<code>/test/</code> 環境時の自動ストレージ分離・TESTバッジ表示を実装。</li>
+        </ul>
+      </div>
+
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag">狙い台予測 v1.1.4</span>
+          <span class="ver-tag tool-est">設定判別 v1.2.1</span>
+          <span class="ver-tag tool-log">実戦収支 v1.1.2</span>
+        </div>
+        <ul class="ver-list">
+          <li>全ページのヘッダーを共通デザイン（上段：タイトル＆操作ボタン、下段：3ツール固定ナビゲーション）に統一。</li>
+          <li><code>L戦国乙女5 業火を穿つ宿焔の双刃</code>、<code>L南国育ち SPECIAL</code> の2機種を全ツールへ追加（当選率％入力ロジックに対応）。</li>
+          <li>実戦収支ログに「閉店データ照合（答え合わせ）」「チルト分析」「金額・店舗名非表示スコアカード（PNG画像出力）」および検証用サンプルボタンを追加。</li>
+          <li>サンプルデータ読み込み時のタイムゾーン処理修正およびHTMLエスケープ処理の安定化。</li>
+        </ul>
+      </div>
+
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag">狙い台予測 v1.1.1</span>
+          <span class="ver-tag tool-est">設定判別 v1.1</span>
+          <span class="ver-tag tool-log">実戦収支 v1.0</span>
+        </div>
+        <ul class="ver-list">
+          <li><strong>実戦収支ログ（log.html）</strong>を独立ファイル＆独立ストレージとして新規作成。任意レート・再プレイ対応、設定判別ツールからのURLパラメータ数値引き継ぎ、実差枚vs理論期待差枚の2本線グラフ、4象限分析、着席理由タグ集計を実装。</li>
+          <li>狙い台予測ツールにスマート一括取込、日付末尾分析、並び検出、JSONマージ統合を実装。</li>
+          <li>設定期待度計算ツールにマイジャグラーⅥ、スマスロ北斗の拳、L 東京喰種、カバネリ（海門決戦／6.5号機）のベイズ推定を実装。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</div>
+
+<footer>
+  パチスロ分析ツール群 使い方ガイド＆更新履歴 v1.0
+</footer>
+
+<script>
+const IS_TEST_ENV = /\/test(\/|$)/i.test(window.location.pathname);
+
+function applyTestEnvUI() {
+  if (!IS_TEST_ENV) return;
+  document.title = '[TEST] ' + document.title;
+  const wrap = document.querySelector('.title-wrap');
+  if (wrap && !wrap.querySelector('.test-badge')) {
+    const badge = document.createElement('span');
+    badge.className = 'test-badge';
+    badge.textContent = 'TEST';
+    wrap.appendChild(badge);
+  }
+}
+
+function switchTab(tabId) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + tabId));
+}
+
+applyTestEnvUI();
+</script>
+</body>
+</html>
