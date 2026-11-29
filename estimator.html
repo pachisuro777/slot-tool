@@ -1,9 +1,9 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>設定期待度計算ツール v1.5.0</title>
+<title>設定期待度計算ツール v1.6.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -141,13 +141,22 @@
 
   .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .field { display: flex; flex-direction: column; gap: 4px; }
-  .field label { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; }
+  .field label { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 6px; }
   .prob-hint { font-size: 11px; color: var(--accent); font-weight: 600; }
 
   .counter-row { display: flex; gap: 5px; align-items: center; }
   .counter-row input { flex: 1; min-width: 60px; }
   .step-btn { padding: 8px 9px; font-size: 13px; font-weight: 700; min-width: 38px; }
   .step-btn.minus { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
+
+  .counter-launch-bar {
+    display: none; margin-top: 10px;
+  }
+  .counter-launch-btn {
+    width: 100%; padding: 9px 12px; font-size: 13px; font-weight: 700;
+    background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.5);
+    color: var(--accent); border-radius: 8px;
+  }
 
   details {
     background: var(--card); border: 1px solid var(--border);
@@ -190,9 +199,15 @@
     display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
     margin-bottom: 8px;
   }
-  .gap-head select { width: auto; padding: 4px 8px; font-size: 12px; }
+  .gap-head select, .gap-head input { width: auto; padding: 4px 8px; font-size: 12px; }
   .gap-grid {
     display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; text-align: center;
+  }
+  .gap-grid.cols-4 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  @media (min-width: 520px) {
+    .gap-grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
   }
   .gap-cell {
     background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 7px 6px;
@@ -202,6 +217,13 @@
   .gap-note { font-size: 10px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
   .num-pos { color: #4ade80; }
   .num-neg { color: #f87171; }
+  .num-warn { color: #fbbf24; }
+
+  .retreat-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 9px 10px;
+  }
+  .retreat-val { font-size: 16px; font-weight: 800; color: var(--accent); }
 
   .btn-row { display: flex; gap: 8px; margin-top: 10px; }
   .btn-row button { flex: 1; padding: 10px; font-size: 13px; }
@@ -212,20 +234,57 @@
   }
 
   .modal-backdrop {
-    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.72);
-    z-index: 120; align-items: center; justify-content: center; padding: 14px;
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.78);
+    z-index: 120; align-items: center; justify-content: center; padding: 12px;
   }
   .modal-backdrop.open { display: flex; }
   .modal {
     background: var(--card); border: 1px solid var(--border);
     border-radius: var(--radius); width: 100%; max-width: 480px;
-    padding: 16px; max-height: 90vh; overflow-y: auto;
+    padding: 16px; max-height: 92vh; overflow-y: auto;
   }
-  .modal h2 { margin: 0 0 10px 0; font-size: 16px; }
+  .modal h2 { margin: 0 0 10px 0; font-size: 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .spec-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 4px; }
   .spec-cell { display: flex; flex-direction: column; gap: 2px; }
   .spec-cell span { font-size: 10px; color: var(--muted); }
   .spec-cell input { padding: 6px 7px; font-size: 13px; }
+
+  /* 片手カウンター用スタイル */
+  .oc-summary {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px; margin-bottom: 10px; text-align: center;
+  }
+  .oc-mode-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-bottom: 10px;
+  }
+  .oc-minus-toggle {
+    padding: 7px 12px; font-size: 12px; font-weight: 700; border-radius: 8px;
+    background: var(--bg); border: 1px solid var(--border); color: var(--muted);
+  }
+  .oc-minus-toggle.active {
+    background: var(--red-bg); border-color: var(--red); color: #fecaca;
+  }
+  .oc-games-row {
+    display: flex; gap: 6px; align-items: center; margin-bottom: 10px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px;
+  }
+  .oc-games-row input { width: 96px; padding: 6px 8px; font-size: 15px; font-weight: 700; text-align: right; }
+  .oc-pad-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+  }
+  .oc-pad {
+    background: var(--bg); border: 1px solid rgba(56, 189, 248, 0.45);
+    border-radius: 10px; padding: 12px 8px; min-height: 86px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px; cursor: pointer; user-select: none; touch-action: manipulation;
+  }
+  .oc-pad:active { transform: scale(0.97); background: rgba(56, 189, 248, 0.18); }
+  .oc-pad.minus-mode { border-color: rgba(239, 68, 68, 0.65); background: rgba(239, 68, 68, 0.08); }
+  .oc-pad-lbl { font-size: 11px; color: var(--muted); font-weight: 700; text-align: center; line-height: 1.25; }
+  .oc-pad-cnt { font-size: 24px; font-weight: 900; color: var(--text); line-height: 1.15; }
+  .oc-pad-prob { font-size: 11px; color: var(--accent); font-weight: 700; }
 
   .toast {
     position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
@@ -246,7 +305,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>設定期待度計算</h1>
-      <span class="ver-badge">v1.5.0</span>
+      <span class="ver-badge">v1.6.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="openCustomModal()">＋機種管理</button>
@@ -291,12 +350,24 @@
         <button class="preset-btn" data-preset="flat" onclick="setPreset('flat')">フラット(均等)</button>
       </div>
     </div>
+    <div class="counter-launch-bar" id="counterLaunchBar">
+      <button type="button" class="counter-launch-btn" onclick="openOneHandCounter()">片手小役カウンターを開く（稼働中タップ用）</button>
+    </div>
   </div>
 
   <!-- 1. 空き台データ（データカウンター値） -->
   <div class="card">
     <h2>1. 空き台・データカウンター値</h2>
     <div id="primaryFields"></div>
+    <!-- ジャグラー限定：前任者チェリー目押し補正 -->
+    <div class="field" id="cherryAccWrap" style="display:none; margin-top:10px; padding-top:8px; border-top:1px solid var(--border);">
+      <label><span>前任者のチェリー目押し精度（差枚ブドウ逆算の補正）</span></label>
+      <select id="cherryAccSelect" onchange="recalc()">
+        <option value="1.0">完全奪取（100%・標準）</option>
+        <option value="0.7">やや取りこぼし（70%・一般稼働想定）</option>
+        <option value="0.35">適当打ち（35%・年配/フリー打ち想定）</option>
+      </select>
+    </div>
   </div>
 
   <!-- 2. 自力カウント・詳細要素 -->
@@ -337,6 +408,35 @@
       <div class="gap-note" id="gapNote"></div>
     </div>
 
+    <!-- Aタイプ限定：撤退ライン（見切りG数）自動算出 -->
+    <div class="gap-box" id="retreatBox" style="display:none;">
+      <div class="gap-head" style="margin-bottom:6px;">
+        <span style="font-size:12px;font-weight:700;color:var(--amber);">撤退ライン（見切りG数目安・Aタイプ限定）</span>
+      </div>
+      <div class="retreat-row">
+        <div>
+          <div style="font-size:11px;color:var(--muted);">ノーボーナス継続で実質ボーダー割れまで</div>
+          <div style="font-size:10px;color:var(--muted);" id="retreatSub"></div>
+        </div>
+        <div class="retreat-val" id="retreatVal">-</div>
+      </div>
+      <div class="gap-note">※現在の換金ギャップ実質ボーダー（等価時は100.0%）を基準に、現在の小役評価を維持したままBIG・REGなしが続いた場合の到達G数を逆算しています。</div>
+    </div>
+
+    <!-- Aタイプ限定：残りG数ベース 期待収支・勝率シミュレーター -->
+    <div class="gap-box" id="simBox" style="display:none;">
+      <div class="gap-head">
+        <span style="font-size:12px;font-weight:700;color:#4ade80;">残りG数シミュレーター（Aタイプ限定）</span>
+        <div style="display:flex;align-items:center;gap:4px;">
+          <span style="font-size:11px;color:var(--muted);">残り</span>
+          <input type="number" id="simRemGames" inputmode="numeric" value="2000" min="100" max="9000" step="100" style="width:78px;text-align:right;" oninput="recalc()">
+          <span style="font-size:11px;color:var(--muted);">G</span>
+        </div>
+      </div>
+      <div class="gap-grid cols-4" id="simGrid"></div>
+      <div class="gap-note" id="simNote">※現在の設定別事後確率とAタイプ理論分散（完全確率・混合正規近似）から算出。持ちメダル基準の目安値です。</div>
+    </div>
+
     <div class="btn-row">
       <button class="primary" onclick="copyResult()">判定結果をコピー</button>
       <button style="background:#15803d;border-color:#22c55e;color:#fff;" onclick="sendToLog()">この結果で収支記録へ →</button>
@@ -346,8 +446,34 @@
 </div>
 
 <footer>
-  多機種対応・設定期待度計算ツール v1.5.0 ｜ 入力値・カスタム機種は端末内へ自動保存されます
+  多機種対応・設定期待度計算ツール v1.6.0 ｜ 入力値・カスタム機種は端末内へ自動保存されます
 </footer>
+
+<!-- 片手小役カウンター モーダル -->
+<div id="oneHandModal" class="modal-backdrop" onclick="if(event.target===this)closeOneHandCounter()">
+  <div class="modal">
+    <h2>
+      <span id="ocTitle">片手小役カウンター</span>
+      <button type="button" class="small" onclick="closeOneHandCounter()">閉じる</button>
+    </h2>
+    <div class="oc-summary">
+      <div class="sum-item"><div class="s-lbl">設定4以上</div><div class="s-val" id="ocHigh4" style="font-size:15px;">-</div></div>
+      <div class="sum-item"><div class="s-lbl">設定5・6</div><div class="s-val" id="ocHigh56" style="font-size:15px;">-</div></div>
+      <div class="sum-item"><div class="s-lbl">期待機械割</div><div class="s-val" id="ocPayout" style="font-size:15px;">-</div></div>
+    </div>
+    <div class="oc-mode-bar">
+      <span style="font-size:11px;color:var(--muted);" id="ocModeHint">タップで +1 カウント</span>
+      <button type="button" class="oc-minus-toggle" id="ocMinusToggle" onclick="toggleOcMinusMode()">誤タップ修正 (-1): OFF</button>
+    </div>
+    <div class="oc-games-row" id="ocGamesRow" style="display:none;">
+      <span style="font-size:11px;color:var(--muted);flex:1;">自力G数</span>
+      <input type="number" id="ocMyGamesInput" inputmode="numeric" placeholder="0" oninput="onOcMyGamesInput(this.value)">
+      <button type="button" class="small" onclick="addOcMyGames(100)">+100</button>
+      <button type="button" class="small" onclick="addOcMyGames(500)">+500</button>
+    </div>
+    <div class="oc-pad-grid" id="ocPadGrid"></div>
+  </div>
+</div>
 
 <!-- カスタム機種ビルダー モーダル -->
 <div id="customModal" class="modal-backdrop" onclick="if(event.target===this)closeCustomModal()">
@@ -420,6 +546,7 @@ const IS_TEST_ENV = /\/test(\/|$)/i.test(window.location.pathname);
 const EST_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_estimator_draft_v1';
 const CUSTOM_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_estimator_custom_machines_v1';
 let customMachines = {};
+let ocMinusMode = false;
 
 function loadCustomMachines() {
   try {
@@ -950,7 +1077,15 @@ const MACHINES = {
 let currentMachineKey = 'myjuggler6';
 let currentPreset = 'strict';
 let inputs = {};
-let draftStore = { lastMachine: 'myjuggler6', presets: {}, inputsByMachine: {}, confirmsByMachine: {}, gapRate: '46_52' };
+let draftStore = {
+  lastMachine: 'myjuggler6',
+  presets: {},
+  inputsByMachine: {},
+  confirmsByMachine: {},
+  cherryAccByMachine: {},
+  gapRate: '46_52',
+  simRemGames: 2000
+};
 
 function applyTestEnvUI() {
   if (!IS_TEST_ENV) return;
@@ -975,7 +1110,9 @@ function loadDraft() {
           presets: parsed.presets || {},
           inputsByMachine: parsed.inputsByMachine || {},
           confirmsByMachine: parsed.confirmsByMachine || {},
-          gapRate: parsed.gapRate || '46_52'
+          cherryAccByMachine: parsed.cherryAccByMachine || {},
+          gapRate: parsed.gapRate || '46_52',
+          simRemGames: parsed.simRemGames || 2000
         };
       }
     }
@@ -985,6 +1122,8 @@ function loadDraft() {
   inputs = { ...(draftStore.inputsByMachine[currentMachineKey] || {}) };
   const gSel = document.getElementById('gapRateSelect');
   if (gSel && draftStore.gapRate) gSel.value = draftStore.gapRate;
+  const sRem = document.getElementById('simRemGames');
+  if (sRem && draftStore.simRemGames) sRem.value = draftStore.simRemGames;
 }
 
 function saveDraft() {
@@ -996,8 +1135,12 @@ function saveDraft() {
     if (cSel && cSel.options.length > 0) {
       draftStore.confirmsByMachine[currentMachineKey] = cSel.value;
     }
+    const chSel = document.getElementById('cherryAccSelect');
+    if (chSel) draftStore.cherryAccByMachine[currentMachineKey] = chSel.value;
     const gSel = document.getElementById('gapRateSelect');
     if (gSel) draftStore.gapRate = gSel.value;
+    const sRem = document.getElementById('simRemGames');
+    if (sRem) draftStore.simRemGames = Number(sRem.value) || 2000;
     localStorage.setItem(EST_STORAGE_KEY, JSON.stringify(draftStore));
   } catch (e) {}
 }
@@ -1007,6 +1150,15 @@ function logBinomLik(k, n, p) {
   if (p <= 0) return k === 0 ? 0 : -1e9;
   if (p >= 1) return k === n ? 0 : -1e9;
   return k * Math.log(p) + (n - k) * Math.log(1 - p);
+}
+
+// 標準正規分布の累積分布関数（Abramowitz-Stegun 7.1.26 近似）
+function normCdf(z) {
+  const sign = z < 0 ? -1 : 1;
+  const x = Math.abs(z) / Math.SQRT2;
+  const t = 1 / (1 + 0.3275911 * x);
+  const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+  return 0.5 * (1 + sign * y);
 }
 
 function showToast(msg) {
@@ -1066,6 +1218,20 @@ function resetInputs() {
 function renderMachineUI() {
   const m = getMachine(currentMachineKey);
   document.getElementById('machineTypeTag').textContent = m.category;
+
+  // 片手カウンター起動ボタン（詳細カウント項目がある機種のみ表示）
+  const hasCountable = (m.details || []).some(f => !f.isTrial);
+  document.getElementById('counterLaunchBar').style.display = hasCountable ? 'block' : 'none';
+
+  // ジャグラー限定：前任者チェリー目押し精度セレクト
+  const chWrap = document.getElementById('cherryAccWrap');
+  if (m.mode === 'juggler') {
+    chWrap.style.display = 'flex';
+    const chSel = document.getElementById('cherryAccSelect');
+    chSel.value = draftStore.cherryAccByMachine[currentMachineKey] || '1.0';
+  } else {
+    chWrap.style.display = 'none';
+  }
 
   const pArea = document.getElementById('primaryFields');
   pArea.innerHTML = `<div class="form-grid">` + m.primary.map((f, idx) => {
@@ -1135,13 +1301,20 @@ function getNum(id) {
   return isNaN(n) ? null : n;
 }
 
+function getCherryAccuracy() {
+  const el = document.getElementById('cherryAccSelect');
+  const v = el ? Number(el.value) : 1.0;
+  return isNaN(v) || v <= 0 ? 1.0 : v;
+}
+
 function estimateJugglerGrape(m, games, big, reg, diff) {
   if (!games || games <= 0 || big === null || reg === null || diff === null) return null;
   const gc = m.grapeCalc || { bigMedals: 240, regMedals: 96, grapePay: 8, cherryPay: 2, cherryDenom: 35.0 };
+  const cherryAcc = getCherryAccuracy();
   const totalIn = games * 3;
   const bonusOut = big * gc.bigMedals + reg * gc.regMedals;
   const replayOut = (games / 7.298) * 3;
-  const cherryOut = (games / gc.cherryDenom) * gc.cherryPay;
+  const cherryOut = (games / gc.cherryDenom) * gc.cherryPay * cherryAcc;
   const grapeMedals = diff + totalIn - bonusOut - replayOut - cherryOut;
   const estCount = Math.round(grapeMedals / gc.grapePay);
   if (estCount <= 0 || estCount >= games) return null;
@@ -1178,62 +1351,13 @@ function updateHints(m) {
   });
 }
 
-function renderGapBox(expPayout) {
-  const val = document.getElementById('gapRateSelect').value || '46_52';
-  const [lend, exch] = val.split('_').map(Number);
-  const simGames = 3000;
-  const expDiffMedals = simGames * 3 * (expPayout - 100) / 100;
-
-  const replayYen = Math.round((expDiffMedals / exch) * 1000);
-  const cashInvestMedals = lend * 10;
-  const gapLossYen = Math.round((cashInvestMedals / lend - cashInvestMedals / exch) * 1000);
-  const cashNetYen = replayYen - gapLossYen;
-
-  const borderMedals = (gapLossYen / 1000) * exch;
-  const borderPayout = 100 + (borderMedals / (simGames * 3)) * 100;
-
-  const fmtYen = (n) => `${n > 0 ? '+' : ''}${n.toLocaleString()}円`;
-
-  document.getElementById('gapGrid').innerHTML = `
-    <div class="gap-cell">
-      <div class="gap-lbl">持ちメダル / 再プレイ</div>
-      <div class="gap-val ${replayYen >= 0 ? 'num-pos' : 'num-neg'}">${fmtYen(replayYen)}</div>
-    </div>
-    <div class="gap-cell">
-      <div class="gap-lbl">現金1万円投資時 (ギャップ-${gapLossYen.toLocaleString()}円)</div>
-      <div class="gap-val ${cashNetYen >= 0 ? 'num-pos' : 'num-neg'}">${fmtYen(cashNetYen)}</div>
-    </div>
-  `;
-
-  const noteEl = document.getElementById('gapNote');
-  if (lend === exch) {
-    noteEl.textContent = '等価交換のため換金ギャップはありません（実質ボーダー: 100.0%）。';
-  } else {
-    const statusTxt = expPayout >= borderPayout
-      ? '現在は実質ボーダーを上回っています。'
-      : (expPayout >= 100 ? '機械割100%超ですが、現金投資では換金ギャップ負け圏内です。' : '期待値マイナス圏内です。');
-    noteEl.textContent = `※現金1万円投資・残り3,000G想定の実質ボーダー目安: ${borderPayout.toFixed(1)}%（${statusTxt}）`;
-  }
-}
-
-function recalc() {
-  const m = getMachine(currentMachineKey);
-  updateHints(m);
-
-  const priorArr = m.priors[currentPreset];
-  let allowedSettings = m.settings;
-  if (m.confirms && m.confirms.length > 0) {
-    const cIdx = Number(document.getElementById('confirmSelect').value) || 0;
-    if (m.confirms[cIdx] && m.confirms[cIdx].allowed) {
-      allowedSettings = m.confirms[cIdx].allowed;
-    }
-  }
-
-  const lowPct = Math.round(m.settings.reduce((acc, s, i) => acc + (s <= 2 ? priorArr[i] : 0), 0) * 100);
-  document.getElementById('priorHint').textContent = `設定1・2比率: ${lowPct}%`;
-
-  const games = getNum('games') || 0;
+function computePosterior(m, priorArr, allowedSettings, addNoBonusGames) {
+  const baseGames = getNum('games') || 0;
+  const games = baseGames + (addNoBonusGames || 0);
   const myGames = getNum('myGames') || 0;
+  // 差枚ブドウ逆算は現在（baseGames）時点の評価を維持してノーボーナス加算時の歪みを防ぐ
+  const estG = m.mode === 'juggler' ? estimateJugglerGrape(m, baseGames, getNum('big'), getNum('reg'), getNum('diff')) : null;
+
   const logPosts = m.settings.map((s, idx) => {
     if (!allowedSettings.includes(s)) return -1e12;
     let lp = Math.log(Math.max(priorArr[idx], 1e-9));
@@ -1257,10 +1381,10 @@ function recalc() {
       if (hasDetailReg) {
         const sR = soloReg || 0;
         const cR = cherReg || 0;
-        if (soloReg !== null) lp += logBinomLik(sR, myGames, pSolo);
-        if (cherReg !== null) lp += logBinomLik(cR, myGames, pCher);
-        if (games > myGames && reg !== null) {
-          const prevG = games - myGames;
+        if (soloReg !== null) lp += logBinomLik(sR, myGames + (addNoBonusGames || 0), pSolo);
+        if (cherReg !== null) lp += logBinomLik(cR, myGames + (addNoBonusGames || 0), pCher);
+        if (baseGames > myGames && reg !== null) {
+          const prevG = baseGames - myGames;
           const prevR = Math.max(0, reg - (sR + cR));
           if (prevR <= prevG) lp += logBinomLik(prevR, prevG, pReg);
         }
@@ -1270,9 +1394,8 @@ function recalc() {
 
       if (myGames > 0 && grape !== null) {
         lp += logBinomLik(grape, myGames, pGrape);
-      } else {
-        const estG = estimateJugglerGrape(m, games, big, reg, getNum('diff'));
-        if (estG) lp += 0.6 * logBinomLik(estG.count, games, pGrape);
+      } else if (estG) {
+        lp += 0.6 * logBinomLik(estG.count, baseGames, pGrape);
       }
     } else if (m.mode === 'custom_a') {
       const big = getNum('big');
@@ -1360,6 +1483,165 @@ function recalc() {
     if (s >= 5) p56 += probs[i];
     expPayout += probs[i] * m.payout[i];
   });
+  return { probs, p4plus, p56, expPayout };
+}
+
+function renderGapBox(expPayout) {
+  const val = document.getElementById('gapRateSelect').value || '46_52';
+  const [lend, exch] = val.split('_').map(Number);
+  const simGames = 3000;
+  const expDiffMedals = simGames * 3 * (expPayout - 100) / 100;
+
+  const replayYen = Math.round((expDiffMedals / exch) * 1000);
+  const cashInvestMedals = lend * 10;
+  const gapLossYen = Math.round((cashInvestMedals / lend - cashInvestMedals / exch) * 1000);
+  const cashNetYen = replayYen - gapLossYen;
+
+  const borderMedals = (gapLossYen / 1000) * exch;
+  const borderPayout = 100 + (borderMedals / (simGames * 3)) * 100;
+
+  const fmtYen = (n) => `${n > 0 ? '+' : ''}${n.toLocaleString()}円`;
+
+  document.getElementById('gapGrid').innerHTML = `
+    <div class="gap-cell">
+      <div class="gap-lbl">持ちメダル / 再プレイ</div>
+      <div class="gap-val ${replayYen >= 0 ? 'num-pos' : 'num-neg'}">${fmtYen(replayYen)}</div>
+    </div>
+    <div class="gap-cell">
+      <div class="gap-lbl">現金1万円投資時 (ギャップ-${gapLossYen.toLocaleString()}円)</div>
+      <div class="gap-val ${cashNetYen >= 0 ? 'num-pos' : 'num-neg'}">${fmtYen(cashNetYen)}</div>
+    </div>
+  `;
+
+  const noteEl = document.getElementById('gapNote');
+  if (lend === exch) {
+    noteEl.textContent = '等価交換のため換金ギャップはありません（実質ボーダー: 100.0%）。';
+  } else {
+    const statusTxt = expPayout >= borderPayout
+      ? '現在は実質ボーダーを上回っています。'
+      : (expPayout >= 100 ? '機械割100%超ですが、現金投資では換金ギャップ負け圏内です。' : '期待値マイナス圏内です。');
+    noteEl.textContent = `※現金1万円投資・残り3,000G想定の実質ボーダー目安: ${borderPayout.toFixed(1)}%（${statusTxt}）`;
+  }
+  return borderPayout;
+}
+
+// Aタイプ限定：撤退ライン（見切りG数）＆残りG数シミュレーター描画
+function renderATypeTools(m, priorArr, allowedSettings, probs, expPayout, borderPayout) {
+  const isAType = (m.mode === 'juggler' || m.mode === 'custom_a');
+  const retreatBox = document.getElementById('retreatBox');
+  const simBox = document.getElementById('simBox');
+  if (!isAType) {
+    retreatBox.style.display = 'none';
+    simBox.style.display = 'none';
+    return;
+  }
+
+  retreatBox.style.display = 'block';
+  simBox.style.display = 'block';
+
+  // 1. 撤退ライン（見切りG数）算出
+  const games = getNum('games') || 0;
+  const rValEl = document.getElementById('retreatVal');
+  const rSubEl = document.getElementById('retreatSub');
+  rSubEl.textContent = `基準ボーダー: ${borderPayout.toFixed(1)}%`;
+
+  if (games <= 0) {
+    rValEl.textContent = '総回転数を入力';
+    rValEl.className = 'retreat-val';
+  } else if (expPayout < borderPayout) {
+    rValEl.textContent = 'すでにボーダー未満（即ヤメ水準）';
+    rValEl.className = 'retreat-val num-neg';
+  } else {
+    let found = null;
+    for (let addG = 20; addG <= 3000; addG += 20) {
+      const res = computePosterior(m, priorArr, allowedSettings, addG);
+      if (res.expPayout < borderPayout) {
+        found = addG;
+        break;
+      }
+    }
+    if (found === null) {
+      rValEl.textContent = 'あと 3,000G 以上（強続行）';
+      rValEl.className = 'retreat-val num-pos';
+    } else {
+      rValEl.textContent = `あと約 ${found.toLocaleString()} G`;
+      rValEl.className = 'retreat-val ' + (found <= 300 ? 'num-warn' : 'num-pos');
+    }
+  }
+
+  // 2. 残りG数ベース 期待収支・勝率シミュレーター
+  const remG = Math.max(100, Math.min(9000, Number(document.getElementById('simRemGames').value) || 2000));
+  const gc = m.grapeCalc || { bigMedals: 240, regMedals: 96, grapePay: 8 };
+  const bigDenoms = m.primary.find(f => f.id === 'big').denom;
+  const regDenoms = m.primary.find(f => f.id === 'reg').denom;
+  const grapeField = (m.details || []).find(f => f.id === 'grape');
+
+  let expDiff = 0;
+  let winProb = 0;
+  let plus1kProb = 0;
+  let minus1kProb = 0;
+
+  m.settings.forEach((s, i) => {
+    const w = probs[i];
+    if (w <= 0) return;
+    const mu = 3 * remG * (m.payout[i] - 100) / 100;
+    const pB = 1 / bigDenoms[i];
+    const pR = 1 / regDenoms[i];
+    const pG = grapeField ? (1 / grapeField.denom[i]) : (1 / 6.0);
+    const pRep = 1 / 7.298;
+    // 1Gあたりの払出枚数分散（BIG・REG・ブドウ・リプレイ）
+    const var1G = (gc.bigMedals * gc.bigMedals) * pB * (1 - pB)
+                + (gc.regMedals * gc.regMedals) * pR * (1 - pR)
+                + 64 * pG * (1 - pG)
+                + 9 * pRep * (1 - pRep);
+    const sd = Math.sqrt(Math.max(1, remG * var1G));
+
+    expDiff += w * mu;
+    winProb += w * (1 - normCdf((0 - mu) / sd));
+    plus1kProb += w * (1 - normCdf((1000 - mu) / sd));
+    minus1kProb += w * normCdf((-1000 - mu) / sd);
+  });
+
+  const expMedals = Math.round(expDiff);
+  document.getElementById('simGrid').innerHTML = `
+    <div class="gap-cell">
+      <div class="gap-lbl">期待差枚</div>
+      <div class="gap-val ${expMedals >= 0 ? 'num-pos' : 'num-neg'}">${expMedals > 0 ? '+' : ''}${expMedals.toLocaleString()}枚</div>
+    </div>
+    <div class="gap-cell">
+      <div class="gap-lbl">プラス終了率</div>
+      <div class="gap-val ${winProb >= 0.5 ? 'num-pos' : 'num-neg'}">${(winProb * 100).toFixed(1)}%</div>
+    </div>
+    <div class="gap-cell">
+      <div class="gap-lbl">+1,000枚以上</div>
+      <div class="gap-val num-pos">${(plus1kProb * 100).toFixed(1)}%</div>
+    </div>
+    <div class="gap-cell">
+      <div class="gap-lbl">-1,000枚以下</div>
+      <div class="gap-val num-neg">${(minus1kProb * 100).toFixed(1)}%</div>
+    </div>
+  `;
+}
+
+function recalc() {
+  const m = getMachine(currentMachineKey);
+  updateHints(m);
+
+  const priorArr = m.priors[currentPreset];
+  let allowedSettings = m.settings;
+  if (m.confirms && m.confirms.length > 0) {
+    const cIdx = Number(document.getElementById('confirmSelect').value) || 0;
+    if (m.confirms[cIdx] && m.confirms[cIdx].allowed) {
+      allowedSettings = m.confirms[cIdx].allowed;
+    }
+  }
+
+  const lowPct = Math.round(m.settings.reduce((acc, s, i) => acc + (s <= 2 ? priorArr[i] : 0), 0) * 100);
+  document.getElementById('priorHint').textContent = `設定1・2比率: ${lowPct}%`;
+
+  const games = getNum('games') || 0;
+  const myGames = getNum('myGames') || 0;
+  const { probs, p4plus, p56, expPayout } = computePosterior(m, priorArr, allowedSettings, 0);
 
   document.getElementById('sumHigh4').textContent = (p4plus * 100).toFixed(1) + '%';
   document.getElementById('sumHigh56').textContent = (p56 * 100).toFixed(1) + '%';
@@ -1414,10 +1696,113 @@ function recalc() {
   }).join('');
   document.getElementById('resultBars').innerHTML = barsHtml;
 
-  renderGapBox(expPayout);
+  const borderPayout = renderGapBox(expPayout);
+  renderATypeTools(m, priorArr, allowedSettings, probs, expPayout, borderPayout);
 
   window._lastSummary = { machine: m.name, games, myGames, p4plus, p56, expPayout, settings: m.settings, probs };
+
+  if (document.getElementById('oneHandModal').classList.contains('open')) {
+    renderOneHandCounterBody();
+  }
   saveDraft();
+}
+
+// === 片手小役カウンター ===
+function openOneHandCounter() {
+  ocMinusMode = false;
+  updateOcMinusUI();
+  renderOneHandCounterBody();
+  document.getElementById('oneHandModal').classList.add('open');
+}
+
+function closeOneHandCounter() {
+  document.getElementById('oneHandModal').classList.remove('open');
+}
+
+function toggleOcMinusMode() {
+  ocMinusMode = !ocMinusMode;
+  updateOcMinusUI();
+  renderOneHandCounterBody();
+}
+
+function updateOcMinusUI() {
+  const btn = document.getElementById('ocMinusToggle');
+  const hint = document.getElementById('ocModeHint');
+  btn.classList.toggle('active', ocMinusMode);
+  btn.textContent = ocMinusMode ? '誤タップ修正 (-1): ON' : '誤タップ修正 (-1): OFF';
+  hint.textContent = ocMinusMode ? 'タップで -1 減算します' : 'タップで +1 カウント';
+}
+
+function onOcMyGamesInput(val) {
+  inputs.myGames = val;
+  const mainEl = document.getElementById('in_myGames');
+  if (mainEl) mainEl.value = val;
+  recalc();
+}
+
+function addOcMyGames(delta) {
+  const cur = Number(inputs.myGames) || 0;
+  const next = Math.max(0, cur + delta);
+  inputs.myGames = String(next);
+  const mainEl = document.getElementById('in_myGames');
+  if (mainEl) mainEl.value = next;
+  const ocEl = document.getElementById('ocMyGamesInput');
+  if (ocEl) ocEl.value = next;
+  recalc();
+}
+
+function tapOcPad(id) {
+  const delta = ocMinusMode ? -1 : 1;
+  stepInput(id, delta);
+  if (navigator.vibrate) {
+    try { navigator.vibrate(15); } catch (e) {}
+  }
+}
+
+function renderOneHandCounterBody() {
+  const m = getMachine(currentMachineKey);
+  const s = window._lastSummary;
+  document.getElementById('ocTitle').textContent = `片手カウンター｜${m.name}`;
+  if (s) {
+    document.getElementById('ocHigh4').textContent = (s.p4plus * 100).toFixed(1) + '%';
+    document.getElementById('ocHigh56').textContent = (s.p56 * 100).toFixed(1) + '%';
+    const pEl = document.getElementById('ocPayout');
+    pEl.textContent = s.expPayout.toFixed(1) + '%';
+    pEl.className = 's-val ' + (s.expPayout >= 100 ? 'pos' : 'neg');
+  }
+
+  const hasMyGames = (m.details || []).some(f => f.isTrial);
+  const gRow = document.getElementById('ocGamesRow');
+  if (hasMyGames) {
+    gRow.style.display = 'flex';
+    const ocIn = document.getElementById('ocMyGamesInput');
+    if (document.activeElement !== ocIn) ocIn.value = inputs.myGames ?? '';
+  } else {
+    gRow.style.display = 'none';
+  }
+
+  const mg = getNum('myGames') || 0;
+  const pads = (m.details || []).filter(f => !f.isTrial).map(f => {
+    const cnt = getNum(f.id) || 0;
+    let probTxt = '-';
+    if (f.rateTrialId) {
+      const tr = getNum(f.rateTrialId) || 0;
+      if (tr > 0) probTxt = `${((cnt / tr) * 100).toFixed(1)}%`;
+    } else if (!f.isRateTrial && mg > 0 && cnt > 0) {
+      probTxt = `1/${(mg / cnt).toFixed(1)}`;
+    } else if (f.isRateTrial) {
+      probTxt = '試行回数';
+    }
+    const shortLbl = f.label.replace(/\(推定値\)|回数/g, '').trim();
+    return `
+      <button type="button" class="oc-pad ${ocMinusMode ? 'minus-mode' : ''}" onclick="tapOcPad('${f.id}')">
+        <span class="oc-pad-lbl">${shortLbl}</span>
+        <span class="oc-pad-cnt">${cnt}</span>
+        <span class="oc-pad-prob">${probTxt}</span>
+      </button>
+    `;
+  }).join('');
+  document.getElementById('ocPadGrid').innerHTML = pads;
 }
 
 function copyResult() {
@@ -1686,6 +2071,7 @@ initMachineSelect();
 document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === currentPreset));
 renderMachineUI();
 recalc();
+
 if ('serviceWorker' in navigator && !IS_TEST_ENV) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('SW register failed:', e));

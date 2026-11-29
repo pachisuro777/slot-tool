@@ -1,9 +1,9 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>実戦収支＆期待値検証ログ v1.3.0</title>
+<title>実戦収支＆期待値検証ログ v1.4.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -318,7 +318,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>実戦収支ログ</h1>
-      <span class="ver-badge">v1.3.0</span>
+      <span class="ver-badge">v1.4.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="loadSampleLogs()">サンプル</button>
@@ -448,6 +448,16 @@
           <div class="field">
             <label>設定4以上 (%)</label>
             <input type="number" step="0.1" id="inP4Plus" inputmode="decimal" placeholder="任意">
+          </div>
+        </div>
+        <div class="form-grid" style="margin-top:10px;">
+          <div class="field">
+            <label>自力BIG回数 (Aタイプ任意)</label>
+            <input type="number" id="inMyBig" inputmode="numeric" placeholder="空欄可">
+          </div>
+          <div class="field">
+            <label>自力REG回数 (Aタイプ任意)</label>
+            <input type="number" id="inMyReg" inputmode="numeric" placeholder="空欄可">
           </div>
         </div>
         <p style="font-size:11px; color:var(--muted); margin:6px 0 0 0;">
@@ -594,6 +604,31 @@
       <div class="quad-grid" id="quadrantGrid"></div>
     </div>
 
+    <!-- Aタイプ限定：BIG / REG ヒキ乖離（運の分解） -->
+    <div class="card" id="jugglerLuckCard" style="display:none;">
+      <h2>BIG / REG ヒキ乖離（運の分解・Aタイプ限定）</h2>
+      <p style="font-size:11px; color:var(--muted); margin-top:0;">
+        自力G数・期待機械割・自力BIG/REGが入力されたジャグラー系実戦から、推定設定の理論回数に対するヒキの偏りを枚数換算します。
+      </p>
+      <div class="stat-boxes" id="jugglerLuckSummary"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>機種名</th>
+              <th>総自力G</th>
+              <th>BIG(実/理)</th>
+              <th>BIG乖離</th>
+              <th>REG(実/理)</th>
+              <th>REG乖離</th>
+              <th>合計枚数</th>
+            </tr>
+          </thead>
+          <tbody id="jugglerLuckBody"></tbody>
+        </table>
+      </div>
+    </div>
+
     <div class="card">
       <h2>着席理由タグ別 成績集計</h2>
       <div class="table-wrap">
@@ -670,7 +705,7 @@
 </div>
 
 <footer>
-  実戦収支＆期待値検証ログ v1.3.0 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
+  実戦収支＆期待値検証ログ v1.4.0 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
 </footer>
 
 <!-- データ管理モーダル -->
@@ -825,7 +860,7 @@ function evalSharedRecord(rec, machine) {
     const dLim = machine ? (Number(machine.diffThreshold) || 1500) : 1500;
     isHigh = diff !== null && diff >= dLim;
   }
-  return { status: isHigh ? 'high' : 'low', label: isHigh ? '高挙動' : '低?中', comb, diff };
+  return { status: isHigh ? 'high' : 'low', label: isHigh ? '高挙動' : '低〜中', comb, diff };
 }
 
 function normStr(s) {
@@ -1055,6 +1090,8 @@ function resetForm() {
   document.getElementById('inHours').value = '';
   document.getElementById('inExpPayout').value = '';
   document.getElementById('inP4Plus').value = '';
+  document.getElementById('inMyBig').value = '';
+  document.getElementById('inMyReg').value = '';
   document.getElementById('inMemo').value = '';
   selectedTags.clear();
   renderTagChips();
@@ -1075,6 +1112,8 @@ function saveLog() {
   const hoursStr = document.getElementById('inHours').value;
   const expPayoutStr = document.getElementById('inExpPayout').value;
   const p4Str = document.getElementById('inP4Plus').value;
+  const myBigStr = document.getElementById('inMyBig').value;
+  const myRegStr = document.getElementById('inMyReg').value;
   const memo = document.getElementById('inMemo').value.trim();
 
   if (!date || !machine) {
@@ -1096,6 +1135,8 @@ function saveLog() {
   const hours = hoursStr === '' ? null : Math.max(0, Number(hoursStr) || 0);
   const expPayout = expPayoutStr === '' ? null : Number(expPayoutStr);
   const p4Plus = p4Str === '' ? null : Number(p4Str);
+  const myBig = myBigStr === '' ? null : Math.max(0, Number(myBigStr) || 0);
+  const myReg = myRegStr === '' ? null : Math.max(0, Number(myRegStr) || 0);
   const m = calcMetrics(inMedals, outMedals, lendRate, exchangeRate, investType, myGames, expPayout);
 
   const editId = document.getElementById('editId').value;
@@ -1111,6 +1152,8 @@ function saveLog() {
     hours,
     expPayout,
     p4Plus,
+    myBig,
+    myReg,
     expectedDiff: m.expectedDiff,
     luckDiff: m.luckDiff,
     tags: [...selectedTags],
@@ -1151,11 +1194,11 @@ function loadSampleLogs() {
     };
 
     const samples = [
-      { id: 'smp_log_1', date: dt(6), store: 'サンプルホール（検証用）', machine: 'マイジャグラーⅥ', unit: 103, lendRate: 46, exchangeRate: 52, investType: 'cash', inMedals: 460, outMedals: 1850, myGames: 4200, hours: 5.5, expPayout: 105.8, p4Plus: 78.5, tags: ['特定日・根拠あり', '予測ツール上位'], memo: 'サンプル：根拠通りツモ' },
-      { id: 'smp_log_2', date: dt(4), store: 'サンプルホール（検証用）', machine: 'マイジャグラーⅥ', unit: 107, lendRate: 46, exchangeRate: 52, investType: 'replay', inMedals: 1380, outMedals: 250, myGames: 3100, hours: 4.0, expPayout: 102.4, p4Plus: 58.0, tags: ['並び・末尾狙い'], memo: 'サンプル：期待値プラス下振れ' },
+      { id: 'smp_log_1', date: dt(6), store: 'サンプルホール（検証用）', machine: 'マイジャグラーⅥ', unit: 103, lendRate: 46, exchangeRate: 52, investType: 'cash', inMedals: 460, outMedals: 1850, myGames: 4200, hours: 5.5, expPayout: 105.8, p4Plus: 78.5, myBig: 19, myReg: 16, tags: ['特定日・根拠あり', '予測ツール上位'], memo: 'サンプル：根拠通りツモ' },
+      { id: 'smp_log_2', date: dt(4), store: 'サンプルホール（検証用）', machine: 'マイジャグラーⅥ', unit: 107, lendRate: 46, exchangeRate: 52, investType: 'replay', inMedals: 1380, outMedals: 250, myGames: 3100, hours: 4.0, expPayout: 102.4, p4Plus: 58.0, myBig: 8, myReg: 13, tags: ['並び・末尾狙い'], memo: 'サンプル：期待値プラス下振れ' },
       { id: 'smp_log_3', date: dt(4), store: 'サンプルホール（検証用）', machine: 'L戦国乙女5 業火を穿つ宿焔の双刃', unit: 205, lendRate: 46, exchangeRate: 52, investType: 'cash', inMedals: 920, outMedals: 120, myGames: 1400, hours: 2.0, expPayout: 98.2, p4Plus: 12.0, tags: ['取り戻し(チルト)'], memo: 'サンプル：負け後の追いかけ' },
       { id: 'smp_log_4', date: dt(2), store: 'サンプルホール（検証用）', machine: 'L南国育ち SPECIAL', unit: 301, lendRate: 46, exchangeRate: 52, investType: 'cash', inMedals: 460, outMedals: 1280, myGames: 1800, hours: 2.5, expPayout: 98.8, p4Plus: 18.0, tags: ['なんとなく・遊び'], memo: 'サンプル：ヒキ勝ち' },
-      { id: 'smp_log_5', date: dt(0), store: 'サンプルホール（検証用）', machine: 'マイジャグラーⅥ', unit: 102, lendRate: 46, exchangeRate: 52, investType: 'replay', inMedals: 320, outMedals: 1620, myGames: 3600, hours: 4.5, expPayout: 104.5, p4Plus: 71.2, tags: ['特定日・根拠あり', '並び・末尾狙い'], memo: 'サンプル：並び箇所で好挙動' }
+      { id: 'smp_log_5', date: dt(0), store: 'サンプルホール（検証用）', machine: 'マイジャグラーⅥ', unit: 102, lendRate: 46, exchangeRate: 52, investType: 'replay', inMedals: 320, outMedals: 1620, myGames: 3600, hours: 4.5, expPayout: 104.5, p4Plus: 71.2, myBig: 16, myReg: 14, tags: ['特定日・根拠あり', '並び・末尾狙い'], memo: 'サンプル：並び箇所で好挙動' }
     ];
 
     samples.forEach(s => {
@@ -1219,6 +1262,8 @@ function editLog(id) {
   document.getElementById('inHours').value = (r.hours !== null && r.hours !== undefined) ? r.hours : '';
   document.getElementById('inExpPayout').value = r.expPayout !== null ? r.expPayout : '';
   document.getElementById('inP4Plus').value = r.p4Plus !== null ? r.p4Plus : '';
+  document.getElementById('inMyBig').value = (r.myBig !== null && r.myBig !== undefined) ? r.myBig : '';
+  document.getElementById('inMyReg').value = (r.myReg !== null && r.myReg !== undefined) ? r.myReg : '';
   document.getElementById('inMemo').value = r.memo || '';
   selectedTags = new Set(r.tags || []);
   renderTagChips();
@@ -1340,6 +1385,7 @@ function renderStats() {
     document.getElementById('tagStatsBody').innerHTML = '';
     document.getElementById('entityStatsBody').innerHTML = '';
     renderCalendar(logs);
+    renderJugglerLuckReport([]);
     return;
   }
 
@@ -1418,6 +1464,7 @@ function renderStats() {
   renderDualLineChart(expLogs);
   renderQuadrants(expLogs);
   renderTagStats(logs);
+  renderJugglerLuckReport(logs);
 }
 
 function changeCalMonth(delta) {
@@ -1644,6 +1691,113 @@ function renderTagStats(logs) {
   </tr>`).join('');
 }
 
+// === Aタイプ限定：BIG / REG ヒキ乖離（運の分解）レポート ===
+const JUGGLER_LUCK_SPECS = {
+  'マイジャグラーⅥ':           { payout: [97.0, 98.0, 99.9, 102.8, 105.3, 109.4], big: [273.1, 270.8, 266.4, 254.0, 240.1, 229.1], reg: [409.6, 385.5, 336.1, 290.0, 268.6, 229.1], bigM: 240, regM: 96 },
+  'マイジャグラーV':            { payout: [97.0, 98.0, 99.9, 102.8, 105.3, 109.4], big: [273.1, 270.8, 266.4, 254.0, 240.1, 229.1], reg: [409.6, 385.5, 336.1, 290.0, 268.6, 229.1], bigM: 240, regM: 96 },
+  'ネオアイムジャグラーEX':     { payout: [97.0, 98.0, 99.5, 101.1, 103.3, 105.5], big: [273.1, 269.7, 269.7, 259.0, 259.0, 255.0], reg: [439.8, 399.6, 331.0, 315.1, 255.0, 255.0], bigM: 252, regM: 96 },
+  'アイムジャグラーEX':         { payout: [97.0, 98.0, 99.5, 101.1, 103.3, 105.5], big: [273.1, 269.7, 269.7, 259.0, 259.0, 255.0], reg: [439.8, 399.6, 331.0, 315.1, 255.0, 255.0], bigM: 252, regM: 96 },
+  'ゴーゴージャグラー3':        { payout: [97.2, 98.2, 99.4, 101.6, 103.8, 106.5], big: [259.0, 258.0, 257.0, 254.0, 247.3, 234.9], reg: [354.2, 332.7, 306.2, 268.6, 247.3, 234.9], bigM: 240, regM: 96 },
+  'ファンキージャグラー2':      { payout: [97.0, 98.5, 99.8, 102.0, 104.3, 109.0], big: [266.4, 259.0, 256.0, 249.2, 240.1, 219.9], reg: [439.8, 407.1, 366.1, 322.8, 299.3, 262.1], bigM: 240, regM: 96 },
+  'ハッピージャグラーVⅢ':      { payout: [97.0, 98.1, 99.9, 102.9, 105.8, 108.4], big: [273.1, 270.8, 263.2, 254.0, 239.2, 226.0], reg: [397.2, 362.1, 332.7, 300.6, 273.1, 256.0], bigM: 240, regM: 96 },
+  'ジャグラーガールズSS':       { payout: [97.0, 97.9, 99.9, 102.1, 104.0, 107.5], big: [273.1, 270.8, 260.1, 250.1, 243.6, 226.0], reg: [381.0, 350.5, 316.6, 281.3, 270.8, 252.1], bigM: 240, regM: 96 },
+  'ミスタージャグラー':         { payout: [97.0, 98.0, 99.8, 102.7, 105.5, 107.3], big: [268.6, 267.5, 260.1, 249.2, 240.9, 237.4], reg: [374.5, 354.2, 331.0, 291.3, 257.0, 237.4], bigM: 240, regM: 96 },
+  'ウルトラミラクルジャグラー': { payout: [97.0, 98.1, 99.8, 102.1, 104.5, 108.1], big: [267.5, 261.1, 256.0, 242.7, 233.2, 216.3], reg: [425.6, 402.1, 350.5, 322.8, 297.9, 277.7], bigM: 240, regM: 96 }
+};
+
+function interpDenomByPayout(expPayout, payoutArr, denomArr) {
+  if (expPayout <= payoutArr[0]) return denomArr[0];
+  if (expPayout >= payoutArr[5]) return denomArr[5];
+  for (let i = 0; i < 5; i++) {
+    if (expPayout >= payoutArr[i] && expPayout <= payoutArr[i + 1]) {
+      const span = payoutArr[i + 1] - payoutArr[i];
+      const ratio = span > 0 ? (expPayout - payoutArr[i]) / span : 0;
+      return denomArr[i] + (denomArr[i + 1] - denomArr[i]) * ratio;
+    }
+  }
+  return denomArr[0];
+}
+
+function renderJugglerLuckReport(logs) {
+  const card = document.getElementById('jugglerLuckCard');
+  if (!card) return;
+
+  const targets = logs.filter(l =>
+    l.myGames > 0 &&
+    l.expPayout !== null && !isNaN(l.expPayout) &&
+    ((l.myBig !== null && l.myBig !== undefined) || (l.myReg !== null && l.myReg !== undefined))
+  );
+
+  if (targets.length === 0) {
+    card.style.display = 'none';
+    return;
+  }
+  card.style.display = 'block';
+
+  let totBigAct = 0, totBigExp = 0, totBigMedals = 0;
+  let totRegAct = 0, totRegExp = 0, totRegMedals = 0;
+  const byMachine = {};
+
+  targets.forEach(l => {
+    const spec = JUGGLER_LUCK_SPECS[l.machine] || JUGGLER_LUCK_SPECS['マイジャグラーⅥ'];
+    const thBigDenom = interpDenomByPayout(l.expPayout, spec.payout, spec.big);
+    const thRegDenom = interpDenomByPayout(l.expPayout, spec.payout, spec.reg);
+
+    const actB = Number(l.myBig) || 0;
+    const actR = Number(l.myReg) || 0;
+    const expB = l.myGames / thBigDenom;
+    const expR = l.myGames / thRegDenom;
+    const diffBM = (actB - expB) * spec.bigM;
+    const diffRM = (actR - expR) * spec.regM;
+
+    totBigAct += actB; totBigExp += expB; totBigMedals += diffBM;
+    totRegAct += actR; totRegExp += expR; totRegMedals += diffRM;
+
+    if (!byMachine[l.machine]) {
+      byMachine[l.machine] = { name: l.machine, g: 0, actB: 0, expB: 0, diffBM: 0, actR: 0, expR: 0, diffRM: 0 };
+    }
+    const b = byMachine[l.machine];
+    b.g += l.myGames;
+    b.actB += actB; b.expB += expB; b.diffBM += diffBM;
+    b.actR += actR; b.expR += expR; b.diffRM += diffRM;
+  });
+
+  const totBigDiff = totBigAct - totBigExp;
+  const totRegDiff = totRegAct - totRegExp;
+  const totBonusMedals = totBigMedals + totRegMedals;
+
+  document.getElementById('jugglerLuckSummary').innerHTML = `
+    <div class="stat-box">
+      <div class="val ${signClass(totBigMedals)}">${totBigDiff >= 0 ? '+' : ''}${totBigDiff.toFixed(1)}発</div>
+      <div class="lbl">BIGヒキ乖離 (${fmtSign(totBigMedals, '枚')})</div>
+    </div>
+    <div class="stat-box">
+      <div class="val ${signClass(totRegMedals)}">${totRegDiff >= 0 ? '+' : ''}${totRegDiff.toFixed(1)}発</div>
+      <div class="lbl">REGヒキ乖離 (${fmtSign(totRegMedals, '枚')})</div>
+    </div>
+    <div class="stat-box">
+      <div class="val ${signClass(totBonusMedals)}">${fmtSign(totBonusMedals, '枚')}</div>
+      <div class="lbl">ボーナスヒキ合計 (${targets.length}戦)</div>
+    </div>
+  `;
+
+  const rows = Object.values(byMachine).sort((a, b) => b.g - a.g);
+  document.getElementById('jugglerLuckBody').innerHTML = rows.map(b => {
+    const db = b.actB - b.expB;
+    const dr = b.actR - b.expR;
+    const sumM = b.diffBM + b.diffRM;
+    return `<tr>
+      <td><strong>${escapeHtml(b.name)}</strong></td>
+      <td>${b.g.toLocaleString()}G</td>
+      <td>${b.actB} / ${b.expB.toFixed(1)}</td>
+      <td class="${signClass(db)}">${db >= 0 ? '+' : ''}${db.toFixed(1)}発</td>
+      <td>${b.actR} / ${b.expR.toFixed(1)}</td>
+      <td class="${signClass(dr)}">${dr >= 0 ? '+' : ''}${dr.toFixed(1)}発</td>
+      <td class="${signClass(sumM)}">${fmtSign(sumM, '枚')}</td>
+    </tr>`;
+  }).join('');
+}
+
 // === 4. 閉店答え合わせ・チルト分析・スコアカード ===
 function renderExtraTab() {
   const logs = [...logState.logs].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
@@ -1856,8 +2010,8 @@ function renderScoreCard() {
   const quads = [
     { title: '期待値＋ × 勝ち（理想）', val: `${q.pp}回`, border: '#22c55e', bg: 'rgba(34,197,94,0.12)', tc: '#4ade80' },
     { title: '期待値＋ × 負け（下振れ）', val: `${q.pm}回`, border: '#38bdf8', bg: 'rgba(56,189,248,0.12)', tc: '#38bdf8' },
-    { title: '期待値? × 勝ち（ヒキ勝ち）', val: `${q.mp}回`, border: '#f59e0b', bg: 'rgba(245,158,11,0.12)', tc: '#fbbf24' },
-    { title: '期待値? × 負け（要見切り）', val: `${q.mm}回`, border: '#ef4444', bg: 'rgba(239,68,68,0.12)', tc: '#f87171' }
+    { title: '期待値− × 勝ち（ヒキ勝ち）', val: `${q.mp}回`, border: '#f59e0b', bg: 'rgba(245,158,11,0.12)', tc: '#fbbf24' },
+    { title: '期待値− × 負け（要見切り）', val: `${q.mm}回`, border: '#ef4444', bg: 'rgba(239,68,68,0.12)', tc: '#f87171' }
   ];
 
   quads.forEach((qd, idx) => {
@@ -1993,12 +2147,13 @@ function csvEsc(v) {
 }
 
 function exportCSV() {
-  const header = ['稼働日', '店舗名', '機種名', '台番号', '貸出(枚/k)', '交換(枚/k)', '投資区分', '投資枚数', '回収枚数', '実差枚', '現金収支(円)', '自力回転数', '稼働時間(h)', '期待機械割(%)', '理論期待差枚', 'ヒキ乖離', 'タグ', 'メモ'];
+  const header = ['稼働日', '店舗名', '機種名', '台番号', '貸出(枚/k)', '交換(枚/k)', '投資区分', '投資枚数', '回収枚数', '実差枚', '現金収支(円)', '自力回転数', '自力BIG', '自力REG', '稼働時間(h)', '期待機械割(%)', '理論期待差枚', 'ヒキ乖離', 'タグ', 'メモ'];
   const rows = logState.logs.map(l => [
     l.date, l.store, l.machine, l.unit !== null ? l.unit : '',
     l.lendRate, l.exchangeRate, l.investType === 'replay' ? '貯メダル' : '現金',
     l.inMedals, l.outMedals, l.actualDiff, l.yen,
-    l.myGames || '', (l.hours !== null && l.hours !== undefined) ? l.hours : '',
+    l.myGames || '', (l.myBig !== null && l.myBig !== undefined) ? l.myBig : '', (l.myReg !== null && l.myReg !== undefined) ? l.myReg : '',
+    (l.hours !== null && l.hours !== undefined) ? l.hours : '',
     l.expPayout !== null ? l.expPayout : '', l.expectedDiff !== null ? l.expectedDiff : '',
     l.luckDiff !== null ? l.luckDiff : '', (l.tags || []).join('/'), l.memo || ''
   ].map(csvEsc).join(','));

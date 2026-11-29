@@ -1,9 +1,9 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>狙い台予測分析ツール v1.3.0</title>
+<title>狙い台予測分析ツール v1.4.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -176,6 +176,7 @@
   .pill.high { background: var(--green-bg); color: #4ade80; border: 1px solid rgba(34,197,94,0.4); }
   .pill.low { background: var(--red-bg); color: #f87171; border: 1px solid rgba(239,68,68,0.4); }
   .pill.none { background: rgba(148,163,184,0.15); color: var(--muted); }
+  .pill.unlucky { background: var(--amber-bg); color: #fbbf24; border: 1px solid rgba(245,158,11,0.5); }
 
   .num-pos { color: #4ade80; font-weight: 600; }
   .num-neg { color: #f87171; font-weight: 600; }
@@ -274,7 +275,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析ツール</h1>
-      <span class="ver-badge">v1.3.0</span>
+      <span class="ver-badge">v1.4.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="loadSampleData()">サンプル</button>
@@ -499,6 +500,31 @@
         </table>
       </div>
     </div>
+
+    <!-- Aタイプ限定：機種単位のベース設定（総合算） -->
+    <div class="card" id="jugglerBaseCard" style="display:none;">
+      <h2>機種ベース設定（全台合算・Aタイプ限定）</h2>
+      <p style="font-size:11px;color:var(--muted);margin-top:0;">
+        対象機種の全登録台を合算した「総合算・総REG確率」から、ホールのベース設定（推定平均設定）を算出します。
+      </p>
+      <div class="stat-boxes" id="jugglerBaseSummary"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>稼働日</th>
+              <th>区分</th>
+              <th>台数</th>
+              <th>総回転</th>
+              <th>総合算</th>
+              <th>総REG</th>
+              <th>推定ベース</th>
+            </tr>
+          </thead>
+          <tbody id="jugglerBaseBody"></tbody>
+        </table>
+      </div>
+    </div>
   </section>
 
   <!-- 3. 傾向分析 -->
@@ -570,7 +596,7 @@
     </div>
 
     <div class="card">
-      <h2>台番号 末尾別ヒートマップ（0?9）</h2>
+      <h2>台番号 末尾別ヒートマップ（0～9）</h2>
       <div id="tailHeatmap" class="heatmap-grid"></div>
     </div>
 
@@ -578,10 +604,32 @@
       <h2>直近推移マップ（最大10日分）</h2>
       <p style="font-size:11px;color:var(--muted);margin-top:0;">
         <span class="matrix-cell mc-high">高</span> 高設定挙動 /
-        <span class="matrix-cell mc-low">低</span> 低?中間挙動 /
+        <span class="matrix-cell mc-low">低</span> 低～中間挙動 /
         <span class="matrix-cell mc-short">少</span> 回転数不足（対象外）
       </p>
       <div class="table-wrap" id="recentMatrixWrap"></div>
+    </div>
+
+    <!-- Aタイプ限定：REG先行・差枚マイナス（不発高設定）抽出 -->
+    <div class="card" id="jugglerUnluckyCard" style="display:none;">
+      <h2>REG先行・差枚マイナス（不発高設定台・Aタイプ限定）</h2>
+      <p style="font-size:11px;color:var(--muted);margin-top:0;" id="jugglerUnluckyDesc"></p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>日付</th>
+              <th>台番</th>
+              <th>回転数</th>
+              <th>B / R</th>
+              <th>REG確率</th>
+              <th>差枚</th>
+              <th>翌日結果</th>
+            </tr>
+          </thead>
+          <tbody id="jugglerUnluckyBody"></tbody>
+        </table>
+      </div>
     </div>
   </section>
 
@@ -611,7 +659,7 @@
     <div class="card">
       <h2>狙い台ランキング（スコア順）</h2>
       <p style="font-size:12px;color:var(--muted);margin-top:0;">
-        「前日挙動からの遷移率」「末尾の強さ」「台別の過去実績」「並び頻出箇所」「角・角2配置」を合算し、相対スコア（0?100）で順位付けしています。
+        「前日挙動からの遷移率」「末尾の強さ」「台別の過去実績」「並び頻出箇所」「角・角2配置」を合算し、相対スコア（0～100）で順位付けしています。
       </p>
       <div id="rankingList"></div>
     </div>
@@ -619,7 +667,7 @@
 </div>
 
 <footer>
-  狙い台予測分析ツール v1.3.0 ｜ データは端末ブラウザ内（localStorage）に保存されます
+  狙い台予測分析ツール v1.4.0 ｜ データは端末ブラウザ内（localStorage）に保存されます
 </footer>
 
 <!-- 機種追加・基準設定モーダル -->
@@ -839,7 +887,7 @@ function evalRecord(rec, machine) {
   } else {
     isHigh = diff !== null && diff >= m.diffThreshold;
   }
-  return { status: isHigh ? 'high' : 'low', label: isHigh ? '高挙動' : '低?中', comb, regProb, diff };
+  return { status: isHigh ? 'high' : 'low', label: isHigh ? '高挙動' : '低～中', comb, regProb, diff };
 }
 
 function escapeHtml(str) {
@@ -1084,9 +1132,9 @@ function saveRecord(nextUnit) {
 
 // === スマートパーサー ===
 function normalizeText(str) {
-  return str.replace(/[０-９＋－?ー]/g, s => {
+  return str.replace(/[０-９＋－\u2212ー]/g, s => {
     if (s === '＋') return '+';
-    if (s === '－' || s === '?' || s === 'ー') return '-';
+    if (s === '－' || s === '\u2212' || s === 'ー') return '-';
     return String.fromCharCode(s.charCodeAt(0) - 0xFEE0);
   });
 }
@@ -1229,13 +1277,16 @@ function renderDayRecords() {
     const combStr = isFinite(ev.comb) ? `1/${ev.comb.toFixed(1)}` : '-';
     const diffStr = ev.diff !== null ? `<span class="${ev.diff >= 0 ? 'num-pos' : 'num-neg'}">${ev.diff >= 0 ? '+' : ''}${ev.diff}</span>` : '-';
     const pillClass = ev.status === 'high' ? 'high' : (ev.status === 'short' ? 'none' : 'low');
+    const regLim = (Number(machine.regThreshold) || 0) > 0 ? Number(machine.regThreshold) : 300;
+    const isUnlucky = machine.ruleType === 'comb' && r.games >= machine.minGames && ev.regProb <= regLim && ev.diff !== null && ev.diff < 0;
+    const unluckyBadge = isUnlucky ? ' <span class="pill unlucky">不発REG</span>' : '';
     return `<tr>
       <td><strong>${r.unit}</strong></td>
       <td>${r.games.toLocaleString()}</td>
       <td>${r.big}/${r.reg}</td>
       <td>${combStr}</td>
       <td>${diffStr}</td>
-      <td><span class="pill ${pillClass}">${ev.label}</span></td>
+      <td><span class="pill ${pillClass}">${ev.label}</span>${unluckyBadge}</td>
       <td>
         <button class="small" onclick="editRecord('${r.id}')">編集</button>
         <button class="small danger" onclick="deleteRecord('${r.id}')">×</button>
@@ -1273,6 +1324,7 @@ function renderBaseStats() {
     document.getElementById('dayTypeStatsBody').innerHTML = '';
     document.getElementById('weekdayStatsBody').innerHTML = '';
     document.getElementById('dateTailHeatmap').innerHTML = '';
+    renderJugglerBaseCard();
     return;
   }
 
@@ -1372,6 +1424,8 @@ function renderBaseStats() {
       <td>${rate}</td>
     </tr>`;
   }).join('');
+
+  renderJugglerBaseCard();
 }
 
 // === 3. 傾向分析（島配置・角台・並び） ===
@@ -1385,7 +1439,7 @@ function parseIslandRanges(rawStr) {
   rawStr.split(/[,、\n]+/).forEach((part, idx) => {
     const p = part.trim();
     if (!p) return;
-    const m = p.match(/^(\d+)\s*[-?~]\s*(\d+)$/);
+    const m = p.match(/^(\d+)\s*[-~\u301C\uFF5E]\s*(\d+)$/);
     if (m) {
       const s = Math.min(Number(m[1]), Number(m[2]));
       const e = Math.max(Number(m[1]), Number(m[2]));
@@ -1455,7 +1509,7 @@ function calcTransitions(recs, machine) {
   });
 
   const buckets = {
-    lowToNext: { label: '前日 低?中挙動（上げ狙い）', n: 0, high: 0, diffSum: 0, diffCnt: 0 },
+    lowToNext: { label: '前日 低～中挙動（上げ狙い）', n: 0, high: 0, diffSum: 0, diffCnt: 0 },
     highToNext: { label: '前日 高設定挙動（据え置き）', n: 0, high: 0, diffSum: 0, diffCnt: 0 },
     negDiffToNext: { label: '前日 差枚マイナス（凹み上げ）', n: 0, high: 0, diffSum: 0, diffCnt: 0 },
     shortToNext: { label: '前日 回転数不足', n: 0, high: 0, diffSum: 0, diffCnt: 0 }
@@ -1526,7 +1580,7 @@ function calcClusters(recs, machine) {
         clusteredHighUnits += run.length;
         if (run.length === 2) count2++;
         else count3plus++;
-        const key = `${run[0]}?${run[run.length - 1]} (${run.length}台)`;
+        const key = `${run[0]}～${run[run.length - 1]} (${run.length}台)`;
         if (!spotMap[key]) spotMap[key] = { label: key, count: 0, lastDate: date };
         spotMap[key].count++;
         spotMap[key].lastDate = date;
@@ -1566,6 +1620,7 @@ function renderTrendStats() {
     document.getElementById('positionStatsBody').innerHTML = '';
     document.getElementById('tailHeatmap').innerHTML = '';
     document.getElementById('recentMatrixWrap').innerHTML = '';
+    renderJugglerUnluckyCard();
     return;
   }
 
@@ -1658,6 +1713,8 @@ function renderTrendStats() {
   });
   html += '</tbody></table>';
   document.getElementById('recentMatrixWrap').innerHTML = html;
+
+  renderJugglerUnluckyCard();
 }
 
 // === 4. 狙い台予測 ===
@@ -1807,6 +1864,153 @@ function renderPrediction() {
         <div class="score-lbl">スコア</div>
       </div>
     </div>`;
+  }).join('');
+}
+
+// === Aタイプ限定：機種ベース設定（総合算）＆ REG先行不発台抽出 ===
+const JUGGLER_BASE_SPECS = {
+  'マイジャグラーⅥ':           { comb: [163.8, 159.1, 148.6, 135.4, 126.8, 114.6], reg: [409.6, 385.5, 336.1, 290.0, 268.6, 229.1] },
+  'マイジャグラーV':            { comb: [163.8, 159.1, 148.6, 135.4, 126.8, 114.6], reg: [409.6, 385.5, 336.1, 290.0, 268.6, 229.1] },
+  'ネオアイムジャグラーEX':     { comb: [168.5, 161.0, 148.6, 142.2, 128.5, 127.5], reg: [439.8, 399.6, 331.0, 315.1, 255.0, 255.0] },
+  'アイムジャグラーEX':         { comb: [168.5, 161.0, 148.6, 142.2, 128.5, 127.5], reg: [439.8, 399.6, 331.0, 315.1, 255.0, 255.0] },
+  'ゴーゴージャグラー3':        { comb: [149.6, 145.3, 139.7, 130.5, 123.7, 117.4], reg: [354.2, 332.7, 306.2, 268.6, 247.3, 234.9] },
+  'ファンキージャグラー2':      { comb: [165.9, 158.3, 150.7, 140.6, 133.2, 119.6], reg: [439.8, 407.1, 366.1, 322.8, 299.3, 262.1] },
+  'ハッピージャグラーVⅢ':      { comb: [161.8, 154.9, 146.9, 137.7, 127.5, 120.0], reg: [397.2, 362.1, 332.7, 300.6, 273.1, 256.0] },
+  'ジャグラーガールズSS':       { comb: [159.1, 152.8, 142.8, 132.4, 128.3, 119.2], reg: [381.0, 350.5, 316.6, 281.3, 270.8, 252.1] },
+  'ミスタージャグラー':         { comb: [156.4, 152.4, 145.6, 134.3, 124.3, 118.7], reg: [374.5, 354.2, 331.0, 291.3, 257.0, 237.4] },
+  'ウルトラミラクルジャグラー': { comb: [164.3, 158.3, 148.0, 138.6, 130.8, 121.6], reg: [425.6, 402.1, 350.5, 322.8, 297.9, 277.7] }
+};
+
+function interpSetting(val, arr) {
+  if (!isFinite(val)) return 1.0;
+  if (val >= arr[0]) return 1.0;
+  if (val <= arr[5]) return 6.0;
+  for (let i = 0; i < 5; i++) {
+    if (val <= arr[i] && val >= arr[i + 1]) {
+      const span = arr[i] - arr[i + 1];
+      const ratio = span > 0 ? (arr[i] - val) / span : 0;
+      return (i + 1) + ratio;
+    }
+  }
+  return 1.0;
+}
+
+function estimateBaseSetting(machineName, comb, regProb) {
+  const spec = JUGGLER_BASE_SPECS[machineName] || JUGGLER_BASE_SPECS['マイジャグラーⅥ'];
+  const sComb = interpSetting(comb, spec.comb);
+  const sReg = interpSetting(regProb, spec.reg);
+  return (sComb + sReg) / 2;
+}
+
+function renderJugglerBaseCard() {
+  const card = document.getElementById('jugglerBaseCard');
+  if (!card) return;
+  const machine = getCurrentMachine();
+  if (baseScope !== 'machine' || machine.ruleType !== 'comb') {
+    card.style.display = 'none';
+    return;
+  }
+  const recs = getFilteredRecords();
+  if (recs.length === 0) {
+    card.style.display = 'none';
+    return;
+  }
+  card.style.display = 'block';
+
+  let totG = 0, totB = 0, totR = 0;
+  const byDate = {};
+  recs.forEach(r => {
+    totG += r.games;
+    totB += r.big;
+    totR += r.reg;
+    if (!byDate[r.date]) byDate[r.date] = { date: r.date, dayType: r.dayType, cnt: 0, g: 0, b: 0, r: 0 };
+    byDate[r.date].cnt++;
+    byDate[r.date].g += r.games;
+    byDate[r.date].b += r.big;
+    byDate[r.date].r += r.reg;
+  });
+
+  const allComb = (totB + totR) > 0 ? totG / (totB + totR) : Infinity;
+  const allReg = totR > 0 ? totG / totR : Infinity;
+  const allBase = estimateBaseSetting(machine.name, allComb, allReg);
+
+  document.getElementById('jugglerBaseSummary').innerHTML = `
+    <div class="stat-box"><div class="val">${isFinite(allComb) ? '1/' + allComb.toFixed(1) : '-'}</div><div class="lbl">全期間 総合算</div></div>
+    <div class="stat-box"><div class="val">${isFinite(allReg) ? '1/' + allReg.toFixed(1) : '-'}</div><div class="lbl">全期間 総REG</div></div>
+    <div class="stat-box"><div class="val" style="color:${allBase >= 3.0 ? '#4ade80' : 'var(--accent)'};">設定${allBase.toFixed(1)}</div><div class="lbl">推定ベース相当</div></div>
+  `;
+
+  const days = Object.values(byDate).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10);
+  document.getElementById('jugglerBaseBody').innerHTML = days.map(d => {
+    const comb = (d.b + d.r) > 0 ? d.g / (d.b + d.r) : Infinity;
+    const regP = d.r > 0 ? d.g / d.r : Infinity;
+    const base = estimateBaseSetting(machine.name, comb, regP);
+    const cls = base >= 3.5 ? 'num-pos' : (base < 2.0 ? 'num-neg' : '');
+    return `<tr>
+      <td><strong>${d.date.slice(5)}</strong></td>
+      <td>${DAY_TYPES[d.dayType] || d.dayType}</td>
+      <td>${d.cnt}台</td>
+      <td>${d.g.toLocaleString()}</td>
+      <td>${isFinite(comb) ? '1/' + comb.toFixed(1) : '-'}</td>
+      <td>${isFinite(regP) ? '1/' + regP.toFixed(1) : '-'}</td>
+      <td><strong class="${cls}">設定${base.toFixed(1)}</strong></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderJugglerUnluckyCard() {
+  const card = document.getElementById('jugglerUnluckyCard');
+  if (!card) return;
+  const machine = getCurrentMachine();
+  if (machine.ruleType !== 'comb') {
+    card.style.display = 'none';
+    return;
+  }
+  const recs = getFilteredRecords();
+  if (recs.length === 0) {
+    card.style.display = 'none';
+    return;
+  }
+  card.style.display = 'block';
+
+  const regLim = (Number(machine.regThreshold) || 0) > 0 ? Number(machine.regThreshold) : 300;
+  document.getElementById('jugglerUnluckyDesc').textContent =
+    `条件: ${machine.minGames.toLocaleString()}G以上 かつ REG 1/${regLim}以下 かつ 差枚マイナス（直近15件・据え置き検証用）`;
+
+  const lookup = {};
+  recs.forEach(r => { lookup[`${r.unit}_${r.date}`] = r; });
+
+  const targets = recs.filter(r => {
+    const ev = evalRecord(r, machine);
+    return r.games >= machine.minGames && ev.regProb <= regLim && ev.diff !== null && ev.diff < 0;
+  }).sort((a, b) => b.date.localeCompare(a.date) || a.unit - b.unit).slice(0, 15);
+
+  const tbody = document.getElementById('jugglerUnluckyBody');
+  if (targets.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:12px;">条件に該当する不発高設定台はまだありません</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = targets.map(r => {
+    const ev = evalRecord(r, machine);
+    const nextDate = addDaysStr(r.date, 1);
+    const nextRec = lookup[`${r.unit}_${nextDate}`];
+    let nextHtml = '<span style="color:var(--muted);">-</span>';
+    if (nextRec) {
+      const nev = evalRecord(nextRec, machine);
+      const pillCls = nev.status === 'high' ? 'high' : (nev.status === 'short' ? 'none' : 'low');
+      const ndStr = nev.diff !== null ? ` (${nev.diff >= 0 ? '+' : ''}${nev.diff})` : '';
+      nextHtml = `<span class="pill ${pillCls}">${nev.label}</span><span style="font-size:11px;">${ndStr}</span>`;
+    }
+    return `<tr>
+      <td>${r.date.slice(5)}</td>
+      <td><strong>${r.unit}</strong></td>
+      <td>${r.games.toLocaleString()}</td>
+      <td>${r.big}/${r.reg}</td>
+      <td><strong class="num-pos">1/${ev.regProb.toFixed(1)}</strong></td>
+      <td><span class="num-neg">${r.diff}</span></td>
+      <td>${nextHtml}</td>
+    </tr>`;
   }).join('');
 }
 
