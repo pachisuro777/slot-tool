@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>設定期待度計算ツール v1.2.1</title>
+<title>設定期待度計算ツール v1.3.0</title>
 <style>
   :root {
     --bg: #0f172a;
@@ -44,6 +44,11 @@
     font-size: 10px; font-weight: 700; padding: 2px 6px;
     border-radius: 999px; background: rgba(56, 189, 248, 0.18); color: var(--accent);
     border: 1px solid rgba(56, 189, 248, 0.35); white-space: nowrap;
+  }
+  .test-badge {
+    font-size: 10px; font-weight: 800; padding: 2px 6px;
+    border-radius: 999px; background: rgba(239, 68, 68, 0.22); color: #fca5a5;
+    border: 1px solid rgba(239, 68, 68, 0.65); white-space: nowrap;
   }
   .header-right { display: flex; gap: 6px; align-items: center; margin-left: auto; }
   .global-nav {
@@ -186,7 +191,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>設定期待度計算</h1>
-      <span class="ver-badge">v1.2.1</span>
+      <span class="ver-badge">v1.3.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="resetInputs()">リセット</button>
@@ -268,12 +273,15 @@
 </div>
 
 <footer>
-  多機種対応・設定期待度計算ツール v1.2.1 ｜ ベイズ推定による統計的目安であり結果を保証するものではありません
+  多機種対応・設定期待度計算ツール v1.3.0 ｜ 入力値は端末内へ自動一時保存されます
 </footer>
 
 <div id="toast" class="toast"></div>
 
 <script>
+const IS_TEST_ENV = /\/test(\/|$)/i.test(window.location.pathname);
+const EST_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_estimator_draft_v1';
+
 const MACHINES = {
   myjuggler6: {
     name: 'マイジャグラーⅥ',
@@ -289,7 +297,8 @@ const MACHINES = {
     primary: [
       { id: 'games', label: '総回転数 (G)', placeholder: '例: 4200' },
       { id: 'big',   label: 'BIG回数', denom: [273.1, 270.8, 266.4, 254.0, 240.1, 229.1], placeholder: '0' },
-      { id: 'reg',   label: 'REG回数', denom: [409.6, 385.5, 336.1, 290.0, 268.6, 229.1], placeholder: '0' }
+      { id: 'reg',   label: 'REG回数', denom: [409.6, 385.5, 336.1, 290.0, 268.6, 229.1], placeholder: '0' },
+      { id: 'diff',  label: '差枚数 (任意・ブドウ逆算用)', placeholder: '例: +1200' }
     ],
     details: [
       { id: 'myGames', label: '自力稼働ゲーム数 (G)', isTrial: true, placeholder: '例: 1500' },
@@ -298,7 +307,7 @@ const MACHINES = {
       { id: 'cherReg', label: 'チェリー重複REG (※前作解析値)', denom: [1092.3, 1092.3, 1040.3, 1024.0, 862.3, 762.0], steps: [1] }
     ],
     confirms: [],
-    note: '※BIG/REG確率・機械割は北電子公表値（P-WORLD・パチマガスロマガFREE参照）。ブドウ・単独REG・チェリー重複REGは公式非公表のため前作『マイジャグラーV』解析値（DMMぱちタウン参照）を代替使用。自力REG入力時は前任者分と自動分離し二重計上を防止します。'
+    note: '※BIG/REG確率・機械割は北電子公表値（P-WORLD・パチマガスロマガFREE参照）。ブドウ・単独REG・チェリー重複REGは公式非公表のため前作『マイジャグラーV』解析値（DMMぱちタウン参照）を代替使用。差枚数入力時（自力ブドウ未入力時のみ）はBIG240枚・REG96枚・ブドウ8枚基準でブドウ確率を逆算し、誤差を考慮して重み0.6で反映します。'
   },
 
   hokuto_l: {
@@ -494,6 +503,52 @@ const MACHINES = {
 let currentMachineKey = 'myjuggler6';
 let currentPreset = 'strict';
 let inputs = {};
+let draftStore = { lastMachine: 'myjuggler6', presets: {}, inputsByMachine: {}, confirmsByMachine: {} };
+
+function applyTestEnvUI() {
+  if (!IS_TEST_ENV) return;
+  document.title = '[TEST] ' + document.title;
+  const wrap = document.querySelector('.title-wrap');
+  if (wrap && !wrap.querySelector('.test-badge')) {
+    const badge = document.createElement('span');
+    badge.className = 'test-badge';
+    badge.textContent = 'TEST';
+    wrap.appendChild(badge);
+  }
+}
+
+function loadDraft() {
+  try {
+    const raw = localStorage.getItem(EST_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        draftStore = {
+          lastMachine: parsed.lastMachine && MACHINES[parsed.lastMachine] ? parsed.lastMachine : 'myjuggler6',
+          presets: parsed.presets || {},
+          inputsByMachine: parsed.inputsByMachine || {},
+          confirmsByMachine: parsed.confirmsByMachine || {}
+        };
+      }
+    }
+  } catch (e) {}
+  currentMachineKey = draftStore.lastMachine;
+  currentPreset = draftStore.presets[currentMachineKey] || 'strict';
+  inputs = { ...(draftStore.inputsByMachine[currentMachineKey] || {}) };
+}
+
+function saveDraft() {
+  try {
+    draftStore.lastMachine = currentMachineKey;
+    draftStore.presets[currentMachineKey] = currentPreset;
+    draftStore.inputsByMachine[currentMachineKey] = { ...inputs };
+    const cSel = document.getElementById('confirmSelect');
+    if (cSel && cSel.options.length > 0) {
+      draftStore.confirmsByMachine[currentMachineKey] = cSel.value;
+    }
+    localStorage.setItem(EST_STORAGE_KEY, JSON.stringify(draftStore));
+  } catch (e) {}
+}
 
 function logBinomLik(k, n, p) {
   if (n <= 0 || k < 0 || k > n) return 0;
@@ -517,21 +572,28 @@ function initMachineSelect() {
 
 function onMachineChange() {
   currentMachineKey = document.getElementById('machineSelect').value;
-  inputs = {};
+  currentPreset = draftStore.presets[currentMachineKey] || 'strict';
+  inputs = { ...(draftStore.inputsByMachine[currentMachineKey] || {}) };
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === currentPreset));
   renderMachineUI();
   recalc();
+  saveDraft();
 }
 
 function setPreset(p) {
   currentPreset = p;
   document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === p));
   recalc();
+  saveDraft();
 }
 
 function resetInputs() {
   inputs = {};
+  delete draftStore.inputsByMachine[currentMachineKey];
+  delete draftStore.confirmsByMachine[currentMachineKey];
   renderMachineUI();
   recalc();
+  saveDraft();
   showToast('入力をリセットしました');
 }
 
@@ -569,7 +631,11 @@ function renderMachineUI() {
   const cCard = document.getElementById('confirmCard');
   if (m.confirms && m.confirms.length > 0) {
     cCard.style.display = 'block';
-    document.getElementById('confirmSelect').innerHTML = m.confirms.map((c, idx) => `<option value="${idx}">${c.label}</option>`).join('');
+    const cSel = document.getElementById('confirmSelect');
+    cSel.innerHTML = m.confirms.map((c, idx) => `<option value="${idx}">${c.label}</option>`).join('');
+    if (draftStore.confirmsByMachine[currentMachineKey] !== undefined) {
+      cSel.value = draftStore.confirmsByMachine[currentMachineKey];
+    }
   } else {
     cCard.style.display = 'none';
   }
@@ -598,12 +664,29 @@ function getNum(id) {
   return isNaN(n) ? null : n;
 }
 
+function estimateJugglerGrape(games, big, reg, diff) {
+  if (!games || games <= 0 || big === null || reg === null || diff === null) return null;
+  const totalIn = games * 3;
+  const bonusOut = big * 240 + reg * 96;
+  const replayOut = (games / 7.298) * 3;
+  const cherryOut = (games / 36.0) * 2;
+  const grapeMedals = diff + totalIn - bonusOut - replayOut - cherryOut;
+  const estCount = Math.round(grapeMedals / 8);
+  if (estCount <= 0 || estCount >= games) return null;
+  return { count: estCount, denom: games / estCount };
+}
+
 function updateHints(m) {
   const g = getNum('games') || 0;
   m.primary.forEach(f => {
     if (f.id === 'games') return;
     const el = document.getElementById('hint_' + f.id);
     if (!el) return;
+    if (f.id === 'diff' && m.mode === 'juggler') {
+      const est = estimateJugglerGrape(g, getNum('big'), getNum('reg'), getNum('diff'));
+      el.textContent = est ? `逆算ブドウ 1/${est.denom.toFixed(2)}` : '';
+      return;
+    }
     const v = getNum(f.id);
     el.textContent = (g > 0 && v !== null && v > 0) ? `1/${(g / v).toFixed(1)}` : '';
   });
@@ -675,7 +758,12 @@ function recalc() {
         lp += logBinomLik(reg, games, pReg);
       }
 
-      if (myGames > 0 && grape !== null) lp += logBinomLik(grape, myGames, pGrape);
+      if (myGames > 0 && grape !== null) {
+        lp += logBinomLik(grape, myGames, pGrape);
+      } else {
+        const estG = estimateJugglerGrape(games, big, reg, getNum('diff'));
+        if (estG) lp += 0.6 * logBinomLik(estG.count, games, pGrape);
+      }
     } else if (m.mode === 'at_simple') {
       const atHit = getNum('atHit');
       const pAt = 1 / m.primary.find(f => f.id === 'atHit').denom[idx];
@@ -805,6 +893,7 @@ function recalc() {
   document.getElementById('resultBars').innerHTML = barsHtml;
 
   window._lastSummary = { machine: m.name, games, myGames, p4plus, p56, expPayout, settings: m.settings, probs };
+  saveDraft();
 }
 
 function copyResult() {
@@ -845,7 +934,10 @@ function fallbackCopy(text) {
   showToast('判定結果をコピーしました');
 }
 
+applyTestEnvUI();
+loadDraft();
 initMachineSelect();
+document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === currentPreset));
 renderMachineUI();
 recalc();
 </script>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>実戦収支＆期待値検証ログ v1.1.2</title>
+<title>実戦収支＆期待値検証ログ v1.2.1</title>
 <style>
   :root {
     --bg: #0f172a;
@@ -44,6 +44,11 @@
     font-size: 10px; font-weight: 700; padding: 2px 6px;
     border-radius: 999px; background: rgba(56, 189, 248, 0.18); color: var(--accent);
     border: 1px solid rgba(56, 189, 248, 0.35); white-space: nowrap;
+  }
+  .test-badge {
+    font-size: 10px; font-weight: 800; padding: 2px 6px;
+    border-radius: 999px; background: rgba(239, 68, 68, 0.22); color: #fca5a5;
+    border: 1px solid rgba(239, 68, 68, 0.65); white-space: nowrap;
   }
   .header-right { display: flex; gap: 6px; align-items: center; margin-left: auto; }
   .global-nav {
@@ -191,6 +196,34 @@
   .quad-luck { border-color: rgba(245,158,11,0.45); background: rgba(245,158,11,0.08); }
   .quad-bad  { border-color: rgba(239,68,68,0.45); background: rgba(239,68,68,0.08); }
 
+  .cal-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 8px; gap: 8px;
+  }
+  .cal-title { font-size: 15px; font-weight: 800; color: var(--text); }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .cal-wd { text-align: center; font-size: 11px; color: var(--muted); font-weight: 700; padding-bottom: 4px; }
+  .cal-cell {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+    min-height: 54px; padding: 4px 2px; text-align: center;
+    display: flex; flex-direction: column; justify-content: flex-start;
+    cursor: pointer; transition: border-color 0.15s;
+  }
+  .cal-cell.empty { background: transparent; border-color: transparent; cursor: default; }
+  .cal-cell.has-pos { background: rgba(34, 197, 94, 0.14); border-color: rgba(34, 197, 94, 0.45); }
+  .cal-cell.has-neg { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.45); }
+  .cal-cell.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .cal-day { font-size: 11px; font-weight: 700; color: var(--muted); }
+  .cal-diff { font-size: 10px; font-weight: 800; margin-top: 2px; line-height: 1.2; }
+  .cal-yen { font-size: 9px; color: var(--muted); line-height: 1.2; }
+  .cal-detail { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .sub-tabs { display: flex; gap: 6px; }
+  .sub-tab {
+    padding: 4px 10px; font-size: 11px; border-radius: 6px;
+    background: var(--bg); color: var(--muted); border: 1px solid var(--border);
+  }
+  .sub-tab.active { background: var(--accent-dark); color: #fff; border-color: var(--accent); }
+
   .chart-wrap {
     width: 100%; overflow-x: auto; background: var(--bg);
     border: 1px solid var(--border); border-radius: 8px; padding: 8px;
@@ -270,7 +303,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>実戦収支ログ</h1>
-      <span class="ver-badge">v1.1.2</span>
+      <span class="ver-badge">v1.2.1</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="loadSampleLogs()">サンプル</button>
@@ -285,6 +318,7 @@
 </header>
 
 <div class="container">
+  <div id="backupAlertArea"></div>
   <div id="handoffBanner"></div>
 
   <div class="tabs">
@@ -470,6 +504,42 @@
     </div>
 
     <div class="card">
+      <h2>月間収支カレンダー</h2>
+      <div class="cal-head">
+        <button type="button" class="small" onclick="changeCalMonth(-1)">← 前月</button>
+        <div class="cal-title" id="calTitle">-</div>
+        <button type="button" class="small" onclick="changeCalMonth(1)">翌月 →</button>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div id="calDetailArea"></div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>店舗別・機種別 成績集計</span>
+        <div class="sub-tabs">
+          <button type="button" class="sub-tab active" id="rankBtnStore" onclick="setRankMode('store')">店舗別</button>
+          <button type="button" class="sub-tab" id="rankBtnMachine" onclick="setRankMode('machine')">機種別</button>
+        </div>
+      </h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th id="rankColLabel">店舗名</th>
+              <th>戦数(勝率)</th>
+              <th>合計差枚</th>
+              <th>合計円収支</th>
+              <th>理論期待差枚</th>
+              <th>平均期待割</th>
+            </tr>
+          </thead>
+          <tbody id="entityStatsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
       <h2>累計 実差枚 vs 理論期待差枚 グラフ</h2>
       <p style="font-size:11px; color:var(--muted); margin-top:0;">
         自力回転数と期待機械割が入力された実戦のみを時系列で集計しています。緑線（理論）が右肩上がりなら立ち回りは合理的です。
@@ -565,7 +635,7 @@
 </div>
 
 <footer>
-  実戦収支＆期待値検証ログ v1.1.2 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
+  実戦収支＆期待値検証ログ v1.2.1 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
 </footer>
 
 <!-- データ管理モーダル -->
@@ -591,8 +661,9 @@
 <div id="toast" class="toast"></div>
 
 <script>
-const LOG_STORAGE_KEY = 'neraidai_personal_log_v1_data';
-const SHARED_STORAGE_KEY = 'neraidai_predictor_v1_data';
+const IS_TEST_ENV = /\/test(\/|$)/i.test(window.location.pathname);
+const LOG_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_personal_log_v1_data';
+const SHARED_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_predictor_v1_data';
 
 const REASON_TAGS = [
   '特定日・根拠あり',
@@ -616,12 +687,31 @@ const DEFAULT_MACHINES = [
 
 let logState = {
   lastRates: { lend: 46, exchange: 52, investType: 'cash' },
-  logs: []
+  logs: [],
+  backupMeta: { lastExportAt: null, changes: 0 }
 };
 
 let selectedTags = new Set();
 let importMode = 'merge';
 let sharedCache = null;
+
+const _now = new Date();
+let calYear = _now.getFullYear();
+let calMonth = _now.getMonth() + 1;
+let calSelectedDate = '';
+let rankMode = 'store';
+
+function applyTestEnvUI() {
+  if (!IS_TEST_ENV) return;
+  document.title = '[TEST] ' + document.title;
+  const wrap = document.querySelector('.title-wrap');
+  if (wrap && !wrap.querySelector('.test-badge')) {
+    const badge = document.createElement('span');
+    badge.className = 'test-badge';
+    badge.textContent = 'TEST';
+    wrap.appendChild(badge);
+  }
+}
 
 function formatDateLocal(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -637,8 +727,9 @@ function loadLogState() {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.logs)) {
+        if (!parsed.lastRates) parsed.lastRates = { lend: 46, exchange: 52, investType: 'cash' };
+        if (!parsed.backupMeta) parsed.backupMeta = { lastExportAt: null, changes: 0 };
         logState = parsed;
-        if (!logState.lastRates) logState.lastRates = { lend: 46, exchange: 52, investType: 'cash' };
       }
     }
   } catch (e) {
@@ -760,6 +851,28 @@ function fmtSign(num, suffix = '') {
 function signClass(num) {
   if (num === null || num === undefined || isNaN(num) || num === 0) return 'num-zero';
   return num > 0 ? 'num-pos' : 'num-neg';
+}
+
+function renderBackupAlert() {
+  const el = document.getElementById('backupAlertArea');
+  if (!el) return;
+  if (logState.logs.length === 0) { el.innerHTML = ''; return; }
+  const meta = logState.backupMeta || { lastExportAt: null, changes: 0 };
+  const days = meta.lastExportAt ? Math.floor((Date.now() - meta.lastExportAt) / 86400000) : null;
+  const needByChanges = (meta.changes || 0) >= 10;
+  const needByDays = (days === null && logState.logs.length >= 10) || (days !== null && days >= 14);
+
+  if (needByChanges || needByDays) {
+    const reason = needByChanges
+      ? `未バックアップの実戦記録が ${meta.changes}件 あります`
+      : (days === null ? `実戦記録が ${logState.logs.length}件 ありますが未バックアップです` : `前回のバックアップから ${days}日 経過しています`);
+    el.innerHTML = `<div class="alert warn" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+      <span><strong>バックアップ推奨:</strong> ${reason}。</span>
+      <button type="button" class="small primary" onclick="exportJSON()">今すぐJSON保存</button>
+    </div>`;
+  } else {
+    el.innerHTML = '';
+  }
 }
 
 function populateDatalists() {
@@ -952,6 +1065,9 @@ function saveLog() {
     logState.logs.push(record);
   }
 
+  if (!logState.backupMeta) logState.backupMeta = { lastExportAt: null, changes: 0 };
+  logState.backupMeta.changes = (logState.backupMeta.changes || 0) + 1;
+
   saveLogState();
   populateDatalists();
   resetForm();
@@ -1141,6 +1257,8 @@ function renderStats() {
     document.getElementById('dualChartWrap').innerHTML = '<div style="text-align:center;color:var(--muted);padding:18px;font-size:12px;">データなし</div>';
     document.getElementById('quadrantGrid').innerHTML = '';
     document.getElementById('tagStatsBody').innerHTML = '';
+    document.getElementById('entityStatsBody').innerHTML = '';
+    renderCalendar();
     return;
   }
 
@@ -1181,9 +1299,123 @@ function renderStats() {
     <div class="stat-box"><div class="val" style="color:var(--text);">${totalGames > 0 ? (100 + (totalDiff / (totalGames * 3)) * 100).toFixed(1) + '%' : '-'}</div><div class="lbl">トータル実機械割</div></div>
   `;
 
+  renderCalendar();
+  renderEntityStats(logs);
   renderDualLineChart(expLogs);
   renderQuadrants(expLogs);
   renderTagStats(logs);
+}
+
+function changeCalMonth(delta) {
+  calMonth += delta;
+  if (calMonth < 1) { calMonth = 12; calYear--; }
+  else if (calMonth > 12) { calMonth = 1; calYear++; }
+  calSelectedDate = '';
+  renderCalendar();
+}
+
+function selectCalDate(dateStr) {
+  calSelectedDate = (calSelectedDate === dateStr) ? '' : dateStr;
+  renderCalendar();
+}
+
+function renderCalendar() {
+  const titleEl = document.getElementById('calTitle');
+  const gridEl = document.getElementById('calGrid');
+  const detailEl = document.getElementById('calDetailArea');
+  if (!titleEl || !gridEl) return;
+
+  const ym = `${calYear}-${String(calMonth).padStart(2, '0')}`;
+  const monthLogs = logState.logs.filter(l => l.date.startsWith(ym));
+  const mDiff = monthLogs.reduce((s, l) => s + l.actualDiff, 0);
+  const mYen = monthLogs.reduce((s, l) => s + l.yen, 0);
+  titleEl.innerHTML = `${calYear}年${calMonth}月 <span style="font-size:12px;" class="${signClass(mDiff)}">(${fmtSign(mDiff, '枚')} / ${fmtSign(mYen, '円')})</span>`;
+
+  const byDay = {};
+  monthLogs.forEach(l => {
+    if (!byDay[l.date]) byDay[l.date] = { diff: 0, yen: 0, logs: [] };
+    byDay[l.date].diff += l.actualDiff;
+    byDay[l.date].yen += l.yen;
+    byDay[l.date].logs.push(l);
+  });
+
+  const wds = ['日', '月', '火', '水', '木', '金', '土'];
+  let html = wds.map(w => `<div class="cal-wd">${w}</div>`).join('');
+
+  const firstWd = new Date(calYear, calMonth - 1, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth, 0).getDate();
+
+  for (let i = 0; i < firstWd; i++) html += '<div class="cal-cell empty"></div>';
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateStr = `${ym}-${String(d).padStart(2, '0')}`;
+    const info = byDay[dateStr];
+    let cls = 'cal-cell';
+    let body = `<div class="cal-day">${d}</div>`;
+    if (info) {
+      cls += info.diff >= 0 ? ' has-pos' : ' has-neg';
+      const yenK = (info.yen / 1000).toFixed(1);
+      body += `<div class="cal-diff ${signClass(info.diff)}">${fmtSign(info.diff)}</div>`;
+      body += `<div class="cal-yen">${info.yen >= 0 ? '+' : ''}${yenK}k</div>`;
+    }
+    if (calSelectedDate === dateStr) cls += ' selected';
+    html += `<div class="${cls}" onclick="selectCalDate('${dateStr}')">${body}</div>`;
+  }
+  gridEl.innerHTML = html;
+
+  if (calSelectedDate && byDay[calSelectedDate]) {
+    const items = byDay[calSelectedDate].logs;
+    detailEl.innerHTML = `<div class="cal-detail">
+      <div style="font-size:12px;font-weight:700;margin-bottom:6px;color:var(--accent);">${calSelectedDate} の実戦 (${items.length}件)</div>
+      ${items.map(l => `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--border);font-size:12px;gap:6px;">
+        <div><strong>${escapeHtml(l.machine)}</strong>${l.unit !== null ? ` #${l.unit}` : ''} <span style="color:var(--muted);font-size:11px;">(${escapeHtml(l.store)})</span></div>
+        <div style="display:flex;align-items:center;gap:6px;white-space:nowrap;">
+          <span class="${signClass(l.actualDiff)}">${fmtSign(l.actualDiff, '枚')}</span>
+          <button type="button" class="small" onclick="editLog('${l.id}')">編集</button>
+        </div>
+      </div>`).join('')}
+    </div>`;
+  } else {
+    detailEl.innerHTML = '';
+  }
+}
+
+function setRankMode(mode) {
+  rankMode = mode;
+  document.getElementById('rankBtnStore').classList.toggle('active', mode === 'store');
+  document.getElementById('rankBtnMachine').classList.toggle('active', mode === 'machine');
+  document.getElementById('rankColLabel').textContent = mode === 'store' ? '店舗名' : '機種名';
+  renderEntityStats(logState.logs);
+}
+
+function renderEntityStats(logs) {
+  const tbody = document.getElementById('entityStatsBody');
+  if (!tbody) return;
+  const map = {};
+  logs.forEach(l => {
+    const key = rankMode === 'store' ? (l.store || '未設定ホール') : (l.machine || '不明');
+    if (!map[key]) map[key] = { key, n: 0, wins: 0, diff: 0, yen: 0, expSum: 0, expN: 0, expDiffSum: 0 };
+    const b = map[key];
+    b.n++;
+    if (l.actualDiff > 0) b.wins++;
+    b.diff += l.actualDiff;
+    b.yen += l.yen;
+    if (l.expPayout !== null) { b.expSum += l.expPayout; b.expN++; }
+    if (l.expectedDiff !== null) { b.expDiffSum += l.expectedDiff; }
+  });
+
+  const rows = Object.values(map).sort((a, b) => b.diff - a.diff);
+  tbody.innerHTML = rows.map(b => {
+    const wr = (b.wins / b.n * 100).toFixed(0);
+    return `<tr>
+      <td><strong>${escapeHtml(b.key)}</strong></td>
+      <td>${b.n}戦 (${wr}%)</td>
+      <td class="${signClass(b.diff)}">${fmtSign(b.diff, '枚')}</td>
+      <td class="${signClass(b.yen)}">${fmtSign(b.yen, '円')}</td>
+      <td class="${signClass(b.expN > 0 ? b.expDiffSum : null)}">${b.expN > 0 ? fmtSign(b.expDiffSum, '枚') : '-'}</td>
+      <td>${b.expN > 0 ? (b.expSum / b.expN).toFixed(1) + '%' : '-'}</td>
+    </tr>`;
+  }).join('');
 }
 
 function renderDualLineChart(expLogs) {
@@ -1581,6 +1813,7 @@ function fallbackCopy(text) {
 }
 
 function refreshViews() {
+  renderBackupAlert();
   renderHistory();
   renderStats();
   renderExtraTab();
@@ -1619,11 +1852,14 @@ function openDataModal() { document.getElementById('dataModal').classList.add('o
 function closeDataModal() { document.getElementById('dataModal').classList.remove('open'); }
 
 function exportJSON() {
+  logState.backupMeta = { lastExportAt: Date.now(), changes: 0 };
+  saveLogState();
+  renderBackupAlert();
   const blob = new Blob([JSON.stringify(logState, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `personal_log_backup_${todayStr()}.json`;
+  a.download = `${IS_TEST_ENV ? 'test_' : ''}personal_log_backup_${todayStr()}.json`;
   a.click();
   URL.revokeObjectURL(url);
   showToast('収支JSONを書き出しました');
@@ -1643,8 +1879,9 @@ function handleImportJSON(e) {
       const parsed = JSON.parse(reader.result);
       if (!parsed || !Array.isArray(parsed.logs)) throw new Error('不正な収支データ形式です');
       if (importMode === 'replace') {
+        if (!parsed.lastRates) parsed.lastRates = { lend: 46, exchange: 52, investType: 'cash' };
+        if (!parsed.backupMeta) parsed.backupMeta = { lastExportAt: Date.now(), changes: 0 };
         logState = parsed;
-        if (!logState.lastRates) logState.lastRates = { lend: 46, exchange: 52, investType: 'cash' };
         saveLogState();
         populateDatalists();
         refreshViews();
@@ -1674,7 +1911,11 @@ function handleImportJSON(e) {
 function clearAllLogs() {
   if (!confirm('個人の実戦収支データをすべて削除しますか？（狙い台予測ツールのデータは消えません）')) return;
   localStorage.removeItem(LOG_STORAGE_KEY);
-  logState = { lastRates: { lend: 46, exchange: 52, investType: 'cash' }, logs: [] };
+  logState = {
+    lastRates: { lend: 46, exchange: 52, investType: 'cash' },
+    logs: [],
+    backupMeta: { lastExportAt: null, changes: 0 }
+  };
   saveLogState();
   populateDatalists();
   refreshViews();
@@ -1682,6 +1923,7 @@ function clearAllLogs() {
   showToast('個人収支データを初期化しました');
 }
 
+applyTestEnvUI();
 loadSharedData();
 loadLogState();
 populateDatalists();

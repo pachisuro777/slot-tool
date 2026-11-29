@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>狙い台予測分析ツール v1.1.4</title>
+<title>狙い台予測分析ツール v1.2.0</title>
 <style>
   :root {
     --bg: #0f172a;
@@ -44,6 +44,11 @@
     font-size: 10px; font-weight: 700; padding: 2px 6px;
     border-radius: 999px; background: rgba(56, 189, 248, 0.18); color: var(--accent);
     border: 1px solid rgba(56, 189, 248, 0.35); white-space: nowrap;
+  }
+  .test-badge {
+    font-size: 10px; font-weight: 800; padding: 2px 6px;
+    border-radius: 999px; background: rgba(239, 68, 68, 0.22); color: #fca5a5;
+    border: 1px solid rgba(239, 68, 68, 0.65); white-space: nowrap;
   }
   .header-right { display: flex; gap: 6px; align-items: center; margin-left: auto; }
   .global-nav {
@@ -247,7 +252,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析ツール</h1>
-      <span class="ver-badge">v1.1.4</span>
+      <span class="ver-badge">v1.2.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="loadSampleData()">サンプル</button>
@@ -262,6 +267,8 @@
 </header>
 
 <div class="container">
+  <div id="backupAlertArea"></div>
+
   <!-- 店舗・機種セレクタ -->
   <div class="context-bar">
     <div class="ctx-group">
@@ -507,6 +514,30 @@
     </div>
 
     <div class="card">
+      <h2>
+        <span>配置別分析（角台・角2・中台）＆島区切り設定</span>
+        <button type="button" class="small" onclick="editIslandConfig()">島配置を設定</button>
+      </h2>
+      <p style="font-size:11px;color:var(--muted);margin-top:0;" id="islandConfigSummary">
+        島配置が未設定です（設定すると別島をまたぐ並び誤検出を防ぎ、角・角2の強さを分析できます）。
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>配置区分</th>
+              <th>有効台数</th>
+              <th>高挙動</th>
+              <th>高挙動率</th>
+              <th>平均差枚</th>
+            </tr>
+          </thead>
+          <tbody id="positionStatsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
       <h2>台番号 末尾別ヒートマップ（0?9）</h2>
       <div id="tailHeatmap" class="heatmap-grid"></div>
     </div>
@@ -548,7 +579,7 @@
     <div class="card">
       <h2>狙い台ランキング（スコア順）</h2>
       <p style="font-size:12px;color:var(--muted);margin-top:0;">
-        「前日挙動からの遷移率」「末尾の強さ」「台別の過去実績」「並び頻出箇所」を合算し、相対スコア（0?100）で順位付けしています。
+        「前日挙動からの遷移率」「末尾の強さ」「台別の過去実績」「並び頻出箇所」「角・角2配置」を合算し、相対スコア（0?100）で順位付けしています。
       </p>
       <div id="rankingList"></div>
     </div>
@@ -556,7 +587,7 @@
 </div>
 
 <footer>
-  狙い台予測分析ツール v1.1.4 ｜ データは端末ブラウザ内（localStorage）に保存されます
+  狙い台予測分析ツール v1.2.0 ｜ データは端末ブラウザ内（localStorage）に保存されます
 </footer>
 
 <!-- 機種追加・基準設定モーダル -->
@@ -629,7 +660,8 @@
 <div id="toast" class="toast"></div>
 
 <script>
-const STORAGE_KEY = 'neraidai_predictor_v1_data';
+const IS_TEST_ENV = /\/test(\/|$)/i.test(window.location.pathname);
+const STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_predictor_v1_data';
 const DAY_TYPES = {
   normal: '通常日',
   event: '特定日',
@@ -655,8 +687,22 @@ let state = {
   machines: DEFAULT_MACHINES_LIST.map(m => ({ ...m })),
   records: [],
   currentStoreId: 's1',
-  currentMachineId: 'm1'
+  currentMachineId: 'm1',
+  islandConfigs: {},
+  backupMeta: { lastExportAt: null, changes: 0 }
 };
+
+function applyTestEnvUI() {
+  if (!IS_TEST_ENV) return;
+  document.title = '[TEST] ' + document.title;
+  const wrap = document.querySelector('.title-wrap');
+  if (wrap && !wrap.querySelector('.test-badge')) {
+    const badge = document.createElement('span');
+    badge.className = 'test-badge';
+    badge.textContent = 'TEST';
+    wrap.appendChild(badge);
+  }
+}
 
 function formatDateLocal(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -686,6 +732,8 @@ function loadState() {
             parsed.machines.push({ ...dm });
           }
         });
+        if (!parsed.islandConfigs) parsed.islandConfigs = {};
+        if (!parsed.backupMeta) parsed.backupMeta = { lastExportAt: null, changes: 0 };
         state = parsed;
       }
     }
@@ -750,6 +798,28 @@ function escapeHtml(str) {
     '"': a + 'quot;',
     "'": a + '#39;'
   }[s]));
+}
+
+function renderBackupAlert() {
+  const el = document.getElementById('backupAlertArea');
+  if (!el) return;
+  if (state.records.length === 0) { el.innerHTML = ''; return; }
+  const meta = state.backupMeta || { lastExportAt: null, changes: 0 };
+  const days = meta.lastExportAt ? Math.floor((Date.now() - meta.lastExportAt) / 86400000) : null;
+  const needByChanges = (meta.changes || 0) >= 10;
+  const needByDays = (days === null && state.records.length >= 10) || (days !== null && days >= 14);
+
+  if (needByChanges || needByDays) {
+    const reason = needByChanges
+      ? `未バックアップの変更が ${meta.changes}件 あります`
+      : (days === null ? `データが ${state.records.length}件 ありますが未バックアップです` : `前回のバックアップから ${days}日 経過しています`);
+    el.innerHTML = `<div class="alert warn" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+      <span><strong>バックアップ推奨:</strong> ${reason}。</span>
+      <button type="button" class="small primary" onclick="exportJSON()">今すぐJSON保存</button>
+    </div>`;
+  } else {
+    el.innerHTML = '';
+  }
 }
 
 function renderSelectors() {
@@ -899,6 +969,8 @@ function saveRecord(nextUnit) {
     diff: diff === '' ? null : Number(diff),
     memo
   });
+  if (!state.backupMeta) state.backupMeta = { lastExportAt: null, changes: 0 };
+  state.backupMeta.changes = (state.backupMeta.changes || 0) + 1;
   saveState();
   refreshAllViews();
   showToast(`${unit}番台を保存しました`);
@@ -1010,6 +1082,8 @@ function commitParsedRecords() {
       memo: ''
     });
   });
+  if (!state.backupMeta) state.backupMeta = { lastExportAt: null, changes: 0 };
+  state.backupMeta.changes = (state.backupMeta.changes || 0) + targets.length;
   saveState();
   clearPreview();
   document.getElementById('bulkText').value = '';
@@ -1199,7 +1273,79 @@ function renderBaseStats() {
   }).join('');
 }
 
-// === 3. 傾向分析 ===
+// === 3. 傾向分析（島配置・角台・並び） ===
+function getIslandKey() {
+  return `${state.currentStoreId}_${state.currentMachineId}`;
+}
+
+function parseIslandRanges(rawStr) {
+  if (!rawStr || !rawStr.trim()) return [];
+  const islands = [];
+  rawStr.split(/[,、\n]+/).forEach((part, idx) => {
+    const p = part.trim();
+    if (!p) return;
+    const m = p.match(/^(\d+)\s*[-?~]\s*(\d+)$/);
+    if (m) {
+      const s = Math.min(Number(m[1]), Number(m[2]));
+      const e = Math.max(Number(m[1]), Number(m[2]));
+      const units = [];
+      for (let u = s; u <= e; u++) units.push(u);
+      islands.push({ id: idx + 1, units });
+    } else if (/^\d+$/.test(p)) {
+      islands.push({ id: idx + 1, units: [Number(p)] });
+    }
+  });
+  return islands;
+}
+
+function getUnitPositionMap() {
+  const raw = (state.islandConfigs && state.islandConfigs[getIslandKey()]) || '';
+  const islands = parseIslandRanges(raw);
+  const map = {};
+  islands.forEach(isl => {
+    const len = isl.units.length;
+    isl.units.forEach((u, i) => {
+      let pos = 'mid';
+      if (i === 0 || i === len - 1) pos = 'corner';
+      else if (i === 1 || i === len - 2) pos = 'corner2';
+      map[u] = { islandId: isl.id, pos };
+    });
+  });
+  return { raw, islands, map };
+}
+
+function editIslandConfig() {
+  const cur = (state.islandConfigs && state.islandConfigs[getIslandKey()]) || '';
+  const input = prompt('島ごとの台番号範囲をカンマ区切りで入力してください（例: 101-104, 105-108）\n※空欄で設定解除', cur);
+  if (input === null) return;
+  if (!state.islandConfigs) state.islandConfigs = {};
+  state.islandConfigs[getIslandKey()] = input.trim();
+  saveState();
+  refreshAllViews();
+  showToast('島配置を更新しました');
+}
+
+function calcPositionStats(recs, machine) {
+  const { map } = getUnitPositionMap();
+  const buckets = {
+    corner:  { label: '角台（島の端）', valid: 0, high: 0, diffSum: 0, diffCnt: 0 },
+    corner2: { label: '角2（端から2番目）', valid: 0, high: 0, diffSum: 0, diffCnt: 0 },
+    mid:     { label: '中台（その他）', valid: 0, high: 0, diffSum: 0, diffCnt: 0 }
+  };
+  recs.forEach(r => {
+    const info = map[Number(r.unit)];
+    if (!info) return;
+    const ev = evalRecord(r, machine);
+    const b = buckets[info.pos];
+    if (ev.status !== 'short') {
+      b.valid++;
+      if (ev.status === 'high') b.high++;
+    }
+    if (ev.diff !== null) { b.diffSum += ev.diff; b.diffCnt++; }
+  });
+  return buckets;
+}
+
 function calcTransitions(recs, machine) {
   const byUnit = {};
   recs.forEach(r => {
@@ -1254,6 +1400,7 @@ function calcTailStats(recs, machine) {
 }
 
 function calcClusters(recs, machine) {
+  const { map: posMap } = getUnitPositionMap();
   const byDate = {};
   recs.forEach(r => {
     if (!byDate[r.date]) byDate[r.date] = [];
@@ -1287,7 +1434,10 @@ function calcClusters(recs, machine) {
     };
 
     for (let i = 1; i < highs.length; i++) {
-      if (highs[i] === highs[i - 1] + 1) {
+      const prevIsl = posMap[highs[i - 1]] ? posMap[highs[i - 1]].islandId : null;
+      const curIsl  = posMap[highs[i]] ? posMap[highs[i]].islandId : null;
+      const sameIsland = (prevIsl === null || curIsl === null || prevIsl === curIsl);
+      if (highs[i] === highs[i - 1] + 1 && sameIsland) {
         run.push(highs[i]);
       } else {
         flush();
@@ -1312,6 +1462,7 @@ function renderTrendStats() {
     document.getElementById('transitionStatsBody').innerHTML = '';
     document.getElementById('clusterSummary').innerHTML = '';
     document.getElementById('clusterSpotBody').innerHTML = '';
+    document.getElementById('positionStatsBody').innerHTML = '';
     document.getElementById('tailHeatmap').innerHTML = '';
     document.getElementById('recentMatrixWrap').innerHTML = '';
     return;
@@ -1351,6 +1502,23 @@ function renderTrendStats() {
       <td>${s.count}回</td>
       <td>${s.lastDate}</td>
     </tr>`).join('');
+  }
+
+  const islInfo = getUnitPositionMap();
+  const sumEl = document.getElementById('islandConfigSummary');
+  const posBody = document.getElementById('positionStatsBody');
+  if (islInfo.islands.length === 0) {
+    sumEl.textContent = '島配置が未設定です（例: 101-104, 105-108 と設定すると別島をまたぐ並び誤検出を防ぎ、角・角2の強さを分析できます）。';
+    posBody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:12px;">右上の「島配置を設定」から登録してください</td></tr>';
+  } else {
+    sumEl.textContent = `現在の島設定: ${islInfo.raw}（${islInfo.islands.length}島）`;
+    const posStats = calcPositionStats(recs, machine);
+    posBody.innerHTML = Object.values(posStats).map(b => {
+      const rate = b.valid > 0 ? (b.high / b.valid * 100).toFixed(1) + '%' : '-';
+      const avgD = b.diffCnt > 0 ? Math.round(b.diffSum / b.diffCnt) : null;
+      const diffHtml = avgD !== null ? `<span class="${avgD >= 0 ? 'num-pos' : 'num-neg'}">${avgD >= 0 ? '+' : ''}${avgD}</span>` : '-';
+      return `<tr><td><strong>${b.label}</strong></td><td>${b.valid}台</td><td>${b.high}</td><td><strong>${rate}</strong></td><td>${diffHtml}</td></tr>`;
+    }).join('');
   }
 
   const tails = calcTailStats(recs, machine);
@@ -1449,6 +1617,8 @@ function renderPrediction() {
   const trans = calcTransitions(recs, machine);
   const tails = calcTailStats(recs, machine);
   const cl = calcClusters(recs, machine);
+  const { map: posMap } = getUnitPositionMap();
+  const posStats = calcPositionStats(recs, machine);
   const units = [...new Set(recs.map(r => r.unit))].sort((a, b) => a - b);
 
   const scored = units.map(unit => {
@@ -1506,6 +1676,17 @@ function renderPrediction() {
       reasons.push(`並び実績 ${cHits}回 (+${pts})`);
     }
 
+    const pInfo = posMap[unit];
+    if (pInfo && posStats[pInfo.pos] && posStats[pInfo.pos].valid >= 3) {
+      const pr = posStats[pInfo.pos].high / posStats[pInfo.pos].valid;
+      const pts = Math.round((pr - 0.15) * 20);
+      if (pts !== 0) {
+        score += pts;
+        const pLbl = pInfo.pos === 'corner' ? '角台' : (pInfo.pos === 'corner2' ? '角2' : '中台');
+        reasons.push(`${pLbl} 高挙動率${(pr * 100).toFixed(0)}% (${pts > 0 ? '+' : ''}${pts})`);
+      }
+    }
+
     score = Math.max(0, Math.min(100, Math.round(score)));
     return { unit, score, reasons };
   }).sort((a, b) => b.score - a.score);
@@ -1529,6 +1710,7 @@ function renderPrediction() {
 }
 
 function refreshAllViews() {
+  renderBackupAlert();
   renderDayRecords();
   renderBaseStats();
   renderTrendStats();
@@ -1541,11 +1723,14 @@ function openDataModal() { document.getElementById('dataModal').classList.add('o
 function closeDataModal() { document.getElementById('dataModal').classList.remove('open'); }
 
 function exportJSON() {
+  state.backupMeta = { lastExportAt: Date.now(), changes: 0 };
+  saveState();
+  renderBackupAlert();
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `neraidai_backup_${todayStr()}.json`;
+  a.download = `${IS_TEST_ENV ? 'test_' : ''}neraidai_backup_${todayStr()}.json`;
   a.click();
   URL.revokeObjectURL(url);
   showToast('JSONを書き出しました');
@@ -1568,6 +1753,8 @@ function handleImportJSON(e) {
       }
       if (importMode === 'replace') {
         parsed.machines.forEach(m => { if (m.regThreshold === undefined) m.regThreshold = 0; });
+        if (!parsed.islandConfigs) parsed.islandConfigs = {};
+        if (!parsed.backupMeta) parsed.backupMeta = { lastExportAt: Date.now(), changes: 0 };
         state = parsed;
         saveState();
         renderSelectors();
@@ -1642,7 +1829,9 @@ function clearAllData() {
     machines: DEFAULT_MACHINES_LIST.map(m => ({ ...m })),
     records: [],
     currentStoreId: 's1',
-    currentMachineId: 'm1'
+    currentMachineId: 'm1',
+    islandConfigs: {},
+    backupMeta: { lastExportAt: null, changes: 0 }
   };
   saveState();
   renderSelectors();
@@ -1727,6 +1916,7 @@ function loadSampleData() {
   }
 }
 
+applyTestEnvUI();
 loadState();
 document.getElementById('inDate').value = todayStr();
 renderSelectors();
