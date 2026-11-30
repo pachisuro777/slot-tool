@@ -1,9 +1,9 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>設定期待度計算ツール v1.6.0</title>
+<title>設定期待度計算ツール v1.7.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -140,6 +140,7 @@
   }
 
   .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .form-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .field { display: flex; flex-direction: column; gap: 4px; }
   .field label { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 6px; }
   .prob-hint { font-size: 11px; color: var(--accent); font-weight: 600; }
@@ -214,10 +215,21 @@
   }
   .gap-lbl { font-size: 10px; color: var(--muted); }
   .gap-val { font-size: 14px; font-weight: 800; margin-top: 2px; }
+  .gap-sub { font-size: 10px; color: var(--muted); margin-top: 1px; }
   .gap-note { font-size: 10px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
   .num-pos { color: #4ade80; }
   .num-neg { color: #f87171; }
   .num-warn { color: #fbbf24; }
+
+  .at-param-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 8px;
+  }
+  @media (min-width: 520px) {
+    .at-param-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+  .at-param-cell { display: flex; flex-direction: column; gap: 3px; }
+  .at-param-cell span { font-size: 10px; color: var(--muted); }
+  .at-param-cell input, .at-param-cell select { padding: 5px 7px; font-size: 13px; }
 
   .retreat-row {
     display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
@@ -305,7 +317,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>設定期待度計算</h1>
-      <span class="ver-badge">v1.6.0</span>
+      <span class="ver-badge">v1.7.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="openCustomModal()">＋機種管理</button>
@@ -437,6 +449,57 @@
       <div class="gap-note" id="simNote">※現在の設定別事後確率とAタイプ理論分散（完全確率・混合正規近似）から算出。持ちメダル基準の目安値です。</div>
     </div>
 
+    <!-- AT機限定：天井・次当たり特化シミュレーター（カスタムAT機対応） -->
+    <div class="gap-box" id="atCeilingBox" style="display:none;">
+      <div class="gap-head" style="margin-bottom:6px;">
+        <span style="font-size:12px;font-weight:700;color:var(--amber);">天井・次当たり特化シミュレーター（AT機・カスタム対応）</span>
+      </div>
+      <div class="at-param-grid">
+        <div class="at-param-cell">
+          <span>現在ハマり (G)</span>
+          <input type="number" id="atCurGames" inputmode="numeric" min="0" max="3000" placeholder="0" oninput="onAtParamChange()">
+        </div>
+        <div class="at-param-cell">
+          <span>天井 (G)</span>
+          <input type="number" id="atCeiling" inputmode="numeric" min="100" max="3000" placeholder="1000" oninput="onAtParamChange()">
+        </div>
+        <div class="at-param-cell">
+          <span>50枚/G (コイン持ち)</span>
+          <input type="number" step="0.1" id="atCoinHold" inputmode="decimal" min="15" max="60" placeholder="33.0" oninput="onAtParamChange()">
+        </div>
+        <div class="at-param-cell">
+          <span>期待獲得TY (空欄=自動)</span>
+          <input type="number" id="atTyOverride" inputmode="numeric" min="50" max="5000" placeholder="自動逆算" oninput="onAtParamChange()">
+        </div>
+      </div>
+      <div class="gap-grid cols-4" id="atCeilingGrid"></div>
+      <div class="gap-note" id="atCeilingNote"></div>
+    </div>
+
+    <!-- AT機限定：残りG数 モンテカルロ・シミュレーター（カスタムAT機対応） -->
+    <div class="gap-box" id="atMcBox" style="display:none;">
+      <div class="gap-head">
+        <span style="font-size:12px;font-weight:700;color:#4ade80;">残りG数 モンテカルロ試算（2,000回・AT機）</span>
+        <button type="button" class="small primary" onclick="runAtMonteCarlo()">再シミュレート</button>
+      </div>
+      <div class="at-param-grid" style="grid-template-columns: repeat(2, 1fr);">
+        <div class="at-param-cell">
+          <span>残り通常時稼働 (G)</span>
+          <input type="number" id="atMcRemGames" inputmode="numeric" min="200" max="9000" step="100" value="2000" oninput="onAtMcParamChange()">
+        </div>
+        <div class="at-param-cell">
+          <span>荒波度プリセット (獲得枚数分布)</span>
+          <select id="atMcVol" onchange="onAtMcParamChange(); runAtMonteCarlo();">
+            <option value="mild">マイルド (カバネリ・南国系)</option>
+            <option value="standard" selected>標準 (北斗・モンキー系)</option>
+            <option value="wild">荒波 (VVV・喰種系)</option>
+          </select>
+        </div>
+      </div>
+      <div class="gap-grid cols-4" id="atMcGrid"></div>
+      <div class="gap-note" id="atMcNote">※現在の設定別事後確率・天井打ち切り・対数正規獲得分布から通常時ベースで2,000回擬似試行。ゾーン偏りや有利区間優遇/冷遇は非考慮の目安値です。</div>
+    </div>
+
     <div class="btn-row">
       <button class="primary" onclick="copyResult()">判定結果をコピー</button>
       <button style="background:#15803d;border-color:#22c55e;color:#fff;" onclick="sendToLog()">この結果で収支記録へ →</button>
@@ -446,7 +509,7 @@
 </div>
 
 <footer>
-  多機種対応・設定期待度計算ツール v1.6.0 ｜ 入力値・カスタム機種は端末内へ自動保存されます
+  多機種対応・設定期待度計算ツール v1.7.0 ｜ 入力値・カスタム機種は端末内へ自動保存されます
 </footer>
 
 <!-- 片手小役カウンター モーダル -->
@@ -506,6 +569,29 @@
       </div>
     </div>
 
+    <!-- カスタムAT機用：シミュレーター初期値（任意） -->
+    <div id="cmAtSimWrap" style="margin-bottom:10px; padding:8px; background:var(--bg); border:1px solid var(--border); border-radius:8px;">
+      <div style="font-size:11px; color:var(--accent); font-weight:700; margin-bottom:6px;">ATシミュレーター初期値（任意・未入力は標準値）</div>
+      <div class="form-grid-3">
+        <div class="spec-cell">
+          <span>天井 (G)</span>
+          <input type="number" id="cmAtCeiling" inputmode="numeric" placeholder="1000">
+        </div>
+        <div class="spec-cell">
+          <span>50枚/G</span>
+          <input type="number" step="0.1" id="cmAtCoinHold" inputmode="decimal" placeholder="33.0">
+        </div>
+        <div class="spec-cell">
+          <span>荒波度</span>
+          <select id="cmAtVol" style="padding:5px;font-size:12px;">
+            <option value="mild">マイルド</option>
+            <option value="standard" selected>標準</option>
+            <option value="wild">荒波</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
     <div class="field" style="margin-bottom:10px;">
       <label>機械割 (%) ※必須</label>
       <div class="spec-grid" id="cmPayoutGrid"></div>
@@ -547,6 +633,7 @@ const EST_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_estimator_draft
 const CUSTOM_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_estimator_custom_machines_v1';
 let customMachines = {};
 let ocMinusMode = false;
+let lastPostCache = null;
 
 function loadCustomMachines() {
   try {
@@ -731,6 +818,7 @@ const MACHINES = {
       flat:   [0.2, 0.2, 0.2, 0.2, 0.2]
     },
     mode: 'at_simple',
+    atSpec: { ceiling: 1268, coinHold: 34.7, vol: 'standard' },
     primary: [
       { id: 'games', label: '通常時 総回転数 (G)', placeholder: '例: 3500' },
       { id: 'atHit', label: 'AT(BB)初当たり回数', denom: [383.4, 370.5, 297.8, 258.7, 235.1], placeholder: '0' }
@@ -762,6 +850,7 @@ const MACHINES = {
       flat:   [1/6, 1/6, 1/6, 1/6, 1/6, 1/6]
     },
     mode: 'tokyoghoul',
+    atSpec: { ceiling: 1000, coinHold: 33.0, vol: 'wild' },
     primary: [
       { id: 'games', label: '通常時 総回転数 (G)', placeholder: '例: 3500' },
       { id: 'atHit', label: 'AT初当たり回数', denom: [394.4, 380.5, 357.0, 325.9, 291.2, 261.3], placeholder: '0' },
@@ -798,6 +887,7 @@ const MACHINES = {
       flat:   [1/6, 1/6, 1/6, 1/6, 1/6, 1/6]
     },
     mode: 'kabaneri',
+    atSpec: { ceiling: 1000, coinHold: 33.0, vol: 'mild' },
     primary: [
       { id: 'games', label: '通常時 総回転数 (G)', placeholder: '例: 3200' },
       { id: 'bonus', label: 'ボーナス初当たり回数（エピ＋駿城）', denom: [254.2, 242.3, 239.6, 214.0, 203.2, 195.1], placeholder: '0' },
@@ -830,6 +920,7 @@ const MACHINES = {
       flat:   [1/6, 1/6, 1/6, 1/6, 1/6, 1/6]
     },
     mode: 'kabaneri',
+    atSpec: { ceiling: 1000, coinHold: 33.0, vol: 'mild' },
     primary: [
       { id: 'games', label: '通常時 総回転数 (G)', placeholder: '例: 3200' },
       { id: 'bonus', label: 'ボーナス初当たり合算回数', denom: [237.0, 230.7, 214.0, 186.5, 171.3, 151.3], placeholder: '0' },
@@ -862,6 +953,7 @@ const MACHINES = {
       flat:   [1/6, 1/6, 1/6, 1/6, 1/6, 1/6]
     },
     mode: 'at_simple',
+    atSpec: { ceiling: 1000, coinHold: 33.0, vol: 'standard' },
     primary: [
       { id: 'games', label: '通常時 総回転数 (G)', placeholder: '例: 3500' },
       { id: 'atHit', label: 'AT初当たり回数', denom: [359.5, 350.8, 332.5, 302.8, 281.0, 262.9], placeholder: '0' }
@@ -897,6 +989,7 @@ const MACHINES = {
       flat:   [0.2, 0.2, 0.2, 0.2, 0.2]
     },
     mode: 'at_simple',
+    atSpec: { ceiling: 996, coinHold: 33.0, vol: 'mild' },
     primary: [
       { id: 'games', label: '通常時 総回転数 (G)', placeholder: '例: 3000' },
       { id: 'atHit', label: 'ボーナス初当たり回数', denom: [299.7, 296.2, 276.3, 269.1, 262.4], placeholder: '0' }
@@ -926,6 +1019,7 @@ const MACHINES = {
       flat:   [0.2, 0.2, 0.2, 0.2, 0.2]
     },
     mode: 'at_simple',
+    atSpec: { ceiling: 795, coinHold: 31.5, vol: 'standard' },
     primary: [
       { id: 'games', label: '通常時 総回転数 (G)', placeholder: '例: 3500' },
       { id: 'atHit', label: 'AT初当たり回数', denom: [299.8, 295.5, 258.8, 235.7, 222.9], placeholder: '0' }
@@ -956,6 +1050,7 @@ const MACHINES = {
       flat:   [0.2, 0.2, 0.2, 0.2, 0.2]
     },
     mode: 'at_simple',
+    atSpec: { ceiling: 1000, coinHold: 33.0, vol: 'wild' },
     primary: [
       { id: 'games', label: '通常時 総回転数 (G)', placeholder: '例: 4000' },
       { id: 'atHit', label: '初当たり合算回数（革命B＋決戦B＋直撃）', denom: [476.0, 473.0, 464.0, 459.0, 456.0], placeholder: '0' }
@@ -982,6 +1077,7 @@ const MACHINES = {
       flat:   [1/6, 1/6, 1/6, 1/6, 1/6, 1/6]
     },
     mode: 'at_simple',
+    atSpec: { ceiling: 1000, coinHold: 33.0, vol: 'standard' },
     primary: [
       { id: 'games', label: '通常時 総回転数 (G)', placeholder: '例: 3500' },
       { id: 'atHit', label: 'AT初当たり回数', denom: [328.8, 323.4, 312.1, 288.3, 271.6, 256.7], placeholder: '0' }
@@ -1017,6 +1113,7 @@ const MACHINES = {
       flat:   [1/6, 1/6, 1/6, 1/6, 1/6, 1/6]
     },
     mode: 'at_simple',
+    atSpec: { ceiling: 1000, coinHold: 33.0, vol: 'standard' },
     primary: [
       { id: 'games', label: '通常時 総回転数 (G)', placeholder: '例: 3500' },
       { id: 'atHit', label: 'AT初当たり回数', denom: [386.2, 364.3, 368.1, 326.8, 340.6, 269.6], placeholder: '0' }
@@ -1052,6 +1149,7 @@ const MACHINES = {
       flat:   [1/6, 1/6, 1/6, 1/6, 1/6, 1/6]
     },
     mode: 'at_simple',
+    atSpec: { ceiling: 1000, coinHold: 33.0, vol: 'standard' },
     primary: [
       { id: 'games', label: '通常時 総回転数 (G)', placeholder: '例: 3500' },
       { id: 'atHit', label: 'AT初当たり回数', denom: [366.0, 357.0, 336.3, 298.7, 283.2, 273.1], placeholder: '0' }
@@ -1083,6 +1181,7 @@ let draftStore = {
   inputsByMachine: {},
   confirmsByMachine: {},
   cherryAccByMachine: {},
+  atSimByMachine: {},
   gapRate: '46_52',
   simRemGames: 2000
 };
@@ -1111,6 +1210,7 @@ function loadDraft() {
           inputsByMachine: parsed.inputsByMachine || {},
           confirmsByMachine: parsed.confirmsByMachine || {},
           cherryAccByMachine: parsed.cherryAccByMachine || {},
+          atSimByMachine: parsed.atSimByMachine || {},
           gapRate: parsed.gapRate || '46_52',
           simRemGames: parsed.simRemGames || 2000
         };
@@ -1145,6 +1245,62 @@ function saveDraft() {
   } catch (e) {}
 }
 
+function getAtSimConfig(m, key) {
+  const saved = (draftStore.atSimByMachine && draftStore.atSimByMachine[key]) || {};
+  const def = m.atSpec || { ceiling: 1000, coinHold: 33.0, vol: 'standard' };
+  return {
+    curGames: saved.curGames !== undefined ? saved.curGames : '',
+    ceiling: saved.ceiling !== undefined ? saved.ceiling : (def.ceiling || 1000),
+    coinHold: saved.coinHold !== undefined ? saved.coinHold : (def.coinHold || 33.0),
+    tyOverride: saved.tyOverride !== undefined ? saved.tyOverride : '',
+    mcRemGames: saved.mcRemGames !== undefined ? saved.mcRemGames : 2000,
+    mcVol: saved.mcVol || def.vol || 'standard'
+  };
+}
+
+function syncAtSimInputsFromState() {
+  const m = getMachine(currentMachineKey);
+  if (m.mode === 'juggler' || m.mode === 'custom_a') return;
+  const cfg = getAtSimConfig(m, currentMachineKey);
+  document.getElementById('atCurGames').value = cfg.curGames;
+  document.getElementById('atCeiling').value = cfg.ceiling;
+  document.getElementById('atCoinHold').value = cfg.coinHold;
+  document.getElementById('atTyOverride').value = cfg.tyOverride;
+  document.getElementById('atMcRemGames').value = cfg.mcRemGames;
+  document.getElementById('atMcVol').value = cfg.mcVol;
+}
+
+function readAndStoreAtSimInputs() {
+  if (!draftStore.atSimByMachine) draftStore.atSimByMachine = {};
+  const curVal = document.getElementById('atCurGames').value;
+  const ceilVal = Number(document.getElementById('atCeiling').value) || 1000;
+  const holdVal = Number(document.getElementById('atCoinHold').value) || 33.0;
+  const tyVal = document.getElementById('atTyOverride').value;
+  const remVal = Number(document.getElementById('atMcRemGames').value) || 2000;
+  const volVal = document.getElementById('atMcVol').value || 'standard';
+  draftStore.atSimByMachine[currentMachineKey] = {
+    curGames: curVal,
+    ceiling: ceilVal,
+    coinHold: holdVal,
+    tyOverride: tyVal,
+    mcRemGames: remVal,
+    mcVol: volVal
+  };
+  saveDraft();
+  return draftStore.atSimByMachine[currentMachineKey];
+}
+
+function onAtParamChange() {
+  readAndStoreAtSimInputs();
+  if (lastPostCache) {
+    renderAtCeilingSim(lastPostCache.m, lastPostCache.probs, lastPostCache.expPayout);
+  }
+}
+
+function onAtMcParamChange() {
+  readAndStoreAtSimInputs();
+}
+
 function logBinomLik(k, n, p) {
   if (n <= 0 || k < 0 || k > n) return 0;
   if (p <= 0) return k === 0 ? 0 : -1e9;
@@ -1159,6 +1315,14 @@ function normCdf(z) {
   const t = 1 / (1 + 0.3275911 * x);
   const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
   return 0.5 * (1 + sign * y);
+}
+
+// Box-Muller法による標準正規乱数
+function randNorm() {
+  let u = 0, v = 0;
+  while (u === 0) u = Math.random();
+  while (v === 0) v = Math.random();
+  return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
 }
 
 function showToast(msg) {
@@ -1194,14 +1358,15 @@ function onMachineChange() {
   inputs = { ...(draftStore.inputsByMachine[currentMachineKey] || {}) };
   document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === currentPreset));
   renderMachineUI();
-  recalc();
+  syncAtSimInputsFromState();
+  recalc(true);
   saveDraft();
 }
 
 function setPreset(p) {
   currentPreset = p;
   document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === p));
-  recalc();
+  recalc(true);
   saveDraft();
 }
 
@@ -1210,7 +1375,7 @@ function resetInputs() {
   delete draftStore.inputsByMachine[currentMachineKey];
   delete draftStore.confirmsByMachine[currentMachineKey];
   renderMachineUI();
-  recalc();
+  recalc(true);
   saveDraft();
   showToast('入力をリセットしました');
 }
@@ -1219,11 +1384,9 @@ function renderMachineUI() {
   const m = getMachine(currentMachineKey);
   document.getElementById('machineTypeTag').textContent = m.category;
 
-  // 片手カウンター起動ボタン（詳細カウント項目がある機種のみ表示）
   const hasCountable = (m.details || []).some(f => !f.isTrial);
   document.getElementById('counterLaunchBar').style.display = hasCountable ? 'block' : 'none';
 
-  // ジャグラー限定：前任者チェリー目押し精度セレクト
   const chWrap = document.getElementById('cherryAccWrap');
   if (m.mode === 'juggler') {
     chWrap.style.display = 'flex';
@@ -1282,7 +1445,7 @@ function renderMachineUI() {
 
 function onInput(id, val) {
   inputs[id] = val;
-  recalc();
+  recalc(false);
 }
 
 function stepInput(id, delta) {
@@ -1291,7 +1454,7 @@ function stepInput(id, delta) {
   inputs[id] = String(next);
   const el = document.getElementById('in_' + id);
   if (el) el.value = next;
-  recalc();
+  recalc(false);
 }
 
 function getNum(id) {
@@ -1355,7 +1518,6 @@ function computePosterior(m, priorArr, allowedSettings, addNoBonusGames) {
   const baseGames = getNum('games') || 0;
   const games = baseGames + (addNoBonusGames || 0);
   const myGames = getNum('myGames') || 0;
-  // 差枚ブドウ逆算は現在（baseGames）時点の評価を維持してノーボーナス加算時の歪みを防ぐ
   const estG = m.mode === 'juggler' ? estimateJugglerGrape(m, baseGames, getNum('big'), getNum('reg'), getNum('diff')) : null;
 
   const logPosts = m.settings.map((s, idx) => {
@@ -1539,7 +1701,6 @@ function renderATypeTools(m, priorArr, allowedSettings, probs, expPayout, border
   retreatBox.style.display = 'block';
   simBox.style.display = 'block';
 
-  // 1. 撤退ライン（見切りG数）算出
   const games = getNum('games') || 0;
   const rValEl = document.getElementById('retreatVal');
   const rSubEl = document.getElementById('retreatSub');
@@ -1569,17 +1730,13 @@ function renderATypeTools(m, priorArr, allowedSettings, probs, expPayout, border
     }
   }
 
-  // 2. 残りG数ベース 期待収支・勝率シミュレーター
   const remG = Math.max(100, Math.min(9000, Number(document.getElementById('simRemGames').value) || 2000));
   const gc = m.grapeCalc || { bigMedals: 240, regMedals: 96, grapePay: 8 };
   const bigDenoms = m.primary.find(f => f.id === 'big').denom;
   const regDenoms = m.primary.find(f => f.id === 'reg').denom;
   const grapeField = (m.details || []).find(f => f.id === 'grape');
 
-  let expDiff = 0;
-  let winProb = 0;
-  let plus1kProb = 0;
-  let minus1kProb = 0;
+  let expDiff = 0, winProb = 0, plus1kProb = 0, minus1kProb = 0;
 
   m.settings.forEach((s, i) => {
     const w = probs[i];
@@ -1589,7 +1746,6 @@ function renderATypeTools(m, priorArr, allowedSettings, probs, expPayout, border
     const pR = 1 / regDenoms[i];
     const pG = grapeField ? (1 / grapeField.denom[i]) : (1 / 6.0);
     const pRep = 1 / 7.298;
-    // 1Gあたりの払出枚数分散（BIG・REG・ブドウ・リプレイ）
     const var1G = (gc.bigMedals * gc.bigMedals) * pB * (1 - pB)
                 + (gc.regMedals * gc.regMedals) * pR * (1 - pR)
                 + 64 * pG * (1 - pG)
@@ -1623,7 +1779,188 @@ function renderATypeTools(m, priorArr, allowedSettings, probs, expPayout, border
   `;
 }
 
-function recalc() {
+// === AT機限定：天井・次当たり特化シミュレーター＆モンテカルロ ===
+function getAtPrimaryDenoms(m) {
+  const f = m.primary.find(x => x.denom && x.denom.length === m.settings.length);
+  return f ? f.denom : m.settings.map(() => 330);
+}
+
+function renderAtCeilingSim(m, probs, expPayout) {
+  const isAType = (m.mode === 'juggler' || m.mode === 'custom_a');
+  const ceilBox = document.getElementById('atCeilingBox');
+  const mcBox = document.getElementById('atMcBox');
+  if (isAType) {
+    ceilBox.style.display = 'none';
+    mcBox.style.display = 'none';
+    return;
+  }
+  ceilBox.style.display = 'block';
+  mcBox.style.display = 'block';
+
+  const curG = Math.max(0, Number(document.getElementById('atCurGames').value) || 0);
+  const ceilG = Math.max(50, Number(document.getElementById('atCeiling').value) || 1000);
+  const coinHold = Math.max(15, Number(document.getElementById('atCoinHold').value) || 33.0);
+  const tyRaw = document.getElementById('atTyOverride').value;
+  const tyManual = tyRaw !== '' && Number(tyRaw) > 0 ? Number(tyRaw) : null;
+
+  const remToCeil = Math.max(0, ceilG - curG);
+  const medalsPerG = 50 / coinHold;
+  const denoms = getAtPrimaryDenoms(m);
+
+  const gapVal = document.getElementById('gapRateSelect').value || '46_52';
+  const [lend] = gapVal.split('_').map(Number);
+
+  let ceilProb = 0;
+  let expGames = 0;
+  let autoTy = 0;
+
+  m.settings.forEach((s, i) => {
+    const w = probs[i];
+    if (w <= 0) return;
+    const p = 1 / denoms[i];
+    const cp = remToCeil === 0 ? 1 : Math.pow(1 - p, remToCeil);
+    const eg = remToCeil === 0 ? 0 : (1 - cp) / p;
+    ceilProb += w * cp;
+    expGames += w * eg;
+    // 定常1周期あたりの理論獲得枚数（TY概算）
+    const cycTy = denoms[i] * (medalsPerG + 3 * (m.payout[i] - 100) / 100);
+    autoTy += w * Math.max(50, cycTy);
+  });
+
+  const usedTy = tyManual !== null ? tyManual : autoTy;
+  const avgInvMedals = Math.round(expGames * medalsPerG);
+  const maxInvMedals = Math.round(remToCeil * medalsPerG);
+  const avgInvYen = Math.round((avgInvMedals / lend) * 1000);
+  const maxInvYen = Math.round((maxInvMedals / lend) * 1000);
+  const expDiffNext = Math.round(usedTy - avgInvMedals);
+
+  const tyInput = document.getElementById('atTyOverride');
+  if (tyInput) tyInput.placeholder = `自動約${Math.round(autoTy)}枚`;
+
+  document.getElementById('atCeilingGrid').innerHTML = `
+    <div class="gap-cell">
+      <div class="gap-lbl">天井到達率</div>
+      <div class="gap-val ${ceilProb >= 0.3 ? 'num-warn' : ''}">${(ceilProb * 100).toFixed(1)}%</div>
+      <div class="gap-sub">残り${remToCeil.toLocaleString()}G</div>
+    </div>
+    <div class="gap-cell">
+      <div class="gap-lbl">平均必要投資</div>
+      <div class="gap-val">${avgInvMedals.toLocaleString()}枚</div>
+      <div class="gap-sub">約${avgInvYen.toLocaleString()}円 (${Math.round(expGames)}G)</div>
+    </div>
+    <div class="gap-cell">
+      <div class="gap-lbl">天井時 最大投資</div>
+      <div class="gap-val num-neg">${maxInvMedals.toLocaleString()}枚</div>
+      <div class="gap-sub">約${maxInvYen.toLocaleString()}円</div>
+    </div>
+    <div class="gap-cell">
+      <div class="gap-lbl">次当たりヤメ期待</div>
+      <div class="gap-val ${expDiffNext >= 0 ? 'num-pos' : 'num-neg'}">${expDiffNext > 0 ? '+' : ''}${expDiffNext.toLocaleString()}枚</div>
+      <div class="gap-sub">TY目安 ${Math.round(usedTy)}枚</div>
+    </div>
+  `;
+
+  document.getElementById('atCeilingNote').textContent =
+    `※打ち切り幾何分布モデル（貸出${lend}枚/千円換算）。天井G数・コイン持ち・TYはリセットやモードに合わせて上書きでき、機種ごとに自動記憶されます。`;
+}
+
+function runAtMonteCarlo() {
+  if (!lastPostCache) return;
+  const { m, probs } = lastPostCache;
+  if (m.mode === 'juggler' || m.mode === 'custom_a') return;
+
+  const curG = Math.max(0, Number(document.getElementById('atCurGames').value) || 0);
+  const ceilG = Math.max(50, Number(document.getElementById('atCeiling').value) || 1000);
+  const coinHold = Math.max(15, Number(document.getElementById('atCoinHold').value) || 33.0);
+  const tyRaw = document.getElementById('atTyOverride').value;
+  const tyManual = tyRaw !== '' && Number(tyRaw) > 0 ? Number(tyRaw) : null;
+  const remG = Math.max(200, Math.min(9000, Number(document.getElementById('atMcRemGames').value) || 2000));
+  const volKey = document.getElementById('atMcVol').value || 'standard';
+  const sigma = volKey === 'mild' ? 0.65 : (volKey === 'wild' ? 1.25 : 0.90);
+  const halfSig2 = 0.5 * sigma * sigma;
+
+  const medalsPerG = 50 / coinHold;
+  const denoms = getAtPrimaryDenoms(m);
+
+  // 事後確率の累積分布を作成
+  const cdf = [];
+  let acc = 0;
+  probs.forEach(w => { acc += w; cdf.push(acc); });
+  if (acc <= 0) return;
+
+  const TRIALS = 2000;
+  let sumDiff = 0, wins = 0, plus2k = 0, minus2k = 0;
+
+  for (let t = 0; t < TRIALS; t++) {
+    const r = Math.random() * acc;
+    let sIdx = cdf.findIndex(c => r <= c);
+    if (sIdx < 0) sIdx = cdf.length - 1;
+
+    const p = 1 / denoms[sIdx];
+    const log1mp = Math.log(Math.max(1e-9, 1 - p));
+    const settingTy = tyManual !== null
+      ? tyManual
+      : Math.max(50, denoms[sIdx] * (medalsPerG + 3 * (m.payout[sIdx] - 100) / 100));
+
+    let leftG = remG;
+    let diff = 0;
+    let firstCycle = true;
+
+    while (leftG > 0) {
+      const capG = firstCycle ? Math.max(1, ceilG - curG) : ceilG;
+      firstCycle = false;
+
+      let u = Math.random();
+      if (u <= 1e-12) u = 1e-12;
+      let hitG = Math.floor(Math.log(u) / log1mp) + 1;
+      if (hitG > capG) hitG = capG;
+
+      if (hitG > leftG) {
+        diff -= leftG * medalsPerG;
+        leftG = 0;
+        break;
+      }
+
+      diff -= hitG * medalsPerG;
+      leftG -= hitG;
+
+      // 期待値が厳密に settingTy となる対数正規分布でAT獲得枚数を生成
+      const gain = settingTy * Math.exp(sigma * randNorm() - halfSig2);
+      diff += gain;
+    }
+
+    sumDiff += diff;
+    if (diff > 0) wins++;
+    if (diff >= 2000) plus2k++;
+    if (diff <= -2000) minus2k++;
+  }
+
+  const avgDiff = Math.round(sumDiff / TRIALS);
+  const winRate = (wins / TRIALS) * 100;
+  const p2kRate = (plus2k / TRIALS) * 100;
+  const m2kRate = (minus2k / TRIALS) * 100;
+
+  document.getElementById('atMcGrid').innerHTML = `
+    <div class="gap-cell">
+      <div class="gap-lbl">期待差枚</div>
+      <div class="gap-val ${avgDiff >= 0 ? 'num-pos' : 'num-neg'}">${avgDiff > 0 ? '+' : ''}${avgDiff.toLocaleString()}枚</div>
+    </div>
+    <div class="gap-cell">
+      <div class="gap-lbl">プラス終了率</div>
+      <div class="gap-val ${winRate >= 50 ? 'num-pos' : 'num-warn'}">${winRate.toFixed(1)}%</div>
+    </div>
+    <div class="gap-cell">
+      <div class="gap-lbl">+2,000枚以上</div>
+      <div class="gap-val num-pos">${p2kRate.toFixed(1)}%</div>
+    </div>
+    <div class="gap-cell">
+      <div class="gap-lbl">-2,000枚以下</div>
+      <div class="gap-val num-neg">${m2kRate.toFixed(1)}%</div>
+    </div>
+  `;
+}
+
+function recalc(shouldRunMc) {
   const m = getMachine(currentMachineKey);
   updateHints(m);
 
@@ -1642,6 +1979,8 @@ function recalc() {
   const games = getNum('games') || 0;
   const myGames = getNum('myGames') || 0;
   const { probs, p4plus, p56, expPayout } = computePosterior(m, priorArr, allowedSettings, 0);
+
+  lastPostCache = { m, probs, expPayout };
 
   document.getElementById('sumHigh4').textContent = (p4plus * 100).toFixed(1) + '%';
   document.getElementById('sumHigh56').textContent = (p56 * 100).toFixed(1) + '%';
@@ -1698,6 +2037,10 @@ function recalc() {
 
   const borderPayout = renderGapBox(expPayout);
   renderATypeTools(m, priorArr, allowedSettings, probs, expPayout, borderPayout);
+  renderAtCeilingSim(m, probs, expPayout);
+  if (shouldRunMc !== false && m.mode !== 'juggler' && m.mode !== 'custom_a') {
+    runAtMonteCarlo();
+  }
 
   window._lastSummary = { machine: m.name, games, myGames, p4plus, p56, expPayout, settings: m.settings, probs };
 
@@ -1737,7 +2080,7 @@ function onOcMyGamesInput(val) {
   inputs.myGames = val;
   const mainEl = document.getElementById('in_myGames');
   if (mainEl) mainEl.value = val;
-  recalc();
+  recalc(false);
 }
 
 function addOcMyGames(delta) {
@@ -1748,7 +2091,7 @@ function addOcMyGames(delta) {
   if (mainEl) mainEl.value = next;
   const ocEl = document.getElementById('ocMyGamesInput');
   if (ocEl) ocEl.value = next;
-  recalc();
+  recalc(false);
 }
 
 function tapOcPad(id) {
@@ -1868,6 +2211,10 @@ function onCustomSelectChange() {
     document.getElementById('cmName').value = m.name;
     document.getElementById('cmType').value = m.mode === 'custom_a' ? 'a' : 'at';
     document.getElementById('cmStages').value = String(m.settings.length);
+    const as = m.atSpec || {};
+    document.getElementById('cmAtCeiling').value = as.ceiling || '';
+    document.getElementById('cmAtCoinHold').value = as.coinHold || '';
+    document.getElementById('cmAtVol').value = as.vol || 'standard';
     const kField = (m.details || []).find(f => f.id === 'koyaku1');
     document.getElementById('cmKoyakuName').value = kField ? kField.label.replace(/回数$/, '') : '';
     renderCustomSpecInputs(m);
@@ -1875,6 +2222,9 @@ function onCustomSelectChange() {
     document.getElementById('cmName').value = '';
     document.getElementById('cmType').value = 'at';
     document.getElementById('cmStages').value = '6';
+    document.getElementById('cmAtCeiling').value = '';
+    document.getElementById('cmAtCoinHold').value = '';
+    document.getElementById('cmAtVol').value = 'standard';
     document.getElementById('cmKoyakuName').value = '';
     renderCustomSpecInputs(null);
   }
@@ -1883,6 +2233,8 @@ function onCustomSelectChange() {
 function renderCustomSpecInputs(existing) {
   const stages = Number(document.getElementById('cmStages').value) === 5 ? [1, 2, 4, 5, 6] : [1, 2, 3, 4, 5, 6];
   const type = document.getElementById('cmType').value;
+
+  document.getElementById('cmAtSimWrap').style.display = type === 'at' ? 'block' : 'none';
 
   const mkGrid = (prefix, vals, ph) => stages.map((s, i) => `
     <div class="spec-cell">
@@ -1977,6 +2329,12 @@ function saveCustomMachine() {
     { label: '設定6濃厚', allowed: [6] }
   ];
 
+  const atSpec = type === 'at' ? {
+    ceiling: Number(document.getElementById('cmAtCeiling').value) || 1000,
+    coinHold: Number(document.getElementById('cmAtCoinHold').value) || 33.0,
+    vol: document.getElementById('cmAtVol').value || 'standard'
+  } : undefined;
+
   const selVal = document.getElementById('cmSelect').value;
   const id = (selVal !== '__new__' && customMachines[selVal]) ? selVal : ('custom_' + Date.now());
 
@@ -1988,18 +2346,24 @@ function saveCustomMachine() {
     payout,
     priors,
     mode: type === 'a' ? 'custom_a' : 'at_simple',
+    atSpec,
     primary,
     details,
     confirms,
     note: '※カスタム機種ビルダーで登録されたユーザー定義データです。'
   };
 
+  if (draftStore.atSimByMachine && draftStore.atSimByMachine[id]) {
+    delete draftStore.atSimByMachine[id];
+  }
+
   saveCustomMachines();
   currentMachineKey = id;
   inputs = {};
   initMachineSelect();
   renderMachineUI();
-  recalc();
+  syncAtSimInputsFromState();
+  recalc(true);
   saveDraft();
   closeCustomModal();
   showToast(`カスタム機種「${name}」を保存しました`);
@@ -2015,7 +2379,8 @@ function deleteCustomMachine() {
   if (currentMachineKey === key) currentMachineKey = 'myjuggler6';
   initMachineSelect();
   renderMachineUI();
-  recalc();
+  syncAtSimInputsFromState();
+  recalc(true);
   saveDraft();
   closeCustomModal();
   showToast(`「${name}」を削除しました`);
@@ -2070,7 +2435,8 @@ loadDraft();
 initMachineSelect();
 document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === currentPreset));
 renderMachineUI();
-recalc();
+syncAtSimInputsFromState();
+recalc(true);
 
 if ('serviceWorker' in navigator && !IS_TEST_ENV) {
   window.addEventListener('load', () => {
