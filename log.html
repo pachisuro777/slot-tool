@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>実戦収支＆期待値検証ログ v1.7.0</title>
+<title>実戦収支＆期待値検証ログ v1.7.1</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -330,7 +330,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>実戦収支ログ</h1>
-      <span class="ver-badge">v1.7.0</span>
+      <span class="ver-badge">v1.7.1</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="loadSampleLogs()">サンプル</button>
@@ -780,7 +780,7 @@
 </div>
 
 <footer>
-  実戦収支＆期待値検証ログ v1.7.0 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
+  実戦収支＆期待値検証ログ v1.7.1 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
 </footer>
 
 <!-- データ管理モーダル -->
@@ -1138,13 +1138,14 @@ function renderMedalBankCard() {
     return;
   }
 
+  const sqEnt = '&' + '#39;';
   tbody.innerHTML = entries.map(e => {
     const b = Number(e.balance) || 0;
     const r = Number(e.exchangeRate) || 52;
     const lim = Number(e.replayLimit) || 0;
     const limBadge = lim > 0 ? `<div style="font-size:10px;color:var(--muted);">上限 ${lim.toLocaleString()}枚/日</div>` : `<div style="font-size:10px;color:var(--muted);">上限なし</div>`;
     const yen = Math.round((b / r) * 1000);
-    const escStore = escapeHtml(e.store).replace(/'/g, ''');
+    const escStore = escapeHtml(e.store).replace(/'/g, sqEnt);
     return `<tr>
       <td><strong>${escapeHtml(e.store)}</strong>${limBadge}</td>
       <td><strong style="color:var(--accent);">${b.toLocaleString()}枚</strong></td>
