@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>設定期待度計算ツール v1.7.0</title>
+<title>設定期待度計算ツール v1.9.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -139,10 +139,85 @@
     background: var(--accent-dark); color: #fff; border-color: var(--accent);
   }
 
+  /* 3台比較スロット用スタイル */
+  .slot-section {
+    margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+  }
+  .slot-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    margin-bottom: 6px; font-size: 11px; color: var(--muted);
+  }
+  .slot-tabs {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+  }
+  .slot-tab {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px 4px; text-align: center; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 1px; color: var(--muted);
+  }
+  .slot-tab.active {
+    background: rgba(2, 132, 199, 0.24); border-color: var(--accent); color: #fff;
+  }
+  .slot-tab-name { font-size: 12px; font-weight: 700; line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .slot-tab-sub { font-size: 10px; font-weight: 700; }
+  .slot-label-row {
+    display: flex; align-items: center; gap: 6px; margin-top: 7px;
+  }
+  .slot-label-row input {
+    padding: 5px 8px; font-size: 12px; flex: 1;
+  }
+  .compare-box {
+    margin-top: 8px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px; overflow-x: auto;
+  }
+  .compare-title {
+    font-size: 11px; font-weight: 700; color: var(--accent); margin-bottom: 5px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .compare-table {
+    width: 100%; border-collapse: collapse; font-size: 11px; min-width: 300px;
+  }
+  .compare-table th, .compare-table td {
+    padding: 5px 4px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap;
+  }
+  .compare-table th { color: var(--muted); font-weight: 600; }
+  .compare-table th:first-child, .compare-table td:first-child { text-align: left; }
+  .compare-table tr.cmp-row { cursor: pointer; }
+  .compare-table tr.cmp-row.is-active { background: rgba(56, 189, 248, 0.12); }
+  .best-pill {
+    display: inline-block; font-size: 9px; font-weight: 800; padding: 1px 5px;
+    border-radius: 999px; background: var(--green-bg); color: #4ade80;
+    border: 1px solid rgba(34, 197, 94, 0.45); margin-left: 4px;
+  }
+
+  /* 差枚計算補助パネル */
+  .diff-helper-btn {
+    padding: 1px 6px; font-size: 10px; font-weight: 700;
+    border-radius: 5px; background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.45); color: var(--accent);
+  }
+  .diff-helper-box {
+    display: none; grid-column: 1 / -1;
+    background: var(--bg); border: 1px solid rgba(56, 189, 248, 0.4);
+    border-radius: 8px; padding: 10px; margin-top: 2px;
+  }
+  .diff-helper-box.open { display: block; }
+  .diff-helper-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px;
+  }
+  .diff-helper-cell { display: flex; flex-direction: column; gap: 3px; }
+  .diff-helper-cell span { font-size: 10px; color: var(--muted); }
+  .diff-helper-cell input { padding: 6px 7px; font-size: 13px; }
+  .diff-helper-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-top: 8px; flex-wrap: wrap;
+  }
+
   .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .form-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .field { display: flex; flex-direction: column; gap: 4px; }
-  .field label { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 6px; }
+  .field label { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 4px; }
   .prob-hint { font-size: 11px; color: var(--accent); font-weight: 600; }
 
   .counter-row { display: flex; gap: 5px; align-items: center; }
@@ -158,6 +233,27 @@
     background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.5);
     color: var(--accent); border-radius: 8px;
   }
+
+  /* 示唆カウンター用スタイル */
+  .hint-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+  .hint-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 7px 10px;
+  }
+  .hint-lbl { font-size: 12px; font-weight: 700; color: var(--text); }
+  .hint-pct { font-size: 11px; color: var(--muted); margin-left: 6px; font-weight: 600; }
+  .hint-ctrls { display: flex; align-items: center; gap: 6px; }
+  .hint-val { min-width: 28px; text-align: center; font-size: 15px; font-weight: 800; color: var(--accent); }
+  .hint-summary {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    margin-top: 10px; text-align: center;
+  }
+  .hint-sum-cell {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 6px 4px;
+  }
+  .hint-sum-lbl { font-size: 10px; color: var(--muted); }
+  .hint-sum-val { font-size: 13px; font-weight: 800; margin-top: 2px; }
 
   details {
     background: var(--card); border: 1px solid var(--border);
@@ -317,7 +413,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>設定期待度計算</h1>
-      <span class="ver-badge">v1.7.0</span>
+      <span class="ver-badge">v1.9.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="openCustomModal()">＋機種管理</button>
@@ -334,7 +430,7 @@
 
 <div class="sticky-summary">
   <div class="sum-item">
-    <div class="s-lbl">設定4以上</div>
+    <div class="s-lbl" id="sumLblHigh4">設定4以上</div>
     <div class="s-val" id="sumHigh4">-</div>
   </div>
   <div class="sum-item">
@@ -348,20 +444,34 @@
 </div>
 
 <div class="container">
-  <!-- 機種＆ホール配分 -->
+  <!-- 機種＆ホール配分＆3台比較スロット -->
   <div class="card">
     <div class="field">
       <label><span>対象機種を選択</span><span id="machineTypeTag" style="color:var(--accent);font-weight:700;"></span></label>
       <select id="machineSelect" onchange="onMachineChange()"></select>
     </div>
     <div class="field" style="margin-top:10px;">
-      <label><span>ホール配分モデル（事前確率）</span><span id="priorHint" style="font-size:11px;color:var(--muted);"></span></label>
+      <label><span>ホール配分モデル（事前確率・3台共通）</span><span id="priorHint" style="font-size:11px;color:var(--muted);"></span></label>
       <div class="preset-row">
         <button class="preset-btn active" data-preset="strict" onclick="setPreset('strict')">通常日・シビア</button>
         <button class="preset-btn" data-preset="event" onclick="setPreset('event')">特定日・還元</button>
         <button class="preset-btn" data-preset="flat" onclick="setPreset('flat')">フラット(均等)</button>
       </div>
     </div>
+
+    <!-- 同一機種内 3台比較スロット -->
+    <div class="slot-section">
+      <div class="slot-head">
+        <span>複数台比較スロット（最大3台を同時保持）</span>
+        <span id="activeSlotHint" style="color:var(--accent);font-weight:700;">台1 を編集中</span>
+      </div>
+      <div class="slot-tabs" id="slotTabs"></div>
+      <div class="slot-label-row">
+        <input type="text" id="slotLabelInput" placeholder="台番・メモ（例: 101番台 / 角台）" oninput="onSlotLabelInput(this.value)">
+      </div>
+      <div class="compare-box" id="slotCompareBox" style="display:none;"></div>
+    </div>
+
     <div class="counter-launch-bar" id="counterLaunchBar">
       <button type="button" class="counter-launch-btn" onclick="openOneHandCounter()">片手小役カウンターを開く（稼働中タップ用）</button>
     </div>
@@ -369,12 +479,15 @@
 
   <!-- 1. 空き台データ（データカウンター値） -->
   <div class="card">
-    <h2>1. 空き台・データカウンター値</h2>
+    <h2>
+      <span>1. 空き台・データカウンター値</span>
+      <span id="primarySlotTag" style="font-size:11px;color:var(--accent);font-weight:700;"></span>
+    </h2>
     <div id="primaryFields"></div>
     <!-- ジャグラー限定：前任者チェリー目押し補正 -->
     <div class="field" id="cherryAccWrap" style="display:none; margin-top:10px; padding-top:8px; border-top:1px solid var(--border);">
       <label><span>前任者のチェリー目押し精度（差枚ブドウ逆算の補正）</span></label>
-      <select id="cherryAccSelect" onchange="recalc()">
+      <select id="cherryAccSelect" onchange="onCherryAccChange()">
         <option value="1.0">完全奪取（100%・標準）</option>
         <option value="0.7">やや取りこぼし（70%・一般稼働想定）</option>
         <option value="0.35">適当打ち（35%・年配/フリー打ち想定）</option>
@@ -393,8 +506,16 @@
     <h2>3. 確定演出フィルタ（トロフィー・終了画面等）</h2>
     <div class="field">
       <label>確認できた最も強い確定・否定演出</label>
-      <select id="confirmSelect" onchange="recalc()"></select>
+      <select id="confirmSelect" onchange="onConfirmChange()"></select>
     </div>
+
+    <!-- AT機限定：終了画面・示唆演出の偶奇・高低カウンター -->
+    <details id="hintCounterDetails" style="margin-top:12px; margin-bottom:0; background:var(--bg); padding:10px 12px;">
+      <summary style="font-size:13px;">終了画面・示唆演出カウンター（偶奇・高低の参考集計）</summary>
+      <div class="hint-summary" id="hintSummary"></div>
+      <div class="hint-list" id="hintList"></div>
+      <div class="gap-note">※正確な振分が非公表の機種が多いため、ベイズ推定の確率計算には混ぜず独立した参考指標として集計します。</div>
+    </details>
   </div>
 
   <!-- アラート -->
@@ -509,7 +630,7 @@
 </div>
 
 <footer>
-  多機種対応・設定期待度計算ツール v1.7.0 ｜ 入力値・カスタム機種は端末内へ自動保存されます
+  多機種対応・設定期待度計算ツール v1.9.0 ｜ 入力値（最大3台分）・カスタム機種は端末内へ自動保存されます
 </footer>
 
 <!-- 片手小役カウンター モーダル -->
@@ -548,7 +669,7 @@
     </div>
 
     <div class="field" style="margin-bottom:10px;">
-      <label>機種名（index.html / log.htmlと揃えると照合が安定します）</label>
+      <label>機種名（狙い台予測・実戦収支と揃えると照合が安定します）</label>
       <input type="text" id="cmName" placeholder="例: Lパチスロ ○○">
     </div>
 
@@ -631,9 +752,31 @@
 const IS_TEST_ENV = /\/test(\/|$)/i.test(window.location.pathname);
 const EST_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_estimator_draft_v1';
 const CUSTOM_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_estimator_custom_machines_v1';
+const SLOT_COUNT = 3;
+
 let customMachines = {};
 let ocMinusMode = false;
+let diffHelperOpen = false;
 let lastPostCache = null;
+
+const HINT_ITEMS = [
+  { id: 'def', label: 'デフォルト' },
+  { id: 'odd', label: '奇数示唆' },
+  { id: 'even', label: '偶数示唆' },
+  { id: 'highW', label: '高設定示唆 (弱)' },
+  { id: 'highS', label: '高設定示唆 (強)' }
+];
+
+function escapeHtml(str) {
+  const a = '&';
+  return String(str).replace(/[&<>"']/g, s => ({
+    '&': a + 'amp;',
+    '<': a + 'lt;',
+    '>': a + 'gt;',
+    '"': a + 'quot;',
+    "'": a + '#39;'
+  }[s]));
+}
 
 function loadCustomMachines() {
   try {
@@ -1173,18 +1316,85 @@ const MACHINES = {
 };
 
 let currentMachineKey = 'myjuggler6';
+let currentSlotIdx = 0;
 let currentPreset = 'strict';
 let inputs = {};
 let draftStore = {
   lastMachine: 'myjuggler6',
   presets: {},
+  activeSlotByMachine: {},
+  slotsByMachine: {},
+  // 旧バージョン互換読み込み用
   inputsByMachine: {},
   confirmsByMachine: {},
+  hintsByMachine: {},
   cherryAccByMachine: {},
   atSimByMachine: {},
   gapRate: '46_52',
   simRemGames: 2000
 };
+
+function makeEmptySlot() {
+  return {
+    label: '',
+    inputs: {},
+    confirm: '0',
+    hints: { def: 0, odd: 0, even: 0, highW: 0, highS: 0 },
+    cherryAcc: '1.0',
+    atSim: {}
+  };
+}
+
+function ensureMachineSlots(key) {
+  if (!draftStore.slotsByMachine) draftStore.slotsByMachine = {};
+  if (!Array.isArray(draftStore.slotsByMachine[key]) || draftStore.slotsByMachine[key].length !== SLOT_COUNT) {
+    const arr = [makeEmptySlot(), makeEmptySlot(), makeEmptySlot()];
+    // v1.8.0以前の既存データを自動で「台1」へ移行
+    if (draftStore.inputsByMachine && draftStore.inputsByMachine[key]) {
+      arr[0].inputs = { ...draftStore.inputsByMachine[key] };
+    }
+    if (draftStore.confirmsByMachine && draftStore.confirmsByMachine[key] !== undefined) {
+      arr[0].confirm = String(draftStore.confirmsByMachine[key]);
+    }
+    if (draftStore.hintsByMachine && draftStore.hintsByMachine[key]) {
+      arr[0].hints = { def: 0, odd: 0, even: 0, highW: 0, highS: 0, ...draftStore.hintsByMachine[key] };
+    }
+    if (draftStore.cherryAccByMachine && draftStore.cherryAccByMachine[key]) {
+      arr[0].cherryAcc = String(draftStore.cherryAccByMachine[key]);
+    }
+    if (draftStore.atSimByMachine && draftStore.atSimByMachine[key]) {
+      arr[0].atSim = { ...draftStore.atSimByMachine[key] };
+    }
+    draftStore.slotsByMachine[key] = arr;
+  }
+  draftStore.slotsByMachine[key].forEach(s => {
+    if (!s.inputs) s.inputs = {};
+    if (!s.hints) s.hints = { def: 0, odd: 0, even: 0, highW: 0, highS: 0 };
+    if (!s.atSim) s.atSim = {};
+    if (s.confirm === undefined) s.confirm = '0';
+    if (!s.cherryAcc) s.cherryAcc = '1.0';
+    if (s.label === undefined) s.label = '';
+  });
+  return draftStore.slotsByMachine[key];
+}
+
+function getActiveSlot() {
+  const slots = ensureMachineSlots(currentMachineKey);
+  return slots[currentSlotIdx] || slots[0];
+}
+
+function slotDisplayName(idx, slotObj) {
+  const lbl = (slotObj && slotObj.label || '').trim();
+  return lbl ? `台${idx + 1}:${lbl}` : `台${idx + 1}`;
+}
+
+function hasSlotData(m, slotObj) {
+  const inp = (slotObj && slotObj.inputs) || {};
+  const g = Number(inp.games) || 0;
+  const mg = Number(inp.myGames) || 0;
+  if (g > 0 || mg > 0) return true;
+  return (m.details || []).some(f => f.rateTrialId && (Number(inp[f.rateTrialId]) || 0) > 0 && inp[f.id] !== undefined && inp[f.id] !== '');
+}
 
 function applyTestEnvUI() {
   if (!IS_TEST_ENV) return;
@@ -1207,8 +1417,11 @@ function loadDraft() {
         draftStore = {
           lastMachine: parsed.lastMachine && (MACHINES[parsed.lastMachine] || customMachines[parsed.lastMachine]) ? parsed.lastMachine : 'myjuggler6',
           presets: parsed.presets || {},
+          activeSlotByMachine: parsed.activeSlotByMachine || {},
+          slotsByMachine: parsed.slotsByMachine || {},
           inputsByMachine: parsed.inputsByMachine || {},
           confirmsByMachine: parsed.confirmsByMachine || {},
+          hintsByMachine: parsed.hintsByMachine || {},
           cherryAccByMachine: parsed.cherryAccByMachine || {},
           atSimByMachine: parsed.atSimByMachine || {},
           gapRate: parsed.gapRate || '46_52',
@@ -1219,7 +1432,10 @@ function loadDraft() {
   } catch (e) {}
   currentMachineKey = draftStore.lastMachine;
   currentPreset = draftStore.presets[currentMachineKey] || 'strict';
-  inputs = { ...(draftStore.inputsByMachine[currentMachineKey] || {}) };
+  currentSlotIdx = Number(draftStore.activeSlotByMachine[currentMachineKey]) || 0;
+  if (currentSlotIdx < 0 || currentSlotIdx >= SLOT_COUNT) currentSlotIdx = 0;
+  const slot = getActiveSlot();
+  inputs = { ...slot.inputs };
   const gSel = document.getElementById('gapRateSelect');
   if (gSel && draftStore.gapRate) gSel.value = draftStore.gapRate;
   const sRem = document.getElementById('simRemGames');
@@ -1230,13 +1446,18 @@ function saveDraft() {
   try {
     draftStore.lastMachine = currentMachineKey;
     draftStore.presets[currentMachineKey] = currentPreset;
-    draftStore.inputsByMachine[currentMachineKey] = { ...inputs };
+    if (!draftStore.activeSlotByMachine) draftStore.activeSlotByMachine = {};
+    draftStore.activeSlotByMachine[currentMachineKey] = currentSlotIdx;
+
+    const slot = getActiveSlot();
+    slot.inputs = { ...inputs };
     const cSel = document.getElementById('confirmSelect');
-    if (cSel && cSel.options.length > 0) {
-      draftStore.confirmsByMachine[currentMachineKey] = cSel.value;
-    }
+    if (cSel && cSel.options.length > 0) slot.confirm = cSel.value;
     const chSel = document.getElementById('cherryAccSelect');
-    if (chSel) draftStore.cherryAccByMachine[currentMachineKey] = chSel.value;
+    if (chSel && document.getElementById('cherryAccWrap').style.display !== 'none') {
+      slot.cherryAcc = chSel.value;
+    }
+
     const gSel = document.getElementById('gapRateSelect');
     if (gSel) draftStore.gapRate = gSel.value;
     const sRem = document.getElementById('simRemGames');
@@ -1245,23 +1466,255 @@ function saveDraft() {
   } catch (e) {}
 }
 
-function getAtSimConfig(m, key) {
-  const saved = (draftStore.atSimByMachine && draftStore.atSimByMachine[key]) || {};
+// === 3台比較スロット操作 ===
+function switchSlot(idx) {
+  if (idx < 0 || idx >= SLOT_COUNT || idx === currentSlotIdx) return;
+  saveDraft();
+  currentSlotIdx = idx;
+  const slot = getActiveSlot();
+  inputs = { ...slot.inputs };
+  diffHelperOpen = false;
+  renderMachineUI();
+  syncAtSimInputsFromState();
+  recalc(true);
+  saveDraft();
+}
+
+function onSlotLabelInput(val) {
+  const slot = getActiveSlot();
+  slot.label = val;
+  saveDraft();
+  renderSlotTabsAndCompare();
+}
+
+function renderSlotTabsAndCompare() {
+  const m = getMachine(currentMachineKey);
+  const slots = ensureMachineSlots(currentMachineKey);
+  const priorArr = m.priors[currentPreset];
+  const curSlot = slots[currentSlotIdx];
+
+  const lblIn = document.getElementById('slotLabelInput');
+  if (lblIn && document.activeElement !== lblIn) lblIn.value = curSlot.label || '';
+
+  const curDisp = slotDisplayName(currentSlotIdx, curSlot);
+  document.getElementById('activeSlotHint').textContent = `${curDisp} を編集中`;
+  document.getElementById('primarySlotTag').textContent = curDisp;
+  document.getElementById('sumLblHigh4').textContent = `設定4以上 (${curDisp})`;
+
+  const summaries = slots.map((s, idx) => {
+    const activeData = hasSlotData(m, s);
+    let allowed = m.settings;
+    if (m.confirms && m.confirms.length > 0) {
+      const cIdx = Number(s.confirm) || 0;
+      if (m.confirms[cIdx] && m.confirms[cIdx].allowed) allowed = m.confirms[cIdx].allowed;
+    }
+    const chAcc = Number(s.cherryAcc) || 1.0;
+    const res = computePosteriorFor(m, priorArr, allowed, 0, s.inputs, chAcc);
+    return {
+      idx,
+      slot: s,
+      name: slotDisplayName(idx, s),
+      hasData: activeData,
+      games: Number(s.inputs.games) || 0,
+      p4plus: res.p4plus,
+      p56: res.p56,
+      expPayout: res.expPayout
+    };
+  });
+
+  document.getElementById('slotTabs').innerHTML = summaries.map(sm => {
+    const isAct = sm.idx === currentSlotIdx;
+    const subTxt = sm.hasData
+      ? `${sm.expPayout.toFixed(1)}% / 4+ ${(sm.p4plus * 100).toFixed(0)}%`
+      : '未入力';
+    const subCls = !sm.hasData ? '' : (sm.expPayout >= 100 ? 'num-pos' : 'num-neg');
+    return `
+      <button type="button" class="slot-tab ${isAct ? 'active' : ''}" onclick="switchSlot(${sm.idx})">
+        <span class="slot-tab-name">${escapeHtml(sm.name)}</span>
+        <span class="slot-tab-sub ${subCls}">${subTxt}</span>
+      </button>
+    `;
+  }).join('');
+
+  const filled = summaries.filter(sm => sm.hasData);
+  const cmpBox = document.getElementById('slotCompareBox');
+  if (filled.length >= 2) {
+    const bestPayout = Math.max(...filled.map(x => x.expPayout));
+    cmpBox.style.display = 'block';
+    cmpBox.innerHTML = `
+      <div class="compare-title">
+        <span>登録済み ${filled.length}台の比較（行タップで切替）</span>
+      </div>
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th>台</th>
+            <th>回転数</th>
+            <th>設定4以上</th>
+            <th>設定5・6</th>
+            <th>期待割</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${filled.map(sm => {
+            const isBest = Math.abs(sm.expPayout - bestPayout) < 0.001;
+            const payCls = sm.expPayout >= 100 ? 'num-pos' : 'num-neg';
+            return `<tr class="cmp-row ${sm.idx === currentSlotIdx ? 'is-active' : ''}" onclick="switchSlot(${sm.idx})">
+              <td><strong>${escapeHtml(sm.name)}</strong>${isBest ? '<span class="best-pill">最有力</span>' : ''}</td>
+              <td>${sm.games.toLocaleString()}G</td>
+              <td>${(sm.p4plus * 100).toFixed(1)}%</td>
+              <td>${(sm.p56 * 100).toFixed(1)}%</td>
+              <td><strong class="${payCls}">${sm.expPayout.toFixed(1)}%</strong></td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    `;
+  } else {
+    cmpBox.style.display = 'none';
+  }
+}
+
+// === 差枚計算補助（ジャグラー用） ===
+function toggleDiffHelper() {
+  diffHelperOpen = !diffHelperOpen;
+  const box = document.getElementById('diffHelperBox');
+  if (box) box.classList.toggle('open', diffHelperOpen);
+  if (diffHelperOpen) updateDiffHelperPreview();
+}
+
+function getCurrentLendRate() {
+  const val = document.getElementById('gapRateSelect')?.value || '46_52';
+  const [lend] = val.split('_').map(Number);
+  return lend > 0 ? lend : 46;
+}
+
+function onDiffHelperCashInput() {
+  const kStr = document.getElementById('dhCashK')?.value;
+  if (kStr === '' || kStr === undefined) {
+    updateDiffHelperPreview();
+    return;
+  }
+  const k = Number(kStr);
+  if (!isNaN(k) && k >= 0) {
+    const lend = getCurrentLendRate();
+    const el = document.getElementById('dhInMedals');
+    if (el) el.value = Math.round(k * lend);
+  }
+  updateDiffHelperPreview();
+}
+
+function updateDiffHelperPreview() {
+  const inM = Number(document.getElementById('dhInMedals')?.value) || 0;
+  const outM = Number(document.getElementById('dhOutMedals')?.value) || 0;
+  const diff = outM - inM;
+  const el = document.getElementById('dhCalcResult');
+  if (el) {
+    el.textContent = `計算結果: ${diff > 0 ? '+' : ''}${diff.toLocaleString()}枚`;
+    el.className = diff >= 0 ? 'num-pos' : 'num-neg';
+  }
+}
+
+function applyDiffHelper() {
+  const inM = Number(document.getElementById('dhInMedals')?.value) || 0;
+  const outM = Number(document.getElementById('dhOutMedals')?.value) || 0;
+  const diff = outM - inM;
+  inputs.diff = String(diff);
+  const diffEl = document.getElementById('in_diff');
+  if (diffEl) diffEl.value = diff;
+  diffHelperOpen = false;
+  const box = document.getElementById('diffHelperBox');
+  if (box) box.classList.remove('open');
+  recalc(false);
+  showToast(`差枚数 ${diff > 0 ? '+' : ''}${diff.toLocaleString()}枚 を反映しました`);
+}
+
+// === 終了画面・示唆演出カウンター ===
+function getHintCounts() {
+  const slot = getActiveSlot();
+  if (!slot.hints) slot.hints = { def: 0, odd: 0, even: 0, highW: 0, highS: 0 };
+  return slot.hints;
+}
+
+function stepHint(id, delta) {
+  const hc = getHintCounts();
+  hc[id] = Math.max(0, (Number(hc[id]) || 0) + delta);
+  saveDraft();
+  renderHintCounter();
+}
+
+function renderHintCounter() {
+  const sumEl = document.getElementById('hintSummary');
+  const listEl = document.getElementById('hintList');
+  if (!sumEl || !listEl) return;
+
+  const hc = getHintCounts();
+  const total = HINT_ITEMS.reduce((s, it) => s + (Number(hc[it.id]) || 0), 0);
+  const oeTotal = (Number(hc.odd) || 0) + (Number(hc.even) || 0);
+  const highTotal = (Number(hc.highW) || 0) + (Number(hc.highS) || 0);
+
+  let oeText = '-';
+  let oeCls = '';
+  if (oeTotal > 0) {
+    const evenPct = Math.round((hc.even / oeTotal) * 100);
+    if (evenPct >= 60) { oeText = `偶数寄り (${evenPct}%)`; oeCls = 'num-pos'; }
+    else if (evenPct <= 40) { oeText = `奇数寄り (${100 - evenPct}%)`; oeCls = 'num-warn'; }
+    else { oeText = `拮抗 (偶${evenPct}%)`; }
+  }
+
+  const highPctTxt = total > 0 ? `${((highTotal / total) * 100).toFixed(1)}%` : '-';
+  const highCls = total > 0 && (highTotal / total) >= 0.25 ? 'num-pos' : '';
+
+  sumEl.innerHTML = `
+    <div class="hint-sum-cell">
+      <div class="hint-sum-lbl">示唆総回数</div>
+      <div class="hint-sum-val">${total}回</div>
+    </div>
+    <div class="hint-sum-cell">
+      <div class="hint-sum-lbl">偶奇バランス</div>
+      <div class="hint-sum-val ${oeCls}">${oeText}</div>
+    </div>
+    <div class="hint-sum-cell">
+      <div class="hint-sum-lbl">高設定示唆率</div>
+      <div class="hint-sum-val ${highCls}">${highPctTxt}</div>
+    </div>
+  `;
+
+  listEl.innerHTML = HINT_ITEMS.map(it => {
+    const v = Number(hc[it.id]) || 0;
+    const pct = total > 0 ? `(${((v / total) * 100).toFixed(0)}%)` : '';
+    return `
+      <div class="hint-row">
+        <div><span class="hint-lbl">${it.label}</span><span class="hint-pct">${pct}</span></div>
+        <div class="hint-ctrls">
+          <button type="button" class="step-btn minus" style="padding:4px 8px;min-width:32px;" onclick="stepHint('${it.id}', -1)">-1</button>
+          <span class="hint-val">${v}</span>
+          <button type="button" class="step-btn" style="padding:4px 8px;min-width:32px;" onclick="stepHint('${it.id}', 1)">+1</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function getAtSimConfig(m) {
+  const slot = getActiveSlot();
+  const saved = slot.atSim || {};
+  const slot0 = ensureMachineSlots(currentMachineKey)[0].atSim || {};
   const def = m.atSpec || { ceiling: 1000, coinHold: 33.0, vol: 'standard' };
   return {
     curGames: saved.curGames !== undefined ? saved.curGames : '',
-    ceiling: saved.ceiling !== undefined ? saved.ceiling : (def.ceiling || 1000),
-    coinHold: saved.coinHold !== undefined ? saved.coinHold : (def.coinHold || 33.0),
+    ceiling: saved.ceiling !== undefined ? saved.ceiling : (slot0.ceiling !== undefined ? slot0.ceiling : (def.ceiling || 1000)),
+    coinHold: saved.coinHold !== undefined ? saved.coinHold : (slot0.coinHold !== undefined ? slot0.coinHold : (def.coinHold || 33.0)),
     tyOverride: saved.tyOverride !== undefined ? saved.tyOverride : '',
     mcRemGames: saved.mcRemGames !== undefined ? saved.mcRemGames : 2000,
-    mcVol: saved.mcVol || def.vol || 'standard'
+    mcVol: saved.mcVol || slot0.mcVol || def.vol || 'standard'
   };
 }
 
 function syncAtSimInputsFromState() {
   const m = getMachine(currentMachineKey);
   if (m.mode === 'juggler' || m.mode === 'custom_a') return;
-  const cfg = getAtSimConfig(m, currentMachineKey);
+  const cfg = getAtSimConfig(m);
   document.getElementById('atCurGames').value = cfg.curGames;
   document.getElementById('atCeiling').value = cfg.ceiling;
   document.getElementById('atCoinHold').value = cfg.coinHold;
@@ -1271,14 +1724,14 @@ function syncAtSimInputsFromState() {
 }
 
 function readAndStoreAtSimInputs() {
-  if (!draftStore.atSimByMachine) draftStore.atSimByMachine = {};
+  const slot = getActiveSlot();
   const curVal = document.getElementById('atCurGames').value;
   const ceilVal = Number(document.getElementById('atCeiling').value) || 1000;
   const holdVal = Number(document.getElementById('atCoinHold').value) || 33.0;
   const tyVal = document.getElementById('atTyOverride').value;
   const remVal = Number(document.getElementById('atMcRemGames').value) || 2000;
   const volVal = document.getElementById('atMcVol').value || 'standard';
-  draftStore.atSimByMachine[currentMachineKey] = {
+  slot.atSim = {
     curGames: curVal,
     ceiling: ceilVal,
     coinHold: holdVal,
@@ -1287,7 +1740,7 @@ function readAndStoreAtSimInputs() {
     mcVol: volVal
   };
   saveDraft();
-  return draftStore.atSimByMachine[currentMachineKey];
+  return slot.atSim;
 }
 
 function onAtParamChange() {
@@ -1353,9 +1806,14 @@ function initMachineSelect() {
 }
 
 function onMachineChange() {
+  saveDraft();
   currentMachineKey = document.getElementById('machineSelect').value;
   currentPreset = draftStore.presets[currentMachineKey] || 'strict';
-  inputs = { ...(draftStore.inputsByMachine[currentMachineKey] || {}) };
+  currentSlotIdx = Number(draftStore.activeSlotByMachine && draftStore.activeSlotByMachine[currentMachineKey]) || 0;
+  if (currentSlotIdx < 0 || currentSlotIdx >= SLOT_COUNT) currentSlotIdx = 0;
+  const slot = getActiveSlot();
+  inputs = { ...slot.inputs };
+  diffHelperOpen = false;
   document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === currentPreset));
   renderMachineUI();
   syncAtSimInputsFromState();
@@ -1371,17 +1829,37 @@ function setPreset(p) {
 }
 
 function resetInputs() {
+  const slot = getActiveSlot();
+  const disp = slotDisplayName(currentSlotIdx, slot);
   inputs = {};
-  delete draftStore.inputsByMachine[currentMachineKey];
-  delete draftStore.confirmsByMachine[currentMachineKey];
+  slot.inputs = {};
+  slot.confirm = '0';
+  slot.hints = { def: 0, odd: 0, even: 0, highW: 0, highS: 0 };
+  slot.label = '';
+  if (slot.atSim) slot.atSim.curGames = '';
+  diffHelperOpen = false;
   renderMachineUI();
+  syncAtSimInputsFromState();
   recalc(true);
   saveDraft();
-  showToast('入力をリセットしました');
+  showToast(`${disp} の入力をリセットしました`);
+}
+
+function onConfirmChange() {
+  const slot = getActiveSlot();
+  slot.confirm = document.getElementById('confirmSelect').value;
+  recalc(true);
+}
+
+function onCherryAccChange() {
+  const slot = getActiveSlot();
+  slot.cherryAcc = document.getElementById('cherryAccSelect').value;
+  recalc(false);
 }
 
 function renderMachineUI() {
   const m = getMachine(currentMachineKey);
+  const slot = getActiveSlot();
   document.getElementById('machineTypeTag').textContent = m.category;
 
   const hasCountable = (m.details || []).some(f => !f.isTrial);
@@ -1391,19 +1869,55 @@ function renderMachineUI() {
   if (m.mode === 'juggler') {
     chWrap.style.display = 'flex';
     const chSel = document.getElementById('cherryAccSelect');
-    chSel.value = draftStore.cherryAccByMachine[currentMachineKey] || '1.0';
+    chSel.value = slot.cherryAcc || '1.0';
   } else {
     chWrap.style.display = 'none';
   }
 
   const pArea = document.getElementById('primaryFields');
-  pArea.innerHTML = `<div class="form-grid">` + m.primary.map((f, idx) => {
+  let pHtml = `<div class="form-grid">` + m.primary.map((f, idx) => {
     const full = (idx === 0 && m.primary.length % 2 === 1) ? 'style="grid-column: 1 / -1;"' : '';
+    const extraBtn = (f.id === 'diff' && m.mode === 'juggler')
+      ? `<button type="button" class="diff-helper-btn" onclick="toggleDiffHelper()">計算補助</button>`
+      : '';
     return `<div class="field" ${full}>
-      <label><span>${f.label}</span><span class="prob-hint" id="hint_${f.id}"></span></label>
+      <label><span>${f.label}</span><span style="display:flex;align-items:center;gap:5px;"><span class="prob-hint" id="hint_${f.id}"></span>${extraBtn}</span></label>
       <input type="number" id="in_${f.id}" inputmode="numeric" placeholder="${f.placeholder || '0'}" value="${inputs[f.id] ?? ''}" oninput="onInput('${f.id}', this.value)">
     </div>`;
-  }).join('') + `</div>`;
+  }).join('');
+
+  if (m.mode === 'juggler') {
+    const lend = getCurrentLendRate();
+    pHtml += `
+      <div class="diff-helper-box ${diffHelperOpen ? 'open' : ''}" id="diffHelperBox">
+        <div style="font-size:11px;font-weight:700;color:var(--accent);">差枚計算補助（朝一0Gからの自力稼働専用）</div>
+        <div class="diff-helper-grid">
+          <div class="diff-helper-cell">
+            <span>投資(千円・${lend}枚換算)</span>
+            <input type="number" step="0.5" id="dhCashK" inputmode="decimal" placeholder="例: 10" oninput="onDiffHelperCashInput()">
+          </div>
+          <div class="diff-helper-cell">
+            <span>総投資(枚)</span>
+            <input type="number" id="dhInMedals" inputmode="numeric" placeholder="例: 460" oninput="updateDiffHelperPreview()">
+          </div>
+          <div class="diff-helper-cell">
+            <span>現在持ちメダル(枚)</span>
+            <input type="number" id="dhOutMedals" inputmode="numeric" placeholder="例: 1200" oninput="updateDiffHelperPreview()">
+          </div>
+        </div>
+        <div class="diff-helper-foot">
+          <strong id="dhCalcResult" class="num-pos" style="font-size:12px;">計算結果: 0枚</strong>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="small" onclick="toggleDiffHelper()">閉じる</button>
+            <button type="button" class="small primary" onclick="applyDiffHelper()">差枚へ反映</button>
+          </div>
+        </div>
+        <div class="gap-note">※前任者の稼働がある台で自分の投資・持玉を入れるとブドウ逆算が歪みます。空き台の場合はデータカウンターの差枚グラフから入力してください。</div>
+      </div>
+    `;
+  }
+  pHtml += `</div>`;
+  pArea.innerHTML = pHtml;
 
   const dArea = document.getElementById('detailFields');
   if (!m.details || m.details.length === 0) {
@@ -1433,9 +1947,8 @@ function renderMachineUI() {
     cCard.style.display = 'block';
     const cSel = document.getElementById('confirmSelect');
     cSel.innerHTML = m.confirms.map((c, idx) => `<option value="${idx}">${c.label}</option>`).join('');
-    if (draftStore.confirmsByMachine[currentMachineKey] !== undefined) {
-      cSel.value = draftStore.confirmsByMachine[currentMachineKey];
-    }
+    cSel.value = slot.confirm !== undefined ? String(slot.confirm) : '0';
+    renderHintCounter();
   } else {
     cCard.style.display = 'none';
   }
@@ -1457,11 +1970,15 @@ function stepInput(id, delta) {
   recalc(false);
 }
 
-function getNum(id) {
-  const v = inputs[id];
+function getNumFrom(obj, id) {
+  const v = obj ? obj[id] : undefined;
   if (v === undefined || v === '' || v === null) return null;
   const n = Number(v);
   return isNaN(n) ? null : n;
+}
+
+function getNum(id) {
+  return getNumFrom(inputs, id);
 }
 
 function getCherryAccuracy() {
@@ -1470,10 +1987,10 @@ function getCherryAccuracy() {
   return isNaN(v) || v <= 0 ? 1.0 : v;
 }
 
-function estimateJugglerGrape(m, games, big, reg, diff) {
+function estimateJugglerGrape(m, games, big, reg, diff, cherryAccOpt) {
   if (!games || games <= 0 || big === null || reg === null || diff === null) return null;
   const gc = m.grapeCalc || { bigMedals: 240, regMedals: 96, grapePay: 8, cherryPay: 2, cherryDenom: 35.0 };
-  const cherryAcc = getCherryAccuracy();
+  const cherryAcc = (cherryAccOpt !== undefined && cherryAccOpt > 0) ? cherryAccOpt : getCherryAccuracy();
   const totalIn = games * 3;
   const bonusOut = big * gc.bigMedals + reg * gc.regMedals;
   const replayOut = (games / 7.298) * 3;
@@ -1491,7 +2008,7 @@ function updateHints(m) {
     const el = document.getElementById('hint_' + f.id);
     if (!el) return;
     if (f.id === 'diff' && m.mode === 'juggler') {
-      const est = estimateJugglerGrape(m, g, getNum('big'), getNum('reg'), getNum('diff'));
+      const est = estimateJugglerGrape(m, g, getNum('big'), getNum('reg'), getNum('diff'), getCherryAccuracy());
       el.textContent = est ? `逆算ブドウ 1/${est.denom.toFixed(2)}` : '';
       return;
     }
@@ -1514,22 +2031,24 @@ function updateHints(m) {
   });
 }
 
-function computePosterior(m, priorArr, allowedSettings, addNoBonusGames) {
-  const baseGames = getNum('games') || 0;
+function computePosteriorFor(m, priorArr, allowedSettings, addNoBonusGames, srcInputs, cherryAcc) {
+  const baseGames = getNumFrom(srcInputs, 'games') || 0;
   const games = baseGames + (addNoBonusGames || 0);
-  const myGames = getNum('myGames') || 0;
-  const estG = m.mode === 'juggler' ? estimateJugglerGrape(m, baseGames, getNum('big'), getNum('reg'), getNum('diff')) : null;
+  const myGames = getNumFrom(srcInputs, 'myGames') || 0;
+  const estG = m.mode === 'juggler'
+    ? estimateJugglerGrape(m, baseGames, getNumFrom(srcInputs, 'big'), getNumFrom(srcInputs, 'reg'), getNumFrom(srcInputs, 'diff'), cherryAcc)
+    : null;
 
   const logPosts = m.settings.map((s, idx) => {
     if (!allowedSettings.includes(s)) return -1e12;
     let lp = Math.log(Math.max(priorArr[idx], 1e-9));
 
     if (m.mode === 'juggler') {
-      const big = getNum('big');
-      const reg = getNum('reg');
-      const grape = getNum('grape');
-      const soloReg = getNum('soloReg');
-      const cherReg = getNum('cherReg');
+      const big = getNumFrom(srcInputs, 'big');
+      const reg = getNumFrom(srcInputs, 'reg');
+      const grape = getNumFrom(srcInputs, 'grape');
+      const soloReg = getNumFrom(srcInputs, 'soloReg');
+      const cherReg = getNumFrom(srcInputs, 'cherReg');
 
       const pBig = 1 / m.primary.find(f => f.id === 'big').denom[idx];
       const pReg = 1 / m.primary.find(f => f.id === 'reg').denom[idx];
@@ -1560,35 +2079,35 @@ function computePosterior(m, priorArr, allowedSettings, addNoBonusGames) {
         lp += 0.6 * logBinomLik(estG.count, baseGames, pGrape);
       }
     } else if (m.mode === 'custom_a') {
-      const big = getNum('big');
-      const reg = getNum('reg');
+      const big = getNumFrom(srcInputs, 'big');
+      const reg = getNumFrom(srcInputs, 'reg');
       const pBig = 1 / m.primary.find(f => f.id === 'big').denom[idx];
       const pReg = 1 / m.primary.find(f => f.id === 'reg').denom[idx];
       if (games > 0 && big !== null) lp += logBinomLik(big, games, pBig);
       if (games > 0 && reg !== null) lp += logBinomLik(reg, games, pReg);
       (m.details || []).forEach(f => {
         if (f.isTrial) return;
-        const v = getNum(f.id);
+        const v = getNumFrom(srcInputs, f.id);
         if (myGames > 0 && v !== null) lp += logBinomLik(v, myGames, 1 / f.denom[idx]);
       });
     } else if (m.mode === 'at_simple') {
-      const atHit = getNum('atHit');
+      const atHit = getNumFrom(srcInputs, 'atHit');
       const pAt = 1 / m.primary.find(f => f.id === 'atHit').denom[idx];
       if (games > 0 && atHit !== null) lp += logBinomLik(atHit, games, pAt);
 
       (m.details || []).forEach(f => {
         if (f.isTrial || f.isRateTrial) return;
-        const v = getNum(f.id);
+        const v = getNumFrom(srcInputs, f.id);
         if (f.rateTrialId) {
-          const tr = getNum(f.rateTrialId) || 0;
+          const tr = getNumFrom(srcInputs, f.rateTrialId) || 0;
           if (tr > 0 && v !== null && v <= tr) lp += logBinomLik(v, tr, f.rate[idx]);
         } else if (myGames > 0 && v !== null) {
           lp += logBinomLik(v, myGames, 1 / f.denom[idx]);
         }
       });
     } else if (m.mode === 'tokyoghoul') {
-      const atHit = getNum('atHit');
-      const czHit = getNum('czHit');
+      const atHit = getNumFrom(srcInputs, 'atHit');
+      const czHit = getNumFrom(srcInputs, 'czHit');
       const pAt = 1 / m.primary.find(f => f.id === 'atHit').denom[idx];
       const pCz = 1 / m.primary.find(f => f.id === 'czHit').denom[idx];
 
@@ -1603,15 +2122,15 @@ function computePosterior(m, priorArr, allowedSettings, addNoBonusGames) {
 
       (m.details || []).forEach(f => {
         if (f.isTrial) return;
-        const v = getNum(f.id);
+        const v = getNumFrom(srcInputs, f.id);
         if (myGames > 0 && v !== null) {
           const weight = (f.id === 'rizeCz' && czHit !== null) ? 0.7 : 1.0;
           lp += weight * logBinomLik(v, myGames, 1 / f.denom[idx]);
         }
       });
     } else if (m.mode === 'kabaneri') {
-      const bonus = getNum('bonus');
-      const stHit = getNum('stHit');
+      const bonus = getNumFrom(srcInputs, 'bonus');
+      const stHit = getNumFrom(srcInputs, 'stHit');
       const pBonus = 1 / m.primary.find(f => f.id === 'bonus').denom[idx];
       const pSt = 1 / m.primary.find(f => f.id === 'stHit').denom[idx];
 
@@ -1627,7 +2146,7 @@ function computePosterior(m, priorArr, allowedSettings, addNoBonusGames) {
 
       (m.details || []).forEach(f => {
         if (f.isTrial) return;
-        const v = getNum(f.id);
+        const v = getNumFrom(srcInputs, f.id);
         if (myGames > 0 && v !== null) lp += logBinomLik(v, myGames, 1 / f.denom[idx]);
       });
     }
@@ -1646,6 +2165,10 @@ function computePosterior(m, priorArr, allowedSettings, addNoBonusGames) {
     expPayout += probs[i] * m.payout[i];
   });
   return { probs, p4plus, p56, expPayout };
+}
+
+function computePosterior(m, priorArr, allowedSettings, addNoBonusGames) {
+  return computePosteriorFor(m, priorArr, allowedSettings, addNoBonusGames, inputs, getCherryAccuracy());
 }
 
 function renderGapBox(expPayout) {
@@ -1822,7 +2345,6 @@ function renderAtCeilingSim(m, probs, expPayout) {
     const eg = remToCeil === 0 ? 0 : (1 - cp) / p;
     ceilProb += w * cp;
     expGames += w * eg;
-    // 定常1周期あたりの理論獲得枚数（TY概算）
     const cycTy = denoms[i] * (medalsPerG + 3 * (m.payout[i] - 100) / 100);
     autoTy += w * Math.max(50, cycTy);
   });
@@ -1861,7 +2383,7 @@ function renderAtCeilingSim(m, probs, expPayout) {
   `;
 
   document.getElementById('atCeilingNote').textContent =
-    `※打ち切り幾何分布モデル（貸出${lend}枚/千円換算）。天井G数・コイン持ち・TYはリセットやモードに合わせて上書きでき、機種ごとに自動記憶されます。`;
+    `※打ち切り幾何分布モデル（貸出${lend}枚/千円換算）。天井G数・コイン持ち・TYはリセットやモードに合わせて上書きでき、スロットごとに自動記憶されます。`;
 }
 
 function runAtMonteCarlo() {
@@ -1882,7 +2404,6 @@ function runAtMonteCarlo() {
   const medalsPerG = 50 / coinHold;
   const denoms = getAtPrimaryDenoms(m);
 
-  // 事後確率の累積分布を作成
   const cdf = [];
   let acc = 0;
   probs.forEach(w => { acc += w; cdf.push(acc); });
@@ -1924,7 +2445,6 @@ function runAtMonteCarlo() {
       diff -= hitG * medalsPerG;
       leftG -= hitG;
 
-      // 期待値が厳密に settingTy となる対数正規分布でAT獲得枚数を生成
       const gain = settingTy * Math.exp(sigma * randNorm() - halfSig2);
       diff += gain;
     }
@@ -1964,10 +2484,20 @@ function recalc(shouldRunMc) {
   const m = getMachine(currentMachineKey);
   updateHints(m);
 
+  // スロット側へ現在の入力値を即時反映してから比較表も更新
+  const curSlot = getActiveSlot();
+  curSlot.inputs = { ...inputs };
+  const cSel = document.getElementById('confirmSelect');
+  if (cSel && cSel.options.length > 0) curSlot.confirm = cSel.value;
+  const chSel = document.getElementById('cherryAccSelect');
+  if (chSel && document.getElementById('cherryAccWrap').style.display !== 'none') {
+    curSlot.cherryAcc = chSel.value;
+  }
+
   const priorArr = m.priors[currentPreset];
   let allowedSettings = m.settings;
   if (m.confirms && m.confirms.length > 0) {
-    const cIdx = Number(document.getElementById('confirmSelect').value) || 0;
+    const cIdx = Number(curSlot.confirm) || 0;
     if (m.confirms[cIdx] && m.confirms[cIdx].allowed) {
       allowedSettings = m.confirms[cIdx].allowed;
     }
@@ -2042,7 +2572,13 @@ function recalc(shouldRunMc) {
     runAtMonteCarlo();
   }
 
-  window._lastSummary = { machine: m.name, games, myGames, p4plus, p56, expPayout, settings: m.settings, probs };
+  window._lastSummary = {
+    machine: m.name,
+    slotLabel: (curSlot.label || '').trim(),
+    games, myGames, p4plus, p56, expPayout, settings: m.settings, probs
+  };
+
+  renderSlotTabsAndCompare();
 
   if (document.getElementById('oneHandModal').classList.contains('open')) {
     renderOneHandCounterBody();
@@ -2105,7 +2641,8 @@ function tapOcPad(id) {
 function renderOneHandCounterBody() {
   const m = getMachine(currentMachineKey);
   const s = window._lastSummary;
-  document.getElementById('ocTitle').textContent = `片手カウンター｜${m.name}`;
+  const disp = slotDisplayName(currentSlotIdx, getActiveSlot());
+  document.getElementById('ocTitle').textContent = `片手カウンター｜${m.name} (${disp})`;
   if (s) {
     document.getElementById('ocHigh4').textContent = (s.p4plus * 100).toFixed(1) + '%';
     document.getElementById('ocHigh56').textContent = (s.p56 * 100).toFixed(1) + '%';
@@ -2152,7 +2689,13 @@ function copyResult() {
   const s = window._lastSummary;
   if (!s) return;
   const dist = s.settings.map((st, i) => `設定${st}:${(s.probs[i] * 100).toFixed(1)}%`).join(' / ');
-  const text = `【${s.machine}】${s.games}G\n設定4以上:${(s.p4plus * 100).toFixed(1)}% / 設定56:${(s.p56 * 100).toFixed(1)}% / 期待割:${s.expPayout.toFixed(1)}%\n${dist}`;
+  const lblTxt = s.slotLabel ? ` (${s.slotLabel})` : '';
+  let text = `【${s.machine}${lblTxt}】${s.games}G\n設定4以上:${(s.p4plus * 100).toFixed(1)}% / 設定56:${(s.p56 * 100).toFixed(1)}% / 期待割:${s.expPayout.toFixed(1)}%\n${dist}`;
+  const hc = getHintCounts();
+  const hTot = HINT_ITEMS.reduce((sum, it) => sum + (Number(hc[it.id]) || 0), 0);
+  if (hTot > 0) {
+    text += `\n示唆(${hTot}回): デフォ${hc.def} / 奇${hc.odd} / 偶${hc.even} / 高弱${hc.highW} / 高強${hc.highS}`;
+  }
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(text).then(() => showToast('判定結果をコピーしました')).catch(() => fallbackCopy(text));
   } else {
@@ -2353,13 +2896,14 @@ function saveCustomMachine() {
     note: '※カスタム機種ビルダーで登録されたユーザー定義データです。'
   };
 
-  if (draftStore.atSimByMachine && draftStore.atSimByMachine[id]) {
-    delete draftStore.atSimByMachine[id];
+  if (draftStore.slotsByMachine && draftStore.slotsByMachine[id]) {
+    draftStore.slotsByMachine[id].forEach(s => { s.atSim = {}; });
   }
 
   saveCustomMachines();
   currentMachineKey = id;
-  inputs = {};
+  currentSlotIdx = 0;
+  inputs = { ...getActiveSlot().inputs };
   initMachineSelect();
   renderMachineUI();
   syncAtSimInputsFromState();
@@ -2376,7 +2920,11 @@ function deleteCustomMachine() {
   if (!confirm(`カスタム機種「${name}」を削除しますか？`)) return;
   delete customMachines[key];
   saveCustomMachines();
-  if (currentMachineKey === key) currentMachineKey = 'myjuggler6';
+  if (currentMachineKey === key) {
+    currentMachineKey = 'myjuggler6';
+    currentSlotIdx = 0;
+  }
+  inputs = { ...getActiveSlot().inputs };
   initMachineSelect();
   renderMachineUI();
   syncAtSimInputsFromState();

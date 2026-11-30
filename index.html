@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>狙い台予測分析ツール v1.5.0</title>
+<title>狙い台予測分析ツール v1.6.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -106,6 +106,7 @@
   .ctx-group { display: flex; flex-direction: column; gap: 4px; }
   .ctx-label { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 4px; }
   .ctx-btns { display: flex; gap: 4px; }
+  .ctx-sub { font-size: 10px; color: var(--accent); min-height: 14px; }
 
   select, input, textarea {
     width: 100%; background: var(--bg); color: var(--text);
@@ -147,9 +148,34 @@
   .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .form-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .field { display: flex; flex-direction: column; gap: 4px; }
-  .field label { font-size: 12px; color: var(--muted); }
+  .field label { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .auto-hint { font-size: 10px; color: var(--accent); font-weight: 700; }
   .btn-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
   .btn-row button { flex: 1; min-width: 110px; padding: 10px; font-size: 13px; }
+
+  /* 特定日ルール選択チップ */
+  .tail-chip-grid {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 4px;
+  }
+  .tail-chip {
+    padding: 7px 4px; font-size: 12px; font-weight: 700; text-align: center;
+    border-radius: 8px; background: var(--bg); color: var(--muted);
+    border: 1px solid var(--border); cursor: pointer; user-select: none;
+  }
+  .tail-chip.active {
+    background: rgba(56, 189, 248, 0.22); color: var(--accent); border-color: var(--accent);
+  }
+  .chk-row {
+    display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text);
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; margin-top: 6px; cursor: pointer;
+  }
+  .chk-row input { width: 16px; height: 16px; margin: 0; flex-shrink: 0; }
+
+  .jump-bar {
+    margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
 
   .alert {
     padding: 10px 12px; border-radius: 8px; margin-bottom: 12px;
@@ -275,7 +301,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析ツール</h1>
-      <span class="ver-badge">v1.5.0</span>
+      <span class="ver-badge">v1.6.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="loadSampleData()">サンプル</button>
@@ -300,10 +326,12 @@
         <span>対象店舗</span>
         <div class="ctx-btns">
           <button type="button" class="small" style="padding:2px 6px;" onclick="addStorePrompt()">＋追加</button>
+          <button type="button" class="small primary" style="padding:2px 6px;" onclick="openStoreRuleModal()">特定日</button>
           <button type="button" class="small danger" style="padding:2px 6px;" onclick="deleteCurrentStore()">削除</button>
         </div>
       </div>
       <select id="storeSelect" onchange="onContextChange()"></select>
+      <div class="ctx-sub" id="storeRuleSummary"></div>
     </div>
     <div class="ctx-group">
       <div class="ctx-label">
@@ -311,6 +339,7 @@
         <button type="button" class="small" style="padding:2px 6px;" onclick="openMachineModal()">＋追加 / 設定</button>
       </div>
       <select id="machineSelect" onchange="onContextChange()"></select>
+      <div class="ctx-sub" id="criteriaSummary" style="color:var(--muted);"></div>
     </div>
   </div>
 
@@ -327,16 +356,15 @@
     <div class="card">
       <h2>
         <span>稼働データ登録</span>
-        <span id="criteriaSummary" style="font-size:11px;color:var(--muted);font-weight:400;"></span>
       </h2>
       <div class="form-grid">
         <div class="field">
           <label>稼働日</label>
-          <input type="date" id="inDate" onchange="renderDayRecords()">
+          <input type="date" id="inDate" onchange="onInputDateChange()">
         </div>
         <div class="field">
-          <label>日区分</label>
-          <select id="inDayType">
+          <label><span>日区分</span><span class="auto-hint" id="inDayTypeHint"></span></label>
+          <select id="inDayType" onchange="onManualDayTypeChange()">
             <option value="normal">通常日</option>
             <option value="event">特定日（イベント）</option>
             <option value="new">新台入替</option>
@@ -443,6 +471,10 @@
           </thead>
           <tbody id="dayRecordsBody"></tbody>
         </table>
+      </div>
+      <div class="jump-bar" id="jumpPredictBar" style="display:none;">
+        <span style="font-size:11px;color:var(--muted);" id="jumpPredictDesc"></span>
+        <button type="button" class="primary" onclick="jumpToNextDayPrediction()">この日のデータで翌日予測へ →</button>
       </div>
     </div>
   </section>
@@ -686,11 +718,11 @@
       <div class="form-grid">
         <div class="field">
           <label>基準日（この日の翌日を予測）</label>
-          <select id="predBaseDate" onchange="renderPrediction()"></select>
+          <select id="predBaseDate" onchange="onPredBaseDateChange()"></select>
         </div>
         <div class="field">
-          <label>予測日の日区分</label>
-          <select id="predDayType" onchange="renderPrediction()">
+          <label><span>予測日の日区分</span><span class="auto-hint" id="predDayTypeHint"></span></label>
+          <select id="predDayType" onchange="onManualPredDayTypeChange()">
             <option value="event">特定日（イベント）</option>
             <option value="normal">通常日</option>
             <option value="new">新台入替</option>
@@ -713,8 +745,45 @@
 </div>
 
 <footer>
-  狙い台予測分析ツール v1.5.0 ｜ データは端末ブラウザ内（localStorage）に保存されます
+  狙い台予測分析ツール v1.6.0 ｜ データは端末ブラウザ内（localStorage）に保存されます
 </footer>
+
+<!-- 店舗・特定日ルール設定モーダル -->
+<div id="storeRuleModal" class="modal-backdrop" onclick="if(event.target===this)closeStoreRuleModal()">
+  <div class="modal">
+    <h2>店舗設定＆特定日ルール（自動判定）</h2>
+    <div class="field" style="margin-bottom:10px;">
+      <label>店舗名</label>
+      <input type="text" id="srName" placeholder="例: マイホールA">
+    </div>
+    <div class="field" style="margin-bottom:10px;">
+      <label>特定日：○のつく日（一の位を複数選択可）</label>
+      <div class="tail-chip-grid" id="srTailGrid"></div>
+    </div>
+    <div class="field" style="margin-bottom:10px;">
+      <label>特定日：毎月の固定日（1～31をカンマ区切り・任意）</label>
+      <input type="text" id="srFixedDays" placeholder="例: 15, 22">
+    </div>
+    <div class="field" style="margin-bottom:10px;">
+      <label>特定日：ゾロ目設定</label>
+      <label class="chk-row">
+        <input type="checkbox" id="srZoromeDay">
+        <span>毎月 11日・22日 を特定日にする</span>
+      </label>
+      <label class="chk-row">
+        <input type="checkbox" id="srZoromeMonthDay">
+        <span>月日ゾロ目（1/1, 2/2 ～ 12/12）を特定日にする</span>
+      </label>
+    </div>
+    <p style="font-size:11px;color:var(--muted);margin:6px 0 0 0;">
+      ※ルール一致日は「特定日」、それ以外の土日は「土日祝」、平日は「通常日」へ自動設定されます（祝日・新台入替日は手動切替）。
+    </p>
+    <div class="btn-row">
+      <button type="button" onclick="closeStoreRuleModal()">閉じる</button>
+      <button type="button" class="primary" onclick="saveStoreRuleModal()">保存する</button>
+    </div>
+  </div>
+</div>
 
 <!-- 機種追加・基準設定モーダル -->
 <div id="machineModal" class="modal-backdrop" onclick="if(event.target===this)closeMachineModal()">
@@ -822,9 +891,10 @@ const DEFAULT_MACHINES_LIST = [
 let importMode = 'merge';
 let parsedDraft = [];
 let baseScope = 'machine';
+let srDraftTails = new Set();
 
 let state = {
-  stores: [{ id: 's1', name: 'マイホールA' }],
+  stores: [{ id: 's1', name: 'マイホールA', eventRule: { tails: [], days: [], zoromeDay: false, zoromeMonthDay: false } }],
   machines: DEFAULT_MACHINES_LIST.map(m => ({ ...m })),
   records: [],
   currentStoreId: 's1',
@@ -859,6 +929,52 @@ function addDaysStr(dateStr, days) {
   return formatDateLocal(d);
 }
 
+function normalizeEventRule(rule) {
+  const r = rule && typeof rule === 'object' ? rule : {};
+  return {
+    tails: Array.isArray(r.tails) ? [...new Set(r.tails.map(Number).filter(n => !isNaN(n) && n >= 0 && n <= 9))].sort((a, b) => a - b) : [],
+    days: Array.isArray(r.days) ? [...new Set(r.days.map(Number).filter(n => !isNaN(n) && n >= 1 && n <= 31))].sort((a, b) => a - b) : [],
+    zoromeDay: !!r.zoromeDay,
+    zoromeMonthDay: !!r.zoromeMonthDay
+  };
+}
+
+function hasAnyEventRule(rule) {
+  const r = normalizeEventRule(rule);
+  return r.tails.length > 0 || r.days.length > 0 || r.zoromeDay || r.zoromeMonthDay;
+}
+
+function formatEventRuleSummary(rule) {
+  const r = normalizeEventRule(rule);
+  const parts = [];
+  if (r.tails.length > 0) parts.push(`${r.tails.join('・')}のつく日`);
+  if (r.days.length > 0) parts.push(`毎月${r.days.join('・')}日`);
+  if (r.zoromeDay) parts.push('11・22日');
+  if (r.zoromeMonthDay) parts.push('月日ゾロ目');
+  return parts.length > 0 ? `特定日: ${parts.join(' / ')}` : '特定日ルール未設定（土日自動判定のみ）';
+}
+
+function isEventDateByStore(dateStr, store) {
+  if (!dateStr || !store) return false;
+  const r = normalizeEventRule(store.eventRule);
+  const month = Number(dateStr.slice(5, 7));
+  const day = Number(dateStr.slice(8, 10));
+  if (isNaN(month) || isNaN(day)) return false;
+  if (r.tails.includes(day % 10)) return true;
+  if (r.days.includes(day)) return true;
+  if (r.zoromeDay && (day === 11 || day === 22)) return true;
+  if (r.zoromeMonthDay && month === day) return true;
+  return false;
+}
+
+function detectDayTypeForDate(dateStr, store) {
+  if (!dateStr) return 'normal';
+  if (isEventDateByStore(dateStr, store)) return 'event';
+  const wd = new Date(dateStr + 'T00:00:00').getDay();
+  if (wd === 0 || wd === 6) return 'weekend';
+  return 'normal';
+}
+
 function defaultFirstHitForMachine(m) {
   if (m.ruleType !== 'diff') return 0;
   const def = DEFAULT_MACHINES_LIST.find(x => x.id === m.id || x.name === m.name);
@@ -871,6 +987,9 @@ function loadState() {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.stores) && Array.isArray(parsed.machines)) {
+        parsed.stores.forEach(s => {
+          s.eventRule = normalizeEventRule(s.eventRule);
+        });
         parsed.machines.forEach(m => {
           if (m.regThreshold === undefined) m.regThreshold = 0;
           if (m.name === 'スマスロ カバネリ海門決戦') m.name = 'スマスロ 甲鉄城のカバネリ 海門決戦';
@@ -904,6 +1023,10 @@ function showToast(msg) {
   el.textContent = msg;
   el.classList.add('show');
   setTimeout(() => el.classList.remove('show'), 2300);
+}
+
+function getCurrentStore() {
+  return state.stores.find(s => s.id === state.currentStoreId) || state.stores[0];
 }
 
 function getCurrentMachine() {
@@ -992,6 +1115,13 @@ function renderSelectors() {
   const sSel = document.getElementById('storeSelect');
   sSel.innerHTML = state.stores.map(s => `<option value="${s.id}" ${s.id === state.currentStoreId ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('');
 
+  const curStore = getCurrentStore();
+  const srSum = document.getElementById('storeRuleSummary');
+  if (srSum) {
+    srSum.textContent = formatEventRuleSummary(curStore ? curStore.eventRule : null);
+    srSum.style.color = (curStore && hasAnyEventRule(curStore.eventRule)) ? 'var(--accent)' : 'var(--muted)';
+  }
+
   const mSel = document.getElementById('machineSelect');
   mSel.innerHTML = state.machines.map(m => `<option value="${m.id}" ${m.id === state.currentMachineId ? 'selected' : ''}>${escapeHtml(m.name)}</option>`).join('');
 
@@ -1007,23 +1137,73 @@ function renderSelectors() {
   }
 }
 
+function applyAutoDayTypeToInput() {
+  const dateStr = document.getElementById('inDate').value;
+  if (!dateStr) return;
+  const store = getCurrentStore();
+  const detected = detectDayTypeForDate(dateStr, store);
+  document.getElementById('inDayType').value = detected;
+  const hint = document.getElementById('inDayTypeHint');
+  if (hint) hint.textContent = `自動判定: ${DAY_TYPES[detected]}`;
+}
+
+function onInputDateChange() {
+  applyAutoDayTypeToInput();
+  renderDayRecords();
+}
+
+function onManualDayTypeChange() {
+  const hint = document.getElementById('inDayTypeHint');
+  if (hint) hint.textContent = '手動選択';
+}
+
+function applyAutoPredDayType() {
+  const baseDate = document.getElementById('predBaseDate').value;
+  const hint = document.getElementById('predDayTypeHint');
+  if (!baseDate) {
+    if (hint) hint.textContent = '';
+    return;
+  }
+  const nextDate = addDaysStr(baseDate, 1);
+  const store = getCurrentStore();
+  const detected = detectDayTypeForDate(nextDate, store);
+  document.getElementById('predDayType').value = detected;
+  if (hint) hint.textContent = `自動判定: ${DAY_TYPES[detected]}`;
+}
+
+function onPredBaseDateChange() {
+  applyAutoPredDayType();
+  renderPrediction();
+}
+
+function onManualPredDayTypeChange() {
+  const hint = document.getElementById('predDayTypeHint');
+  if (hint) hint.textContent = '手動選択';
+  renderPrediction();
+}
+
 function onContextChange() {
+  const prevStore = state.currentStoreId;
   state.currentStoreId = document.getElementById('storeSelect').value;
   state.currentMachineId = document.getElementById('machineSelect').value;
   saveState();
   renderSelectors();
-  refreshAllViews();
+  if (prevStore !== state.currentStoreId) {
+    applyAutoDayTypeToInput();
+  }
+  refreshAllViews(prevStore !== state.currentStoreId);
 }
 
 function addStorePrompt() {
   const name = prompt('追加する店舗名を入力してください:');
   if (!name || !name.trim()) return;
   const id = 's' + Date.now();
-  state.stores.push({ id, name: name.trim() });
+  state.stores.push({ id, name: name.trim(), eventRule: { tails: [], days: [], zoromeDay: false, zoromeMonthDay: false } });
   state.currentStoreId = id;
   saveState();
   renderSelectors();
-  refreshAllViews();
+  applyAutoDayTypeToInput();
+  refreshAllViews(true);
   showToast(`店舗「${name.trim()}」を追加しました`);
 }
 
@@ -1041,8 +1221,70 @@ function deleteCurrentStore() {
   state.currentStoreId = state.stores[0].id;
   saveState();
   renderSelectors();
-  refreshAllViews();
+  applyAutoDayTypeToInput();
+  refreshAllViews(true);
   showToast(`店舗「${cur.name}」を削除しました`);
+}
+
+// === 店舗・特定日ルール設定モーダル ===
+function openStoreRuleModal() {
+  const store = getCurrentStore();
+  if (!store) return;
+  const r = normalizeEventRule(store.eventRule);
+  document.getElementById('srName').value = store.name;
+  srDraftTails = new Set(r.tails);
+  document.getElementById('srFixedDays').value = r.days.join(', ');
+  document.getElementById('srZoromeDay').checked = r.zoromeDay;
+  document.getElementById('srZoromeMonthDay').checked = r.zoromeMonthDay;
+  renderSrTailChips();
+  document.getElementById('storeRuleModal').classList.add('open');
+}
+
+function closeStoreRuleModal() {
+  document.getElementById('storeRuleModal').classList.remove('open');
+}
+
+function renderSrTailChips() {
+  const grid = document.getElementById('srTailGrid');
+  grid.innerHTML = Array.from({ length: 10 }, (_, d) => {
+    const active = srDraftTails.has(d) ? 'active' : '';
+    return `<div class="tail-chip ${active}" onclick="toggleSrTail(${d})">${d}の日</div>`;
+  }).join('');
+}
+
+function toggleSrTail(d) {
+  if (srDraftTails.has(d)) srDraftTails.delete(d);
+  else srDraftTails.add(d);
+  renderSrTailChips();
+}
+
+function saveStoreRuleModal() {
+  const store = getCurrentStore();
+  if (!store) return;
+  const name = document.getElementById('srName').value.trim();
+  if (!name) { alert('店舗名を入力してください'); return; }
+
+  const rawDays = normalizeText(document.getElementById('srFixedDays').value);
+  const days = rawDays
+    .split(/[,、\s]+/)
+    .map(x => Number(x.trim()))
+    .filter(n => !isNaN(n) && n >= 1 && n <= 31);
+
+  store.name = name;
+  store.eventRule = normalizeEventRule({
+    tails: [...srDraftTails],
+    days,
+    zoromeDay: document.getElementById('srZoromeDay').checked,
+    zoromeMonthDay: document.getElementById('srZoromeMonthDay').checked
+  });
+
+  saveState();
+  closeStoreRuleModal();
+  renderSelectors();
+  applyAutoDayTypeToInput();
+  applyAutoPredDayType();
+  refreshAllViews();
+  showToast(`「${name}」の特定日ルールを保存しました`);
 }
 
 function openMachineModal() {
@@ -1136,6 +1378,28 @@ function switchTab(tabId) {
   refreshAllViews();
 }
 
+function jumpToNextDayPrediction() {
+  const date = document.getElementById('inDate').value;
+  if (!date) {
+    showToast('稼働日が選択されていません');
+    return;
+  }
+  const dayRecs = getFilteredRecords().filter(r => r.date === date);
+  if (dayRecs.length === 0) {
+    showToast('この日の登録データがまだありません');
+    return;
+  }
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'predict'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-predict'));
+  populatePredDates(false);
+  const sel = document.getElementById('predBaseDate');
+  sel.value = date;
+  applyAutoPredDayType();
+  renderPrediction();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  showToast(`${date} の翌日 (${addDaysStr(date, 1)}) を予測表示しました`);
+}
+
 function setBaseScope(scope) {
   baseScope = scope;
   document.getElementById('baseScopeMachine').classList.toggle('active', scope === 'machine');
@@ -1204,7 +1468,7 @@ function saveRecord(nextUnit) {
 
 // === スマートパーサー ===
 function normalizeText(str) {
-  return str.replace(/[０-９＋－\u2212ー]/g, s => {
+  return String(str || '').replace(/[０-９＋－\u2212ー]/g, s => {
     if (s === '＋') return '+';
     if (s === '－' || s === '\u2212' || s === 'ー') return '-';
     return String.fromCharCode(s.charCodeAt(0) - 0xFEE0);
@@ -1320,6 +1584,8 @@ function editRecord(id) {
   if (!r) return;
   document.getElementById('inDate').value = r.date;
   document.getElementById('inDayType').value = r.dayType;
+  const hint = document.getElementById('inDayTypeHint');
+  if (hint) hint.textContent = '登録済み区分を維持';
   document.getElementById('inUnit').value = r.unit;
   document.getElementById('inGames').value = r.games;
   document.getElementById('inBig').value = r.big;
@@ -1332,12 +1598,24 @@ function editRecord(id) {
 function renderDayRecords() {
   const date = document.getElementById('inDate').value;
   const machine = getCurrentMachine();
+  const store = getCurrentStore();
   const list = getFilteredRecords()
     .filter(r => r.date === date)
     .sort((a, b) => a.unit - b.unit);
 
   document.getElementById('dayListTitle').textContent = `${date || '未選択'} の登録データ`;
   document.getElementById('dayListCount').textContent = `${list.length}台`;
+
+  const jumpBar = document.getElementById('jumpPredictBar');
+  const jumpDesc = document.getElementById('jumpPredictDesc');
+  if (list.length > 0 && date) {
+    const nextDate = addDaysStr(date, 1);
+    const nextType = DAY_TYPES[detectDayTypeForDate(nextDate, store)];
+    jumpBar.style.display = 'flex';
+    jumpDesc.textContent = `翌日 ${nextDate}（想定区分: ${nextType}）の狙い台ランキングへ移動`;
+  } else {
+    jumpBar.style.display = 'none';
+  }
 
   const tbody = document.getElementById('dayRecordsBody');
   if (list.length === 0) {
@@ -1805,17 +2083,25 @@ function renderTrendStats() {
 }
 
 // === 4. 狙い台予測 ===
-function populatePredDates() {
+function populatePredDates(forceAutoType) {
   const recs = getFilteredRecords();
   const dates = [...new Set(recs.map(r => r.date))].sort().reverse();
   const sel = document.getElementById('predBaseDate');
   const prevVal = sel.value;
   if (dates.length === 0) {
     sel.innerHTML = '<option value="">データなし</option>';
+    const hint = document.getElementById('predDayTypeHint');
+    if (hint) hint.textContent = '';
     return;
   }
   sel.innerHTML = dates.map(d => `<option value="${d}">${d} の翌日 (${addDaysStr(d, 1)}) を予測</option>`).join('');
-  if (dates.includes(prevVal)) sel.value = prevVal;
+  if (dates.includes(prevVal)) {
+    sel.value = prevVal;
+    if (forceAutoType) applyAutoPredDayType();
+  } else {
+    sel.value = dates[0];
+    applyAutoPredDayType();
+  }
 }
 
 function renderPrediction() {
@@ -2135,7 +2421,7 @@ function renderAtBaseCard() {
     </div>
     <div class="stat-box">
       <div class="val" style="color:${gap >= 400 ? '#fbbf24' : 'var(--muted)'};">${gap > 0 ? '+' : ''}${gap.toLocaleString()}枚</div>
-      <div class="lbl">平均 − 中央値 (偏り)</div>
+      <div class="lbl">平均 － 中央値 (偏り)</div>
     </div>
   `;
 
@@ -2214,12 +2500,12 @@ function renderAtUnluckyCard() {
   }).join('');
 }
 
-function refreshAllViews() {
+function refreshAllViews(forceAutoPredType) {
   renderBackupAlert();
   renderDayRecords();
   renderBaseStats();
   renderTrendStats();
-  populatePredDates();
+  populatePredDates(!!forceAutoPredType);
   renderPrediction();
 }
 
@@ -2291,6 +2577,7 @@ function handleImportJSON(e) {
         throw new Error('不正なデータ形式です');
       }
       if (importMode === 'replace') {
+        parsed.stores.forEach(s => { s.eventRule = normalizeEventRule(s.eventRule); });
         parsed.machines.forEach(m => {
           if (m.regThreshold === undefined) m.regThreshold = 0;
           if (m.name === 'スマスロ カバネリ海門決戦') m.name = 'スマスロ 甲鉄城のカバネリ 海門決戦';
@@ -2301,17 +2588,22 @@ function handleImportJSON(e) {
         state = parsed;
         saveState();
         renderSelectors();
-        refreshAllViews();
+        applyAutoDayTypeToInput();
+        refreshAllViews(true);
         closeDataModal();
         showToast('データを上書き復元しました');
       } else {
         const storeIdMap = {};
         parsed.stores.forEach(s => {
+          const incomingRule = normalizeEventRule(s.eventRule);
           const existing = state.stores.find(x => x.id === s.id || x.name === s.name);
           if (existing) {
+            if (!hasAnyEventRule(existing.eventRule) && hasAnyEventRule(incomingRule)) {
+              existing.eventRule = incomingRule;
+            }
             storeIdMap[s.id] = existing.id;
           } else {
-            state.stores.push(s);
+            state.stores.push({ ...s, eventRule: incomingRule });
             storeIdMap[s.id] = s.id;
           }
         });
@@ -2354,7 +2646,8 @@ function handleImportJSON(e) {
 
         saveState();
         renderSelectors();
-        refreshAllViews();
+        applyAutoDayTypeToInput();
+        refreshAllViews(true);
         closeDataModal();
         showToast(`統合完了: 新規${added}件 / 更新${updated}件`);
       }
@@ -2374,11 +2667,14 @@ function deleteSampleStore() {
   }
   state.stores = state.stores.filter(s => s.id !== 's_sample');
   state.records = state.records.filter(r => r.storeId !== 's_sample');
-  if (state.stores.length === 0) state.stores.push({ id: 's1', name: 'マイホールA' });
+  if (state.stores.length === 0) {
+    state.stores.push({ id: 's1', name: 'マイホールA', eventRule: { tails: [], days: [], zoromeDay: false, zoromeMonthDay: false } });
+  }
   if (state.currentStoreId === 's_sample') state.currentStoreId = state.stores[0].id;
   saveState();
   renderSelectors();
-  refreshAllViews();
+  applyAutoDayTypeToInput();
+  refreshAllViews(true);
   closeDataModal();
   showToast('サンプル店舗データを削除しました');
 }
@@ -2387,7 +2683,7 @@ function clearAllData() {
   if (!confirm('登録済みの全データを削除して初期化しますか？')) return;
   localStorage.removeItem(STORAGE_KEY);
   state = {
-    stores: [{ id: 's1', name: 'マイホールA' }],
+    stores: [{ id: 's1', name: 'マイホールA', eventRule: { tails: [], days: [], zoromeDay: false, zoromeMonthDay: false } }],
     machines: DEFAULT_MACHINES_LIST.map(m => ({ ...m })),
     records: [],
     currentStoreId: 's1',
@@ -2397,7 +2693,8 @@ function clearAllData() {
   };
   saveState();
   renderSelectors();
-  refreshAllViews();
+  applyAutoDayTypeToInput();
+  refreshAllViews(true);
   closeDataModal();
   showToast('全データを初期化しました');
 }
@@ -2406,8 +2703,12 @@ function loadSampleData() {
   try {
     const storeId = 's_sample';
     const machineId = 'm1';
-    if (!state.stores.find(s => s.id === storeId)) {
-      state.stores.push({ id: storeId, name: 'サンプルホール（検証用）' });
+    const sampleRule = { tails: [0, 5, 7], days: [], zoromeDay: false, zoromeMonthDay: false };
+    const exStore = state.stores.find(s => s.id === storeId);
+    if (!exStore) {
+      state.stores.push({ id: storeId, name: 'サンプルホール（検証用）', eventRule: sampleRule });
+    } else {
+      exStore.eventRule = sampleRule;
     }
     if (!state.machines.find(m => m.id === machineId)) {
       state.machines.push({ ...DEFAULT_MACHINES_LIST[0] });
@@ -2471,8 +2772,9 @@ function loadSampleData() {
     saveState();
     renderSelectors();
     document.getElementById('inDate').value = lastDateStr;
-    refreshAllViews();
-    showToast('サンプル店舗（8台×14日分）を読み込みました');
+    applyAutoDayTypeToInput();
+    refreshAllViews(true);
+    showToast('サンプル店舗（8台×14日分・特定日0/5/7設定済）を読み込みました');
   } catch (e) {
     showToast('サンプル読込エラー: ' + e.message);
   }
@@ -2482,7 +2784,8 @@ applyTestEnvUI();
 loadState();
 document.getElementById('inDate').value = todayStr();
 renderSelectors();
-refreshAllViews();
+applyAutoDayTypeToInput();
+refreshAllViews(true);
 if ('serviceWorker' in navigator && !IS_TEST_ENV) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('SW register failed:', e));

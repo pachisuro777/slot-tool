@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>実戦収支＆期待値検証ログ v1.5.0</title>
+<title>実戦収支＆期待値検証ログ v1.7.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -88,6 +88,7 @@
   button:active { opacity: 0.75; }
   button.primary { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
   button.success { background: #15803d; border-color: var(--green); color: #fff; }
+  button.warn { background: #b45309; border-color: var(--amber); color: #fff; }
   button.danger { background: #991b1b; border-color: var(--red); color: #fff; }
   button.small { padding: 5px 8px; font-size: 11px; }
   @media (max-width: 420px) {
@@ -148,6 +149,17 @@
   .lp-item { text-align: center; }
   .lp-lbl { font-size: 10px; color: var(--muted); }
   .lp-val { font-size: 15px; font-weight: 800; margin-top: 2px; }
+
+  .bank-hint-bar {
+    margin-top: 8px; padding: 7px 10px; border-radius: 6px;
+    background: rgba(56, 189, 248, 0.09); border: 1px solid rgba(56, 189, 248, 0.3);
+    font-size: 11px; color: #bae6fd; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+  .bank-warn-bar {
+    margin-top: 6px; padding: 8px 10px; border-radius: 6px;
+    background: var(--red-bg); border: 1px solid rgba(239, 68, 68, 0.5);
+    font-size: 11px; color: #fecaca; line-height: 1.45;
+  }
 
   .tag-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
   .tag-chip {
@@ -318,7 +330,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>実戦収支ログ</h1>
-      <span class="ver-badge">v1.5.0</span>
+      <span class="ver-badge">v1.7.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="loadSampleLogs()">サンプル</button>
@@ -356,11 +368,11 @@
       <div class="form-grid">
         <div class="field">
           <label>稼働日</label>
-          <input type="date" id="inDate">
+          <input type="date" id="inDate" onchange="updateLivePreview()">
         </div>
         <div class="field">
           <label>店舗名</label>
-          <input type="text" id="inStore" list="storeList" placeholder="例: マイホールA">
+          <input type="text" id="inStore" list="storeList" placeholder="例: マイホールA" oninput="updateLivePreview()">
           <datalist id="storeList"></datalist>
         </div>
       </div>
@@ -380,7 +392,7 @@
       <!-- 交換率・投資回収 -->
       <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
         <div style="font-size:12px; color:var(--accent); font-weight:700; margin-bottom:6px;">
-          貸出・交換率と投資回収（任意レート・5スロ対応）
+          貸出・交換率と投資回収（任意レート・5スロ・貯メダル・台移動対応）
         </div>
         <div class="preset-row">
           <button type="button" class="preset-btn" onclick="applyRatePreset(46, 46)">等価(46/46)</button>
@@ -391,7 +403,7 @@
           <button type="button" class="preset-btn" onclick="applyRatePreset(200, 200)">5スロ(200/200)</button>
           <button type="button" class="preset-btn" onclick="applyRatePreset(184, 200)">5スロ(184/200)</button>
         </div>
-        <div class="form-grid-3">
+        <div class="form-grid">
           <div class="field">
             <label>貸出(枚/千円)</label>
             <input type="number" step="0.1" id="inLendRate" inputmode="decimal" value="46" oninput="updateLivePreview()">
@@ -400,11 +412,22 @@
             <label>交換(枚/千円)</label>
             <input type="number" step="0.1" id="inExchangeRate" inputmode="decimal" value="52" oninput="updateLivePreview()">
           </div>
+        </div>
+        <div class="form-grid" style="margin-top:8px;">
           <div class="field">
             <label>投資区分</label>
             <select id="inInvestType" onchange="updateLivePreview()">
               <option value="cash">現金投資</option>
               <option value="replay">貯メダル再プレイ</option>
+              <option value="carry">台移動（持ちメダル）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>回収の扱い（貯メダル連動）</label>
+            <select id="inOutType" onchange="updateLivePreview()">
+              <option value="cash">換金する</option>
+              <option value="deposit">貯メダルする</option>
+              <option value="carry">次の台へ持ち運び（精算なし）</option>
             </select>
           </div>
         </div>
@@ -423,6 +446,8 @@
             <input type="number" id="inMedalsOut" inputmode="numeric" placeholder="例: 1250" oninput="updateLivePreview()">
           </div>
         </div>
+        <div id="bankPreviewBar" class="bank-hint-bar" style="display:none;"></div>
+        <div id="replayWarnBar" class="bank-warn-bar" style="display:none;"></div>
       </div>
 
       <!-- 期待値検証＆稼働時間 -->
@@ -510,7 +535,7 @@
         <span id="historyCount" style="font-size:12px;color:var(--muted);font-weight:400;"></span>
       </h2>
       <p style="font-size:11px;color:var(--muted);margin-top:0;">
-        狙い台予測ツール（index.html）に同日・同台番号の閉店データが登録されている場合、最終結果を自動照合して表示します。
+        狙い台予測ツールに同日・同台番号の閉店データが登録されている場合、最終結果を自動照合して表示します。
       </p>
       <div class="form-grid" style="margin-bottom:10px;">
         <div class="field">
@@ -546,6 +571,32 @@
         </div>
       </h2>
       <div class="stat-boxes" id="summaryBoxes"></div>
+    </div>
+
+    <!-- 店舗別 貯メダル残高（台帳） -->
+    <div class="card">
+      <h2>
+        <span>店舗別 貯メダル残高（台帳）</span>
+        <button type="button" class="small primary" onclick="addOrEditBankPrompt('')">＋残高を手動登録</button>
+      </h2>
+      <p style="font-size:11px;color:var(--muted);margin-top:0;">
+        実戦登録の「再プレイ／貯メダルする」に連動して自動増減します。「換金」は残高からの精算のみを行い、実戦収支へ二重計上しません。
+      </p>
+      <div class="stat-boxes" id="bankSummaryBoxes" style="grid-template-columns: repeat(2, 1fr);"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>店舗名 (1日上限)</th>
+              <th>現在残高</th>
+              <th>換金目安</th>
+              <th>更新日</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="medalBankBody"></tbody>
+        </table>
+      </div>
     </div>
 
     <div class="card">
@@ -678,7 +729,7 @@
     <div class="card">
       <h2>閉店データ照合（答え合わせサマリー）</h2>
       <p style="font-size:11px; color:var(--muted); margin-top:0;">
-        index.html の登録データと一致した実戦から、最終的に高挙動だった台をどれくらい掴めていたかを集計します。
+        狙い台予測ツールの登録データと一致した実戦から、最終的に高挙動だった台をどれくらい掴めていたかを集計します。
       </p>
       <div class="stat-boxes" id="closingSummaryBoxes"></div>
     </div>
@@ -729,7 +780,7 @@
 </div>
 
 <footer>
-  実戦収支＆期待値検証ログ v1.5.0 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
+  実戦収支＆期待値検証ログ v1.7.0 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
 </footer>
 
 <!-- データ管理モーダル -->
@@ -789,8 +840,9 @@ const DEFAULT_MACHINES = [
 ];
 
 let logState = {
-  lastRates: { lend: 46, exchange: 52, investType: 'cash' },
+  lastRates: { lend: 46, exchange: 52, investType: 'cash', outType: 'cash' },
   logs: [],
+  medalBank: {},
   backupMeta: { lastExportAt: null, changes: 0 }
 };
 
@@ -831,7 +883,14 @@ function loadLogState() {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.logs)) {
-        if (!parsed.lastRates) parsed.lastRates = { lend: 46, exchange: 52, investType: 'cash' };
+        if (!parsed.lastRates) parsed.lastRates = { lend: 46, exchange: 52, investType: 'cash', outType: 'cash' };
+        if (!parsed.lastRates.outType) parsed.lastRates.outType = 'cash';
+        if (!parsed.medalBank || typeof parsed.medalBank !== 'object') parsed.medalBank = {};
+        Object.keys(parsed.medalBank).forEach(k => {
+          if (parsed.medalBank[k] && parsed.medalBank[k].replayLimit === undefined) {
+            parsed.medalBank[k].replayLimit = 0;
+          }
+        });
         if (!parsed.backupMeta) parsed.backupMeta = { lastExportAt: null, changes: 0 };
         logState = parsed;
       }
@@ -932,7 +991,7 @@ function showToast(msg) {
   const el = document.getElementById('toast');
   el.textContent = msg;
   el.classList.add('show');
-  setTimeout(() => el.classList.remove('show'), 2200);
+  setTimeout(() => el.classList.remove('show'), 2500);
 }
 
 function escapeHtml(str) {
@@ -955,6 +1014,149 @@ function fmtSign(num, suffix = '') {
 function signClass(num) {
   if (num === null || num === undefined || isNaN(num) || num === 0) return 'num-zero';
   return num > 0 ? 'num-pos' : 'num-neg';
+}
+
+function calcBankDelta(investType, outType, inMedals, outMedals) {
+  let delta = 0;
+  if (investType === 'replay') delta -= (Number(inMedals) || 0);
+  if (outType === 'deposit') delta += (Number(outMedals) || 0);
+  return delta;
+}
+
+function getDailyReplayUsed(date, storeName, excludeId) {
+  if (!date || !storeName) return 0;
+  return logState.logs.reduce((sum, l) => {
+    if (l.id === excludeId) return sum;
+    if (l.date === date && l.store === storeName && l.investType === 'replay') {
+      return sum + (Number(l.inMedals) || 0);
+    }
+    return sum;
+  }, 0);
+}
+
+function applyBankDelta(storeName, delta, exchangeRate) {
+  if (!storeName || !delta) return;
+  if (!logState.medalBank) logState.medalBank = {};
+  if (!logState.medalBank[storeName]) {
+    logState.medalBank[storeName] = { balance: 0, exchangeRate: exchangeRate || 52, replayLimit: 0, updatedAt: todayStr() };
+  }
+  logState.medalBank[storeName].balance = Math.max(0, (Number(logState.medalBank[storeName].balance) || 0) + delta);
+  if (exchangeRate && exchangeRate > 0) logState.medalBank[storeName].exchangeRate = exchangeRate;
+  logState.medalBank[storeName].updatedAt = todayStr();
+}
+
+function addOrEditBankPrompt(targetStore) {
+  const storeName = targetStore || prompt('貯メダルを登録する店舗名を入力してください:', document.getElementById('inStore').value.trim() || '');
+  if (!storeName || !storeName.trim()) return;
+  const s = storeName.trim();
+  if (!logState.medalBank) logState.medalBank = {};
+  const cur = logState.medalBank[s] || { balance: 0, exchangeRate: logState.lastRates.exchange || 52, replayLimit: 0 };
+
+  const balStr = prompt(`「${s}」の現在の貯メダル残高（枚）を入力してください:`, String(cur.balance));
+  if (balStr === null) return;
+  const bal = Math.max(0, Math.round(Number(balStr) || 0));
+
+  const rateStr = prompt(`「${s}」の交換率（枚/千円）を入力してください:`, String(cur.exchangeRate || 52));
+  const rate = (rateStr !== null && Number(rateStr) > 0) ? Number(rateStr) : (cur.exchangeRate || 52);
+
+  const limStr = prompt(`「${s}」の1日再プレイ上限（枚）を入力してください（0 で無制限）:`, String(cur.replayLimit || 0));
+  const lim = (limStr !== null && !isNaN(Number(limStr))) ? Math.max(0, Math.round(Number(limStr))) : (cur.replayLimit || 0);
+
+  logState.medalBank[s] = { balance: bal, exchangeRate: rate, replayLimit: lim, updatedAt: todayStr() };
+  saveLogState();
+  populateDatalists();
+  updateLivePreview();
+  refreshViews();
+  const limTxt = lim > 0 ? `／上限 ${lim}枚` : '／無制限';
+  showToast(`「${s}」を ${bal.toLocaleString()}枚${limTxt} に設定しました`);
+}
+
+function cashoutBankEntry(storeName) {
+  if (!logState.medalBank || !logState.medalBank[storeName]) return;
+  const entry = logState.medalBank[storeName];
+  const curBal = Number(entry.balance) || 0;
+  if (curBal <= 0) {
+    showToast('残高が0枚のため精算できません');
+    return;
+  }
+  const str = prompt(`「${storeName}」の貯メダル（現在 ${curBal.toLocaleString()}枚）から換金・精算する枚数を入力してください:`, String(curBal));
+  if (str === null) return;
+  const take = Math.round(Number(str));
+  if (isNaN(take) || take <= 0) {
+    alert('1以上の枚数を入力してください');
+    return;
+  }
+  if (take > curBal) {
+    alert(`現在残高（${curBal.toLocaleString()}枚）を超えています`);
+    return;
+  }
+  const rate = Number(entry.exchangeRate) || 52;
+  const yen = Math.round((take / rate) * 1000);
+  entry.balance = curBal - take;
+  entry.updatedAt = todayStr();
+  saveLogState();
+  updateLivePreview();
+  refreshViews();
+  showToast(`${take.toLocaleString()}枚を精算（目安 約${yen.toLocaleString()}円）／残高 ${entry.balance.toLocaleString()}枚`);
+}
+
+function deleteBankEntry(storeName) {
+  if (!confirm(`「${storeName}」の貯メダル台帳行を削除しますか？（実戦ログ自体は消えません）`)) return;
+  if (logState.medalBank && logState.medalBank[storeName]) {
+    delete logState.medalBank[storeName];
+    saveLogState();
+    updateLivePreview();
+    refreshViews();
+    showToast(`「${storeName}」を台帳から削除しました`);
+  }
+}
+
+function renderMedalBankCard() {
+  const sumEl = document.getElementById('bankSummaryBoxes');
+  const tbody = document.getElementById('medalBankBody');
+  if (!sumEl || !tbody) return;
+
+  const bank = logState.medalBank || {};
+  const entries = Object.keys(bank).map(k => ({ store: k, ...bank[k] }))
+    .sort((a, b) => (b.balance || 0) - (a.balance || 0));
+
+  let totMedals = 0, totYen = 0;
+  entries.forEach(e => {
+    const b = Number(e.balance) || 0;
+    const r = Number(e.exchangeRate) || 52;
+    totMedals += b;
+    totYen += Math.round((b / r) * 1000);
+  });
+
+  sumEl.innerHTML = `
+    <div class="stat-box"><div class="val" style="color:var(--accent);">${totMedals.toLocaleString()}枚</div><div class="lbl">全店舗 貯メダル合計 (${entries.length}店)</div></div>
+    <div class="stat-box"><div class="val num-pos">約${totYen.toLocaleString()}円</div><div class="lbl">換金目安合計</div></div>
+  `;
+
+  if (entries.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:12px;">貯メダル台帳はまだ空です（実戦登録で「貯メダルする」を選ぶか、右上のボタンから登録できます）</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = entries.map(e => {
+    const b = Number(e.balance) || 0;
+    const r = Number(e.exchangeRate) || 52;
+    const lim = Number(e.replayLimit) || 0;
+    const limBadge = lim > 0 ? `<div style="font-size:10px;color:var(--muted);">上限 ${lim.toLocaleString()}枚/日</div>` : `<div style="font-size:10px;color:var(--muted);">上限なし</div>`;
+    const yen = Math.round((b / r) * 1000);
+    const escStore = escapeHtml(e.store).replace(/'/g, ''');
+    return `<tr>
+      <td><strong>${escapeHtml(e.store)}</strong>${limBadge}</td>
+      <td><strong style="color:var(--accent);">${b.toLocaleString()}枚</strong></td>
+      <td class="num-pos">約${yen.toLocaleString()}円</td>
+      <td style="color:var(--muted);">${e.updatedAt || '-'}</td>
+      <td>
+        <button type="button" class="small warn" onclick="cashoutBankEntry('${escStore}')">換金</button>
+        <button type="button" class="small" onclick="addOrEditBankPrompt('${escStore}')">修正</button>
+        <button type="button" class="small danger" onclick="deleteBankEntry('${escStore}')">×</button>
+      </td>
+    </tr>`;
+  }).join('');
 }
 
 function renderBackupAlert() {
@@ -991,6 +1193,7 @@ function populateDatalists() {
     if (l.store) stores.add(l.store);
     if (l.machine) machines.add(l.machine);
   });
+  Object.keys(logState.medalBank || {}).forEach(s => { if (s) stores.add(s); });
 
   document.getElementById('storeList').innerHTML = [...stores].map(s => `<option value="${escapeHtml(s)}">`).join('');
   document.getElementById('machineList').innerHTML = [...machines].map(m => `<option value="${escapeHtml(m)}">`).join('');
@@ -1032,7 +1235,7 @@ function calcMetrics(inMedals, outMedals, lendRate, exchangeRate, investType, my
   const actualDiff = outMedals - inMedals;
   let yen = 0;
   if (lendRate > 0 && exchangeRate > 0) {
-    if (investType === 'replay') {
+    if (investType === 'replay' || investType === 'carry') {
       yen = Math.round(((outMedals - inMedals) / exchangeRate) * 1000);
     } else {
       yen = Math.round((outMedals / exchangeRate) * 1000 - (inMedals / lendRate) * 1000);
@@ -1049,9 +1252,13 @@ function calcMetrics(inMedals, outMedals, lendRate, exchangeRate, investType, my
 }
 
 function updateLivePreview() {
+  const dateStr = document.getElementById('inDate').value;
+  const storeName = document.getElementById('inStore').value.trim();
+  const editId = document.getElementById('editId').value;
   const lend = Number(document.getElementById('inLendRate').value) || 0;
   const exch = Number(document.getElementById('inExchangeRate').value) || 0;
   const invType = document.getElementById('inInvestType').value;
+  const outType = document.getElementById('inOutType').value;
   const inVal = document.getElementById('inMedalsIn').value;
   const outVal = document.getElementById('inMedalsOut').value;
   const myG = Number(document.getElementById('inMyGames').value) || 0;
@@ -1062,7 +1269,7 @@ function updateLivePreview() {
   const outM = Number(outVal) || 0;
 
   if (lend > 0 && inVal !== '') {
-    const costYen = invType === 'replay' && exch > 0
+    const costYen = (invType === 'replay' || invType === 'carry') && exch > 0
       ? Math.round((inM / exch) * 1000)
       : Math.round((inM / lend) * 1000);
     document.getElementById('cashHint').textContent = `約${costYen.toLocaleString()}円`;
@@ -1075,6 +1282,53 @@ function updateLivePreview() {
     document.getElementById('outHint').textContent = `約${retYen.toLocaleString()}円`;
   } else {
     document.getElementById('outHint').textContent = '';
+  }
+
+  const bankBar = document.getElementById('bankPreviewBar');
+  const warnBar = document.getElementById('replayWarnBar');
+  const delta = calcBankDelta(invType, outType, inM, outM);
+  const bankEntry = storeName && logState.medalBank ? logState.medalBank[storeName] : null;
+  const curBal = bankEntry ? (Number(bankEntry.balance) || 0) : null;
+  const replayLim = bankEntry ? (Number(bankEntry.replayLimit) || 0) : 0;
+
+  let prevDelta = 0;
+  if (editId) {
+    const prevLog = logState.logs.find(x => x.id === editId);
+    if (prevLog && prevLog.store === storeName && prevLog.bankDelta) {
+      prevDelta = prevLog.bankDelta;
+    }
+  }
+
+  if (delta !== 0 || curBal !== null || invType === 'carry' || outType === 'carry') {
+    bankBar.style.display = 'flex';
+    const curTxt = curBal !== null ? `現在貯メダル: ${curBal.toLocaleString()}枚` : '現在貯メダル: 未登録(0枚)';
+    const effCur = Math.max(0, (curBal || 0) - prevDelta);
+    const nextBal = Math.max(0, effCur + delta);
+    let rightTxt = delta !== 0 ? `保存後: ${nextBal.toLocaleString()}枚 (${fmtSign(delta, '枚')})` : '残高変動なし';
+    if (invType === 'carry' && delta === 0) {
+      rightTxt = '台移動（貯メダル・再プレイ上限の消費なし）';
+    } else if (invType === 'replay' && replayLim > 0) {
+      const usedToday = getDailyReplayUsed(dateStr, storeName, editId);
+      const rem = replayLim - (usedToday + inM);
+      rightTxt += ` ｜ 本日残枠: ${rem >= 0 ? rem.toLocaleString() + '枚' : '超過'}`;
+    }
+    bankBar.innerHTML = `<span>${curTxt}</span><strong>${rightTxt}</strong>`;
+  } else {
+    bankBar.style.display = 'none';
+  }
+
+  if (invType === 'replay' && replayLim > 0 && inM > 0) {
+    const usedToday = getDailyReplayUsed(dateStr, storeName, editId);
+    const totalToday = usedToday + inM;
+    if (totalToday > replayLim) {
+      const over = totalToday - replayLim;
+      warnBar.style.display = 'block';
+      warnBar.innerHTML = `<strong>1日再プレイ上限を超過しています（警告）:</strong> 本日の再プレイ累計が <strong>${totalToday.toLocaleString()}枚</strong> となり、上限（${replayLim.toLocaleString()}枚）を <strong>${over.toLocaleString()}枚</strong> 超過します。超過分は「現金投資」で別登録するか、投資区分を見直してください。`;
+    } else {
+      warnBar.style.display = 'none';
+    }
+  } else {
+    warnBar.style.display = 'none';
   }
 
   const m = calcMetrics(inM, outM, lend, exch, invType, myG, expP);
@@ -1106,7 +1360,8 @@ function resetForm() {
   document.getElementById('inUnit').value = '';
   document.getElementById('inLendRate').value = logState.lastRates.lend;
   document.getElementById('inExchangeRate').value = logState.lastRates.exchange;
-  document.getElementById('inInvestType').value = logState.lastRates.investType;
+  document.getElementById('inInvestType').value = logState.lastRates.investType || 'cash';
+  document.getElementById('inOutType').value = logState.lastRates.outType || 'cash';
   document.getElementById('inCashK').value = '';
   document.getElementById('inMedalsIn').value = '';
   document.getElementById('inMedalsOut').value = '';
@@ -1130,6 +1385,7 @@ function saveLog() {
   const lendRate = Number(document.getElementById('inLendRate').value);
   const exchangeRate = Number(document.getElementById('inExchangeRate').value);
   const investType = document.getElementById('inInvestType').value;
+  const outType = document.getElementById('inOutType').value;
   const inStr = document.getElementById('inMedalsIn').value;
   const outStr = document.getElementById('inMedalsOut').value;
   const myGamesStr = document.getElementById('inMyGames').value;
@@ -1162,13 +1418,14 @@ function saveLog() {
   const myBig = myBigStr === '' ? null : Math.max(0, Number(myBigStr) || 0);
   const myReg = myRegStr === '' ? null : Math.max(0, Number(myRegStr) || 0);
   const m = calcMetrics(inMedals, outMedals, lendRate, exchangeRate, investType, myGames, expPayout);
+  const bankDelta = calcBankDelta(investType, outType, inMedals, outMedals);
 
   const editId = document.getElementById('editId').value;
   const record = {
     id: editId || ('log_' + Date.now() + Math.random().toString(36).slice(2, 6)),
     date, store, machine,
     unit: unitStr === '' ? null : Number(unitStr),
-    lendRate, exchangeRate, investType,
+    lendRate, exchangeRate, investType, outType, bankDelta,
     inMedals, outMedals,
     actualDiff: m.actualDiff,
     yen: m.yen,
@@ -1184,14 +1441,28 @@ function saveLog() {
     memo
   };
 
-  logState.lastRates = { lend: lendRate, exchange: exchangeRate, investType };
+  logState.lastRates = {
+    lend: lendRate,
+    exchange: exchangeRate,
+    investType: investType === 'carry' ? (logState.lastRates.investType || 'cash') : investType,
+    outType: outType === 'carry' ? (logState.lastRates.outType || 'cash') : outType
+  };
 
   if (editId) {
     const idx = logState.logs.findIndex(x => x.id === editId);
-    if (idx >= 0) logState.logs[idx] = record;
-    else logState.logs.push(record);
+    if (idx >= 0) {
+      const prev = logState.logs[idx];
+      if (prev.bankDelta) applyBankDelta(prev.store, -prev.bankDelta, prev.exchangeRate);
+      logState.logs[idx] = record;
+    } else {
+      logState.logs.push(record);
+    }
   } else {
     logState.logs.push(record);
+  }
+
+  if (bankDelta !== 0) {
+    applyBankDelta(store, bankDelta, exchangeRate);
   }
 
   if (!logState.backupMeta) logState.backupMeta = { lastExportAt: null, changes: 0 };
@@ -1218,22 +1489,28 @@ function loadSampleLogs() {
     };
 
     const samples = [
-      { id: 'smp_log_1', date: dt(6), store: 'サンプルホール（検証用）', machine: 'マイジャグラーⅥ', unit: 103, lendRate: 46, exchangeRate: 52, investType: 'cash', inMedals: 460, outMedals: 1850, myGames: 4200, hours: 5.5, expPayout: 105.8, p4Plus: 78.5, myBig: 19, myReg: 16, tags: ['特定日・根拠あり', '予測ツール上位'], memo: 'サンプル：根拠通りツモ' },
-      { id: 'smp_log_2', date: dt(4), store: 'サンプルホール（検証用）', machine: 'マイジャグラーⅥ', unit: 107, lendRate: 46, exchangeRate: 52, investType: 'replay', inMedals: 1380, outMedals: 250, myGames: 3100, hours: 4.0, expPayout: 102.4, p4Plus: 58.0, myBig: 8, myReg: 13, tags: ['並び・末尾狙い'], memo: 'サンプル：期待値プラス下振れ' },
-      { id: 'smp_log_3', date: dt(4), store: 'サンプルホール（検証用）', machine: 'L戦国乙女5 業火を穿つ宿焔の双刃', unit: 205, lendRate: 46, exchangeRate: 52, investType: 'cash', inMedals: 920, outMedals: 120, myGames: 1400, hours: 2.0, expPayout: 98.2, p4Plus: 12.0, tags: ['取り戻し(チルト)'], memo: 'サンプル：負け後の追いかけ' },
-      { id: 'smp_log_4', date: dt(2), store: 'サンプルホール（検証用）', machine: 'L南国育ち SPECIAL', unit: 301, lendRate: 46, exchangeRate: 52, investType: 'cash', inMedals: 460, outMedals: 1280, myGames: 1800, hours: 2.5, expPayout: 98.8, p4Plus: 18.0, tags: ['なんとなく・遊び'], memo: 'サンプル：ヒキ勝ち' },
-      { id: 'smp_log_5', date: dt(0), store: 'サンプルホール（検証用）', machine: 'マイジャグラーⅥ', unit: 102, lendRate: 46, exchangeRate: 52, investType: 'replay', inMedals: 320, outMedals: 1620, myGames: 3600, hours: 4.5, expPayout: 104.5, p4Plus: 71.2, myBig: 16, myReg: 14, tags: ['特定日・根拠あり', '並び・末尾狙い'], memo: 'サンプル：並び箇所で好挙動' }
+      { id: 'smp_log_1', date: dt(6), store: 'サンプルホール（検証用）', machine: 'マイジャグラーⅥ', unit: 103, lendRate: 46, exchangeRate: 52, investType: 'cash', outType: 'deposit', inMedals: 460, outMedals: 1850, myGames: 4200, hours: 5.5, expPayout: 105.8, p4Plus: 78.5, myBig: 19, myReg: 16, tags: ['特定日・根拠あり', '予測ツール上位'], memo: 'サンプル：根拠通りツモ' },
+      { id: 'smp_log_2', date: dt(4), store: 'サンプルホール（検証用）', machine: 'マイジャグラーⅥ', unit: 107, lendRate: 46, exchangeRate: 52, investType: 'replay', outType: 'deposit', inMedals: 460, outMedals: 250, myGames: 3100, hours: 4.0, expPayout: 102.4, p4Plus: 58.0, myBig: 8, myReg: 13, tags: ['並び・末尾狙い'], memo: 'サンプル：期待値プラス下振れ' },
+      { id: 'smp_log_3', date: dt(4), store: 'サンプルホール（検証用）', machine: 'L戦国乙女5 業火を穿つ宿焔の双刃', unit: 205, lendRate: 46, exchangeRate: 52, investType: 'cash', outType: 'cash', inMedals: 920, outMedals: 120, myGames: 1400, hours: 2.0, expPayout: 98.2, p4Plus: 12.0, tags: ['取り戻し(チルト)'], memo: 'サンプル：負け後の追いかけ' },
+      { id: 'smp_log_4', date: dt(2), store: 'サンプルホール（検証用）', machine: 'L南国育ち SPECIAL', unit: 301, lendRate: 46, exchangeRate: 52, investType: 'cash', outType: 'cash', inMedals: 460, outMedals: 1280, myGames: 1800, hours: 2.5, expPayout: 98.8, p4Plus: 18.0, tags: ['なんとなく・遊び'], memo: 'サンプル：ヒキ勝ち' },
+      { id: 'smp_log_5', date: dt(0), store: 'サンプルホール（検証用）', machine: 'マイジャグラーⅥ', unit: 102, lendRate: 46, exchangeRate: 52, investType: 'replay', outType: 'deposit', inMedals: 320, outMedals: 1620, myGames: 3600, hours: 4.5, expPayout: 104.5, p4Plus: 71.2, myBig: 16, myReg: 14, tags: ['特定日・根拠あり', '並び・末尾狙い'], memo: 'サンプル：並び箇所で好挙動' }
     ];
+
+    if (!logState.medalBank) logState.medalBank = {};
+    logState.medalBank['サンプルホール（検証用）'] = { balance: 0, exchangeRate: 52, replayLimit: 460, updatedAt: todayStr() };
 
     samples.forEach(s => {
       const m = calcMetrics(s.inMedals, s.outMedals, s.lendRate, s.exchangeRate, s.investType, s.myGames, s.expPayout);
+      const bankDelta = calcBankDelta(s.investType, s.outType, s.inMedals, s.outMedals);
       logState.logs.push({
         ...s,
+        bankDelta,
         actualDiff: m.actualDiff,
         yen: m.yen,
         expectedDiff: m.expectedDiff,
         luckDiff: m.luckDiff
       });
+      if (bankDelta !== 0) applyBankDelta(s.store, bankDelta, s.exchangeRate);
     });
 
     saveLogState();
@@ -1279,6 +1556,7 @@ function editLog(id) {
   document.getElementById('inLendRate').value = r.lendRate;
   document.getElementById('inExchangeRate').value = r.exchangeRate;
   document.getElementById('inInvestType').value = r.investType || 'cash';
+  document.getElementById('inOutType').value = r.outType || 'cash';
   document.getElementById('inCashK').value = '';
   document.getElementById('inMedalsIn').value = r.inMedals;
   document.getElementById('inMedalsOut').value = r.outMedals;
@@ -1298,8 +1576,13 @@ function editLog(id) {
 
 function deleteLog(id) {
   if (!confirm('この実戦ログを削除しますか？')) return;
+  const target = logState.logs.find(x => x.id === id);
+  if (target && target.bankDelta) {
+    applyBankDelta(target.store, -target.bankDelta, target.exchangeRate);
+  }
   logState.logs = logState.logs.filter(x => x.id !== id);
   saveLogState();
+  updateLivePreview();
   refreshViews();
   showToast('削除しました');
 }
@@ -1344,7 +1627,10 @@ function renderHistory() {
     const unitTxt = l.unit !== null ? ` #${l.unit}` : '';
     const isLow = (Number(l.lendRate) || 46) > 60;
     const rateTag = isLow ? '[低貸]' : '';
-    const rateTxt = l.investType === 'replay' ? `貯メダル(${l.exchangeRate}枚)` : `${l.lendRate}/${l.exchangeRate}枚`;
+    const rateTxt = l.investType === 'replay'
+      ? `再プレイ(${l.exchangeRate}枚)`
+      : (l.investType === 'carry' ? `台移動(${l.exchangeRate}枚)` : `${l.lendRate}/${l.exchangeRate}枚`);
+    const outTxt = l.outType === 'deposit' ? '・貯メダル' : (l.outType === 'carry' ? '・次台へ持越' : '');
     const hoursTxt = (l.hours && l.hours > 0) ? ` ｜ ${l.hours}h` : '';
     const expTxt = l.expectedDiff !== null
       ? `<span class="${signClass(l.expectedDiff)}">${fmtSign(l.expectedDiff, '枚')}</span> <span style="font-size:10px;color:var(--muted);">(${l.expPayout}%)</span>`
@@ -1377,7 +1663,7 @@ function renderHistory() {
       <div class="log-head">
         <div>
           <div class="log-title">${rateTag}${escapeHtml(l.machine)}${unitTxt}</div>
-          <div class="log-meta">${l.date} ｜ ${escapeHtml(l.store)} ｜ ${rateTxt}${l.myGames ? ` ｜ ${l.myGames.toLocaleString()}G` : ''}${hoursTxt}</div>
+          <div class="log-meta">${l.date} ｜ ${escapeHtml(l.store)} ｜ ${rateTxt}${outTxt}${l.myGames ? ` ｜ ${l.myGames.toLocaleString()}G` : ''}${hoursTxt}</div>
         </div>
         <div style="display:flex;gap:4px;">
           <button class="small" onclick="editLog('${l.id}')">編集</button>
@@ -1400,6 +1686,8 @@ function renderHistory() {
 function renderStats() {
   const logs = filterByRate([...logState.logs]).sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
   const alertEl = document.getElementById('statsAlert');
+
+  renderMedalBankCard();
 
   if (logs.length === 0) {
     alertEl.innerHTML = '<div class="alert info">該当する実戦ログがありません。「1. 実戦登録」または右上の「サンプル」からデータを追加してください。</div>';
@@ -1843,7 +2131,7 @@ function calcSampleSD(arr) {
 }
 
 function investYenOf(l) {
-  const rate = l.investType === 'replay' ? (Number(l.exchangeRate) || 52) : (Number(l.lendRate) || 46);
+  const rate = (l.investType === 'replay' || l.investType === 'carry') ? (Number(l.exchangeRate) || 52) : (Number(l.lendRate) || 46);
   return rate > 0 ? Math.round((l.inMedals / rate) * 1000) : 0;
 }
 
@@ -2231,8 +2519,9 @@ function checkHandoffParams() {
 function openDataModal() {
   const bytes = new Blob([JSON.stringify(logState)]).size;
   const kb = (bytes / 1024).toFixed(1);
+  const bankCnt = Object.keys(logState.medalBank || {}).length;
   document.getElementById('storageInfoBox').innerHTML =
-    `登録実戦ログ: <strong>${logState.logs.length}件</strong><br>使用容量: <strong>${kb} KB</strong>（目安上限 約5,000 KB）`;
+    `登録実戦ログ: <strong>${logState.logs.length}件</strong> ／ 貯メダル台帳: <strong>${bankCnt}店舗</strong><br>使用容量: <strong>${kb} KB</strong>（目安上限 約5,000 KB）`;
   document.getElementById('dataModal').classList.add('open');
 }
 function closeDataModal() { document.getElementById('dataModal').classList.remove('open'); }
@@ -2257,10 +2546,12 @@ function csvEsc(v) {
 }
 
 function exportCSV() {
-  const header = ['稼働日', '店舗名', '機種名', '台番号', '貸出(枚/k)', '交換(枚/k)', '投資区分', '投資枚数', '回収枚数', '実差枚', '現金収支(円)', '自力回転数', '自力BIG', '自力REG', '稼働時間(h)', '期待機械割(%)', '理論期待差枚', 'ヒキ乖離', 'タグ', 'メモ'];
+  const header = ['稼働日', '店舗名', '機種名', '台番号', '貸出(枚/k)', '交換(枚/k)', '投資区分', '回収の扱い', '投資枚数', '回収枚数', '実差枚', '現金収支(円)', '自力回転数', '自力BIG', '自力REG', '稼働時間(h)', '期待機械割(%)', '理論期待差枚', 'ヒキ乖離', 'タグ', 'メモ'];
   const rows = logState.logs.map(l => [
     l.date, l.store, l.machine, l.unit !== null ? l.unit : '',
-    l.lendRate, l.exchangeRate, l.investType === 'replay' ? '貯メダル' : '現金',
+    l.lendRate, l.exchangeRate,
+    l.investType === 'replay' ? '再プレイ' : (l.investType === 'carry' ? '台移動(持玉)' : '現金'),
+    l.outType === 'deposit' ? '貯メダル' : (l.outType === 'carry' ? '次台へ持越' : '換金'),
     l.inMedals, l.outMedals, l.actualDiff, l.yen,
     l.myGames || '', (l.myBig !== null && l.myBig !== undefined) ? l.myBig : '', (l.myReg !== null && l.myReg !== undefined) ? l.myReg : '',
     (l.hours !== null && l.hours !== undefined) ? l.hours : '',
@@ -2293,11 +2584,16 @@ function handleImportJSON(e) {
       const parsed = JSON.parse(reader.result);
       if (!parsed || !Array.isArray(parsed.logs)) throw new Error('不正な収支データ形式です');
       if (importMode === 'replace') {
-        if (!parsed.lastRates) parsed.lastRates = { lend: 46, exchange: 52, investType: 'cash' };
+        if (!parsed.lastRates) parsed.lastRates = { lend: 46, exchange: 52, investType: 'cash', outType: 'cash' };
+        if (!parsed.medalBank || typeof parsed.medalBank !== 'object') parsed.medalBank = {};
+        Object.keys(parsed.medalBank).forEach(k => {
+          if (parsed.medalBank[k] && parsed.medalBank[k].replayLimit === undefined) parsed.medalBank[k].replayLimit = 0;
+        });
         if (!parsed.backupMeta) parsed.backupMeta = { lastExportAt: Date.now(), changes: 0 };
         logState = parsed;
         saveLogState();
         populateDatalists();
+        updateLivePreview();
         refreshViews();
         closeDataModal();
         showToast('収支データを上書き復元しました');
@@ -2308,8 +2604,17 @@ function handleImportJSON(e) {
           if (idx >= 0) { logState.logs[idx] = item; updated++; }
           else { logState.logs.push(item); added++; }
         });
+        if (parsed.medalBank && typeof parsed.medalBank === 'object') {
+          if (!logState.medalBank) logState.medalBank = {};
+          Object.keys(parsed.medalBank).forEach(k => {
+            if (!logState.medalBank[k]) {
+              logState.medalBank[k] = { replayLimit: 0, ...parsed.medalBank[k] };
+            }
+          });
+        }
         saveLogState();
         populateDatalists();
+        updateLivePreview();
         refreshViews();
         closeDataModal();
         showToast(`統合完了: 新規${added}件 / 更新${updated}件`);
@@ -2326,27 +2631,33 @@ function deleteSampleLogs() {
   const before = logState.logs.length;
   logState.logs = logState.logs.filter(l => !String(l.id).startsWith('smp_log_'));
   const removed = before - logState.logs.length;
+  if (logState.medalBank && logState.medalBank['サンプルホール（検証用）']) {
+    delete logState.medalBank['サンプルホール（検証用）'];
+  }
   if (removed === 0) {
     showToast('検証用サンプルログは存在しません');
     return;
   }
   saveLogState();
   populateDatalists();
+  updateLivePreview();
   refreshViews();
   closeDataModal();
   showToast(`サンプルログ ${removed}件 を削除しました`);
 }
 
 function clearAllLogs() {
-  if (!confirm('個人の実戦収支データをすべて削除しますか？（狙い台予測ツールのデータは消えません）')) return;
+  if (!confirm('個人の実戦収支データ（貯メダル台帳含む）をすべて削除しますか？（狙い台予測ツールのデータは消えません）')) return;
   localStorage.removeItem(LOG_STORAGE_KEY);
   logState = {
-    lastRates: { lend: 46, exchange: 52, investType: 'cash' },
+    lastRates: { lend: 46, exchange: 52, investType: 'cash', outType: 'cash' },
     logs: [],
+    medalBank: {},
     backupMeta: { lastExportAt: null, changes: 0 }
   };
   saveLogState();
   populateDatalists();
+  updateLivePreview();
   refreshViews();
   closeDataModal();
   showToast('個人収支データを初期化しました');
