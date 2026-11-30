@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>実戦収支＆期待値検証ログ v1.4.0</title>
+<title>実戦収支＆期待値検証ログ v1.5.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -318,7 +318,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>実戦収支ログ</h1>
-      <span class="ver-badge">v1.4.0</span>
+      <span class="ver-badge">v1.5.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="loadSampleLogs()">サンプル</button>
@@ -629,6 +629,30 @@
       </div>
     </div>
 
+    <!-- AT機限定：荒波度・資金管理レポート -->
+    <div class="card" id="atVolatilityCard" style="display:none;">
+      <h2>荒波度・資金管理レポート（AT機限定）</h2>
+      <p style="font-size:11px; color:var(--muted); margin-top:0;">
+        AT機実戦の投資額と収支の標準偏差（1σ＝ブレ幅の目安）を集計し、必要軍資金の把握に役立てます。
+      </p>
+      <div class="stat-boxes" id="atVolatilitySummary"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>機種名</th>
+              <th>戦数</th>
+              <th>平均投資</th>
+              <th>最大投資</th>
+              <th>標準偏差(1σ)</th>
+              <th>最大差枚</th>
+            </tr>
+          </thead>
+          <tbody id="atVolatilityBody"></tbody>
+        </table>
+      </div>
+    </div>
+
     <div class="card">
       <h2>着席理由タグ別 成績集計</h2>
       <div class="table-wrap">
@@ -705,7 +729,7 @@
 </div>
 
 <footer>
-  実戦収支＆期待値検証ログ v1.4.0 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
+  実戦収支＆期待値検証ログ v1.5.0 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
 </footer>
 
 <!-- データ管理モーダル -->
@@ -860,7 +884,7 @@ function evalSharedRecord(rec, machine) {
     const dLim = machine ? (Number(machine.diffThreshold) || 1500) : 1500;
     isHigh = diff !== null && diff >= dLim;
   }
-  return { status: isHigh ? 'high' : 'low', label: isHigh ? '高挙動' : '低〜中', comb, diff };
+  return { status: isHigh ? 'high' : 'low', label: isHigh ? '高挙動' : '低～中', comb, diff };
 }
 
 function normStr(s) {
@@ -1386,6 +1410,7 @@ function renderStats() {
     document.getElementById('entityStatsBody').innerHTML = '';
     renderCalendar(logs);
     renderJugglerLuckReport([]);
+    renderAtVolatilityReport([]);
     return;
   }
 
@@ -1395,7 +1420,6 @@ function renderStats() {
   let expHours = 0, expYenWithHours = 0;
   const expLogs = [];
 
-  // 最大ドローダウン算出（ピークからの最大下落幅）
   let cumDiff = 0, peakDiff = 0, maxDdDiff = 0;
   let cumYen = 0, peakYen = 0, maxDdYen = 0;
 
@@ -1465,6 +1489,7 @@ function renderStats() {
   renderQuadrants(expLogs);
   renderTagStats(logs);
   renderJugglerLuckReport(logs);
+  renderAtVolatilityReport(logs);
 }
 
 function changeCalMonth(delta) {
@@ -1798,6 +1823,91 @@ function renderJugglerLuckReport(logs) {
   }).join('');
 }
 
+// === AT機限定：荒波度・資金管理レポート ===
+function isATMachineLog(l) {
+  if (sharedCache && Array.isArray(sharedCache.machines)) {
+    const m = sharedCache.machines.find(x => normStr(x.name) === normStr(l.machine));
+    if (m) return m.ruleType === 'diff';
+  }
+  if (JUGGLER_LUCK_SPECS[l.machine]) return false;
+  if (/ジャグラー|ハナハナ|新ハナビ|バーサス|ディスクアップ|クランキー|ワードオブライツ/.test(l.machine || '')) return false;
+  if ((l.myBig !== null && l.myBig !== undefined) || (l.myReg !== null && l.myReg !== undefined)) return false;
+  return true;
+}
+
+function calcSampleSD(arr) {
+  if (!arr || arr.length < 2) return null;
+  const mean = arr.reduce((a, b) => a + b, 0) / arr.length;
+  const variance = arr.reduce((s, v) => s + Math.pow(v - mean, 2), 0) / (arr.length - 1);
+  return Math.sqrt(variance);
+}
+
+function investYenOf(l) {
+  const rate = l.investType === 'replay' ? (Number(l.exchangeRate) || 52) : (Number(l.lendRate) || 46);
+  return rate > 0 ? Math.round((l.inMedals / rate) * 1000) : 0;
+}
+
+function renderAtVolatilityReport(logs) {
+  const card = document.getElementById('atVolatilityCard');
+  if (!card) return;
+
+  const atLogs = logs.filter(isATMachineLog);
+  if (atLogs.length === 0) {
+    card.style.display = 'none';
+    return;
+  }
+  card.style.display = 'block';
+
+  const invMedalsArr = atLogs.map(l => Number(l.inMedals) || 0);
+  const invYenArr = atLogs.map(investYenOf);
+  const diffs = atLogs.map(l => l.actualDiff);
+
+  const avgInvM = Math.round(invMedalsArr.reduce((a, b) => a + b, 0) / atLogs.length);
+  const avgInvY = Math.round(invYenArr.reduce((a, b) => a + b, 0) / atLogs.length);
+  const maxInvM = Math.max(...invMedalsArr);
+  const maxInvY = Math.max(...invYenArr);
+  const sdAll = calcSampleSD(diffs);
+
+  document.getElementById('atVolatilitySummary').innerHTML = `
+    <div class="stat-box">
+      <div class="val" style="color:var(--accent);">${avgInvM.toLocaleString()}枚</div>
+      <div class="lbl">平均投資 (約${avgInvY.toLocaleString()}円)</div>
+    </div>
+    <div class="stat-box">
+      <div class="val num-neg">${maxInvM.toLocaleString()}枚</div>
+      <div class="lbl">最大投資 (約${maxInvY.toLocaleString()}円)</div>
+    </div>
+    <div class="stat-box">
+      <div class="val" style="color:#fbbf24;">${sdAll !== null ? '±' + Math.round(sdAll).toLocaleString() + '枚' : '-'}</div>
+      <div class="lbl">収支 標準偏差 1σ (${atLogs.length}戦)</div>
+    </div>
+  `;
+
+  const byMach = {};
+  atLogs.forEach(l => {
+    const key = l.machine || '不明';
+    if (!byMach[key]) byMach[key] = { name: key, invM: [], diffs: [] };
+    byMach[key].invM.push(Number(l.inMedals) || 0);
+    byMach[key].diffs.push(l.actualDiff);
+  });
+
+  const rows = Object.values(byMach).sort((a, b) => b.invM.length - a.invM.length);
+  document.getElementById('atVolatilityBody').innerHTML = rows.map(b => {
+    const avgI = Math.round(b.invM.reduce((s, v) => s + v, 0) / b.invM.length);
+    const maxI = Math.max(...b.invM);
+    const sd = calcSampleSD(b.diffs);
+    const maxD = Math.max(...b.diffs);
+    return `<tr>
+      <td><strong>${escapeHtml(b.name)}</strong></td>
+      <td>${b.invM.length}戦</td>
+      <td>${avgI.toLocaleString()}枚</td>
+      <td class="num-neg">${maxI.toLocaleString()}枚</td>
+      <td>${sd !== null ? '±' + Math.round(sd).toLocaleString() + '枚' : '-'}</td>
+      <td class="${signClass(maxD)}">${fmtSign(maxD, '枚')}</td>
+    </tr>`;
+  }).join('');
+}
+
 // === 4. 閉店答え合わせ・チルト分析・スコアカード ===
 function renderExtraTab() {
   const logs = [...logState.logs].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
@@ -2010,8 +2120,8 @@ function renderScoreCard() {
   const quads = [
     { title: '期待値＋ × 勝ち（理想）', val: `${q.pp}回`, border: '#22c55e', bg: 'rgba(34,197,94,0.12)', tc: '#4ade80' },
     { title: '期待値＋ × 負け（下振れ）', val: `${q.pm}回`, border: '#38bdf8', bg: 'rgba(56,189,248,0.12)', tc: '#38bdf8' },
-    { title: '期待値− × 勝ち（ヒキ勝ち）', val: `${q.mp}回`, border: '#f59e0b', bg: 'rgba(245,158,11,0.12)', tc: '#fbbf24' },
-    { title: '期待値− × 負け（要見切り）', val: `${q.mm}回`, border: '#ef4444', bg: 'rgba(239,68,68,0.12)', tc: '#f87171' }
+    { title: '期待値－ × 勝ち（ヒキ勝ち）', val: `${q.mp}回`, border: '#f59e0b', bg: 'rgba(245,158,11,0.12)', tc: '#fbbf24' },
+    { title: '期待値－ × 負け（要見切り）', val: `${q.mm}回`, border: '#ef4444', bg: 'rgba(239,68,68,0.12)', tc: '#f87171' }
   ];
 
   quads.forEach((qd, idx) => {

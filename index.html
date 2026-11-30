@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>狙い台予測分析ツール v1.4.0</title>
+<title>狙い台予測分析ツール v1.5.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -275,7 +275,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析ツール</h1>
-      <span class="ver-badge">v1.4.0</span>
+      <span class="ver-badge">v1.5.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="loadSampleData()">サンプル</button>
@@ -525,6 +525,30 @@
         </table>
       </div>
     </div>
+
+    <!-- AT機限定：差枚中央値（メディアン）＆ プラス台比率 -->
+    <div class="card" id="atBaseCard" style="display:none;">
+      <h2>差枚分布サマリー（中央値・勝率・AT機限定）</h2>
+      <p style="font-size:11px;color:var(--muted);margin-top:0;">
+        スマスロは1台の万枚等で平均差枚が大きく跳ね上がるため、中央値とプラス台比率でホールの実態（全体還元か一部爆出しのみか）を判定します。
+      </p>
+      <div class="stat-boxes" id="atBaseSummary"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>日区分</th>
+              <th>差枚台数</th>
+              <th>平均差枚</th>
+              <th>中央値</th>
+              <th>プラス台率</th>
+              <th>+3,000枚超</th>
+            </tr>
+          </thead>
+          <tbody id="atBaseBody"></tbody>
+        </table>
+      </div>
+    </div>
   </section>
 
   <!-- 3. 傾向分析 -->
@@ -631,6 +655,28 @@
         </table>
       </div>
     </div>
+
+    <!-- AT機限定：初当たり良好・差枚マイナス（AT不発台）抽出 -->
+    <div class="card" id="atUnluckyCard" style="display:none;">
+      <h2>初当たり良好・差枚マイナス（AT不発台・AT機限定）</h2>
+      <p style="font-size:11px;color:var(--muted);margin-top:0;" id="atUnluckyDesc"></p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>日付</th>
+              <th>台番</th>
+              <th>回転数</th>
+              <th>初当り</th>
+              <th>初当り確率</th>
+              <th>差枚</th>
+              <th>翌日結果</th>
+            </tr>
+          </thead>
+          <tbody id="atUnluckyBody"></tbody>
+        </table>
+      </div>
+    </div>
   </section>
 
   <!-- 4. 狙い台予測 -->
@@ -667,7 +713,7 @@
 </div>
 
 <footer>
-  狙い台予測分析ツール v1.4.0 ｜ データは端末ブラウザ内（localStorage）に保存されます
+  狙い台予測分析ツール v1.5.0 ｜ データは端末ブラウザ内（localStorage）に保存されます
 </footer>
 
 <!-- 機種追加・基準設定モーダル -->
@@ -704,6 +750,10 @@
       <div class="field" id="mDiffWrap" style="display:none;">
         <label>差枚基準 (+X 枚以上)</label>
         <input type="number" id="mDiff" value="1500" inputmode="numeric">
+      </div>
+      <div class="field" id="mFirstHitWrap" style="display:none;">
+        <label>不発AT 初当り基準 (1/X 以下)</label>
+        <input type="number" id="mFirstHit" value="300" inputmode="decimal">
       </div>
       <div class="field">
         <label>最低回転数フィルタ (G)</label>
@@ -752,21 +802,21 @@ const DAY_TYPES = {
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 
 const DEFAULT_MACHINES_LIST = [
-  { id: 'm1',  name: 'マイジャグラーⅥ', ruleType: 'comb', combThreshold: 135, regThreshold: 300, diffThreshold: 1500, minGames: 3000 },
-  { id: 'm7',  name: 'マイジャグラーV', ruleType: 'comb', combThreshold: 135, regThreshold: 300, diffThreshold: 1500, minGames: 3000 },
-  { id: 'm8',  name: 'ネオアイムジャグラーEX', ruleType: 'comb', combThreshold: 142, regThreshold: 315, diffThreshold: 1500, minGames: 3000 },
-  { id: 'm9',  name: 'アイムジャグラーEX', ruleType: 'comb', combThreshold: 142, regThreshold: 315, diffThreshold: 1500, minGames: 3000 },
-  { id: 'm10', name: 'ゴーゴージャグラー3', ruleType: 'comb', combThreshold: 130, regThreshold: 270, diffThreshold: 1500, minGames: 3000 },
-  { id: 'm11', name: 'ファンキージャグラー2', ruleType: 'comb', combThreshold: 140, regThreshold: 325, diffThreshold: 1500, minGames: 3000 },
-  { id: 'm12', name: 'ハッピージャグラーVⅢ', ruleType: 'comb', combThreshold: 137, regThreshold: 300, diffThreshold: 1500, minGames: 3000 },
-  { id: 'm13', name: 'ジャグラーガールズSS', ruleType: 'comb', combThreshold: 133, regThreshold: 285, diffThreshold: 1500, minGames: 3000 },
-  { id: 'm14', name: 'ミスタージャグラー', ruleType: 'comb', combThreshold: 134, regThreshold: 295, diffThreshold: 1500, minGames: 3000 },
-  { id: 'm15', name: 'ウルトラミラクルジャグラー', ruleType: 'comb', combThreshold: 138, regThreshold: 325, diffThreshold: 1500, minGames: 3000 },
-  { id: 'm2',  name: 'スマスロ北斗の拳', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, minGames: 3000 },
-  { id: 'm3',  name: 'スマスロ 甲鉄城のカバネリ 海門決戦', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, minGames: 3000 },
-  { id: 'm4',  name: 'L 東京喰種（スマスロ東京グール）', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, minGames: 3000 },
-  { id: 'm5',  name: 'L戦国乙女5 業火を穿つ宿焔の双刃', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, minGames: 3000 },
-  { id: 'm6',  name: 'L南国育ち SPECIAL', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, minGames: 3000 }
+  { id: 'm1',  name: 'マイジャグラーⅥ', ruleType: 'comb', combThreshold: 135, regThreshold: 300, diffThreshold: 1500, firstHitThreshold: 0, minGames: 3000 },
+  { id: 'm7',  name: 'マイジャグラーV', ruleType: 'comb', combThreshold: 135, regThreshold: 300, diffThreshold: 1500, firstHitThreshold: 0, minGames: 3000 },
+  { id: 'm8',  name: 'ネオアイムジャグラーEX', ruleType: 'comb', combThreshold: 142, regThreshold: 315, diffThreshold: 1500, firstHitThreshold: 0, minGames: 3000 },
+  { id: 'm9',  name: 'アイムジャグラーEX', ruleType: 'comb', combThreshold: 142, regThreshold: 315, diffThreshold: 1500, firstHitThreshold: 0, minGames: 3000 },
+  { id: 'm10', name: 'ゴーゴージャグラー3', ruleType: 'comb', combThreshold: 130, regThreshold: 270, diffThreshold: 1500, firstHitThreshold: 0, minGames: 3000 },
+  { id: 'm11', name: 'ファンキージャグラー2', ruleType: 'comb', combThreshold: 140, regThreshold: 325, diffThreshold: 1500, firstHitThreshold: 0, minGames: 3000 },
+  { id: 'm12', name: 'ハッピージャグラーVⅢ', ruleType: 'comb', combThreshold: 137, regThreshold: 300, diffThreshold: 1500, firstHitThreshold: 0, minGames: 3000 },
+  { id: 'm13', name: 'ジャグラーガールズSS', ruleType: 'comb', combThreshold: 133, regThreshold: 285, diffThreshold: 1500, firstHitThreshold: 0, minGames: 3000 },
+  { id: 'm14', name: 'ミスタージャグラー', ruleType: 'comb', combThreshold: 134, regThreshold: 295, diffThreshold: 1500, firstHitThreshold: 0, minGames: 3000 },
+  { id: 'm15', name: 'ウルトラミラクルジャグラー', ruleType: 'comb', combThreshold: 138, regThreshold: 325, diffThreshold: 1500, firstHitThreshold: 0, minGames: 3000 },
+  { id: 'm2',  name: 'スマスロ北斗の拳', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, firstHitThreshold: 300, minGames: 3000 },
+  { id: 'm3',  name: 'スマスロ 甲鉄城のカバネリ 海門決戦', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, firstHitThreshold: 220, minGames: 3000 },
+  { id: 'm4',  name: 'L 東京喰種（スマスロ東京グール）', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, firstHitThreshold: 330, minGames: 3000 },
+  { id: 'm5',  name: 'L戦国乙女5 業火を穿つ宿焔の双刃', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, firstHitThreshold: 305, minGames: 3000 },
+  { id: 'm6',  name: 'L南国育ち SPECIAL', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, firstHitThreshold: 280, minGames: 3000 }
 ];
 
 let importMode = 'merge';
@@ -809,6 +859,12 @@ function addDaysStr(dateStr, days) {
   return formatDateLocal(d);
 }
 
+function defaultFirstHitForMachine(m) {
+  if (m.ruleType !== 'diff') return 0;
+  const def = DEFAULT_MACHINES_LIST.find(x => x.id === m.id || x.name === m.name);
+  return def && def.firstHitThreshold ? def.firstHitThreshold : 300;
+}
+
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -818,6 +874,7 @@ function loadState() {
         parsed.machines.forEach(m => {
           if (m.regThreshold === undefined) m.regThreshold = 0;
           if (m.name === 'スマスロ カバネリ海門決戦') m.name = 'スマスロ 甲鉄城のカバネリ 海門決戦';
+          if (m.firstHitThreshold === undefined) m.firstHitThreshold = defaultFirstHitForMachine(m);
         });
         DEFAULT_MACHINES_LIST.forEach(dm => {
           if (!parsed.machines.some(x => x.id === dm.id || x.name === dm.name)) {
@@ -873,10 +930,11 @@ function evalRecord(rec, machine) {
   const totalBonus = big + reg;
   const comb = totalBonus > 0 ? games / totalBonus : Infinity;
   const regProb = reg > 0 ? games / reg : Infinity;
+  const firstHitProb = big > 0 ? games / big : Infinity;
   const diff = (rec.diff !== '' && rec.diff !== null && rec.diff !== undefined) ? Number(rec.diff) : null;
 
   if (games < m.minGames) {
-    return { status: 'short', label: '回転不足', comb, regProb, diff };
+    return { status: 'short', label: '回転不足', comb, regProb, firstHitProb, diff };
   }
   let isHigh = false;
   if (m.ruleType === 'comb') {
@@ -887,7 +945,14 @@ function evalRecord(rec, machine) {
   } else {
     isHigh = diff !== null && diff >= m.diffThreshold;
   }
-  return { status: isHigh ? 'high' : 'low', label: isHigh ? '高挙動' : '低～中', comb, regProb, diff };
+  return { status: isHigh ? 'high' : 'low', label: isHigh ? '高挙動' : '低～中', comb, regProb, firstHitProb, diff };
+}
+
+function calcMedian(arr) {
+  if (!arr || arr.length === 0) return null;
+  const s = [...arr].sort((a, b) => a - b);
+  const mid = Math.floor(s.length / 2);
+  return s.length % 2 === 1 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
 }
 
 function escapeHtml(str) {
@@ -936,7 +1001,9 @@ function renderSelectors() {
     const regTxt = (Number(m.regThreshold) || 0) > 0 ? ` かつ REG1/${m.regThreshold}以下` : '';
     sumEl.textContent = `基準: 合算1/${m.combThreshold}以下${regTxt} (${m.minGames}G以上)`;
   } else {
-    sumEl.textContent = `基準: 差枚+${m.diffThreshold}枚以上 (${m.minGames}G以上)`;
+    const fhLim = Number(m.firstHitThreshold) || 0;
+    const fhTxt = fhLim > 0 ? ` / 不発初当り1/${fhLim}以下` : '';
+    sumEl.textContent = `基準: 差枚+${m.diffThreshold}枚以上${fhTxt} (${m.minGames}G以上)`;
   }
 }
 
@@ -994,6 +1061,7 @@ function onMachineModalMode() {
     document.getElementById('mComb').value = m.combThreshold;
     document.getElementById('mReg').value = m.regThreshold || 0;
     document.getElementById('mDiff').value = m.diffThreshold;
+    document.getElementById('mFirstHit').value = m.firstHitThreshold !== undefined ? m.firstHitThreshold : defaultFirstHitForMachine(m);
     document.getElementById('mMinGames').value = m.minGames;
   } else {
     document.getElementById('mName').value = '';
@@ -1001,6 +1069,7 @@ function onMachineModalMode() {
     document.getElementById('mComb').value = 135;
     document.getElementById('mReg').value = 300;
     document.getElementById('mDiff').value = 1500;
+    document.getElementById('mFirstHit').value = 300;
     document.getElementById('mMinGames').value = 3000;
   }
   toggleRuleInputs();
@@ -1010,6 +1079,7 @@ function toggleRuleInputs() {
   document.getElementById('mCombWrap').style.display = t === 'comb' ? 'flex' : 'none';
   document.getElementById('mRegWrap').style.display = t === 'comb' ? 'flex' : 'none';
   document.getElementById('mDiffWrap').style.display = t === 'diff' ? 'flex' : 'none';
+  document.getElementById('mFirstHitWrap').style.display = t === 'diff' ? 'flex' : 'none';
 }
 function saveMachineModal() {
   const mode = document.getElementById('mMode').value;
@@ -1019,6 +1089,7 @@ function saveMachineModal() {
   const combThreshold = Number(document.getElementById('mComb').value) || 135;
   const regThreshold = Number(document.getElementById('mReg').value) || 0;
   const diffThreshold = Number(document.getElementById('mDiff').value) || 1500;
+  const firstHitThreshold = Number(document.getElementById('mFirstHit').value) || 0;
   const minGames = Number(document.getElementById('mMinGames').value) || 3000;
 
   if (mode === 'edit') {
@@ -1028,10 +1099,11 @@ function saveMachineModal() {
     m.combThreshold = combThreshold;
     m.regThreshold = regThreshold;
     m.diffThreshold = diffThreshold;
+    m.firstHitThreshold = firstHitThreshold;
     m.minGames = minGames;
   } else {
     const id = 'm' + Date.now();
-    state.machines.push({ id, name, ruleType, combThreshold, regThreshold, diffThreshold, minGames });
+    state.machines.push({ id, name, ruleType, combThreshold, regThreshold, diffThreshold, firstHitThreshold, minGames });
     state.currentMachineId = id;
   }
   saveState();
@@ -1272,14 +1344,25 @@ function renderDayRecords() {
     tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:16px;">この日のデータはまだありません</td></tr>';
     return;
   }
+  const fhLim = (Number(machine.firstHitThreshold) || 0) > 0 ? Number(machine.firstHitThreshold) : defaultFirstHitForMachine(machine);
   tbody.innerHTML = list.map(r => {
     const ev = evalRecord(r, machine);
     const combStr = isFinite(ev.comb) ? `1/${ev.comb.toFixed(1)}` : '-';
     const diffStr = ev.diff !== null ? `<span class="${ev.diff >= 0 ? 'num-pos' : 'num-neg'}">${ev.diff >= 0 ? '+' : ''}${ev.diff}</span>` : '-';
     const pillClass = ev.status === 'high' ? 'high' : (ev.status === 'short' ? 'none' : 'low');
-    const regLim = (Number(machine.regThreshold) || 0) > 0 ? Number(machine.regThreshold) : 300;
-    const isUnlucky = machine.ruleType === 'comb' && r.games >= machine.minGames && ev.regProb <= regLim && ev.diff !== null && ev.diff < 0;
-    const unluckyBadge = isUnlucky ? ' <span class="pill unlucky">不発REG</span>' : '';
+
+    let unluckyBadge = '';
+    if (machine.ruleType === 'comb') {
+      const regLim = (Number(machine.regThreshold) || 0) > 0 ? Number(machine.regThreshold) : 300;
+      if (r.games >= machine.minGames && ev.regProb <= regLim && ev.diff !== null && ev.diff < 0) {
+        unluckyBadge = ' <span class="pill unlucky">不発REG</span>';
+      }
+    } else if (machine.ruleType === 'diff' && fhLim > 0) {
+      if (r.games >= machine.minGames && r.big > 0 && ev.firstHitProb <= fhLim && ev.diff !== null && ev.diff < 0) {
+        unluckyBadge = ' <span class="pill unlucky">不発AT</span>';
+      }
+    }
+
     return `<tr>
       <td><strong>${r.unit}</strong></td>
       <td>${r.games.toLocaleString()}</td>
@@ -1325,6 +1408,7 @@ function renderBaseStats() {
     document.getElementById('weekdayStatsBody').innerHTML = '';
     document.getElementById('dateTailHeatmap').innerHTML = '';
     renderJugglerBaseCard();
+    renderAtBaseCard();
     return;
   }
 
@@ -1426,6 +1510,7 @@ function renderBaseStats() {
   }).join('');
 
   renderJugglerBaseCard();
+  renderAtBaseCard();
 }
 
 // === 3. 傾向分析（島配置・角台・並び） ===
@@ -1621,6 +1706,7 @@ function renderTrendStats() {
     document.getElementById('tailHeatmap').innerHTML = '';
     document.getElementById('recentMatrixWrap').innerHTML = '';
     renderJugglerUnluckyCard();
+    renderAtUnluckyCard();
     return;
   }
 
@@ -1715,6 +1801,7 @@ function renderTrendStats() {
   document.getElementById('recentMatrixWrap').innerHTML = html;
 
   renderJugglerUnluckyCard();
+  renderAtUnluckyCard();
 }
 
 // === 4. 狙い台予測 ===
@@ -2014,6 +2101,119 @@ function renderJugglerUnluckyCard() {
   }).join('');
 }
 
+// === AT機限定：差枚中央値・プラス台比率 ＆ 初当たり良好・差枚マイナス（AT不発台）抽出 ===
+function renderAtBaseCard() {
+  const card = document.getElementById('atBaseCard');
+  if (!card) return;
+  const machine = getCurrentMachine();
+  if (baseScope !== 'machine' || machine.ruleType !== 'diff') {
+    card.style.display = 'none';
+    return;
+  }
+  const recs = getFilteredRecords();
+  const diffRecs = recs.filter(r => r.diff !== null && r.diff !== '' && !isNaN(Number(r.diff)));
+  if (diffRecs.length === 0) {
+    card.style.display = 'none';
+    return;
+  }
+  card.style.display = 'block';
+
+  const allDiffs = diffRecs.map(r => Number(r.diff));
+  const allAvg = Math.round(allDiffs.reduce((a, b) => a + b, 0) / allDiffs.length);
+  const allMed = Math.round(calcMedian(allDiffs));
+  const allPosRate = (allDiffs.filter(d => d > 0).length / allDiffs.length * 100);
+  const gap = allAvg - allMed;
+
+  document.getElementById('atBaseSummary').innerHTML = `
+    <div class="stat-box">
+      <div class="val ${allMed >= 0 ? 'num-pos' : 'num-neg'}">${allMed > 0 ? '+' : ''}${allMed.toLocaleString()}枚</div>
+      <div class="lbl">全期間 差枚中央値</div>
+    </div>
+    <div class="stat-box">
+      <div class="val" style="color:${allPosRate >= 45 ? '#4ade80' : 'var(--accent)'};">${allPosRate.toFixed(1)}%</div>
+      <div class="lbl">全期間 プラス台率</div>
+    </div>
+    <div class="stat-box">
+      <div class="val" style="color:${gap >= 400 ? '#fbbf24' : 'var(--muted)'};">${gap > 0 ? '+' : ''}${gap.toLocaleString()}枚</div>
+      <div class="lbl">平均 − 中央値 (偏り)</div>
+    </div>
+  `;
+
+  document.getElementById('atBaseBody').innerHTML = Object.keys(DAY_TYPES).map(k => {
+    const arr = diffRecs.filter(r => (r.dayType || 'normal') === k).map(r => Number(r.diff));
+    if (arr.length === 0) return '';
+    const avg = Math.round(arr.reduce((a, b) => a + b, 0) / arr.length);
+    const med = Math.round(calcMedian(arr));
+    const posCnt = arr.filter(d => d > 0).length;
+    const posRate = (posCnt / arr.length * 100).toFixed(1);
+    const over3k = arr.filter(d => d >= 3000).length;
+    return `<tr>
+      <td><strong>${DAY_TYPES[k]}</strong></td>
+      <td>${arr.length}台</td>
+      <td><span class="${avg >= 0 ? 'num-pos' : 'num-neg'}">${avg > 0 ? '+' : ''}${avg.toLocaleString()}</span></td>
+      <td><strong class="${med >= 0 ? 'num-pos' : 'num-neg'}">${med > 0 ? '+' : ''}${med.toLocaleString()}</strong></td>
+      <td>${posRate}% (${posCnt}/${arr.length})</td>
+      <td>${over3k}台</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderAtUnluckyCard() {
+  const card = document.getElementById('atUnluckyCard');
+  if (!card) return;
+  const machine = getCurrentMachine();
+  if (machine.ruleType !== 'diff') {
+    card.style.display = 'none';
+    return;
+  }
+  const recs = getFilteredRecords();
+  if (recs.length === 0) {
+    card.style.display = 'none';
+    return;
+  }
+  card.style.display = 'block';
+
+  const fhLim = (Number(machine.firstHitThreshold) || 0) > 0 ? Number(machine.firstHitThreshold) : defaultFirstHitForMachine(machine);
+  document.getElementById('atUnluckyDesc').textContent =
+    `条件: ${machine.minGames.toLocaleString()}G以上 かつ 初当り 1/${fhLim}以下 かつ 差枚マイナス（直近15件・初当り欄の入力が必要）`;
+
+  const lookup = {};
+  recs.forEach(r => { lookup[`${r.unit}_${r.date}`] = r; });
+
+  const targets = recs.filter(r => {
+    const ev = evalRecord(r, machine);
+    return r.games >= machine.minGames && r.big > 0 && ev.firstHitProb <= fhLim && ev.diff !== null && ev.diff < 0;
+  }).sort((a, b) => b.date.localeCompare(a.date) || a.unit - b.unit).slice(0, 15);
+
+  const tbody = document.getElementById('atUnluckyBody');
+  if (targets.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:12px;">条件に該当するAT不発台はまだありません</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = targets.map(r => {
+    const ev = evalRecord(r, machine);
+    const nextDate = addDaysStr(r.date, 1);
+    const nextRec = lookup[`${r.unit}_${nextDate}`];
+    let nextHtml = '<span style="color:var(--muted);">-</span>';
+    if (nextRec) {
+      const nev = evalRecord(nextRec, machine);
+      const pillCls = nev.status === 'high' ? 'high' : (nev.status === 'short' ? 'none' : 'low');
+      const ndStr = nev.diff !== null ? ` (${nev.diff >= 0 ? '+' : ''}${nev.diff})` : '';
+      nextHtml = `<span class="pill ${pillCls}">${nev.label}</span><span style="font-size:11px;">${ndStr}</span>`;
+    }
+    return `<tr>
+      <td>${r.date.slice(5)}</td>
+      <td><strong>${r.unit}</strong></td>
+      <td>${r.games.toLocaleString()}</td>
+      <td>${r.big}回</td>
+      <td><strong class="num-pos">1/${ev.firstHitProb.toFixed(1)}</strong></td>
+      <td><span class="num-neg">${r.diff}</span></td>
+      <td>${nextHtml}</td>
+    </tr>`;
+  }).join('');
+}
+
 function refreshAllViews() {
   renderBackupAlert();
   renderDayRecords();
@@ -2094,6 +2294,7 @@ function handleImportJSON(e) {
         parsed.machines.forEach(m => {
           if (m.regThreshold === undefined) m.regThreshold = 0;
           if (m.name === 'スマスロ カバネリ海門決戦') m.name = 'スマスロ 甲鉄城のカバネリ 海門決戦';
+          if (m.firstHitThreshold === undefined) m.firstHitThreshold = defaultFirstHitForMachine(m);
         });
         if (!parsed.islandConfigs) parsed.islandConfigs = {};
         if (!parsed.backupMeta) parsed.backupMeta = { lastExportAt: Date.now(), changes: 0 };
@@ -2119,6 +2320,7 @@ function handleImportJSON(e) {
         parsed.machines.forEach(m => {
           if (m.regThreshold === undefined) m.regThreshold = 0;
           if (m.name === 'スマスロ カバネリ海門決戦') m.name = 'スマスロ 甲鉄城のカバネリ 海門決戦';
+          if (m.firstHitThreshold === undefined) m.firstHitThreshold = defaultFirstHitForMachine(m);
           const existing = state.machines.find(x => x.id === m.id || x.name === m.name);
           if (existing) {
             machineIdMap[m.id] = existing.id;
