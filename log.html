@@ -146,7 +146,7 @@
     padding: 4px 9px; font-size: 11px; font-weight: 600;
     background: var(--bg); color: var(--muted);
     border: 1px solid var(--border); border-radius: 999px;
-    max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+    max-width: 165px; overflow: hidden; text-overflow: ellipsis;
   }
   .quick-chip:active { border-color: var(--accent); color: var(--accent); }
 
@@ -1430,7 +1430,7 @@ function renderQuickChips() {
     if (l.store && l.store !== '未設定ホール' && !sList.includes(l.store) && sList.length < 4) {
       sList.push(l.store);
     }
-    if (l.machine && !mList.includes(l.machine) && mList.length < 4) {
+    if (l.machine && !mList.includes(l.machine) && mList.length < 2) {
       mList.push(l.machine);
     }
   });
