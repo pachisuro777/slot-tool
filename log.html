@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>実戦収支＆期待値検証ログ v1.9.0</title>
+<title>実戦収支＆期待値検証ログ v1.9.1</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -122,19 +122,19 @@
   }
 
   select, input, textarea {
-    width: 100%; background: var(--bg); color: var(--text);
+    width: 100%; min-width: 0; background: var(--bg); color: var(--text);
     border: 1px solid var(--border); border-radius: 8px;
     padding: 8px 10px; font-size: 14px; font-family: inherit;
   }
   select:focus, input:focus, textarea:focus { outline: none; border-color: var(--accent); }
 
-  .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-  .form-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .field { display: flex; flex-direction: column; gap: 4px; }
+  .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .form-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .field label { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 4px; }
 
   .quick-chip-row {
-    display: flex; gap: 5px; flex-wrap: nowrap; overflow-x: auto;
+    display: flex; gap: 5px; flex-wrap: nowrap; overflow-x: auto; max-width: 100%;
     padding-bottom: 2px; margin-top: 2px;
     -webkit-overflow-scrolling: touch;
   }
@@ -389,7 +389,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>実戦収支ログ</h1>
-      <span class="ver-badge">v1.9.0</span>
+      <span class="ver-badge">v1.9.1</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="loadSampleLogs()">サンプル</button>
@@ -445,7 +445,7 @@
           <div class="quick-chip-row" id="recentMachineChips" style="display:none;"></div>
         </div>
         <div class="field">
-          <label>台番号（閉店照合に必要）</label>
+          <label>台番号 (照合用)</label>
           <input type="number" id="inUnit" inputmode="numeric" placeholder="例: 101">
         </div>
       </div>
@@ -869,7 +869,7 @@
 </div>
 
 <footer>
-  実戦収支＆期待値検証ログ v1.9.0 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
+  実戦収支＆期待値検証ログ v1.9.1 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
 </footer>
 
 <!-- データ管理モーダル -->
