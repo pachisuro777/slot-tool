@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>実戦収支＆期待値検証ログ v1.9.1</title>
+<title>実戦収支＆期待値検証ログ v1.9.2</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -134,15 +134,19 @@
   .field label { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 4px; }
 
   .quick-chip-row {
-    display: flex; gap: 5px; flex-wrap: nowrap; overflow-x: auto; max-width: 100%;
-    padding-bottom: 2px; margin-top: 2px;
-    -webkit-overflow-scrolling: touch;
+    display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+    margin-top: 6px;
   }
+  #recentStoreChips::before, #recentMachineChips::before {
+    font-size: 10px; color: var(--muted); font-weight: 700; margin-right: 2px;
+  }
+  #recentStoreChips::before { content: "直近店舗:"; }
+  #recentMachineChips::before { content: "直近機種:"; }
   .quick-chip {
-    padding: 3px 8px; font-size: 11px; font-weight: 600;
+    padding: 4px 9px; font-size: 11px; font-weight: 600;
     background: var(--bg); color: var(--muted);
     border: 1px solid var(--border); border-radius: 999px;
-    flex-shrink: 0; max-width: 150px; overflow: hidden; text-overflow: ellipsis;
+    max-width: 100%; overflow: hidden; text-overflow: ellipsis;
   }
   .quick-chip:active { border-color: var(--accent); color: var(--accent); }
 
@@ -389,7 +393,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>実戦収支ログ</h1>
-      <span class="ver-badge">v1.9.1</span>
+      <span class="ver-badge">v1.9.2</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="loadSampleLogs()">サンプル</button>
@@ -433,22 +437,22 @@
           <label>店舗名</label>
           <input type="text" id="inStore" list="storeList" placeholder="例: マイホールA" oninput="updateLivePreview()">
           <datalist id="storeList"></datalist>
-          <div class="quick-chip-row" id="recentStoreChips" style="display:none;"></div>
         </div>
       </div>
+      <div class="quick-chip-row" id="recentStoreChips" style="display:none;"></div>
 
       <div class="form-grid" style="margin-top:10px;">
         <div class="field">
           <label>機種名</label>
           <input type="text" id="inMachine" list="machineList" placeholder="例: マイジャグラーⅥ" oninput="updateLivePreview()">
           <datalist id="machineList"></datalist>
-          <div class="quick-chip-row" id="recentMachineChips" style="display:none;"></div>
         </div>
         <div class="field">
           <label>台番号 (照合用)</label>
           <input type="number" id="inUnit" inputmode="numeric" placeholder="例: 101">
         </div>
       </div>
+      <div class="quick-chip-row" id="recentMachineChips" style="display:none;"></div>
 
       <!-- 交換率・投資回収 -->
       <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
@@ -869,7 +873,7 @@
 </div>
 
 <footer>
-  実戦収支＆期待値検証ログ v1.9.1 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
+  実戦収支＆期待値検証ログ v1.9.2 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
 </footer>
 
 <!-- データ管理モーダル -->
