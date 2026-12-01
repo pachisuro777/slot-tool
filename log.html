@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>実戦収支＆期待値検証ログ v1.7.1</title>
+<title>実戦収支＆期待値検証ログ v1.8.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -131,13 +131,38 @@
   .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .form-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .field { display: flex; flex-direction: column; gap: 4px; }
-  .field label { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; }
+  .field label { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+
+  .quick-chip-row {
+    display: flex; gap: 5px; flex-wrap: nowrap; overflow-x: auto;
+    padding-bottom: 2px; margin-top: 2px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .quick-chip {
+    padding: 3px 8px; font-size: 11px; font-weight: 600;
+    background: var(--bg); color: var(--muted);
+    border: 1px solid var(--border); border-radius: 999px;
+    flex-shrink: 0; max-width: 150px; overflow: hidden; text-overflow: ellipsis;
+  }
+  .quick-chip:active { border-color: var(--accent); color: var(--accent); }
+
+  .inline-act-btn {
+    padding: 2px 7px; font-size: 10px; font-weight: 700;
+    border-radius: 5px; background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.45); color: var(--accent);
+  }
+  .inline-act-btn.green {
+    background: var(--green-bg); border-color: rgba(34, 197, 94, 0.5); color: #4ade80;
+  }
 
   .preset-row { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 8px; }
   .preset-btn {
     padding: 5px 7px; font-size: 11px;
     background: var(--bg); border: 1px solid var(--border); color: var(--muted);
     border-radius: 6px;
+  }
+  .preset-btn.bank-apply {
+    background: rgba(56, 189, 248, 0.16); border-color: var(--accent); color: var(--accent); font-weight: 700;
   }
 
   .live-preview {
@@ -153,7 +178,7 @@
   .bank-hint-bar {
     margin-top: 8px; padding: 7px 10px; border-radius: 6px;
     background: rgba(56, 189, 248, 0.09); border: 1px solid rgba(56, 189, 248, 0.3);
-    font-size: 11px; color: #bae6fd; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    font-size: 11px; color: #bae6fd; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
   }
   .bank-warn-bar {
     margin-top: 6px; padding: 8px 10px; border-radius: 6px;
@@ -330,7 +355,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>実戦収支ログ</h1>
-      <span class="ver-badge">v1.7.1</span>
+      <span class="ver-badge">v1.8.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="loadSampleLogs()">サンプル</button>
@@ -374,14 +399,16 @@
           <label>店舗名</label>
           <input type="text" id="inStore" list="storeList" placeholder="例: マイホールA" oninput="updateLivePreview()">
           <datalist id="storeList"></datalist>
+          <div class="quick-chip-row" id="recentStoreChips" style="display:none;"></div>
         </div>
       </div>
 
       <div class="form-grid" style="margin-top:10px;">
         <div class="field">
           <label>機種名</label>
-          <input type="text" id="inMachine" list="machineList" placeholder="例: マイジャグラーⅥ">
+          <input type="text" id="inMachine" list="machineList" placeholder="例: マイジャグラーⅥ" oninput="updateLivePreview()">
           <datalist id="machineList"></datalist>
+          <div class="quick-chip-row" id="recentMachineChips" style="display:none;"></div>
         </div>
         <div class="field">
           <label>台番号（閉店照合に必要）</label>
@@ -395,6 +422,7 @@
           貸出・交換率と投資回収（任意レート・5スロ・貯メダル・台移動対応）
         </div>
         <div class="preset-row">
+          <button type="button" class="preset-btn bank-apply" id="bankRateApplyBtn" style="display:none;" onclick="applyBankStoreRate()"></button>
           <button type="button" class="preset-btn" onclick="applyRatePreset(46, 46)">等価(46/46)</button>
           <button type="button" class="preset-btn" onclick="applyRatePreset(50, 50)">等価(50/50)</button>
           <button type="button" class="preset-btn" onclick="applyRatePreset(46, 51.2)">46貸/51.2換</button>
@@ -461,7 +489,10 @@
             <input type="number" id="inMyGames" inputmode="numeric" placeholder="例: 2500" oninput="updateLivePreview()">
           </div>
           <div class="field">
-            <label>稼働時間 (時間・任意)</label>
+            <label>
+              <span>稼働時間 (h・任意)</span>
+              <button type="button" class="inline-act-btn" id="estHoursBtn" style="display:none;" onclick="applyEstimatedHours()"></button>
+            </label>
             <input type="number" step="0.1" id="inHours" inputmode="decimal" placeholder="例: 3.5" oninput="updateLivePreview()">
           </div>
         </div>
@@ -587,7 +618,7 @@
         <table>
           <thead>
             <tr>
-              <th>店舗名 (1日上限)</th>
+              <th>店舗名 (レート・上限)</th>
               <th>現在残高</th>
               <th>換金目安</th>
               <th>更新日</th>
@@ -780,7 +811,7 @@
 </div>
 
 <footer>
-  実戦収支＆期待値検証ログ v1.7.1 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
+  実戦収支＆期待値検証ログ v1.8.0 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
 </footer>
 
 <!-- データ管理モーダル -->
@@ -809,6 +840,7 @@
 const IS_TEST_ENV = /\/test(\/|$)/i.test(window.location.pathname);
 const LOG_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_personal_log_v1_data';
 const SHARED_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_predictor_v1_data';
+const CUSTOM_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_estimator_custom_machines_v1';
 
 const REASON_TAGS = [
   '特定日・根拠あり',
@@ -836,7 +868,12 @@ const DEFAULT_MACHINES = [
   'スマスロ 甲鉄城のカバネリ 海門決戦',
   'パチスロ甲鉄城のカバネリ（6.5号機）',
   'L戦国乙女5 業火を穿つ宿焔の双刃',
-  'L南国育ち SPECIAL'
+  'L南国育ち SPECIAL',
+  'スマスロモンキーターンV',
+  'Lパチスロ 革命機ヴァルヴレイヴ2',
+  'スマスロ リコリス・リコイル',
+  'スロット ソードアート・オンラインⅡ',
+  'スマスロ 北斗の拳 転生の章2'
 ];
 
 let logState = {
@@ -849,6 +886,10 @@ let logState = {
 let selectedTags = new Set();
 let importMode = 'merge';
 let sharedCache = null;
+let renderedBankStores = [];
+let recentStoreList = [];
+let recentMachineList = [];
+let currentReplayRemFill = 0;
 
 const _now = new Date();
 let calYear = _now.getFullYear();
@@ -920,6 +961,18 @@ function loadSharedData() {
     }
   } catch (e) {}
   sharedCache = null;
+}
+
+function loadCustomMachineNames() {
+  try {
+    const raw = localStorage.getItem(CUSTOM_MACHINES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return [];
+    return Object.values(parsed).map(m => m && m.name ? String(m.name).trim() : '').filter(Boolean);
+  } catch (e) {
+    return [];
+  }
 }
 
 function evalSharedRecord(rec, machine) {
@@ -1034,15 +1087,32 @@ function getDailyReplayUsed(date, storeName, excludeId) {
   }, 0);
 }
 
-function applyBankDelta(storeName, delta, exchangeRate) {
+function applyBankDelta(storeName, delta, exchangeRate, lendRate) {
   if (!storeName || !delta) return;
   if (!logState.medalBank) logState.medalBank = {};
   if (!logState.medalBank[storeName]) {
-    logState.medalBank[storeName] = { balance: 0, exchangeRate: exchangeRate || 52, replayLimit: 0, updatedAt: todayStr() };
+    logState.medalBank[storeName] = {
+      balance: 0,
+      lendRate: (lendRate && lendRate > 0) ? lendRate : 46,
+      exchangeRate: (exchangeRate && exchangeRate > 0) ? exchangeRate : 52,
+      replayLimit: 0,
+      updatedAt: todayStr()
+    };
   }
   logState.medalBank[storeName].balance = Math.max(0, (Number(logState.medalBank[storeName].balance) || 0) + delta);
-  if (exchangeRate && exchangeRate > 0) logState.medalBank[storeName].exchangeRate = exchangeRate;
+  if (!logState.medalBank[storeName].exchangeRate && exchangeRate && exchangeRate > 0) {
+    logState.medalBank[storeName].exchangeRate = exchangeRate;
+  }
+  if (!logState.medalBank[storeName].lendRate && lendRate && lendRate > 0) {
+    logState.medalBank[storeName].lendRate = lendRate;
+  }
   logState.medalBank[storeName].updatedAt = todayStr();
+}
+
+function getEffectiveBankLend(entry) {
+  if (entry && Number(entry.lendRate) > 0) return Number(entry.lendRate);
+  if (entry && Number(entry.exchangeRate) >= 150) return 200;
+  return 46;
 }
 
 function addOrEditBankPrompt(targetStore) {
@@ -1050,25 +1120,37 @@ function addOrEditBankPrompt(targetStore) {
   if (!storeName || !storeName.trim()) return;
   const s = storeName.trim();
   if (!logState.medalBank) logState.medalBank = {};
-  const cur = logState.medalBank[s] || { balance: 0, exchangeRate: logState.lastRates.exchange || 52, replayLimit: 0 };
+  const cur = logState.medalBank[s] || {
+    balance: 0,
+    lendRate: logState.lastRates.lend || 46,
+    exchangeRate: logState.lastRates.exchange || 52,
+    replayLimit: 0
+  };
 
   const balStr = prompt(`「${s}」の現在の貯メダル残高（枚）を入力してください:`, String(cur.balance));
   if (balStr === null) return;
   const bal = Math.max(0, Math.round(Number(balStr) || 0));
 
+  const lendDef = getEffectiveBankLend(cur);
+  const lendStr = prompt(`「${s}」の標準貸出率（枚/千円）を入力してください:`, String(lendDef));
+  if (lendStr === null) return;
+  const lend = Number(lendStr) > 0 ? Number(lendStr) : lendDef;
+
   const rateStr = prompt(`「${s}」の交換率（枚/千円）を入力してください:`, String(cur.exchangeRate || 52));
-  const rate = (rateStr !== null && Number(rateStr) > 0) ? Number(rateStr) : (cur.exchangeRate || 52);
+  if (rateStr === null) return;
+  const rate = Number(rateStr) > 0 ? Number(rateStr) : (cur.exchangeRate || 52);
 
   const limStr = prompt(`「${s}」の1日再プレイ上限（枚）を入力してください（0 で無制限）:`, String(cur.replayLimit || 0));
-  const lim = (limStr !== null && !isNaN(Number(limStr))) ? Math.max(0, Math.round(Number(limStr))) : (cur.replayLimit || 0);
+  if (limStr === null) return;
+  const lim = !isNaN(Number(limStr)) ? Math.max(0, Math.round(Number(limStr))) : (cur.replayLimit || 0);
 
-  logState.medalBank[s] = { balance: bal, exchangeRate: rate, replayLimit: lim, updatedAt: todayStr() };
+  logState.medalBank[s] = { balance: bal, lendRate: lend, exchangeRate: rate, replayLimit: lim, updatedAt: todayStr() };
   saveLogState();
   populateDatalists();
   updateLivePreview();
   refreshViews();
   const limTxt = lim > 0 ? `／上限 ${lim}枚` : '／無制限';
-  showToast(`「${s}」を ${bal.toLocaleString()}枚${limTxt} に設定しました`);
+  showToast(`「${s}」を ${bal.toLocaleString()}枚 (${lend}/${rate}${limTxt}) に設定しました`);
 }
 
 function cashoutBankEntry(storeName) {
@@ -1111,6 +1193,19 @@ function deleteBankEntry(storeName) {
   }
 }
 
+function cashoutBankEntryByIdx(idx) {
+  const s = renderedBankStores[idx];
+  if (s) cashoutBankEntry(s);
+}
+function editBankEntryByIdx(idx) {
+  const s = renderedBankStores[idx];
+  if (s) addOrEditBankPrompt(s);
+}
+function deleteBankEntryByIdx(idx) {
+  const s = renderedBankStores[idx];
+  if (s) deleteBankEntry(s);
+}
+
 function renderMedalBankCard() {
   const sumEl = document.getElementById('bankSummaryBoxes');
   const tbody = document.getElementById('medalBankBody');
@@ -1119,6 +1214,7 @@ function renderMedalBankCard() {
   const bank = logState.medalBank || {};
   const entries = Object.keys(bank).map(k => ({ store: k, ...bank[k] }))
     .sort((a, b) => (b.balance || 0) - (a.balance || 0));
+  renderedBankStores = entries.map(e => e.store);
 
   let totMedals = 0, totYen = 0;
   entries.forEach(e => {
@@ -1138,23 +1234,23 @@ function renderMedalBankCard() {
     return;
   }
 
-  const sqEnt = '&' + '#39;';
-  tbody.innerHTML = entries.map(e => {
+  tbody.innerHTML = entries.map((e, idx) => {
     const b = Number(e.balance) || 0;
+    const l = getEffectiveBankLend(e);
     const r = Number(e.exchangeRate) || 52;
     const lim = Number(e.replayLimit) || 0;
-    const limBadge = lim > 0 ? `<div style="font-size:10px;color:var(--muted);">上限 ${lim.toLocaleString()}枚/日</div>` : `<div style="font-size:10px;color:var(--muted);">上限なし</div>`;
+    const limTxt = lim > 0 ? `上限 ${lim.toLocaleString()}枚/日` : '上限なし';
+    const subBadge = `<div style="font-size:10px;color:var(--muted);">${l}/${r}枚・${limTxt}</div>`;
     const yen = Math.round((b / r) * 1000);
-    const escStore = escapeHtml(e.store).replace(/'/g, sqEnt);
     return `<tr>
-      <td><strong>${escapeHtml(e.store)}</strong>${limBadge}</td>
+      <td><strong>${escapeHtml(e.store)}</strong>${subBadge}</td>
       <td><strong style="color:var(--accent);">${b.toLocaleString()}枚</strong></td>
       <td class="num-pos">約${yen.toLocaleString()}円</td>
       <td style="color:var(--muted);">${e.updatedAt || '-'}</td>
       <td>
-        <button type="button" class="small warn" onclick="cashoutBankEntry('${escStore}')">換金</button>
-        <button type="button" class="small" onclick="addOrEditBankPrompt('${escStore}')">修正</button>
-        <button type="button" class="small danger" onclick="deleteBankEntry('${escStore}')">×</button>
+        <button type="button" class="small warn" onclick="cashoutBankEntryByIdx(${idx})">換金</button>
+        <button type="button" class="small" onclick="editBankEntryByIdx(${idx})">修正</button>
+        <button type="button" class="small danger" onclick="deleteBankEntryByIdx(${idx})">×</button>
       </td>
     </tr>`;
   }).join('');
@@ -1186,6 +1282,8 @@ function populateDatalists() {
   const stores = new Set();
   const machines = new Set(DEFAULT_MACHINES);
 
+  loadCustomMachineNames().forEach(name => machines.add(name));
+
   if (sharedCache) {
     (sharedCache.stores || []).forEach(s => { if (s.name) stores.add(s.name); });
     (sharedCache.machines || []).forEach(m => { if (m.name) machines.add(m.name); });
@@ -1198,17 +1296,79 @@ function populateDatalists() {
 
   document.getElementById('storeList').innerHTML = [...stores].map(s => `<option value="${escapeHtml(s)}">`).join('');
   document.getElementById('machineList').innerHTML = [...machines].map(m => `<option value="${escapeHtml(m)}">`).join('');
+  renderQuickChips();
+}
+
+function renderQuickChips() {
+  const sorted = [...logState.logs].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+  const sList = [];
+  const mList = [];
+
+  sorted.forEach(l => {
+    if (l.store && l.store !== '未設定ホール' && !sList.includes(l.store) && sList.length < 4) {
+      sList.push(l.store);
+    }
+    if (l.machine && !mList.includes(l.machine) && mList.length < 4) {
+      mList.push(l.machine);
+    }
+  });
+  Object.keys(logState.medalBank || {}).forEach(s => {
+    if (s && !sList.includes(s) && sList.length < 4) sList.push(s);
+  });
+
+  recentStoreList = sList;
+  recentMachineList = mList;
+
+  const sWrap = document.getElementById('recentStoreChips');
+  if (sWrap) {
+    if (sList.length > 0) {
+      sWrap.style.display = 'flex';
+      sWrap.innerHTML = sList.map((name, idx) =>
+        `<button type="button" class="quick-chip" onclick="selectRecentStore(${idx})">${escapeHtml(name)}</button>`
+      ).join('');
+    } else {
+      sWrap.style.display = 'none';
+    }
+  }
+
+  const mWrap = document.getElementById('recentMachineChips');
+  if (mWrap) {
+    if (mList.length > 0) {
+      mWrap.style.display = 'flex';
+      mWrap.innerHTML = mList.map((name, idx) =>
+        `<button type="button" class="quick-chip" onclick="selectRecentMachine(${idx})">${escapeHtml(name)}</button>`
+      ).join('');
+    } else {
+      mWrap.style.display = 'none';
+    }
+  }
+}
+
+function selectRecentStore(idx) {
+  const name = recentStoreList[idx];
+  if (!name) return;
+  document.getElementById('inStore').value = name;
+  updateLivePreview();
+}
+
+function selectRecentMachine(idx) {
+  const name = recentMachineList[idx];
+  if (!name) return;
+  document.getElementById('inMachine').value = name;
+  updateLivePreview();
 }
 
 function renderTagChips() {
   const grid = document.getElementById('tagGrid');
-  grid.innerHTML = REASON_TAGS.map(t => {
+  grid.innerHTML = REASON_TAGS.map((t, idx) => {
     const cls = selectedTags.has(t) ? 'tag-chip selected' : 'tag-chip';
-    return `<span class="${cls}" onclick="toggleTag('${escapeHtml(t)}')">${escapeHtml(t)}</span>`;
+    return `<span class="${cls}" onclick="toggleTagByIdx(${idx})">${escapeHtml(t)}</span>`;
   }).join('');
 }
 
-function toggleTag(tag) {
+function toggleTagByIdx(idx) {
+  const tag = REASON_TAGS[idx];
+  if (!tag) return;
   if (selectedTags.has(tag)) selectedTags.delete(tag);
   else selectedTags.add(tag);
   renderTagChips();
@@ -1219,6 +1379,39 @@ function applyRatePreset(lend, exch) {
   document.getElementById('inExchangeRate').value = exch;
   onCashKInput();
   updateLivePreview();
+}
+
+function applyBankStoreRate() {
+  const storeName = document.getElementById('inStore').value.trim();
+  const entry = storeName && logState.medalBank ? logState.medalBank[storeName] : null;
+  if (!entry) return;
+  const lend = getEffectiveBankLend(entry);
+  const exch = Number(entry.exchangeRate) || 52;
+  applyRatePreset(lend, exch);
+  showToast(`台帳レート (${lend}/${exch}) を適用しました`);
+}
+
+function fillRemainingReplay() {
+  if (currentReplayRemFill <= 0) return;
+  document.getElementById('inCashK').value = '';
+  document.getElementById('inMedalsIn').value = currentReplayRemFill;
+  updateLivePreview();
+  showToast(`本日の再プレイ残枠 (${currentReplayRemFill.toLocaleString()}枚) を入力しました`);
+}
+
+function getSpeedForMachine(machineName) {
+  return isATMachineName(machineName) ? 550 : 750;
+}
+
+function applyEstimatedHours() {
+  const myG = Number(document.getElementById('inMyGames').value) || 0;
+  if (myG <= 0) return;
+  const mach = document.getElementById('inMachine').value.trim();
+  const speed = getSpeedForMachine(mach);
+  const est = Math.max(0.1, Math.round((myG / speed) * 10) / 10);
+  document.getElementById('inHours').value = est;
+  updateLivePreview();
+  showToast(`${speed}G/h 基準で ${est}時間 を入力しました`);
 }
 
 function onCashKInput() {
@@ -1255,6 +1448,7 @@ function calcMetrics(inMedals, outMedals, lendRate, exchangeRate, investType, my
 function updateLivePreview() {
   const dateStr = document.getElementById('inDate').value;
   const storeName = document.getElementById('inStore').value.trim();
+  const machName = document.getElementById('inMachine').value.trim();
   const editId = document.getElementById('editId').value;
   const lend = Number(document.getElementById('inLendRate').value) || 0;
   const exch = Number(document.getElementById('inExchangeRate').value) || 0;
@@ -1285,12 +1479,43 @@ function updateLivePreview() {
     document.getElementById('outHint').textContent = '';
   }
 
+  // 台帳レート明示適用ボタンの制御
+  const bankEntry = storeName && logState.medalBank ? logState.medalBank[storeName] : null;
+  const bankRateBtn = document.getElementById('bankRateApplyBtn');
+  if (bankRateBtn) {
+    if (bankEntry) {
+      const bLend = getEffectiveBankLend(bankEntry);
+      const bExch = Number(bankEntry.exchangeRate) || 52;
+      if (Math.abs(lend - bLend) > 0.01 || Math.abs(exch - bExch) > 0.01) {
+        bankRateBtn.style.display = 'inline-flex';
+        bankRateBtn.textContent = `台帳レートを適用 (${bLend}/${bExch})`;
+      } else {
+        bankRateBtn.style.display = 'none';
+      }
+    } else {
+      bankRateBtn.style.display = 'none';
+    }
+  }
+
+  // 稼働時間概算ボタンの制御
+  const estHBtn = document.getElementById('estHoursBtn');
+  if (estHBtn) {
+    if (myG > 0) {
+      const speed = getSpeedForMachine(machName);
+      const est = Math.max(0.1, Math.round((myG / speed) * 10) / 10);
+      estHBtn.style.display = 'inline-flex';
+      estHBtn.textContent = `${speed}G/hで概算(${est}h)`;
+    } else {
+      estHBtn.style.display = 'none';
+    }
+  }
+
   const bankBar = document.getElementById('bankPreviewBar');
   const warnBar = document.getElementById('replayWarnBar');
   const delta = calcBankDelta(invType, outType, inM, outM);
-  const bankEntry = storeName && logState.medalBank ? logState.medalBank[storeName] : null;
   const curBal = bankEntry ? (Number(bankEntry.balance) || 0) : null;
   const replayLim = bankEntry ? (Number(bankEntry.replayLimit) || 0) : 0;
+  currentReplayRemFill = 0;
 
   let prevDelta = 0;
   if (editId) {
@@ -1306,14 +1531,21 @@ function updateLivePreview() {
     const effCur = Math.max(0, (curBal || 0) - prevDelta);
     const nextBal = Math.max(0, effCur + delta);
     let rightTxt = delta !== 0 ? `保存後: ${nextBal.toLocaleString()}枚 (${fmtSign(delta, '枚')})` : '残高変動なし';
+    let fillBtnHtml = '';
+
     if (invType === 'carry' && delta === 0) {
       rightTxt = '台移動（貯メダル・再プレイ上限の消費なし）';
     } else if (invType === 'replay' && replayLim > 0) {
       const usedToday = getDailyReplayUsed(dateStr, storeName, editId);
-      const rem = replayLim - (usedToday + inM);
-      rightTxt += ` ｜ 本日残枠: ${rem >= 0 ? rem.toLocaleString() + '枚' : '超過'}`;
+      const remBefore = Math.max(0, replayLim - usedToday);
+      const remAfter = replayLim - (usedToday + inM);
+      rightTxt += ` ｜ 本日残枠: ${remAfter >= 0 ? remAfter.toLocaleString() + '枚' : '超過'}`;
+      if (remBefore > 0 && inM !== remBefore) {
+        currentReplayRemFill = remBefore;
+        fillBtnHtml = `<button type="button" class="inline-act-btn green" onclick="fillRemainingReplay()">残枠 ${remBefore.toLocaleString()}枚を入力</button>`;
+      }
     }
-    bankBar.innerHTML = `<span>${curTxt}</span><strong>${rightTxt}</strong>`;
+    bankBar.innerHTML = `<span>${curTxt}</span><span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><strong>${rightTxt}</strong>${fillBtnHtml}</span>`;
   } else {
     bankBar.style.display = 'none';
   }
@@ -1453,7 +1685,7 @@ function saveLog() {
     const idx = logState.logs.findIndex(x => x.id === editId);
     if (idx >= 0) {
       const prev = logState.logs[idx];
-      if (prev.bankDelta) applyBankDelta(prev.store, -prev.bankDelta, prev.exchangeRate);
+      if (prev.bankDelta) applyBankDelta(prev.store, -prev.bankDelta, prev.exchangeRate, prev.lendRate);
       logState.logs[idx] = record;
     } else {
       logState.logs.push(record);
@@ -1463,7 +1695,7 @@ function saveLog() {
   }
 
   if (bankDelta !== 0) {
-    applyBankDelta(store, bankDelta, exchangeRate);
+    applyBankDelta(store, bankDelta, exchangeRate, lendRate);
   }
 
   if (!logState.backupMeta) logState.backupMeta = { lastExportAt: null, changes: 0 };
@@ -1498,7 +1730,7 @@ function loadSampleLogs() {
     ];
 
     if (!logState.medalBank) logState.medalBank = {};
-    logState.medalBank['サンプルホール（検証用）'] = { balance: 0, exchangeRate: 52, replayLimit: 460, updatedAt: todayStr() };
+    logState.medalBank['サンプルホール（検証用）'] = { balance: 0, lendRate: 46, exchangeRate: 52, replayLimit: 460, updatedAt: todayStr() };
 
     samples.forEach(s => {
       const m = calcMetrics(s.inMedals, s.outMedals, s.lendRate, s.exchangeRate, s.investType, s.myGames, s.expPayout);
@@ -1511,7 +1743,7 @@ function loadSampleLogs() {
         expectedDiff: m.expectedDiff,
         luckDiff: m.luckDiff
       });
-      if (bankDelta !== 0) applyBankDelta(s.store, bankDelta, s.exchangeRate);
+      if (bankDelta !== 0) applyBankDelta(s.store, bankDelta, s.exchangeRate, s.lendRate);
     });
 
     saveLogState();
@@ -1579,10 +1811,11 @@ function deleteLog(id) {
   if (!confirm('この実戦ログを削除しますか？')) return;
   const target = logState.logs.find(x => x.id === id);
   if (target && target.bankDelta) {
-    applyBankDelta(target.store, -target.bankDelta, target.exchangeRate);
+    applyBankDelta(target.store, -target.bankDelta, target.exchangeRate, target.lendRate);
   }
   logState.logs = logState.logs.filter(x => x.id !== id);
   saveLogState();
+  populateDatalists();
   updateLivePreview();
   refreshViews();
   showToast('削除しました');
@@ -2113,15 +2346,20 @@ function renderJugglerLuckReport(logs) {
 }
 
 // === AT機限定：荒波度・資金管理レポート ===
-function isATMachineLog(l) {
+function isATMachineName(machineName) {
+  if (!machineName) return false;
   if (sharedCache && Array.isArray(sharedCache.machines)) {
-    const m = sharedCache.machines.find(x => normStr(x.name) === normStr(l.machine));
+    const m = sharedCache.machines.find(x => normStr(x.name) === normStr(machineName));
     if (m) return m.ruleType === 'diff';
   }
-  if (JUGGLER_LUCK_SPECS[l.machine]) return false;
-  if (/ジャグラー|ハナハナ|新ハナビ|バーサス|ディスクアップ|クランキー|ワードオブライツ/.test(l.machine || '')) return false;
-  if ((l.myBig !== null && l.myBig !== undefined) || (l.myReg !== null && l.myReg !== undefined)) return false;
+  if (JUGGLER_LUCK_SPECS[machineName]) return false;
+  if (/ジャグラー|ハナハナ|新ハナビ|バーサス|ディスクアップ|クランキー|ワードオブライツ/.test(machineName)) return false;
   return true;
+}
+
+function isATMachineLog(l) {
+  if ((l.myBig !== null && l.myBig !== undefined) || (l.myReg !== null && l.myReg !== undefined)) return false;
+  return isATMachineName(l.machine);
 }
 
 function calcSampleSD(arr) {
@@ -2482,6 +2720,7 @@ function fallbackCopy(text) {
 
 function refreshViews() {
   renderBackupAlert();
+  renderQuickChips();
   renderHistory();
   renderStats();
   renderExtraTab();
@@ -2490,25 +2729,39 @@ function refreshViews() {
 function checkHandoffParams() {
   const params = new URLSearchParams(window.location.search);
   const machine = params.get('machine');
+  const unit = params.get('unit');
   const myGames = params.get('myGames');
   const expPayout = params.get('expPayout');
   const p4plus = params.get('p4plus');
+  const myBig = params.get('myBig');
+  const myReg = params.get('myReg');
   const isTotalGames = params.get('isTotalGames');
 
   if (!machine && !expPayout) return;
 
   if (machine) document.getElementById('inMachine').value = machine;
+  if (unit !== null && unit !== '' && !isNaN(Number(unit))) {
+    document.getElementById('inUnit').value = String(Math.abs(Math.round(Number(unit))));
+  }
   if (myGames) document.getElementById('inMyGames').value = myGames;
   if (expPayout) document.getElementById('inExpPayout').value = expPayout;
   if (p4plus) document.getElementById('inP4Plus').value = p4plus;
+  if (myBig !== null && myBig !== '' && !isNaN(Number(myBig))) {
+    document.getElementById('inMyBig').value = String(Math.max(0, Math.round(Number(myBig))));
+  }
+  if (myReg !== null && myReg !== '' && !isNaN(Number(myReg))) {
+    document.getElementById('inMyReg').value = String(Math.max(0, Math.round(Number(myReg))));
+  }
   updateLivePreview();
 
+  const unitTxt = (unit !== null && unit !== '' && !isNaN(Number(unit))) ? ` #${Math.abs(Math.round(Number(unit)))}` : '';
+  const brTxt = (myBig !== null && myBig !== '') || (myReg !== null && myReg !== '') ? ' / 朝一自力B・R反映済' : '';
   const warnMsg = isTotalGames === '1'
     ? '（※自力回転数が未入力だったため総回転数を仮セットしています。前任者分がある場合は自分の稼働ゲーム数に修正してください）'
     : '';
   document.getElementById('handoffBanner').innerHTML = `
     <div class="alert good">
-      <strong>設定判別ツールから数値を引き継ぎました:</strong> ${escapeHtml(machine || '')} / 期待機械割 ${escapeHtml(expPayout || '-')}% ${warnMsg}
+      <strong>設定判別ツールから数値を引き継ぎました:</strong> ${escapeHtml(machine || '')}${unitTxt} / 期待機械割 ${escapeHtml(expPayout || '-')}%${brTxt} ${warnMsg}
     </div>
   `;
   if (window.history && window.history.replaceState) {

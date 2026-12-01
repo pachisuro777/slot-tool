@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>設定期待度計算ツール v1.9.0</title>
+<title>設定期待度計算ツール v1.10.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -127,6 +127,21 @@
   }
   select:focus, input:focus { outline: none; border-color: var(--accent); }
 
+  /* 直近3機種クイック切替チップ */
+  .quick-chip-row {
+    display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto;
+    margin-top: 6px; padding-bottom: 2px; -webkit-overflow-scrolling: touch;
+  }
+  .quick-chip {
+    padding: 4px 9px; font-size: 11px; font-weight: 600;
+    background: var(--bg); color: var(--muted);
+    border: 1px solid var(--border); border-radius: 999px;
+    flex-shrink: 0; max-width: 170px; overflow: hidden; text-overflow: ellipsis;
+  }
+  .quick-chip.active {
+    background: rgba(56, 189, 248, 0.16); color: var(--accent); border-color: var(--accent);
+  }
+
   .preset-row {
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px;
   }
@@ -191,11 +206,14 @@
     border: 1px solid rgba(34, 197, 94, 0.45); margin-left: 4px;
   }
 
-  /* 差枚計算補助パネル */
-  .diff-helper-btn {
-    padding: 1px 6px; font-size: 10px; font-weight: 700;
+  /* 差枚計算補助＆打ち始めG差分ボタン */
+  .diff-helper-btn, .inline-act-btn {
+    padding: 2px 7px; font-size: 10px; font-weight: 700;
     border-radius: 5px; background: rgba(56, 189, 248, 0.14);
     border: 1px solid rgba(56, 189, 248, 0.45); color: var(--accent);
+  }
+  .inline-act-btn.green {
+    background: var(--green-bg); border-color: rgba(34, 197, 94, 0.5); color: #4ade80;
   }
   .diff-helper-box {
     display: none; grid-column: 1 / -1;
@@ -213,6 +231,14 @@
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
     margin-top: 8px; flex-wrap: wrap;
   }
+  .start-g-box {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; margin-bottom: 10px;
+  }
+  .start-g-row {
+    display: flex; align-items: center; gap: 6px; margin-top: 4px; flex-wrap: wrap;
+  }
+  .start-g-row input { width: 110px; padding: 6px 8px; font-size: 14px; }
 
   .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .form-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -263,6 +289,7 @@
     cursor: pointer; font-weight: 700; font-size: 14px; color: var(--accent);
     list-style: none; display: flex; justify-content: space-between; align-items: center;
   }
+  summary::-webkit-details-marker { display: none; }
   summary::after { content: "▼"; font-size: 11px; color: var(--muted); }
   details[open] summary::after { content: "▲"; }
 
@@ -333,8 +360,8 @@
   }
   .retreat-val { font-size: 16px; font-weight: 800; color: var(--accent); }
 
-  .btn-row { display: flex; gap: 8px; margin-top: 10px; }
-  .btn-row button { flex: 1; padding: 10px; font-size: 13px; }
+  .btn-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .btn-row button { flex: 1; min-width: 130px; padding: 10px; font-size: 13px; }
 
   .source-note {
     font-size: 11px; color: var(--muted); line-height: 1.5;
@@ -413,7 +440,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>設定期待度計算</h1>
-      <span class="ver-badge">v1.9.0</span>
+      <span class="ver-badge">v1.10.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="openCustomModal()">＋機種管理</button>
@@ -444,11 +471,14 @@
 </div>
 
 <div class="container">
-  <!-- 機種＆ホール配分＆3台比較スロット -->
+  <div id="handoffBanner"></div>
+
+  <!-- 機種＆直近3機種チップ＆ホール配分＆3台比較スロット -->
   <div class="card">
     <div class="field">
       <label><span>対象機種を選択</span><span id="machineTypeTag" style="color:var(--accent);font-weight:700;"></span></label>
       <select id="machineSelect" onchange="onMachineChange()"></select>
+      <div class="quick-chip-row" id="recentMachineChips" style="display:none;"></div>
     </div>
     <div class="field" style="margin-top:10px;">
       <label><span>ホール配分モデル（事前確率・3台共通）</span><span id="priorHint" style="font-size:11px;color:var(--muted);"></span></label>
@@ -467,7 +497,7 @@
       </div>
       <div class="slot-tabs" id="slotTabs"></div>
       <div class="slot-label-row">
-        <input type="text" id="slotLabelInput" placeholder="台番・メモ（例: 101番台 / 角台）" oninput="onSlotLabelInput(this.value)">
+        <input type="text" id="slotLabelInput" placeholder="台番・メモ（例: 101 / 101番台 / 角台 101）" oninput="onSlotLabelInput(this.value)">
       </div>
       <div class="compare-box" id="slotCompareBox" style="display:none;"></div>
     </div>
@@ -622,15 +652,16 @@
     </div>
 
     <div class="btn-row">
-      <button class="primary" onclick="copyResult()">判定結果をコピー</button>
-      <button style="background:#15803d;border-color:#22c55e;color:#fff;" onclick="sendToLog()">この結果で収支記録へ →</button>
+      <button type="button" class="primary" onclick="copyResult()">判定結果をコピー</button>
+      <button type="button" class="success" onclick="sendToLog()">この結果で収支記録へ →</button>
+      <button type="button" onclick="sendToPredictor()">狙い台予測へデータ送信 →</button>
     </div>
     <div class="source-note" id="sourceNote"></div>
   </div>
 </div>
 
 <footer>
-  多機種対応・設定期待度計算ツール v1.9.0 ｜ 入力値（最大3台分）・カスタム機種は端末内へ自動保存されます
+  多機種対応・設定期待度計算ツール v1.10.0 ｜ 入力値（最大3台分）・カスタム機種は端末内へ自動保存されます
 </footer>
 
 <!-- 片手小役カウンター モーダル -->
@@ -758,6 +789,7 @@ let customMachines = {};
 let ocMinusMode = false;
 let diffHelperOpen = false;
 let lastPostCache = null;
+let renderedRecentKeys = [];
 
 const HINT_ITEMS = [
   { id: 'def', label: 'デフォルト' },
@@ -778,6 +810,23 @@ function escapeHtml(str) {
   }[s]));
 }
 
+function normMachineName(s) {
+  return String(s || '')
+    .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/Ⅵ/g, '6').replace(/Ⅴ/g, '5').replace(/Ⅳ/g, '4').replace(/Ⅲ/g, '3').replace(/Ⅱ/g, '2').replace(/Ⅰ/g, '1')
+    .replace(/[\s （）()・\-]/g, '')
+    .toLowerCase();
+}
+
+function extractStrictUnitNumber(labelStr) {
+  if (!labelStr) return null;
+  const half = String(labelStr).replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+  const matches = half.match(/\d+/g);
+  if (!matches || matches.length !== 1) return null;
+  const num = Number(matches[0]);
+  return (!isNaN(num) && num >= 0) ? Math.round(num) : null;
+}
+
 function loadCustomMachines() {
   try {
     const raw = localStorage.getItem(CUSTOM_MACHINES_KEY);
@@ -796,6 +845,19 @@ function saveCustomMachines() {
 
 function getMachine(key) {
   return MACHINES[key] || customMachines[key] || MACHINES.myjuggler6;
+}
+
+function findMachineKeyByName(name) {
+  if (!name) return null;
+  const target = normMachineName(name);
+  const allKeys = [...Object.keys(MACHINES), ...Object.keys(customMachines)];
+  let hit = allKeys.find(k => normMachineName(getMachine(k).name) === target);
+  if (hit) return hit;
+  hit = allKeys.find(k => {
+    const n = normMachineName(getMachine(k).name);
+    return n.includes(target) || target.includes(n);
+  });
+  return hit || null;
 }
 
 function makeJugglerSpec(cfg) {
@@ -1321,10 +1383,10 @@ let currentPreset = 'strict';
 let inputs = {};
 let draftStore = {
   lastMachine: 'myjuggler6',
+  recentMachines: ['myjuggler6'],
   presets: {},
   activeSlotByMachine: {},
   slotsByMachine: {},
-  // 旧バージョン互換読み込み用
   inputsByMachine: {},
   confirmsByMachine: {},
   hintsByMachine: {},
@@ -1337,6 +1399,7 @@ let draftStore = {
 function makeEmptySlot() {
   return {
     label: '',
+    startGames: '',
     inputs: {},
     confirm: '0',
     hints: { def: 0, odd: 0, even: 0, highW: 0, highS: 0 },
@@ -1349,7 +1412,6 @@ function ensureMachineSlots(key) {
   if (!draftStore.slotsByMachine) draftStore.slotsByMachine = {};
   if (!Array.isArray(draftStore.slotsByMachine[key]) || draftStore.slotsByMachine[key].length !== SLOT_COUNT) {
     const arr = [makeEmptySlot(), makeEmptySlot(), makeEmptySlot()];
-    // v1.8.0以前の既存データを自動で「台1」へ移行
     if (draftStore.inputsByMachine && draftStore.inputsByMachine[key]) {
       arr[0].inputs = { ...draftStore.inputsByMachine[key] };
     }
@@ -1374,6 +1436,7 @@ function ensureMachineSlots(key) {
     if (s.confirm === undefined) s.confirm = '0';
     if (!s.cherryAcc) s.cherryAcc = '1.0';
     if (s.label === undefined) s.label = '';
+    if (s.startGames === undefined) s.startGames = '';
   });
   return draftStore.slotsByMachine[key];
 }
@@ -1396,6 +1459,11 @@ function hasSlotData(m, slotObj) {
   return (m.details || []).some(f => f.rateTrialId && (Number(inp[f.rateTrialId]) || 0) > 0 && inp[f.id] !== undefined && inp[f.id] !== '');
 }
 
+function isSlotEmpty(m, slotObj) {
+  const lbl = (slotObj && slotObj.label || '').trim();
+  return !lbl && !hasSlotData(m, slotObj);
+}
+
 function applyTestEnvUI() {
   if (!IS_TEST_ENV) return;
   document.title = '[TEST] ' + document.title;
@@ -1408,6 +1476,35 @@ function applyTestEnvUI() {
   }
 }
 
+function recordRecentMachine(key) {
+  if (!MACHINES[key] && !customMachines[key]) return;
+  if (!Array.isArray(draftStore.recentMachines)) draftStore.recentMachines = [];
+  draftStore.recentMachines = [key, ...draftStore.recentMachines.filter(k => k !== key && (MACHINES[k] || customMachines[k]))].slice(0, 3);
+}
+
+function renderRecentMachineChips() {
+  const wrap = document.getElementById('recentMachineChips');
+  if (!wrap) return;
+  const valid = (draftStore.recentMachines || []).filter(k => MACHINES[k] || customMachines[k]).slice(0, 3);
+  renderedRecentKeys = valid;
+  if (valid.length <= 1) {
+    wrap.style.display = 'none';
+    return;
+  }
+  wrap.style.display = 'flex';
+  wrap.innerHTML = valid.map((k, idx) => {
+    const cls = k === currentMachineKey ? 'quick-chip active' : 'quick-chip';
+    return `<button type="button" class="${cls}" onclick="selectRecentMachineByIdx(${idx})">${escapeHtml(getMachine(k).name)}</button>`;
+  }).join('');
+}
+
+function selectRecentMachineByIdx(idx) {
+  const key = renderedRecentKeys[idx];
+  if (!key || key === currentMachineKey) return;
+  document.getElementById('machineSelect').value = key;
+  onMachineChange();
+}
+
 function loadDraft() {
   try {
     const raw = localStorage.getItem(EST_STORAGE_KEY);
@@ -1416,6 +1513,7 @@ function loadDraft() {
       if (parsed && typeof parsed === 'object') {
         draftStore = {
           lastMachine: parsed.lastMachine && (MACHINES[parsed.lastMachine] || customMachines[parsed.lastMachine]) ? parsed.lastMachine : 'myjuggler6',
+          recentMachines: Array.isArray(parsed.recentMachines) ? parsed.recentMachines : [],
           presets: parsed.presets || {},
           activeSlotByMachine: parsed.activeSlotByMachine || {},
           slotsByMachine: parsed.slotsByMachine || {},
@@ -1431,6 +1529,7 @@ function loadDraft() {
     }
   } catch (e) {}
   currentMachineKey = draftStore.lastMachine;
+  recordRecentMachine(currentMachineKey);
   currentPreset = draftStore.presets[currentMachineKey] || 'strict';
   currentSlotIdx = Number(draftStore.activeSlotByMachine[currentMachineKey]) || 0;
   if (currentSlotIdx < 0 || currentSlotIdx >= SLOT_COUNT) currentSlotIdx = 0;
@@ -1464,6 +1563,55 @@ function saveDraft() {
     if (sRem) draftStore.simRemGames = Number(sRem.value) || 2000;
     localStorage.setItem(EST_STORAGE_KEY, JSON.stringify(draftStore));
   } catch (e) {}
+}
+
+// === index.html からの遷移受け取り（機種選択＋空きスロット探索） ===
+function checkIncomingHandoff() {
+  const params = new URLSearchParams(window.location.search);
+  const machName = params.get('machine');
+  const unitParam = params.get('unit');
+  if (!machName && !unitParam) return;
+
+  const bannerEl = document.getElementById('handoffBanner');
+  let targetKey = machName ? findMachineKeyByName(machName) : currentMachineKey;
+  if (!targetKey) {
+    bannerEl.innerHTML = `<div class="alert warn"><strong>機種未一致:</strong> 狙い台予測から渡された機種「${escapeHtml(machName)}」が設定判別プリセットに見つかりませんでした。手動で選択するか「＋機種管理」から登録してください。</div>`;
+  } else {
+    currentMachineKey = targetKey;
+    recordRecentMachine(currentMachineKey);
+    currentPreset = draftStore.presets[currentMachineKey] || 'strict';
+    const m = getMachine(currentMachineKey);
+    const slots = ensureMachineSlots(currentMachineKey);
+    const cleanUnit = unitParam !== null && unitParam !== '' ? String(unitParam).trim() : '';
+
+    if (cleanUnit) {
+      const unitNum = extractStrictUnitNumber(cleanUnit);
+      const sameIdx = slots.findIndex(s => {
+        const sNum = extractStrictUnitNumber(s.label);
+        return (unitNum !== null && sNum === unitNum) || (s.label || '').trim() === cleanUnit;
+      });
+      if (sameIdx >= 0) {
+        currentSlotIdx = sameIdx;
+        bannerEl.innerHTML = `<div class="alert good"><strong>狙い台予測から引き継ぎ:</strong> ${escapeHtml(m.name)}（既存の「${escapeHtml(slotDisplayName(sameIdx, slots[sameIdx]))}」を選択しました）</div>`;
+      } else {
+        const emptyIdx = slots.findIndex(s => isSlotEmpty(m, s));
+        if (emptyIdx >= 0) {
+          currentSlotIdx = emptyIdx;
+          slots[emptyIdx].label = `${cleanUnit}番台`;
+          bannerEl.innerHTML = `<div class="alert good"><strong>狙い台予測から引き継ぎ:</strong> ${escapeHtml(m.name)} ／ 空きスロット「台${emptyIdx + 1}」に <strong>${escapeHtml(cleanUnit)}番台</strong> をセットしました。</div>`;
+        } else {
+          bannerEl.innerHTML = `<div class="alert warn"><strong>空きスロットなし:</strong> ${escapeHtml(m.name)} の3スロット（台1～台3）がすべて使用中のため、既存データ保護のため自動上書きを中止しました。空けたい台を選んでリセット後に「${escapeHtml(cleanUnit)}番台」を入力してください。</div>`;
+        }
+      }
+    } else {
+      bannerEl.innerHTML = `<div class="alert info"><strong>狙い台予測から移動:</strong> ${escapeHtml(m.name)} を選択しました。</div>`;
+    }
+    inputs = { ...getActiveSlot().inputs };
+  }
+
+  if (window.history && window.history.replaceState) {
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
 }
 
 // === 3台比較スロット操作 ===
@@ -1573,6 +1721,52 @@ function renderSlotTabsAndCompare() {
   } else {
     cmpBox.style.display = 'none';
   }
+}
+
+// === 打ち始めGからの差分反映ボタン（明示操作のみ） ===
+function onStartGamesInput(val) {
+  const slot = getActiveSlot();
+  slot.startGames = val;
+  updateStartGamesHelper();
+  saveDraft();
+}
+
+function updateStartGamesHelper() {
+  const btn = document.getElementById('applyStartDiffBtn');
+  if (!btn) return;
+  const slot = getActiveSlot();
+  const sVal = slot.startGames;
+  const totG = getNum('games') || 0;
+  if (sVal === '' || sVal === null || sVal === undefined || isNaN(Number(sVal))) {
+    btn.style.display = 'none';
+    return;
+  }
+  const startG = Math.max(0, Math.round(Number(sVal)));
+  const diff = totG - startG;
+  if (totG > 0 && diff > 0) {
+    btn.style.display = 'inline-flex';
+    const curMy = getNum('myGames');
+    const same = curMy === diff;
+    btn.textContent = same ? `自力G一致済 (${diff.toLocaleString()}G)` : `差分 ${diff.toLocaleString()}G を自力Gへ反映`;
+    btn.className = same ? 'inline-act-btn' : 'inline-act-btn green';
+  } else {
+    btn.style.display = 'none';
+  }
+}
+
+function applyStartGamesDiff() {
+  const slot = getActiveSlot();
+  const sVal = slot.startGames;
+  const totG = getNum('games') || 0;
+  if (sVal === '' || isNaN(Number(sVal))) return;
+  const startG = Math.max(0, Math.round(Number(sVal)));
+  const diff = totG - startG;
+  if (diff <= 0) return;
+  inputs.myGames = String(diff);
+  const el = document.getElementById('in_myGames');
+  if (el) el.value = diff;
+  recalc(false);
+  showToast(`自力G数を ${diff.toLocaleString()}G に反映しました`);
 }
 
 // === 差枚計算補助（ジャグラー用） ===
@@ -1791,7 +1985,7 @@ function initMachineSelect() {
   const atKeys = Object.keys(MACHINES).filter(k => MACHINES[k].group !== 'juggler');
   const custKeys = Object.keys(customMachines);
 
-  const mkOpts = (keys, src) => keys.map(k => `<option value="${k}">${src[k].name}</option>`).join('');
+  const mkOpts = (keys, src) => keys.map(k => `<option value="${k}">${escapeHtml(src[k].name)}</option>`).join('');
   let html =
     `<optgroup label="ジャグラーシリーズ (${juggKeys.length}機種)">${mkOpts(juggKeys, MACHINES)}</optgroup>` +
     `<optgroup label="スマスロ・AT機 (${atKeys.length}機種)">${mkOpts(atKeys, MACHINES)}</optgroup>`;
@@ -1803,11 +1997,13 @@ function initMachineSelect() {
     currentMachineKey = 'myjuggler6';
   }
   sel.value = currentMachineKey;
+  renderRecentMachineChips();
 }
 
 function onMachineChange() {
   saveDraft();
   currentMachineKey = document.getElementById('machineSelect').value;
+  recordRecentMachine(currentMachineKey);
   currentPreset = draftStore.presets[currentMachineKey] || 'strict';
   currentSlotIdx = Number(draftStore.activeSlotByMachine && draftStore.activeSlotByMachine[currentMachineKey]) || 0;
   if (currentSlotIdx < 0 || currentSlotIdx >= SLOT_COUNT) currentSlotIdx = 0;
@@ -1815,6 +2011,7 @@ function onMachineChange() {
   inputs = { ...slot.inputs };
   diffHelperOpen = false;
   document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === currentPreset));
+  renderRecentMachineChips();
   renderMachineUI();
   syncAtSimInputsFromState();
   recalc(true);
@@ -1833,6 +2030,7 @@ function resetInputs() {
   const disp = slotDisplayName(currentSlotIdx, slot);
   inputs = {};
   slot.inputs = {};
+  slot.startGames = '';
   slot.confirm = '0';
   slot.hints = { def: 0, odd: 0, even: 0, highW: 0, highS: 0 };
   slot.label = '';
@@ -1923,7 +2121,20 @@ function renderMachineUI() {
   if (!m.details || m.details.length === 0) {
     dArea.innerHTML = '<div style="font-size:12px;color:var(--muted);">この機種は詳細カウント項目がありません。</div>';
   } else {
-    dArea.innerHTML = m.details.map(f => {
+    const hasMyGamesTrial = m.details.some(f => f.isTrial);
+    let dHtml = '';
+    if (hasMyGamesTrial) {
+      dHtml += `
+        <div class="start-g-box">
+          <div style="font-size:11px;color:var(--muted);">打ち始めG数メモ（途中稼働の自力G計算補助・自動上書きなし）</div>
+          <div class="start-g-row">
+            <input type="number" id="in_startGames" inputmode="numeric" placeholder="例: 2500" value="${slot.startGames ?? ''}" oninput="onStartGamesInput(this.value)">
+            <button type="button" class="inline-act-btn green" id="applyStartDiffBtn" style="display:none;" onclick="applyStartGamesDiff()"></button>
+          </div>
+        </div>
+      `;
+    }
+    dHtml += m.details.map(f => {
       if (f.isTrial) {
         return `<div class="field" style="margin-bottom:10px;">
           <label><span>${f.label}</span></label>
@@ -1940,6 +2151,7 @@ function renderMachineUI() {
         </div>
       </div>`;
     }).join('');
+    dArea.innerHTML = dHtml;
   }
 
   const cCard = document.getElementById('confirmCard');
@@ -2483,8 +2695,8 @@ function runAtMonteCarlo() {
 function recalc(shouldRunMc) {
   const m = getMachine(currentMachineKey);
   updateHints(m);
+  updateStartGamesHelper();
 
-  // スロット側へ現在の入力値を即時反映してから比較表も更新
   const curSlot = getActiveSlot();
   curSlot.inputs = { ...inputs };
   const cSel = document.getElementById('confirmSelect');
@@ -2574,6 +2786,7 @@ function recalc(shouldRunMc) {
 
   window._lastSummary = {
     machine: m.name,
+    mode: m.mode,
     slotLabel: (curSlot.label || '').trim(),
     games, myGames, p4plus, p56, expPayout, settings: m.settings, probs
   };
@@ -2708,6 +2921,10 @@ function sendToLog() {
   if (!s) return;
   const params = new URLSearchParams();
   params.set('machine', s.machine);
+
+  const strictUnit = extractStrictUnitNumber(s.slotLabel);
+  if (strictUnit !== null) params.set('unit', String(strictUnit));
+
   if (s.myGames > 0) {
     params.set('myGames', String(s.myGames));
   } else if (s.games > 0) {
@@ -2716,7 +2933,48 @@ function sendToLog() {
   }
   params.set('expPayout', s.expPayout.toFixed(1));
   params.set('p4plus', (s.p4plus * 100).toFixed(1));
+
+  // 朝一0G稼働の厳密一致時（自力G === 総回転数）のみAタイプBIG/REGを転送
+  const isAType = (s.mode === 'juggler' || s.mode === 'custom_a');
+  if (isAType && s.games > 0 && s.myGames > 0 && s.myGames === s.games) {
+    const big = getNum('big');
+    const reg = getNum('reg');
+    if (big !== null) params.set('myBig', String(big));
+    if (reg !== null) params.set('myReg', String(reg));
+  }
+
   window.location.href = 'log.html?' + params.toString();
+}
+
+function sendToPredictor() {
+  const s = window._lastSummary;
+  if (!s) return;
+  const params = new URLSearchParams();
+  params.set('from', 'estimator');
+  params.set('machine', s.machine);
+
+  const strictUnit = extractStrictUnitNumber(s.slotLabel);
+  if (strictUnit !== null) params.set('unit', String(strictUnit));
+  if (s.games > 0) params.set('games', String(s.games));
+
+  if (s.mode === 'juggler' || s.mode === 'custom_a') {
+    const big = getNum('big');
+    const reg = getNum('reg');
+    const diff = getNum('diff');
+    if (big !== null) params.set('big', String(big));
+    if (reg !== null) params.set('reg', String(reg));
+    if (diff !== null) params.set('diff', String(diff));
+  } else if (s.mode === 'kabaneri') {
+    const bonus = getNum('bonus');
+    const stHit = getNum('stHit');
+    if (bonus !== null) params.set('big', String(bonus));
+    if (stHit !== null) params.set('reg', String(stHit));
+  } else {
+    const atHit = getNum('atHit');
+    if (atHit !== null) params.set('big', String(atHit));
+  }
+
+  window.location.href = 'index.html?' + params.toString();
 }
 
 function fallbackCopy(text) {
@@ -2734,7 +2992,7 @@ function openCustomModal() {
   const sel = document.getElementById('cmSelect');
   const keys = Object.keys(customMachines);
   sel.innerHTML = '<option value="__new__">＋ 新しいカスタム機種を作成</option>' +
-    keys.map(k => `<option value="${k}">編集: ${customMachines[k].name}</option>`).join('');
+    keys.map(k => `<option value="${k}">編集: ${escapeHtml(customMachines[k].name)}</option>`).join('');
   sel.value = customMachines[currentMachineKey] ? currentMachineKey : '__new__';
   onCustomSelectChange();
   document.getElementById('customModal').classList.add('open');
@@ -2902,6 +3160,7 @@ function saveCustomMachine() {
 
   saveCustomMachines();
   currentMachineKey = id;
+  recordRecentMachine(id);
   currentSlotIdx = 0;
   inputs = { ...getActiveSlot().inputs };
   initMachineSelect();
@@ -2919,9 +3178,11 @@ function deleteCustomMachine() {
   const name = customMachines[key].name;
   if (!confirm(`カスタム機種「${name}」を削除しますか？`)) return;
   delete customMachines[key];
+  draftStore.recentMachines = (draftStore.recentMachines || []).filter(k => k !== key);
   saveCustomMachines();
   if (currentMachineKey === key) {
     currentMachineKey = 'myjuggler6';
+    recordRecentMachine(currentMachineKey);
     currentSlotIdx = 0;
   }
   inputs = { ...getActiveSlot().inputs };
@@ -2980,6 +3241,7 @@ function importCustomJSON(e) {
 applyTestEnvUI();
 loadCustomMachines();
 loadDraft();
+checkIncomingHandoff();
 initMachineSelect();
 document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === currentPreset));
 renderMachineUI();

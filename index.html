@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>狙い台予測分析ツール v1.6.0</title>
+<title>狙い台予測分析ツール v1.7.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -250,9 +250,17 @@
   .rank-no.top3 { background: #9a3412; color: #fff; }
   .rank-unit { font-size: 15px; font-weight: 700; }
   .rank-reasons { font-size: 12px; color: var(--muted); margin-top: 3px; }
-  .rank-score { text-align: right; flex-shrink: 0; }
-  .score-val { font-size: 18px; font-weight: 800; color: var(--accent); }
+  .rank-right {
+    display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex-shrink: 0;
+  }
+  .rank-score { text-align: right; }
+  .score-val { font-size: 18px; font-weight: 800; color: var(--accent); line-height: 1.1; }
   .score-lbl { font-size: 10px; color: var(--muted); }
+  .est-jump-btn {
+    padding: 4px 8px; font-size: 11px; font-weight: 700;
+    background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.5);
+    color: var(--accent); border-radius: 6px;
+  }
 
   details {
     background: var(--bg); border: 1px solid var(--border);
@@ -301,7 +309,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析ツール</h1>
-      <span class="ver-badge">v1.6.0</span>
+      <span class="ver-badge">v1.7.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="loadSampleData()">サンプル</button>
@@ -318,6 +326,7 @@
 
 <div class="container">
   <div id="backupAlertArea"></div>
+  <div id="handoffBanner"></div>
 
   <!-- 店舗・機種セレクタ -->
   <div class="context-bar">
@@ -414,8 +423,8 @@
           対応例：<code>101番台 7,200G BIG 30 REG 28 +2,100枚</code> や <code>101,7200,30,28,2100</code>
         </p>
         <div class="field" style="margin-bottom:6px;">
-          <label>貼り付けデータの列順（サイトに合わせて選択）</label>
-          <select id="parseOrder">
+          <label><span>貼り付けデータの列順（確定登録時に店舗×機種で記憶）</span><span class="auto-hint" id="parseOrderHint"></span></label>
+          <select id="parseOrder" onchange="document.getElementById('parseOrderHint').textContent='手動変更';">
             <option value="u_g_b_r_d">標準：台番 → 総回転 → BIG → REG → 差枚</option>
             <option value="u_b_r_g_d">サイトセブン系：台番 → BIG → REG → 総回転 → 差枚</option>
             <option value="u_g_d">AT機簡易：台番 → 総回転 → 差枚（B/Rなし）</option>
@@ -745,7 +754,7 @@
 </div>
 
 <footer>
-  狙い台予測分析ツール v1.6.0 ｜ データは端末ブラウザ内（localStorage）に保存されます
+  狙い台予測分析ツール v1.7.0 ｜ データは端末ブラウザ内（localStorage）に保存されます
 </footer>
 
 <!-- 店舗・特定日ルール設定モーダル -->
@@ -883,15 +892,22 @@ const DEFAULT_MACHINES_LIST = [
   { id: 'm15', name: 'ウルトラミラクルジャグラー', ruleType: 'comb', combThreshold: 138, regThreshold: 325, diffThreshold: 1500, firstHitThreshold: 0, minGames: 3000 },
   { id: 'm2',  name: 'スマスロ北斗の拳', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, firstHitThreshold: 300, minGames: 3000 },
   { id: 'm3',  name: 'スマスロ 甲鉄城のカバネリ 海門決戦', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, firstHitThreshold: 220, minGames: 3000 },
+  { id: 'm16', name: 'パチスロ甲鉄城のカバネリ（6.5号機）', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, firstHitThreshold: 200, minGames: 3000 },
   { id: 'm4',  name: 'L 東京喰種（スマスロ東京グール）', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, firstHitThreshold: 330, minGames: 3000 },
   { id: 'm5',  name: 'L戦国乙女5 業火を穿つ宿焔の双刃', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, firstHitThreshold: 305, minGames: 3000 },
-  { id: 'm6',  name: 'L南国育ち SPECIAL', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, firstHitThreshold: 280, minGames: 3000 }
+  { id: 'm6',  name: 'L南国育ち SPECIAL', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, firstHitThreshold: 280, minGames: 3000 },
+  { id: 'm17', name: 'スマスロモンキーターンV', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, firstHitThreshold: 260, minGames: 3000 },
+  { id: 'm18', name: 'Lパチスロ 革命機ヴァルヴレイヴ2', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, firstHitThreshold: 465, minGames: 3000 },
+  { id: 'm19', name: 'スマスロ リコリス・リコイル', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, firstHitThreshold: 290, minGames: 3000 },
+  { id: 'm20', name: 'スロット ソードアート・オンラインⅡ', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, firstHitThreshold: 330, minGames: 3000 },
+  { id: 'm21', name: 'スマスロ 北斗の拳 転生の章2', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, firstHitThreshold: 300, minGames: 3000 }
 ];
 
 let importMode = 'merge';
 let parsedDraft = [];
 let baseScope = 'machine';
 let srDraftTails = new Set();
+let activeHandoff = null;
 
 let state = {
   stores: [{ id: 's1', name: 'マイホールA', eventRule: { tails: [], days: [], zoromeDay: false, zoromeMonthDay: false } }],
@@ -900,6 +916,7 @@ let state = {
   currentStoreId: 's1',
   currentMachineId: 'm1',
   islandConfigs: {},
+  parseOrderConfigs: {},
   backupMeta: { lastExportAt: null, changes: 0 }
 };
 
@@ -927,6 +944,14 @@ function addDaysStr(dateStr, days) {
   const d = new Date(dateStr + 'T00:00:00');
   d.setDate(d.getDate() + days);
   return formatDateLocal(d);
+}
+
+function normMachineName(s) {
+  return String(s || '')
+    .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/Ⅵ/g, '6').replace(/Ⅴ/g, '5').replace(/Ⅳ/g, '4').replace(/Ⅲ/g, '3').replace(/Ⅱ/g, '2').replace(/Ⅰ/g, '1')
+    .replace(/[\s （）()・\-]/g, '')
+    .toLowerCase();
 }
 
 function normalizeEventRule(rule) {
@@ -996,11 +1021,12 @@ function loadState() {
           if (m.firstHitThreshold === undefined) m.firstHitThreshold = defaultFirstHitForMachine(m);
         });
         DEFAULT_MACHINES_LIST.forEach(dm => {
-          if (!parsed.machines.some(x => x.id === dm.id || x.name === dm.name)) {
+          if (!parsed.machines.some(x => x.id === dm.id || normMachineName(x.name) === normMachineName(dm.name))) {
             parsed.machines.push({ ...dm });
           }
         });
         if (!parsed.islandConfigs) parsed.islandConfigs = {};
+        if (!parsed.parseOrderConfigs) parsed.parseOrderConfigs = {};
         if (!parsed.backupMeta) parsed.backupMeta = { lastExportAt: null, changes: 0 };
         state = parsed;
       }
@@ -1089,6 +1115,120 @@ function escapeHtml(str) {
   }[s]));
 }
 
+// === 設定判別ツールからのデータ受け取り（仮セット＆店舗確認バナー） ===
+function findMachineByName(name) {
+  if (!name) return null;
+  const target = normMachineName(name);
+  let hit = state.machines.find(m => normMachineName(m.name) === target);
+  if (hit) return hit;
+  hit = state.machines.find(m => {
+    const n = normMachineName(m.name);
+    return n.includes(target) || target.includes(n);
+  });
+  return hit || null;
+}
+
+function renderHandoffBanner() {
+  const el = document.getElementById('handoffBanner');
+  if (!el) return;
+  if (!activeHandoff) {
+    el.innerHTML = '';
+    return;
+  }
+  const store = getCurrentStore();
+  const dateStr = document.getElementById('inDate').value || todayStr();
+  const storeName = store ? store.name : '未設定';
+  const mismatchNote = activeHandoff.machineMatched
+    ? ''
+    : `<br><strong style="color:#fca5a5;">機種未一致:</strong> 送信元機種「${escapeHtml(activeHandoff.rawMachine)}」が未登録のため、対象機種を手動選択（または追加）してください。`;
+  el.innerHTML = `<div class="alert warn" style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+    <span>
+      <strong>【要確認】設定判別ツールからデータを仮セットしました（未保存）:</strong><br>
+      対象店舗（現在：<strong>${escapeHtml(storeName)}</strong>）・稼働日（<strong>${escapeHtml(dateStr)}</strong>）・閉店データであることを確認のうえ保存してください。${mismatchNote}
+    </span>
+    <button type="button" class="small" onclick="dismissHandoffBanner()">閉じる</button>
+  </div>`;
+}
+
+function dismissHandoffBanner() {
+  activeHandoff = null;
+  renderHandoffBanner();
+}
+
+function checkIncomingHandoff() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('from') !== 'estimator') return;
+
+  const rawMachine = params.get('machine') || '';
+  const unit = params.get('unit');
+  const games = params.get('games');
+  const big = params.get('big');
+  const reg = params.get('reg');
+  const diff = params.get('diff');
+
+  const matched = findMachineByName(rawMachine);
+  if (matched) {
+    state.currentMachineId = matched.id;
+    saveState();
+  }
+
+  if (unit !== null && unit !== '' && !isNaN(Number(unit))) {
+    document.getElementById('inUnit').value = String(Math.abs(Math.round(Number(unit))));
+  }
+  if (games !== null && games !== '' && !isNaN(Number(games))) {
+    document.getElementById('inGames').value = String(Math.max(0, Math.round(Number(games))));
+  }
+  if (big !== null && big !== '' && !isNaN(Number(big))) {
+    document.getElementById('inBig').value = String(Math.max(0, Math.round(Number(big))));
+  }
+  if (reg !== null && reg !== '' && !isNaN(Number(reg))) {
+    document.getElementById('inReg').value = String(Math.max(0, Math.round(Number(reg))));
+  }
+  if (diff !== null && diff !== '' && !isNaN(Number(diff))) {
+    document.getElementById('inDiff').value = String(Math.round(Number(diff)));
+  }
+
+  activeHandoff = {
+    rawMachine,
+    machineMatched: !!matched
+  };
+
+  if (window.history && window.history.replaceState) {
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
+}
+
+// === 狙い台ランキング → 設定判別ツールへ遷移 ===
+function openInEstimator(unitNum) {
+  const m = getCurrentMachine();
+  const params = new URLSearchParams();
+  if (m && m.name) params.set('machine', m.name);
+  if (unitNum !== null && unitNum !== undefined && !isNaN(Number(unitNum))) {
+    params.set('unit', String(unitNum));
+  }
+  window.location.href = 'estimator.html?' + params.toString();
+}
+
+// === スマート一括取込：店舗×機種別の前回列順記憶 ===
+function getContextKey() {
+  return `${state.currentStoreId}_${state.currentMachineId}`;
+}
+
+function syncParseOrderForContext() {
+  const sel = document.getElementById('parseOrder');
+  const hint = document.getElementById('parseOrderHint');
+  if (!sel) return;
+  const saved = state.parseOrderConfigs && state.parseOrderConfigs[getContextKey()];
+  if (saved && ['u_g_b_r_d', 'u_b_r_g_d', 'u_g_d'].includes(saved)) {
+    sel.value = saved;
+    if (hint) hint.textContent = '前回確定時の列順を復元';
+  } else {
+    const m = getCurrentMachine();
+    sel.value = (m && m.ruleType === 'diff') ? 'u_g_b_r_d' : 'u_g_b_r_d';
+    if (hint) hint.textContent = '';
+  }
+}
+
 function renderBackupAlert() {
   const el = document.getElementById('backupAlertArea');
   if (!el) return;
@@ -1149,6 +1289,7 @@ function applyAutoDayTypeToInput() {
 
 function onInputDateChange() {
   applyAutoDayTypeToInput();
+  renderHandoffBanner();
   renderDayRecords();
 }
 
@@ -1188,9 +1329,11 @@ function onContextChange() {
   state.currentMachineId = document.getElementById('machineSelect').value;
   saveState();
   renderSelectors();
+  syncParseOrderForContext();
   if (prevStore !== state.currentStoreId) {
     applyAutoDayTypeToInput();
   }
+  renderHandoffBanner();
   refreshAllViews(prevStore !== state.currentStoreId);
 }
 
@@ -1202,7 +1345,9 @@ function addStorePrompt() {
   state.currentStoreId = id;
   saveState();
   renderSelectors();
+  syncParseOrderForContext();
   applyAutoDayTypeToInput();
+  renderHandoffBanner();
   refreshAllViews(true);
   showToast(`店舗「${name.trim()}」を追加しました`);
 }
@@ -1221,7 +1366,9 @@ function deleteCurrentStore() {
   state.currentStoreId = state.stores[0].id;
   saveState();
   renderSelectors();
+  syncParseOrderForContext();
   applyAutoDayTypeToInput();
+  renderHandoffBanner();
   refreshAllViews(true);
   showToast(`店舗「${cur.name}」を削除しました`);
 }
@@ -1283,6 +1430,7 @@ function saveStoreRuleModal() {
   renderSelectors();
   applyAutoDayTypeToInput();
   applyAutoPredDayType();
+  renderHandoffBanner();
   refreshAllViews();
   showToast(`「${name}」の特定日ルールを保存しました`);
 }
@@ -1351,6 +1499,7 @@ function saveMachineModal() {
   saveState();
   closeMachineModal();
   renderSelectors();
+  syncParseOrderForContext();
   refreshAllViews();
   showToast('機種設定を保存しました');
 }
@@ -1368,6 +1517,7 @@ function deleteCurrentMachine() {
   saveState();
   closeMachineModal();
   renderSelectors();
+  syncParseOrderForContext();
   refreshAllViews();
   showToast(`機種「${m.name}」を削除しました`);
 }
@@ -1451,6 +1601,8 @@ function saveRecord(nextUnit) {
   });
   if (!state.backupMeta) state.backupMeta = { lastExportAt: null, changes: 0 };
   state.backupMeta.changes = (state.backupMeta.changes || 0) + 1;
+  activeHandoff = null;
+  renderHandoffBanner();
   saveState();
   refreshAllViews();
   showToast(`${unit}番台を保存しました`);
@@ -1562,6 +1714,12 @@ function commitParsedRecords() {
       memo: ''
     });
   });
+
+  if (!state.parseOrderConfigs) state.parseOrderConfigs = {};
+  state.parseOrderConfigs[getContextKey()] = document.getElementById('parseOrder').value;
+  const hint = document.getElementById('parseOrderHint');
+  if (hint) hint.textContent = 'この店舗×機種で記憶済';
+
   if (!state.backupMeta) state.backupMeta = { lastExportAt: null, changes: 0 };
   state.backupMeta.changes = (state.backupMeta.changes || 0) + targets.length;
   saveState();
@@ -2232,9 +2390,12 @@ function renderPrediction() {
           <div class="rank-reasons">${item.reasons.join(' ／ ') || '根拠データ不足'}</div>
         </div>
       </div>
-      <div class="rank-score">
-        <div class="score-val">${item.score}</div>
-        <div class="score-lbl">スコア</div>
+      <div class="rank-right">
+        <div class="rank-score">
+          <div class="score-val">${item.score}</div>
+          <div class="score-lbl">スコア</div>
+        </div>
+        <button type="button" class="est-jump-btn" onclick="openInEstimator(${item.unit})">判別へ →</button>
       </div>
     </div>`;
   }).join('');
@@ -2584,10 +2745,12 @@ function handleImportJSON(e) {
           if (m.firstHitThreshold === undefined) m.firstHitThreshold = defaultFirstHitForMachine(m);
         });
         if (!parsed.islandConfigs) parsed.islandConfigs = {};
+        if (!parsed.parseOrderConfigs) parsed.parseOrderConfigs = {};
         if (!parsed.backupMeta) parsed.backupMeta = { lastExportAt: Date.now(), changes: 0 };
         state = parsed;
         saveState();
         renderSelectors();
+        syncParseOrderForContext();
         applyAutoDayTypeToInput();
         refreshAllViews(true);
         closeDataModal();
@@ -2613,7 +2776,7 @@ function handleImportJSON(e) {
           if (m.regThreshold === undefined) m.regThreshold = 0;
           if (m.name === 'スマスロ カバネリ海門決戦') m.name = 'スマスロ 甲鉄城のカバネリ 海門決戦';
           if (m.firstHitThreshold === undefined) m.firstHitThreshold = defaultFirstHitForMachine(m);
-          const existing = state.machines.find(x => x.id === m.id || x.name === m.name);
+          const existing = state.machines.find(x => x.id === m.id || normMachineName(x.name) === normMachineName(m.name));
           if (existing) {
             machineIdMap[m.id] = existing.id;
           } else {
@@ -2646,6 +2809,7 @@ function handleImportJSON(e) {
 
         saveState();
         renderSelectors();
+        syncParseOrderForContext();
         applyAutoDayTypeToInput();
         refreshAllViews(true);
         closeDataModal();
@@ -2673,7 +2837,9 @@ function deleteSampleStore() {
   if (state.currentStoreId === 's_sample') state.currentStoreId = state.stores[0].id;
   saveState();
   renderSelectors();
+  syncParseOrderForContext();
   applyAutoDayTypeToInput();
+  renderHandoffBanner();
   refreshAllViews(true);
   closeDataModal();
   showToast('サンプル店舗データを削除しました');
@@ -2689,10 +2855,14 @@ function clearAllData() {
     currentStoreId: 's1',
     currentMachineId: 'm1',
     islandConfigs: {},
+    parseOrderConfigs: {},
     backupMeta: { lastExportAt: null, changes: 0 }
   };
+  activeHandoff = null;
+  renderHandoffBanner();
   saveState();
   renderSelectors();
+  syncParseOrderForContext();
   applyAutoDayTypeToInput();
   refreshAllViews(true);
   closeDataModal();
@@ -2771,8 +2941,10 @@ function loadSampleData() {
     state.currentMachineId = machineId;
     saveState();
     renderSelectors();
+    syncParseOrderForContext();
     document.getElementById('inDate').value = lastDateStr;
     applyAutoDayTypeToInput();
+    renderHandoffBanner();
     refreshAllViews(true);
     showToast('サンプル店舗（8台×14日分・特定日0/5/7設定済）を読み込みました');
   } catch (e) {
@@ -2783,8 +2955,11 @@ function loadSampleData() {
 applyTestEnvUI();
 loadState();
 document.getElementById('inDate').value = todayStr();
+checkIncomingHandoff();
 renderSelectors();
+syncParseOrderForContext();
 applyAutoDayTypeToInput();
+renderHandoffBanner();
 refreshAllViews(true);
 if ('serviceWorker' in navigator && !IS_TEST_ENV) {
   window.addEventListener('load', () => {

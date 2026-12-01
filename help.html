@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>使い方ガイド＆更新履歴 v1.3</title>
+<title>使い方ガイド＆更新履歴 v1.4</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -109,7 +109,8 @@
     cursor: pointer; font-weight: 700; font-size: 14px; color: var(--accent);
     list-style: none; display: flex; justify-content: space-between; align-items: center;
   }
-  summary::after { content: "▼"; font-size: 11px; color: var(--muted); }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "▼"; font-size: 11px; color: var(--muted); flex-shrink: 0; margin-left: 8px; }
   details[open] summary::after { content: "▲"; }
   .detail-body { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 13px; }
   .detail-body p { margin: 0 0 8px 0; }
@@ -171,7 +172,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>使い方ガイド＆履歴</h1>
-      <span class="ver-badge">v1.3</span>
+      <span class="ver-badge">v1.4</span>
     </div>
     <div class="header-right">
       <a class="help-link" href="help.html">ガイド</a>
@@ -193,42 +194,49 @@
   <!-- 1. 簡易マニュアル -->
   <section id="panel-manual" class="panel active">
     <div class="card">
-      <h2>3ツールの基本フロー</h2>
+      <h2>3ツールの基本フロー（双方向連携）</h2>
       <div class="flow-grid">
         <div class="flow-step">
           <div class="flow-num">STEP 1</div>
-          <div class="flow-title">狙い台予測</div>
-          <div class="flow-desc">特定日ルール自動判定・末尾・並び・角台・A/AT別の不発台や中央値から狙い台を選定。</div>
+          <div class="flow-title">狙い台予測 → 判別へ</div>
+          <div class="flow-desc">ランキング各行の「判別へ →」から機種・台番を空きスロットへ直接セット。</div>
         </div>
         <div class="flow-step">
           <div class="flow-num">STEP 2</div>
-          <div class="flow-title">設定判別</div>
-          <div class="flow-desc">最大3台比較スロット・示唆カウンター・撤退ライン・天井投資・残りG数試算で続行可否を判断。</div>
+          <div class="flow-title">設定判別（最大3台比較）</div>
+          <div class="flow-desc">直近3機種切替・打ち始めG差分反映・撤退ライン・天井試算で続行可否を判断。</div>
         </div>
         <div class="flow-step">
           <div class="flow-num">STEP 3</div>
-          <div class="flow-title">実戦収支へ連携</div>
-          <div class="flow-desc">判別画面の「この結果で収支記録へ」から機種・自力G数・期待割を引き継ぎ、貯メダル連動で登録。</div>
+          <div class="flow-title">実戦収支へ一括連携</div>
+          <div class="flow-desc">機種・台番・自力G・期待割（朝一時はB/Rも）を転送し、台帳レート・残枠ボタンで登録。</div>
         </div>
         <div class="flow-step">
           <div class="flow-num">STEP 4</div>
-          <div class="flow-title">振り返り・照合</div>
-          <div class="flow-desc">貯メダル台帳・カレンダー・ヒキ乖離（Aタイプ）・荒波度（AT機）・閉店照合で立ち回りを検証。</div>
+          <div class="flow-title">閉店データ転送・検証</div>
+          <div class="flow-desc">判別から狙い台予測へデータ仮セット→店舗確認して保存し、閉店照合・翌日予測へ循環。</div>
         </div>
       </div>
     </div>
 
     <!-- 最重要：分析の前提条件と統計的限界 -->
-    <details class="limit-box" open>
+    <details class="limit-box">
       <summary>【必読】分析モデルの前提条件と限界（誤用防止ガイド）</summary>
       <div class="detail-body">
-        <p>本ツール群は統計モデルに基づく<strong>意思決定の補助ツール</strong>です。数値の過信や誤用を防ぐため、以下の前提と限界を踏まえて活用してください。</p>
+        <p>本ツール群は統計モデルに基づく<strong>意思決定の補助ツール</strong>です。数値の過信やデータ汚染を防ぐため、以下の前提と制約を踏まえて活用してください。</p>
         <ul>
           <li><strong>設定判別（ベイズ推定・差枚補助・示唆）の限界:</strong>
             <ul>
               <li><strong>試行回数不足:</strong> 総回転数が2,000G未満の段階では確率のブレが極めて大きく、実測値よりも「ホール配分モデル（事前確率）」の影響が強く出ます。</li>
               <li><strong>非公表数値の扱い:</strong> ジャグラーのブドウ・単独REG確率などメーカー非公表の項目は、前作や解析推定値を代替使用しています。また、AT機の「示唆演出カウンター」は正確な振分が非公表の機種が多いため、ベイズ推定の確率には混ぜない独立した参考指標としています。</li>
               <li><strong>差枚計算補助の適用範囲:</strong> ジャグラーの「計算補助（投資・現在持ちメダルから差枚算出）」は<strong>朝一0Gからの自力稼働専用</strong>です。前任者の稼働がある空き台に自分の投資・持ちメダルを入れると、逆算ブドウ確率が大きく歪みます。</li>
+            </ul>
+          </li>
+          <li><strong>ツール間データ連携の安全制約（意図しない自動上書きの防止）:</strong>
+            <ul>
+              <li><strong>台番号の厳格抽出:</strong> 設定判別から実戦収支・狙い台予測へ渡す台番号は、スロットラベル内に<strong>数値の塊がちょうど1つだけ含まれる場合</strong>（例：<code>101</code> / <code>101番台</code> / <code>角台 101</code>）のみ抽出します。<code>角2 101</code> のように複数数値が混ざる場合は誤抽出防止のため空欄になります。</li>
+              <li><strong>自力BIG/REGの引き継ぎ条件:</strong> 設定判別から実戦収支へのBIG/REG転送は、Aタイプで<strong>朝一0G稼働（自力G数 ＝ 総回転数）と完全一致した場合のみ</strong>実行します。途中稼働台では前任者分の混入（ヒキ乖離レポートの破綻）を防ぐため空欄になります。</li>
+              <li><strong>閉店データ送信時の店舗確認:</strong> 設定判別ツールには「店舗」の概念がないため、狙い台予測へデータ送信した直後は自動保存されません。遷移先の上部バナーで<strong>対象店舗（サンプル店舗になっていないか等）と稼働日</strong>を確認してから保存してください。</li>
             </ul>
           </li>
           <li><strong>AT機シミュレーター（天井・モンテカルロ）の限界:</strong>
@@ -247,7 +255,7 @@
           <li><strong>実戦収支・期待値検証の限界:</strong>
             <ul>
               <li><strong>事後バイアス:</strong> 実戦後のデータから算出した期待機械割は「出た台ほど高く判定されやすい」性質があります。理論期待差枚や4象限分析は絶対値ではなく傾向把握用として扱ってください。</li>
-              <li><strong>自力回転数の徹底:</strong> 前任者の回転数を含めると理論期待差枚とヒキ乖離が大きく歪みます。必ず「自分が回したゲーム数」を入力してください。</li>
+              <li><strong>自力回転数と稼働時間概算:</strong> 前任者の回転数を含めると理論期待差枚とヒキ乖離が大きく歪みます。また、稼働時間の概算入力ボタン（Aタイプ約750G/h・AT機約550G/h）は目安値のため、AT消化時間や休憩があった場合は手動で微調整してください。</li>
             </ul>
           </li>
         </ul>
@@ -288,15 +296,16 @@
     <details>
       <summary>3. 狙い台予測ツールの機能と使い分け</summary>
       <div class="detail-body">
-        <p>対象機種の判定方式に応じて、Aタイプ／AT機の専用カードが自動で切り替わります。</p>
+        <p>対象機種の判定方式に応じて、Aタイプ／AT機の専用カードが自動で切り替わります（標準21機種＋自由追加）。</p>
         <ul>
-          <li><strong>店舗別 特定日ルール＆翌日予測遷移:</strong>
+          <li><strong>省力化＆ツール間連携:</strong>
             <ul>
-              <li>対象店舗横の <code>特定日</code> ボタンから「○のつく日」「毎月の固定日」「ゾロ目（11・22日／月日ゾロ目）」を設定すると、稼働日や予測日の日区分が自動で切り替わります。</li>
-              <li>データ登録後、一覧下部の <code>この日のデータで翌日予測へ →</code> ボタンから、その日を基準日とした翌日ランキングへ即移動できます。</li>
+              <li><strong>店舗別 特定日ルール＆翌日予測遷移:</strong> 対象店舗横の <code>特定日</code> ボタンから「○のつく日」「毎月の固定日」「ゾロ目（11・22日／月日ゾロ目）」を設定すると、稼働日・予測日の日区分が自動判定されます。登録一覧下部の <code>この日のデータで翌日予測へ →</code> から即座に翌日ランキングへ移動できます。</li>
+              <li><strong>ランキング → 設定判別連携:</strong> 狙い台ランキング各行の <code>判別へ →</code> ボタンから、対象機種と台番号を設定判別ツールの空きスロットへ直接引き渡せます。</li>
+              <li><strong>スマート一括取込の列順記憶:</strong> サイト画面コピーの列順（標準／サイトセブン系／AT機簡易）を、確定登録時に「店舗×機種」単位で記憶し、次回は自動で初期選択します。</li>
             </ul>
           </li>
-          <li><strong>共通機能:</strong> 店舗全体（全機種横断）集計、島配置設定（<code>101-104, 105-108</code> 等で角台・角2分析＆別島またぎ防止）、スマート一括取込、店舗・機種・サンプル個別削除。</li>
+          <li><strong>共通分析機能:</strong> 店舗全体（全機種横断）集計、島配置設定（<code>101-104, 105-108</code> 等で角台・角2分析＆別島またぎ防止）、店舗・機種・サンプル個別削除。</li>
           <li><strong>Aタイプ選択時（自動表示）:</strong>
             <ul>
               <li><strong>機種ベース設定（総合算）:</strong> 全登録台の総回転・総BIG・総REGを合算し、日別・全期間の推定ベース設定を算出。</li>
@@ -318,25 +327,25 @@
       <div class="detail-body">
         <p><strong>標準プリセット（計21機種）＋ カスタム機種ビルダー（＋機種管理）:</strong> ジャグラー10機種、スマスロ・AT機11機種に加え、新台やマイナー機種を自作＆JSON共有できます。</p>
         <ul>
-          <li><strong>共通機能:</strong>
+          <li><strong>省力化＆共通機能:</strong>
             <ul>
-              <li><strong>複数台比較スロット（最大3台）:</strong> 同一機種内で <code>台1 / 台2 / 台3</code> を同時保持できます。2台以上に入力すると比較表が自動表示され、最有力台をひと目で判別できます（ヘッダーのリセットは選択中の台のみ初期化）。</li>
-              <li><strong>片手小役カウンター:</strong> 稼働中のタップ入力＆誤タップ修正 <code>-1</code> モード切替に対応。</li>
-              <li><strong>換金ギャップ考慮ブロック:</strong> 非等価レートでの持ちメダル時・現金投資時の期待収支と実質ボーダーを算出。</li>
+              <li><strong>直近使用3機種クイック切替チップ:</strong> 機種プルダウンの並び順は固定のまま、直下によく使う直近3機種を1タップ切替チップとして表示します。</li>
+              <li><strong>複数台比較スロット（最大3台）:</strong> 同一機種内で <code>台1 / 台2 / 台3</code> を同時保持。2台以上に入力すると比較表が自動表示されます（狙い台予測から飛んだ場合は空きスロットを自動探索し、3台とも使用中なら上書きせず警告）。</li>
+              <li><strong>打ち始めG数メモ＆差分反映ボタン:</strong> 詳細枠に途中稼働の打ち始めGを入れておくと、総回転数との差分を1タップで自力G数へ反映できます（総回転数を変えても自動上書きはしません）。</li>
+              <li><strong>収支記録／狙い台予測へのデータ送信:</strong> 判定結果下部のボタンから、実戦収支ログや狙い台予測の入力欄へ数値を引き継げます。</li>
+              <li><strong>片手小役カウンター＆換金ギャップ考慮:</strong> 稼働中のタップ入力（誤タップ修正 <code>-1</code> 切替付き）および非等価レートの実質ボーダー算出に対応。</li>
             </ul>
           </li>
           <li><strong>Aタイプ（ジャグラー）選択時:</strong>
             <ul>
               <li><strong>チェリー取りこぼし補正付きブドウ逆算＆差枚計算補助:</strong> 前任者の目押し精度（100% / 70% / 35%）を補正してブドウ確率を逆算。朝一自力稼働時は差枚欄の <code>計算補助</code> から投資・現在持ちメダルで差枚を計算できます。</li>
-              <li><strong>撤退ライン（見切りG数）:</strong> ノーボーナス継続で換金ギャップ込みの実質ボーダーを割るまでのG数を逆算。</li>
-              <li><strong>残りG数シミュレーター:</strong> 完全確率・混合正規近似で期待差枚・プラス終了率・±1,000枚確率を算出。</li>
+              <li><strong>撤退ライン（見切りG数）＆残りG数シミュレーター:</strong> 実質ボーダー割れまでのノーボーナスG数逆算、および混合正規近似による期待差枚・プラス終了率・±1,000枚確率を算出。</li>
             </ul>
           </li>
           <li><strong>AT機選択時（カスタムAT機にも対応）:</strong>
             <ul>
               <li><strong>終了画面・示唆演出カウンター:</strong> 「デフォルト／奇数／偶数／高設定示唆(弱・強)」をカウントし、偶奇バランスと高設定示唆率を参考集計（結果コピーにも反映）。</li>
-              <li><strong>天井・次当たり特化シミュレーター:</strong> 現在ハマり・天井G数・コイン持ち・TYから、天井到達率・平均/最大必要投資・次当たりヤメ期待差枚を算出（スロットごとに自動記憶）。</li>
-              <li><strong>残りG数モンテカルロ試算（2,000回）:</strong> 天井打ち切り＋荒波度別の対数正規分布で、プラス終了率や±2,000枚確率を試算。</li>
+              <li><strong>天井・次当たり特化シミュレーター＆モンテカルロ試算（2,000回）:</strong> 現在ハマり・天井G数・コイン持ち・TYから、天井到達率・必要投資・次当たりヤメ期待差枚・残りG数勝率を試算。</li>
             </ul>
           </li>
         </ul>
@@ -347,17 +356,22 @@
       <summary>5. 実戦収支ログと貯メダル台帳・専用レポート</summary>
       <div class="detail-body">
         <ul>
+          <li><strong>入力省力化機能:</strong>
+            <ul>
+              <li><strong>直近利用クイック選択チップ:</strong> 店舗名・機種名欄の直下に直近利用した最大4件を1タップ選択チップとして表示。機種候補リストは標準21機種＋設定判別のカスタム機種へ自動同期されます。</li>
+              <li><strong>台帳レート明示適用ボタン:</strong> 貯メダル台帳に店舗ごとの貸出率・交換率を登録しておくと、現在の入力レートと異なる場合のみ <code>台帳レートを適用</code> ボタンを表示します（5スロ稼働や過去編集時の意図しない自動上書きを防止）。</li>
+              <li><strong>本日残り再プレイ枠入力＆稼働時間概算:</strong> 再プレイ選択かつ上限設定店舗では残枠の1タップ入力ボタン、自力G数入力時は稼働時間の概算ボタン（Aタイプ750G/h・AT機550G/h目安）が表示されます。</li>
+            </ul>
+          </li>
           <li><strong>貯メダル台帳・再プレイ上限・台移動:</strong>
             <ul>
-              <li><strong>店舗別 貯メダル残高（台帳）:</strong> 実戦登録の投資区分（再プレイ）と回収の扱い（貯メダルする）に連動して店舗残高が自動増減します（ログの編集・削除時も自動巻き戻し）。</li>
+              <li><strong>店舗別 貯メダル残高（台帳）:</strong> 実戦登録の「再プレイ／貯メダルする」に連動して店舗残高が自動増減します（ログ編集・削除時も自動巻き戻し。既存台帳レートは実戦保存時に自動上書きしません）。</li>
               <li><strong>直接換金（精算）:</strong> 景品交換だけ行った際は、台帳の <code>換金</code> ボタンから残高を減算して換金目安を確認できます（トータル収支へは二重計上しません）。</li>
-              <li><strong>1日再プレイ上限と超過警告:</strong> 店舗台帳に1日上限（枚）を設定しておくと、同日・同店舗の再プレイ累計が上限を超えた際に警告を表示します（超過分の現金投資は別登録または手動切替してください）。</li>
+              <li><strong>1日再プレイ上限と超過警告:</strong> 店舗台帳の1日上限（枚）を同日累計が超過すると警告を表示します（超過分の現金投資は別登録または手動切替）。</li>
               <li><strong>同日の台移動（持ちメダル）:</strong> 1台目の回収を <code>次の台へ持ち運び（精算なし）</code>、2台目の投資を <code>台移動（持ちメダル）</code> にすることで、貯メダル残高や1日再プレイ上限を消費せずに台別収支・期待値を記録できます。</li>
             </ul>
           </li>
-          <li><strong>基本・分析機能:</strong> 任意レート・5スロ対応、現金換算（千円→枚数）、実時給・理論期待時給、最大ドローダウン、月間収支カレンダー、店舗別・機種別ランキング、閉店データ自動照合、チルト分析、共有用スコアカード（金額・店舗名非表示PNG）。</li>
-          <li><strong>BIG / REG ヒキ乖離レポート（Aタイプ限定）:</strong> 実戦登録時に「自力BIG / 自力REG」を入力すると、推定設定の理論回数に対するヒキの偏りを発数・枚数換算で集計します（対象ログ0件時は非表示）。</li>
-          <li><strong>荒波度・資金管理レポート（AT機限定）:</strong> AT機実戦から1戦あたりの「平均投資」「最大投資」「収支の標準偏差（1σ＝ブレ幅）」を機種別に集計します（AT機ログ0件時は非表示）。</li>
+          <li><strong>基本・専用分析レポート:</strong> 任意レート・5スロ対応、実時給・理論期待時給、最大ドローダウン、月間収支カレンダー、店舗別・機種別ランキング、閉店データ自動照合、チルト分析、共有用スコアカード（金額・店舗名非表示PNG）、BIG/REGヒキ乖離レポート（Aタイプ限定）、荒波度・資金管理レポート（AT機限定）。</li>
         </ul>
       </div>
     </details>
@@ -370,16 +384,32 @@
 
       <div class="ver-group">
         <div class="ver-head">
+          <span class="ver-tag">狙い台予測 v1.7.0</span>
+          <span class="ver-tag tool-est">設定判別 v1.10.0</span>
+          <span class="ver-tag tool-log">実戦収支 v1.8.0</span>
+          <span class="ver-tag">ガイド v1.4</span>
+        </div>
+        <ul class="ver-list">
+          <li><strong>[3ツール共通]</strong> 標準機種リストを全21機種へ完全同期（実戦収支の機種候補には設定判別のカスタム機種も自動連携）。暗黙の自動上書きを排除した明示操作ベースの省力化機能を導入。</li>
+          <li><strong>[狙い台予測]</strong> 狙い台ランキング各行に <strong>「判別へ →」</strong> ボタンを追加。設定判別からの閉店データ仮セット受け取り（店舗・日付確認バナー付き）、およびスマート一括取込の<strong>店舗×機種別 列順記憶</strong>を実装。</li>
+          <li><strong>[設定判別]</strong> <strong>直近使用3機種のクイック切替チップ</strong>、詳細枠の<strong>打ち始めG数メモ＆差分反映ボタン</strong>、狙い台予測との双方向連携（空きスロット探索受け取り／データ送信）を追加。実戦収支への転送で厳格な台番号抽出（単一数値のみ）および朝一0G稼働限定のBIG/REG引き継ぎに対応。</li>
+          <li><strong>[実戦収支]</strong> <strong>直近店舗・機種クイック選択チップ</strong>、貯メダル台帳の貸出率対応＆<strong>「台帳レートを適用」ボタン</strong>、<strong>本日残り再プレイ枠の1タップ入力</strong>、<strong>稼働時間のG数概算ボタン</strong>を追加。設定判別からの台番・朝一自力B/R引き継ぎに対応。</li>
+          <li><strong>[ガイド]</strong> 双方向連携フロー・省力化機能の解説およびツール間連携の安全制約を誤用防止ガイドへ追記。</li>
+        </ul>
+      </div>
+
+      <div class="ver-group">
+        <div class="ver-head">
           <span class="ver-tag">狙い台予測 v1.6.0</span>
           <span class="ver-tag tool-est">設定判別 v1.9.0</span>
-          <span class="ver-tag tool-log">実戦収支 v1.7.0</span>
-          <span class="ver-tag">ガイド v1.3</span>
+          <span class="ver-tag tool-log">実戦収支 v1.7.1</span>
+          <span class="ver-tag">ガイド v1.3.1</span>
         </div>
         <ul class="ver-list">
           <li><strong>[狙い台予測]</strong> 店舗別の<strong>特定日ルール設定</strong>（○のつく日・固定日・ゾロ目）による日区分自動判定、および登録済みデータ一覧からの<strong>翌日予測ワンタップ遷移</strong>を追加。</li>
           <li><strong>[設定判別]</strong> 同一機種内で最大3台を同時保持・比較できる<strong>複数台比較スロット</strong>、ジャグラー向けの<strong>差枚計算補助</strong>（朝一自力稼働用）、AT機向けの<strong>終了画面・示唆演出カウンター</strong>（偶奇・高低の参考集計）を追加。</li>
           <li><strong>[実戦収支]</strong> <strong>店舗別 貯メダル残高（台帳）</strong>、台帳からの<strong>直接換金（精算）</strong>、店舗別の<strong>1日再プレイ上限設定と超過警告</strong>、同日の<strong>台移動（持ちメダル／次台へ持ち運び）</strong>区分を追加。</li>
-          <li><strong>[ガイド]</strong> 上記新機能の使い方および運用上の注意点・前提条件を追記。</li>
+          <li><strong>[ガイド]</strong> 上記新機能の解説を追加し、簡易マニュアルの初期全閉・排他的アコーディオン開閉（1項目のみ展開）に対応。</li>
         </ul>
       </div>
 
@@ -453,7 +483,7 @@
 </div>
 
 <footer>
-  パチスロ分析ツール群 使い方ガイド＆更新履歴 v1.3
+  パチスロ分析ツール群 使い方ガイド＆更新履歴 v1.4
 </footer>
 
 <script>
@@ -476,7 +506,26 @@ function switchTab(tabId) {
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + tabId));
 }
 
+function initExclusiveAccordion() {
+  const items = document.querySelectorAll('#panel-manual details');
+  items.forEach(target => {
+    target.addEventListener('toggle', () => {
+      if (!target.open) return;
+      items.forEach(other => {
+        if (other !== target && other.open) {
+          other.removeAttribute('open');
+        }
+      });
+      const rect = target.getBoundingClientRect();
+      if (rect.top < 96) {
+        window.scrollBy({ top: rect.top - 96, behavior: 'smooth' });
+      }
+    });
+  });
+}
+
 applyTestEnvUI();
+initExclusiveAccordion();
 
 if ('serviceWorker' in navigator && !IS_TEST_ENV) {
   window.addEventListener('load', () => {
