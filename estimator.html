@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>設定期待度計算ツール v1.10.0</title>
+<title>設定期待度計算ツール v1.10.1</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -363,6 +363,16 @@
   .btn-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
   .btn-row button { flex: 1; min-width: 130px; padding: 10px; font-size: 13px; }
 
+  .result-actions {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px;
+  }
+  .result-actions button {
+    width: 100%; padding: 10px 6px; font-size: 12px;
+  }
+  .result-actions button.full-span {
+    grid-column: 1 / -1;
+  }
+
   .source-note {
     font-size: 11px; color: var(--muted); line-height: 1.5;
     border-top: 1px solid var(--border); padding-top: 10px; margin-top: 10px;
@@ -440,7 +450,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>設定期待度計算</h1>
-      <span class="ver-badge">v1.10.0</span>
+      <span class="ver-badge">v1.10.1</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="openCustomModal()">＋機種管理</button>
@@ -651,17 +661,17 @@
       <div class="gap-note" id="atMcNote">※現在の設定別事後確率・天井打ち切り・対数正規獲得分布から通常時ベースで2,000回擬似試行。ゾーン偏りや有利区間優遇/冷遇は非考慮の目安値です。</div>
     </div>
 
-    <div class="btn-row">
-      <button type="button" class="primary" onclick="copyResult()">判定結果をコピー</button>
-      <button type="button" class="success" onclick="sendToLog()">この結果で収支記録へ →</button>
-      <button type="button" onclick="sendToPredictor()">狙い台予測へデータ送信 →</button>
+    <div class="result-actions">
+      <button type="button" class="primary full-span" onclick="copyResult()">判定結果をコピー</button>
+      <button type="button" class="success" onclick="sendToLog()">収支記録へ →</button>
+      <button type="button" onclick="sendToPredictor()">狙い台予測へ →</button>
     </div>
     <div class="source-note" id="sourceNote"></div>
   </div>
 </div>
 
 <footer>
-  多機種対応・設定期待度計算ツール v1.10.0 ｜ 入力値（最大3台分）・カスタム機種は端末内へ自動保存されます
+  多機種対応・設定期待度計算ツール v1.10.1 ｜ 入力値（最大3台分）・カスタム機種は端末内へ自動保存されます
 </footer>
 
 <!-- 片手小役カウンター モーダル -->

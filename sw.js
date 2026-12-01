@@ -1,4 +1,4 @@
-const CACHE_NAME = 'slot-tools-v1.10.0';
+const CACHE_NAME = 'slot-tools-v1.10.1';
 const CORE_ASSETS = [
   './',
   './index.html',
