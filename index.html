@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>狙い台予測分析ツール v1.7.1</title>
+<title>狙い台予測分析ツール v1.8.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -117,7 +117,7 @@
 
   .tabs {
     display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
   }
   .tab-btn {
     padding: 9px 4px; font-size: 12px; text-align: center;
@@ -125,6 +125,17 @@
     border-radius: 8px; font-weight: 700;
   }
   .tab-btn.active { background: var(--accent-dark); color: #fff; border-color: var(--accent); }
+
+  /* 集計期間フィルタバー */
+  .period-bar {
+    display: none; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 8px 12px; margin-bottom: 12px;
+  }
+  .period-bar.show { display: flex; }
+  .period-left { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .period-lbl { font-size: 11px; color: var(--muted); font-weight: 700; }
+  .period-range { font-size: 11px; color: var(--accent); font-weight: 600; }
 
   .sub-tabs { display: flex; gap: 6px; }
   .sub-tab {
@@ -187,6 +198,7 @@
     padding: 8px 10px; margin-top: 6px; cursor: pointer;
   }
   .chk-row input { width: 16px; height: 16px; margin: 0; flex-shrink: 0; }
+  .chk-row.disabled { opacity: 0.5; cursor: not-allowed; }
 
   .jump-bar {
     margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border);
@@ -291,6 +303,21 @@
     background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
     padding: 9px 10px; margin-bottom: 10px; font-size: 12px; color: var(--muted);
   }
+  .bundle-box {
+    margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);
+  }
+  .bundle-title {
+    font-size: 13px; font-weight: 700; color: var(--accent); margin-bottom: 4px;
+  }
+  .bundle-desc {
+    font-size: 11px; color: var(--muted); margin: 0 0 8px 0; line-height: 1.45;
+  }
+  .bundle-restore-panel {
+    display: none; margin-top: 10px; padding: 10px;
+    background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.4);
+    border-radius: 8px;
+  }
+  .bundle-restore-panel.open { display: block; }
 
   .modal-backdrop {
     display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.72);
@@ -325,7 +352,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析ツール</h1>
-      <span class="ver-badge">v1.7.1</span>
+      <span class="ver-badge">v1.8.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="loadSampleData()">サンプル</button>
@@ -374,6 +401,19 @@
     <button class="tab-btn" data-tab="base" onclick="switchTab('base')">2. 店舗ベース</button>
     <button class="tab-btn" data-tab="trend" onclick="switchTab('trend')">3. 傾向分析</button>
     <button class="tab-btn" data-tab="predict" onclick="switchTab('predict')">4. 狙い台予測</button>
+  </div>
+
+  <!-- 集計期間フィルタバー（分析系3タブで表示） -->
+  <div id="periodFilterBar" class="period-bar">
+    <div class="period-left">
+      <span class="period-lbl">集計期間:</span>
+      <div class="sub-tabs">
+        <button type="button" class="sub-tab active" data-period="all" onclick="setAnalysisPeriod('all')">全期間</button>
+        <button type="button" class="sub-tab" data-period="30d" onclick="setAnalysisPeriod('30d')">直近30日</button>
+        <button type="button" class="sub-tab" data-period="14d" onclick="setAnalysisPeriod('14d')">直近14日</button>
+      </div>
+    </div>
+    <div class="period-range" id="periodRangeText"></div>
   </div>
 
   <!-- 1. データ入力 -->
@@ -773,7 +813,7 @@
 </div>
 
 <footer>
-  狙い台予測分析ツール v1.7.1 ｜ データは端末ブラウザ内（localStorage）に保存されます
+  狙い台予測分析ツール v1.8.0 ｜ データは端末ブラウザ内（localStorage）に保存されます
 </footer>
 
 <!-- 店舗・特定日ルール設定モーダル -->
@@ -870,15 +910,50 @@
   <div class="modal">
     <h2>データ管理（バックアップ・仲間と統合）</h2>
     <div class="storage-info" id="storageInfoBox"></div>
-    <div class="btn-row" style="flex-direction:column;">
-      <button class="primary" onclick="exportJSON()">JSONファイルとして書き出し（バックアップ用）</button>
+    <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px;">狙い台予測データ単体（仲間内共有はこちら）</div>
+    <div class="btn-row" style="flex-direction:column;margin-top:4px;">
+      <button class="primary" onclick="exportJSON()">JSONファイルとして書き出し（狙い台予測のみ）</button>
       <button onclick="exportCSV()">CSVファイルとして書き出し（Excel/表計算用）</button>
       <button class="success" onclick="triggerImport('merge')">JSONをマージ読み込み（既存データと統合）</button>
       <button onclick="triggerImport('replace')">JSONを上書き読み込み（完全復元）</button>
       <input type="file" id="importFile" accept=".json,application/json" style="display:none;" onchange="handleImportJSON(event)">
       <button onclick="deleteSampleStore()">サンプル店舗データのみ削除</button>
-      <button class="danger" onclick="clearAllData()">全データを初期化（削除）</button>
+      <button class="danger" onclick="clearAllData()">狙い台予測データを初期化（削除）</button>
     </div>
+
+    <!-- 全ツール一括バックアップ＆選択復元 -->
+    <div class="bundle-box">
+      <div class="bundle-title">全ツール一括バックアップ＆選択復元（自分用）</div>
+      <p class="bundle-desc">
+        狙い台予測・実戦収支＆貯メダル台帳・カスタム機種の3領域を1つのJSONへ保存します。<strong style="color:#fde68a;">※個人収支を含むため仲間へ共有しないでください。</strong>
+      </p>
+      <div class="btn-row" style="margin-top:0;">
+        <button type="button" class="primary" onclick="exportFullBundle()">全3領域を一括書き出し</button>
+        <button type="button" class="success" onclick="document.getElementById('importFullFile').click()">一括JSONを選択復元</button>
+        <input type="file" id="importFullFile" accept=".json,application/json" style="display:none;" onchange="handleFullBundleFile(event)">
+      </div>
+      <div id="bundleRestorePanel" class="bundle-restore-panel">
+        <div style="font-size:12px;font-weight:700;color:#bae6fd;margin-bottom:4px;" id="bundleRestoreMeta"></div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">復元する領域にチェックを入れてください（選択領域のみ上書き復元）：</div>
+        <label class="chk-row" id="brRowPred">
+          <input type="checkbox" id="brChkPred">
+          <span id="brLblPred">狙い台予測</span>
+        </label>
+        <label class="chk-row" id="brRowLog">
+          <input type="checkbox" id="brChkLog">
+          <span id="brLblLog">実戦収支＆貯メダル台帳</span>
+        </label>
+        <label class="chk-row" id="brRowCustom">
+          <input type="checkbox" id="brChkCustom">
+          <span id="brLblCustom">設定判別 カスタム機種</span>
+        </label>
+        <div class="btn-row" style="margin-top:8px;">
+          <button type="button" onclick="cancelFullBundleRestore()">キャンセル</button>
+          <button type="button" class="primary" onclick="executeFullBundleRestore()">選択領域を上書き復元</button>
+        </div>
+      </div>
+    </div>
+
     <div class="btn-row">
       <button onclick="closeDataModal()">閉じる</button>
     </div>
@@ -890,6 +965,10 @@
 <script>
 const IS_TEST_ENV = /\/test(\/|$)/i.test(window.location.pathname);
 const STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_predictor_v1_data';
+const LOG_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_personal_log_v1_data';
+const CUSTOM_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_estimator_custom_machines_v1';
+const FULL_BUNDLE_TYPE = 'slot_tools_full_backup_v1';
+
 const DAY_TYPES = {
   normal: '通常日',
   event: '特定日',
@@ -925,8 +1004,10 @@ const DEFAULT_MACHINES_LIST = [
 let importMode = 'merge';
 let parsedDraft = [];
 let baseScope = 'machine';
+let analysisPeriod = 'all';
 let srDraftTails = new Set();
 let activeHandoff = null;
+let pendingFullBundle = null;
 
 let state = {
   stores: [{ id: 's1', name: 'マイホールA', eventRule: { tails: [], days: [], zoromeDay: false, zoromeMonthDay: false } }],
@@ -1045,29 +1126,33 @@ function cleanupConfigKeysByMachine(machineId) {
   });
 }
 
+function normalizeLoadedPredictorState(parsed) {
+  parsed.stores.forEach(s => {
+    s.eventRule = normalizeEventRule(s.eventRule);
+  });
+  parsed.machines.forEach(m => {
+    if (m.regThreshold === undefined) m.regThreshold = 0;
+    if (m.name === 'スマスロ カバネリ海門決戦') m.name = 'スマスロ 甲鉄城のカバネリ 海門決戦';
+    if (m.firstHitThreshold === undefined) m.firstHitThreshold = defaultFirstHitForMachine(m);
+  });
+  DEFAULT_MACHINES_LIST.forEach(dm => {
+    if (!parsed.machines.some(x => x.id === dm.id || normMachineName(x.name) === normMachineName(dm.name))) {
+      parsed.machines.push({ ...dm });
+    }
+  });
+  if (!parsed.islandConfigs) parsed.islandConfigs = {};
+  if (!parsed.parseOrderConfigs) parsed.parseOrderConfigs = {};
+  if (!parsed.backupMeta) parsed.backupMeta = { lastExportAt: null, changes: 0 };
+  return parsed;
+}
+
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.stores) && Array.isArray(parsed.machines)) {
-        parsed.stores.forEach(s => {
-          s.eventRule = normalizeEventRule(s.eventRule);
-        });
-        parsed.machines.forEach(m => {
-          if (m.regThreshold === undefined) m.regThreshold = 0;
-          if (m.name === 'スマスロ カバネリ海門決戦') m.name = 'スマスロ 甲鉄城のカバネリ 海門決戦';
-          if (m.firstHitThreshold === undefined) m.firstHitThreshold = defaultFirstHitForMachine(m);
-        });
-        DEFAULT_MACHINES_LIST.forEach(dm => {
-          if (!parsed.machines.some(x => x.id === dm.id || normMachineName(x.name) === normMachineName(dm.name))) {
-            parsed.machines.push({ ...dm });
-          }
-        });
-        if (!parsed.islandConfigs) parsed.islandConfigs = {};
-        if (!parsed.parseOrderConfigs) parsed.parseOrderConfigs = {};
-        if (!parsed.backupMeta) parsed.backupMeta = { lastExportAt: null, changes: 0 };
-        state = parsed;
+        state = normalizeLoadedPredictorState(parsed);
       }
     }
   } catch (e) {
@@ -1108,6 +1193,72 @@ function getFilteredRecords() {
 
 function getStoreRecords() {
   return state.records.filter(r => r.storeId === state.currentStoreId);
+}
+
+// === 集計期間フィルタ（対象データの最新登録日を起点） ===
+function applyPeriodFilter(recs, period) {
+  const arr = recs || [];
+  if (arr.length === 0) return { filtered: [], total: 0, startDate: '', endDate: '' };
+  const dates = arr.map(r => r.date).filter(Boolean).sort();
+  if (dates.length === 0) return { filtered: arr, total: arr.length, startDate: '', endDate: '' };
+  const minDate = dates[0];
+  const maxDate = dates[dates.length - 1];
+  if (period === 'all') {
+    return { filtered: arr, total: arr.length, startDate: minDate, endDate: maxDate };
+  }
+  const spanDays = period === '14d' ? 14 : 30;
+  const startDate = addDaysStr(maxDate, -(spanDays - 1));
+  const filtered = arr.filter(r => r.date >= startDate && r.date <= maxDate);
+  return { filtered, total: arr.length, startDate, endDate: maxDate };
+}
+
+function getAnalysisRecords() {
+  return applyPeriodFilter(getFilteredRecords(), analysisPeriod).filtered;
+}
+
+function getAnalysisStoreRecords() {
+  return applyPeriodFilter(getStoreRecords(), analysisPeriod).filtered;
+}
+
+function getActiveTabId() {
+  const act = document.querySelector('.tab-btn.active');
+  return act ? act.dataset.tab : 'input';
+}
+
+function setAnalysisPeriod(period) {
+  analysisPeriod = period;
+  document.querySelectorAll('#periodFilterBar .sub-tab').forEach(b => {
+    b.classList.toggle('active', b.dataset.period === period);
+  });
+  refreshAllViews(false);
+}
+
+function renderPeriodFilterBar() {
+  const bar = document.getElementById('periodFilterBar');
+  const txtEl = document.getElementById('periodRangeText');
+  if (!bar || !txtEl) return;
+  const tab = getActiveTabId();
+  if (tab === 'input') {
+    bar.classList.remove('show');
+    return;
+  }
+  bar.classList.add('show');
+  document.querySelectorAll('#periodFilterBar .sub-tab').forEach(b => {
+    b.classList.toggle('active', b.dataset.period === analysisPeriod);
+  });
+
+  const src = (tab === 'base' && baseScope === 'all') ? getStoreRecords() : getFilteredRecords();
+  const info = applyPeriodFilter(src, analysisPeriod);
+  if (info.total === 0) {
+    txtEl.textContent = 'データなし';
+    return;
+  }
+  const rangeStr = `${info.startDate} ～ ${info.endDate}`;
+  if (analysisPeriod === 'all') {
+    txtEl.textContent = `${rangeStr} (${info.total}台)`;
+  } else {
+    txtEl.textContent = `${rangeStr} (${info.filtered.length}/${info.total}台)`;
+  }
 }
 
 function evalRecord(rec, machine) {
@@ -1618,21 +1769,29 @@ function jumpToNextDayPrediction() {
     showToast('この日の登録データがまだありません');
     return;
   }
+  const inPeriod = getAnalysisRecords().some(r => r.date === date);
+  let periodResetNote = '';
+  if (!inPeriod && analysisPeriod !== 'all') {
+    analysisPeriod = 'all';
+    periodResetNote = '（期間フィルタを全期間へ切替）';
+  }
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'predict'));
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-predict'));
+  renderPeriodFilterBar();
   populatePredDates(false);
   const sel = document.getElementById('predBaseDate');
   sel.value = date;
   applyAutoPredDayType();
   renderPrediction();
   window.scrollTo({ top: 0, behavior: 'smooth' });
-  showToast(`${date} の翌日 (${addDaysStr(date, 1)}) を予測表示しました`);
+  showToast(`${date} の翌日 (${addDaysStr(date, 1)}) を予測表示しました${periodResetNote}`);
 }
 
 function setBaseScope(scope) {
   baseScope = scope;
   document.getElementById('baseScopeMachine').classList.toggle('active', scope === 'machine');
   document.getElementById('baseScopeAll').classList.toggle('active', scope === 'all');
+  renderPeriodFilterBar();
   renderBaseStats();
 }
 
@@ -1894,7 +2053,7 @@ function renderDayRecords() {
   }).join('');
 }
 
-// === 2. 店舗ベース（単一機種 / 店舗全体切替対応） ===
+// === 2. 店舗ベース（単一機種 / 店舗全体切替・期間フィルタ対応） ===
 function calcDateTailStats(recs, fixedMachine) {
   const tails = Array.from({ length: 10 }, (_, d) => ({ digit: d, valid: 0, high: 0, diffSum: 0, diffCnt: 0 }));
   recs.forEach(r => {
@@ -1914,7 +2073,7 @@ function calcDateTailStats(recs, fixedMachine) {
 
 function renderBaseStats() {
   const isAll = baseScope === 'all';
-  const recs = isAll ? getStoreRecords() : getFilteredRecords();
+  const recs = isAll ? getAnalysisStoreRecords() : getAnalysisRecords();
   const fixedMachine = isAll ? null : getCurrentMachine();
   const alertEl = document.getElementById('baseAlert');
 
@@ -1965,7 +2124,7 @@ function renderBaseStats() {
     alerts.push(`<div class="alert info"><strong>店舗全体（全機種横断）モード:</strong> 登録済み ${mCnt}機種・延べ ${recs.length}台 を合算してホールの強い日を分析しています。</div>`);
   }
   if (recs.length < 20) {
-    alerts.push('<div class="alert warn"><strong>サンプル不足:</strong> 延べ台数が20台未満のため、確率のブレの影響を大きく受けます。</div>');
+    alerts.push('<div class="alert warn"><strong>サンプル不足:</strong> 対象期間内の延べ台数が20台未満のため、確率のブレの影響を大きく受けます。</div>');
   }
   if (normStats.diffCnt >= 5 && (normStats.diffSum / normStats.diffCnt) < -200) {
     alerts.push(`<div class="alert danger"><strong>通常日の回収傾向:</strong> 通常日の平均差枚が <strong>${Math.round(normStats.diffSum / normStats.diffCnt)}枚</strong> です。通常日の稼働は控えるのが合理的です。</div>`);
@@ -2029,7 +2188,7 @@ function renderBaseStats() {
   renderAtBaseCard();
 }
 
-// === 3. 傾向分析（島配置・角台・並び） ===
+// === 3. 傾向分析（島配置・角台・並び・期間フィルタ対応） ===
 function getIslandKey() {
   return `${state.currentStoreId}_${state.currentMachineId}`;
 }
@@ -2209,7 +2368,7 @@ function calcClusters(recs, machine) {
 }
 
 function renderTrendStats() {
-  const recs = getFilteredRecords();
+  const recs = getAnalysisRecords();
   const machine = getCurrentMachine();
   const alertEl = document.getElementById('trendAlert');
 
@@ -2229,7 +2388,7 @@ function renderTrendStats() {
   const trans = calcTransitions(recs, machine);
   const totalPairs = trans.lowToNext.n + trans.highToNext.n + trans.shortToNext.n;
   alertEl.innerHTML = totalPairs < 10
-    ? '<div class="alert warn"><strong>連続日サンプル不足:</strong> 同一台の連続日ペアが10組未満です。複数日分のデータ蓄積を推奨します。</div>'
+    ? '<div class="alert warn"><strong>連続日サンプル不足:</strong> 対象期間内の同一台連続日ペアが10組未満です。期間を広げるか複数日分のデータ蓄積を推奨します。</div>'
     : '';
 
   document.getElementById('transitionStatsBody').innerHTML = Object.values(trans).map(b => {
@@ -2320,9 +2479,9 @@ function renderTrendStats() {
   renderAtUnluckyCard();
 }
 
-// === 4. 狙い台予測 ===
+// === 4. 狙い台予測（期間フィルタ対応） ===
 function populatePredDates(forceAutoType) {
-  const recs = getFilteredRecords();
+  const recs = getAnalysisRecords();
   const dates = [...new Set(recs.map(r => r.date))].sort().reverse();
   const sel = document.getElementById('predBaseDate');
   const prevVal = sel.value;
@@ -2343,7 +2502,7 @@ function populatePredDates(forceAutoType) {
 }
 
 function renderPrediction() {
-  const recs = getFilteredRecords();
+  const recs = getAnalysisRecords();
   const machine = getCurrentMachine();
   const baseDate = document.getElementById('predBaseDate').value;
   const targetDayType = document.getElementById('predDayType').value;
@@ -2369,17 +2528,17 @@ function renderPrediction() {
 
   let alerts = [];
   if (recs.length < 30) {
-    alerts.push('<div class="alert warn"><strong>注意（サンプル不足）:</strong> 蓄積データが少ないため、スコアは参考値として扱ってください。</div>');
+    alerts.push('<div class="alert warn"><strong>注意（サンプル不足）:</strong> 対象期間内の蓄積データが少ないため、スコアは参考値として扱ってください。</div>');
   }
   if (avgTypeDiff !== null && avgTypeDiff < -150) {
-    alerts.push(`<div class="alert danger"><strong>稼働注意アラート:</strong> 選択した「${DAY_TYPES[targetDayType]}」の過去平均差枚は <strong>${Math.round(avgTypeDiff)}枚</strong> です。無理に打たない選択も検討してください。</div>`);
+    alerts.push(`<div class="alert danger"><strong>稼働注意アラート:</strong> 選択した「${DAY_TYPES[targetDayType]}」の対象期間平均差枚は <strong>${Math.round(avgTypeDiff)}枚</strong> です。無理に打たない選択も検討してください。</div>`);
   } else if (typeValid.length >= 5) {
     alerts.push(`<div class="alert info">日区分「${DAY_TYPES[targetDayType]}」の高挙動率: <strong>${(typeHigh.length / typeValid.length * 100).toFixed(1)}%</strong>（${typeHigh.length}/${typeValid.length}台）</div>`);
   }
   if (nextDayTail && nextDayTail.valid >= 4) {
     const dtRate = (nextDayTail.high / nextDayTail.valid * 100).toFixed(1);
     const cls = Number(dtRate) >= 30 ? 'good' : 'info';
-    alerts.push(`<div class="alert ${cls}">予測日（${nextDateStr}＝<strong>${nextDateDigit}のつく日</strong>）の過去高挙動率: <strong>${dtRate}%</strong>（${nextDayTail.high}/${nextDayTail.valid}台）</div>`);
+    alerts.push(`<div class="alert ${cls}">予測日（${nextDateStr}＝<strong>${nextDateDigit}のつく日</strong>）の対象期間高挙動率: <strong>${dtRate}%</strong>（${nextDayTail.high}/${nextDayTail.valid}台）</div>`);
   }
   alertEl.innerHTML = alerts.join('');
 
@@ -2525,7 +2684,7 @@ function renderJugglerBaseCard() {
     card.style.display = 'none';
     return;
   }
-  const recs = getFilteredRecords();
+  const recs = getAnalysisRecords();
   if (recs.length === 0) {
     card.style.display = 'none';
     return;
@@ -2552,9 +2711,10 @@ function renderJugglerBaseCard() {
     ? `<div class="val" style="color:${allBase >= 3.0 ? '#4ade80' : 'var(--accent)'};">設定${allBase.toFixed(1)}</div>`
     : `<div class="val" style="color:var(--muted);font-size:14px;">未対応</div>`;
 
+  const pLbl = analysisPeriod === 'all' ? '全期間' : (analysisPeriod === '14d' ? '直近14日' : '直近30日');
   document.getElementById('jugglerBaseSummary').innerHTML = `
-    <div class="stat-box"><div class="val">${isFinite(allComb) ? '1/' + allComb.toFixed(1) : '-'}</div><div class="lbl">全期間 総合算</div></div>
-    <div class="stat-box"><div class="val">${isFinite(allReg) ? '1/' + allReg.toFixed(1) : '-'}</div><div class="lbl">全期間 総REG</div></div>
+    <div class="stat-box"><div class="val">${isFinite(allComb) ? '1/' + allComb.toFixed(1) : '-'}</div><div class="lbl">${pLbl} 総合算</div></div>
+    <div class="stat-box"><div class="val">${isFinite(allReg) ? '1/' + allReg.toFixed(1) : '-'}</div><div class="lbl">${pLbl} 総REG</div></div>
     <div class="stat-box">${baseValHtml}<div class="lbl">推定ベース相当</div></div>
   `;
 
@@ -2598,7 +2758,7 @@ function renderJugglerUnluckyCard() {
     card.style.display = 'none';
     return;
   }
-  const recs = getFilteredRecords();
+  const recs = getAnalysisRecords();
   if (recs.length === 0) {
     card.style.display = 'none';
     return;
@@ -2610,7 +2770,7 @@ function renderJugglerUnluckyCard() {
     `条件: ${machine.minGames.toLocaleString()}G以上 かつ REG 1/${regLim}以下 かつ 差枚マイナス（直近15件・据え置き検証用）`;
 
   const lookup = {};
-  recs.forEach(r => { lookup[`${r.unit}_${r.date}`] = r; });
+  getFilteredRecords().forEach(r => { lookup[`${r.unit}_${r.date}`] = r; });
 
   const targets = recs.filter(r => {
     const ev = evalRecord(r, machine);
@@ -2655,7 +2815,7 @@ function renderAtBaseCard() {
     card.style.display = 'none';
     return;
   }
-  const recs = getFilteredRecords();
+  const recs = getAnalysisRecords();
   const diffRecs = recs.filter(r => r.diff !== null && r.diff !== '' && !isNaN(Number(r.diff)));
   if (diffRecs.length === 0) {
     card.style.display = 'none';
@@ -2669,14 +2829,15 @@ function renderAtBaseCard() {
   const allPosRate = (allDiffs.filter(d => d > 0).length / allDiffs.length * 100);
   const gap = allAvg - allMed;
 
+  const pLbl = analysisPeriod === 'all' ? '全期間' : (analysisPeriod === '14d' ? '直近14日' : '直近30日');
   document.getElementById('atBaseSummary').innerHTML = `
     <div class="stat-box">
       <div class="val ${allMed >= 0 ? 'num-pos' : 'num-neg'}">${allMed > 0 ? '+' : ''}${allMed.toLocaleString()}枚</div>
-      <div class="lbl">全期間 差枚中央値</div>
+      <div class="lbl">${pLbl} 差枚中央値</div>
     </div>
     <div class="stat-box">
       <div class="val" style="color:${allPosRate >= 45 ? '#4ade80' : 'var(--accent)'};">${allPosRate.toFixed(1)}%</div>
-      <div class="lbl">全期間 プラス台率</div>
+      <div class="lbl">${pLbl} プラス台率</div>
     </div>
     <div class="stat-box">
       <div class="val" style="color:${gap >= 400 ? '#fbbf24' : 'var(--muted)'};">${gap > 0 ? '+' : ''}${gap.toLocaleString()}枚</div>
@@ -2711,7 +2872,7 @@ function renderAtUnluckyCard() {
     card.style.display = 'none';
     return;
   }
-  const recs = getFilteredRecords();
+  const recs = getAnalysisRecords();
   if (recs.length === 0) {
     card.style.display = 'none';
     return;
@@ -2723,7 +2884,7 @@ function renderAtUnluckyCard() {
     `条件: ${machine.minGames.toLocaleString()}G以上 かつ 初当り 1/${fhLim}以下 かつ 差枚マイナス（直近15件・初当り欄の入力が必要）`;
 
   const lookup = {};
-  recs.forEach(r => { lookup[`${r.unit}_${r.date}`] = r; });
+  getFilteredRecords().forEach(r => { lookup[`${r.unit}_${r.date}`] = r; });
 
   const targets = recs.filter(r => {
     const ev = evalRecord(r, machine);
@@ -2761,6 +2922,7 @@ function renderAtUnluckyCard() {
 
 function refreshAllViews(forceAutoPredType) {
   renderBackupAlert();
+  renderPeriodFilterBar();
   renderRecentDateChips();
   renderDayRecords();
   renderBaseStats();
@@ -2769,15 +2931,34 @@ function refreshAllViews(forceAutoPredType) {
   renderPrediction();
 }
 
-// === データ管理（JSONマージ・CSV出力・容量表示・サンプル削除） ===
+// === データ管理（単体JSON/CSV ＋ 全ツール一括バックアップ＆選択復元） ===
+function readLocalJsonSafe(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
 function openDataModal() {
   const bytes = new Blob([JSON.stringify(state)]).size;
   const kb = (bytes / 1024).toFixed(1);
+  const logData = readLocalJsonSafe(LOG_STORAGE_KEY);
+  const customData = readLocalJsonSafe(CUSTOM_MACHINES_KEY);
+  const logCnt = logData && Array.isArray(logData.logs) ? logData.logs.length : 0;
+  const custCnt = customData && typeof customData === 'object' ? Object.keys(customData).length : 0;
+
   document.getElementById('storageInfoBox').innerHTML =
-    `登録店舗: <strong>${state.stores.length}件</strong> ／ 機種: <strong>${state.machines.length}件</strong> ／ 台データ: <strong>${state.records.length}件</strong><br>使用容量: <strong>${kb} KB</strong>（目安上限 約5,000 KB）`;
+    `狙い台予測: <strong>${state.stores.length}店舗</strong> ／ <strong>${state.machines.length}機種</strong> ／ <strong>${state.records.length}件</strong>（${kb} KB）<br>` +
+    `他ツール保持中: 実戦収支 <strong>${logCnt}件</strong> ／ カスタム機種 <strong>${custCnt}件</strong>`;
+  cancelFullBundleRestore();
   document.getElementById('dataModal').classList.add('open');
 }
-function closeDataModal() { document.getElementById('dataModal').classList.remove('open'); }
+function closeDataModal() {
+  cancelFullBundleRestore();
+  document.getElementById('dataModal').classList.remove('open');
+}
 
 function exportJSON() {
   state.backupMeta = { lastExportAt: Date.now(), changes: 0 };
@@ -2833,20 +3014,16 @@ function handleImportJSON(e) {
   reader.onload = () => {
     try {
       const parsed = JSON.parse(reader.result);
+      if (parsed && parsed.bundleType === FULL_BUNDLE_TYPE) {
+        alert('これは「全ツール一括バックアップ」ファイルです。\n下の『全ツール一括バックアップ＆選択復元』欄の「一括JSONを選択復元」から読み込んでください。');
+        return;
+      }
       if (!parsed.stores || !parsed.machines || !Array.isArray(parsed.records)) {
         throw new Error('不正なデータ形式です');
       }
       if (importMode === 'replace') {
-        parsed.stores.forEach(s => { s.eventRule = normalizeEventRule(s.eventRule); });
-        parsed.machines.forEach(m => {
-          if (m.regThreshold === undefined) m.regThreshold = 0;
-          if (m.name === 'スマスロ カバネリ海門決戦') m.name = 'スマスロ 甲鉄城のカバネリ 海門決戦';
-          if (m.firstHitThreshold === undefined) m.firstHitThreshold = defaultFirstHitForMachine(m);
-        });
-        if (!parsed.islandConfigs) parsed.islandConfigs = {};
-        if (!parsed.parseOrderConfigs) parsed.parseOrderConfigs = {};
-        if (!parsed.backupMeta) parsed.backupMeta = { lastExportAt: Date.now(), changes: 0 };
-        state = parsed;
+        state = normalizeLoadedPredictorState(parsed);
+        if (!state.backupMeta.lastExportAt) state.backupMeta.lastExportAt = Date.now();
         saveState();
         renderSelectors();
         syncParseOrderForContext();
@@ -2922,6 +3099,154 @@ function handleImportJSON(e) {
   e.target.value = '';
 }
 
+// === 全ツール一括バックアップ＆選択復元 ===
+function exportFullBundle() {
+  const now = Date.now();
+  state.backupMeta = { lastExportAt: now, changes: 0 };
+  saveState();
+  renderBackupAlert();
+
+  const logData = readLocalJsonSafe(LOG_STORAGE_KEY);
+  if (logData && typeof logData === 'object' && Array.isArray(logData.logs)) {
+    logData.backupMeta = { lastExportAt: now, changes: 0 };
+    try { localStorage.setItem(LOG_STORAGE_KEY, JSON.stringify(logData)); } catch (e) {}
+  }
+  const customData = readLocalJsonSafe(CUSTOM_MACHINES_KEY);
+
+  const bundle = {
+    bundleType: FULL_BUNDLE_TYPE,
+    exportedAt: new Date(now).toISOString(),
+    isTestEnv: IS_TEST_ENV,
+    data: {
+      predictor: state,
+      personalLog: (logData && Array.isArray(logData.logs)) ? logData : null,
+      customMachines: (customData && typeof customData === 'object' && !Array.isArray(customData)) ? customData : null
+    }
+  };
+
+  const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${IS_TEST_ENV ? 'test_' : ''}slot_tools_full_backup_${todayStr()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('全3領域の一括バックアップJSONを書き出しました');
+}
+
+function handleFullBundleFile(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (!parsed || parsed.bundleType !== FULL_BUNDLE_TYPE || !parsed.data || typeof parsed.data !== 'object') {
+        throw new Error('全ツール一括バックアップ形式のJSONではありません（単体バックアップは上の欄から読み込んでください）');
+      }
+      pendingFullBundle = parsed;
+
+      const d = parsed.data;
+      const hasPred = !!(d.predictor && Array.isArray(d.predictor.stores) && Array.isArray(d.predictor.machines) && Array.isArray(d.predictor.records));
+      const hasLog = !!(d.personalLog && Array.isArray(d.personalLog.logs));
+      const hasCust = !!(d.customMachines && typeof d.customMachines === 'object' && !Array.isArray(d.customMachines));
+
+      const setRow = (rowId, chkId, lblId, available, text) => {
+        const row = document.getElementById(rowId);
+        const chk = document.getElementById(chkId);
+        const lbl = document.getElementById(lblId);
+        chk.disabled = !available;
+        chk.checked = available;
+        row.classList.toggle('disabled', !available);
+        lbl.textContent = text;
+      };
+
+      const predTxt = hasPred
+        ? `狙い台予測（${d.predictor.stores.length}店舗 / ${d.predictor.records.length}件）`
+        : '狙い台予測（ファイルに未含有）';
+      const bankCnt = hasLog && d.personalLog.medalBank ? Object.keys(d.personalLog.medalBank).length : 0;
+      const logTxt = hasLog
+        ? `実戦収支＆貯メダル台帳（${d.personalLog.logs.length}件 / ${bankCnt}店舗）`
+        : '実戦収支＆貯メダル台帳（ファイルに未含有）';
+      const custCnt = hasCust ? Object.keys(d.customMachines).length : 0;
+      const custTxt = hasCust
+        ? `設定判別 カスタム機種（${custCnt}機種）`
+        : '設定判別 カスタム機種（ファイルに未含有）';
+
+      setRow('brRowPred', 'brChkPred', 'brLblPred', hasPred, predTxt);
+      setRow('brRowLog', 'brChkLog', 'brLblLog', hasLog, logTxt);
+      setRow('brRowCustom', 'brChkCustom', 'brLblCustom', hasCust, custTxt);
+
+      const expStr = parsed.exportedAt ? parsed.exportedAt.slice(0, 10) : '日付不明';
+      document.getElementById('bundleRestoreMeta').textContent = `読込済: ${file.name}（作成日: ${expStr}）`;
+      document.getElementById('bundleRestorePanel').classList.add('open');
+    } catch (err) {
+      alert('読み込みに失敗しました: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+function cancelFullBundleRestore() {
+  pendingFullBundle = null;
+  const panel = document.getElementById('bundleRestorePanel');
+  if (panel) panel.classList.remove('open');
+}
+
+function executeFullBundleRestore() {
+  if (!pendingFullBundle || !pendingFullBundle.data) return;
+  const doPred = document.getElementById('brChkPred').checked && !document.getElementById('brChkPred').disabled;
+  const doLog = document.getElementById('brChkLog').checked && !document.getElementById('brChkLog').disabled;
+  const doCust = document.getElementById('brChkCustom').checked && !document.getElementById('brChkCustom').disabled;
+
+  const targets = [];
+  if (doPred) targets.push('狙い台予測');
+  if (doLog) targets.push('実戦収支＆貯メダル台帳');
+  if (doCust) targets.push('設定判別 カスタム機種');
+
+  if (targets.length === 0) {
+    alert('復元する領域を1つ以上選択してください');
+    return;
+  }
+  if (!confirm(`選択した以下の領域を上書き復元しますか？\n・${targets.join('\n・')}\n\n※チェックを外した領域の既存データは変更されません。`)) {
+    return;
+  }
+
+  const d = pendingFullBundle.data;
+  try {
+    if (doPred) {
+      state = normalizeLoadedPredictorState(JSON.parse(JSON.stringify(d.predictor)));
+      if (!state.backupMeta.lastExportAt) state.backupMeta.lastExportAt = Date.now();
+      saveState();
+    }
+    if (doLog) {
+      const logObj = JSON.parse(JSON.stringify(d.personalLog));
+      if (!logObj.lastRates) logObj.lastRates = { lend: 46, exchange: 52, investType: 'cash', outType: 'cash' };
+      if (!logObj.medalBank || typeof logObj.medalBank !== 'object') logObj.medalBank = {};
+      Object.keys(logObj.medalBank).forEach(k => {
+        if (logObj.medalBank[k] && logObj.medalBank[k].replayLimit === undefined) logObj.medalBank[k].replayLimit = 0;
+      });
+      if (!logObj.backupMeta) logObj.backupMeta = { lastExportAt: Date.now(), changes: 0 };
+      localStorage.setItem(LOG_STORAGE_KEY, JSON.stringify(logObj));
+    }
+    if (doCust) {
+      localStorage.setItem(CUSTOM_MACHINES_KEY, JSON.stringify(d.customMachines));
+    }
+
+    if (doPred) {
+      renderSelectors();
+      syncParseOrderForContext();
+      applyAutoDayTypeToInput();
+      refreshAllViews(true);
+    }
+    closeDataModal();
+    showToast(`一括復元完了: ${targets.join('・')}`);
+  } catch (err) {
+    alert('復元中にエラーが発生しました: ' + err.message);
+  }
+}
+
 function deleteSampleStore() {
   const hasSample = state.stores.some(s => s.id === 's_sample') || state.records.some(r => r.storeId === 's_sample');
   if (!hasSample) {
@@ -2946,7 +3271,7 @@ function deleteSampleStore() {
 }
 
 function clearAllData() {
-  if (!confirm('登録済みの全データを削除して初期化しますか？')) return;
+  if (!confirm('登録済みの狙い台予測データを削除して初期化しますか？（実戦収支データは消えません）')) return;
   localStorage.removeItem(STORAGE_KEY);
   state = {
     stores: [{ id: 's1', name: 'マイホールA', eventRule: { tails: [], days: [], zoromeDay: false, zoromeMonthDay: false } }],
@@ -2966,7 +3291,7 @@ function clearAllData() {
   applyAutoDayTypeToInput();
   refreshAllViews(true);
   closeDataModal();
-  showToast('全データを初期化しました');
+  showToast('狙い台予測データを初期化しました');
 }
 
 function loadSampleData() {

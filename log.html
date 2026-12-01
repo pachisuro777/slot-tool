@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>実戦収支＆期待値検証ログ v1.8.2</title>
+<title>実戦収支＆期待値検証ログ v1.9.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -287,6 +287,18 @@
   th { color: var(--muted); font-weight: 600; background: rgba(15,23,42,0.5); }
   th:first-child, td:first-child { text-align: left; }
 
+  /* 履歴の日付別グループ */
+  .day-group { margin-bottom: 14px; }
+  .day-group:last-child { margin-bottom: 0; }
+  .day-group-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    background: rgba(56, 189, 248, 0.09); border: 1px solid rgba(56, 189, 248, 0.32);
+    border-radius: 8px; padding: 6px 10px; margin-bottom: 7px;
+  }
+  .day-group-date { font-size: 12px; font-weight: 800; color: var(--accent); }
+  .day-group-cnt { font-size: 11px; color: var(--muted); font-weight: 600; margin-left: 5px; }
+  .day-group-sum { font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+
   .log-card {
     background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
     padding: 10px 12px; margin-bottom: 8px;
@@ -314,6 +326,28 @@
     background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
     padding: 9px 10px; margin-bottom: 10px; font-size: 12px; color: var(--muted);
   }
+  .chk-row {
+    display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text);
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; margin-top: 6px; cursor: pointer;
+  }
+  .chk-row input { width: 16px; height: 16px; margin: 0; flex-shrink: 0; }
+  .chk-row.disabled { opacity: 0.5; cursor: not-allowed; }
+  .bundle-box {
+    margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);
+  }
+  .bundle-title {
+    font-size: 13px; font-weight: 700; color: var(--accent); margin-bottom: 4px;
+  }
+  .bundle-desc {
+    font-size: 11px; color: var(--muted); margin: 0 0 8px 0; line-height: 1.45;
+  }
+  .bundle-restore-panel {
+    display: none; margin-top: 10px; padding: 10px;
+    background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.4);
+    border-radius: 8px;
+  }
+  .bundle-restore-panel.open { display: block; }
 
   .canvas-preview-wrap {
     background: #020617; border: 1px solid var(--border); border-radius: 8px;
@@ -355,7 +389,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>実戦収支ログ</h1>
-      <span class="ver-badge">v1.8.2</span>
+      <span class="ver-badge">v1.9.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="loadSampleLogs()">サンプル</button>
@@ -562,11 +596,11 @@
   <section id="panel-history" class="panel">
     <div class="card">
       <h2>
-        <span>実戦履歴＆閉店データ照合</span>
+        <span>実戦履歴＆閉店データ照合（日付別グループ）</span>
         <span id="historyCount" style="font-size:12px;color:var(--muted);font-weight:400;"></span>
       </h2>
       <p style="font-size:11px;color:var(--muted);margin-top:0;">
-        狙い台予測ツールに同日・同台番号の閉店データが登録されている場合、最終結果を自動照合して表示します。
+        日付ごとに合計差枚・円収支を日計表示します。狙い台予測ツールに同日・同台番号の閉店データがある場合は自動照合します。
       </p>
       <div class="form-grid" style="margin-bottom:10px;">
         <div class="field">
@@ -639,6 +673,29 @@
       </div>
       <div class="cal-grid" id="calGrid"></div>
       <div id="calDetailArea"></div>
+    </div>
+
+    <!-- 月別収支サマリー（月次推移） -->
+    <div class="card">
+      <h2>月別収支サマリー（月次推移）</h2>
+      <p style="font-size:11px;color:var(--muted);margin-top:0;">
+        上部のレートフィルタに連動した月ごとの成績推移です。実時給は稼働時間が入力された実戦から算出します。
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>年月</th>
+              <th>戦数(勝率)</th>
+              <th>合計差枚</th>
+              <th>現金収支</th>
+              <th>理論期待差枚</th>
+              <th>実時給</th>
+            </tr>
+          </thead>
+          <tbody id="monthlyStatsBody"></tbody>
+        </table>
+      </div>
     </div>
 
     <div class="card">
@@ -812,7 +869,7 @@
 </div>
 
 <footer>
-  実戦収支＆期待値検証ログ v1.8.2 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
+  実戦収支＆期待値検証ログ v1.9.0 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
 </footer>
 
 <!-- データ管理モーダル -->
@@ -820,7 +877,8 @@
   <div class="modal">
     <h2>個人収支データ管理</h2>
     <div class="storage-info" id="storageInfoBox"></div>
-    <div class="btn-row" style="flex-direction:column;">
+    <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px;">個人収支データ単体</div>
+    <div class="btn-row" style="flex-direction:column;margin-top:4px;">
       <button class="primary" onclick="exportJSON()">収支JSONを書き出し（バックアップ用）</button>
       <button onclick="exportCSV()">収支CSVを書き出し（Excel/表計算用）</button>
       <button class="success" onclick="triggerImport('merge')">収支JSONをマージ読み込み</button>
@@ -829,6 +887,40 @@
       <button onclick="deleteSampleLogs()">検証用サンプルログのみ削除</button>
       <button class="danger" onclick="clearAllLogs()">個人収支データを全削除</button>
     </div>
+
+    <!-- 全ツール一括バックアップ＆選択復元 -->
+    <div class="bundle-box">
+      <div class="bundle-title">全ツール一括バックアップ＆選択復元（自分用）</div>
+      <p class="bundle-desc">
+        狙い台予測・実戦収支＆貯メダル台帳・カスタム機種の3領域を1つのJSONへ保存します。<strong style="color:#fde68a;">※個人収支を含むため仲間へ共有しないでください。</strong>
+      </p>
+      <div class="btn-row" style="margin-top:0;">
+        <button type="button" class="primary" onclick="exportFullBundle()">全3領域を一括書き出し</button>
+        <button type="button" class="success" onclick="document.getElementById('importFullFile').click()">一括JSONを選択復元</button>
+        <input type="file" id="importFullFile" accept=".json,application/json" style="display:none;" onchange="handleFullBundleFile(event)">
+      </div>
+      <div id="bundleRestorePanel" class="bundle-restore-panel">
+        <div style="font-size:12px;font-weight:700;color:#bae6fd;margin-bottom:4px;" id="bundleRestoreMeta"></div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">復元する領域にチェックを入れてください（選択領域のみ上書き復元）：</div>
+        <label class="chk-row" id="brRowPred">
+          <input type="checkbox" id="brChkPred">
+          <span id="brLblPred">狙い台予測</span>
+        </label>
+        <label class="chk-row" id="brRowLog">
+          <input type="checkbox" id="brChkLog">
+          <span id="brLblLog">実戦収支＆貯メダル台帳</span>
+        </label>
+        <label class="chk-row" id="brRowCustom">
+          <input type="checkbox" id="brChkCustom">
+          <span id="brLblCustom">設定判別 カスタム機種</span>
+        </label>
+        <div class="btn-row" style="margin-top:8px;">
+          <button type="button" onclick="cancelFullBundleRestore()">キャンセル</button>
+          <button type="button" class="primary" onclick="executeFullBundleRestore()">選択領域を上書き復元</button>
+        </div>
+      </div>
+    </div>
+
     <div class="btn-row">
       <button onclick="closeDataModal()">閉じる</button>
     </div>
@@ -836,12 +928,13 @@
 </div>
 
 <div id="toast" class="toast"></div>
-
 <script>
 const IS_TEST_ENV = /\/test(\/|$)/i.test(window.location.pathname);
 const LOG_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_personal_log_v1_data';
 const SHARED_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_predictor_v1_data';
 const CUSTOM_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_estimator_custom_machines_v1';
+const FULL_BUNDLE_TYPE = 'slot_tools_full_backup_v1';
+const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 
 const REASON_TAGS = [
   '特定日・根拠あり',
@@ -891,6 +984,7 @@ let renderedBankStores = [];
 let recentStoreList = [];
 let recentMachineList = [];
 let currentReplayRemFill = 0;
+let pendingFullBundle = null;
 
 const _now = new Date();
 let calYear = _now.getFullYear();
@@ -919,22 +1013,41 @@ function todayStr() {
   return formatDateLocal(new Date());
 }
 
+function getWeekdayLabel(dateStr) {
+  if (!dateStr) return '';
+  const wd = new Date(dateStr + 'T00:00:00').getDay();
+  return isNaN(wd) ? '' : WEEKDAYS[wd];
+}
+
+function readLocalJsonSafe(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function normalizeLoadedLogState(parsed) {
+  if (!parsed.lastRates) parsed.lastRates = { lend: 46, exchange: 52, investType: 'cash', outType: 'cash' };
+  if (!parsed.lastRates.outType) parsed.lastRates.outType = 'cash';
+  if (!parsed.medalBank || typeof parsed.medalBank !== 'object') parsed.medalBank = {};
+  Object.keys(parsed.medalBank).forEach(k => {
+    if (parsed.medalBank[k] && parsed.medalBank[k].replayLimit === undefined) {
+      parsed.medalBank[k].replayLimit = 0;
+    }
+  });
+  if (!parsed.backupMeta) parsed.backupMeta = { lastExportAt: null, changes: 0 };
+  return parsed;
+}
+
 function loadLogState() {
   try {
     const raw = localStorage.getItem(LOG_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.logs)) {
-        if (!parsed.lastRates) parsed.lastRates = { lend: 46, exchange: 52, investType: 'cash', outType: 'cash' };
-        if (!parsed.lastRates.outType) parsed.lastRates.outType = 'cash';
-        if (!parsed.medalBank || typeof parsed.medalBank !== 'object') parsed.medalBank = {};
-        Object.keys(parsed.medalBank).forEach(k => {
-          if (parsed.medalBank[k] && parsed.medalBank[k].replayLimit === undefined) {
-            parsed.medalBank[k].replayLimit = 0;
-          }
-        });
-        if (!parsed.backupMeta) parsed.backupMeta = { lastExportAt: null, changes: 0 };
-        logState = parsed;
+        logState = normalizeLoadedLogState(parsed);
       }
     }
   } catch (e) {
@@ -1890,7 +2003,7 @@ function filterLogsByPeriod(logs, period) {
   return [...logs];
 }
 
-// === 2. 履歴＆閉店照合 ===
+// === 2. 履歴＆閉店照合（日付別グループ化＆日計表示） ===
 function populateMachineFilter() {
   const sel = document.getElementById('filterMachine');
   const prev = sel.value;
@@ -1898,6 +2011,64 @@ function populateMachineFilter() {
   sel.innerHTML = '<option value="">すべての機種</option>' +
     machines.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
   if (machines.includes(prev)) sel.value = prev;
+}
+
+function renderSingleLogCard(l) {
+  const unitTxt = l.unit !== null ? ` #${l.unit}` : '';
+  const isLow = (Number(l.lendRate) || 46) > 60;
+  const rateTag = isLow ? '[低貸]' : '';
+  const rateTxt = l.investType === 'replay'
+    ? `再プレイ(${l.exchangeRate}枚)`
+    : (l.investType === 'carry' ? `台移動(${l.exchangeRate}枚)` : `${l.lendRate}/${l.exchangeRate}枚`);
+  const outTxt = l.outType === 'deposit' ? '・貯メダル' : (l.outType === 'carry' ? '・次台へ持越' : '');
+  const hoursTxt = (l.hours && l.hours > 0) ? ` ｜ ${l.hours}h` : '';
+  const expTxt = l.expectedDiff !== null
+    ? `<span class="${signClass(l.expectedDiff)}">${fmtSign(l.expectedDiff, '枚')}</span> <span style="font-size:10px;color:var(--muted);">(${l.expPayout}%)</span>`
+    : '<span style="color:var(--muted);">-</span>';
+  const luckTxt = l.luckDiff !== null
+    ? `<span class="${signClass(l.luckDiff)}">${fmtSign(l.luckDiff, '枚')}</span>`
+    : '<span style="color:var(--muted);">-</span>';
+
+  let closeHtml = '';
+  const match = findClosingMatch(l);
+  if (match) {
+    const r = match.record;
+    const ev = match.eval;
+    const pillCls = ev.status === 'high' ? 'high' : (ev.status === 'short' ? 'none' : 'low');
+    const combStr = isFinite(ev.comb) ? `合算1/${ev.comb.toFixed(1)}` : '';
+    const diffStr = ev.diff !== null ? `最終差枚 ${fmtSign(ev.diff, '枚')}` : '';
+    closeHtml = `<div class="close-match-box">
+      <strong style="color:var(--accent);">閉店照合:</strong>
+      <span class="pill ${pillCls}">最終:${ev.label}</span>
+      <span>${r.games.toLocaleString()}G ${combStr} ${diffStr}</span>
+    </div>`;
+  }
+
+  const tagsHtml = (l.tags && l.tags.length > 0)
+    ? `<div class="log-tags">${l.tags.map(t => `<span class="mini-tag">${escapeHtml(t)}</span>`).join('')}</div>`
+    : '';
+  const memoHtml = l.memo ? `<div style="font-size:11px;color:var(--muted);margin-top:4px;">メモ: ${escapeHtml(l.memo)}</div>` : '';
+
+  return `<div class="log-card">
+    <div class="log-head">
+      <div>
+        <div class="log-title">${rateTag}${escapeHtml(l.machine)}${unitTxt}</div>
+        <div class="log-meta">${escapeHtml(l.store)} ｜ ${rateTxt}${outTxt}${l.myGames ? ` ｜ ${l.myGames.toLocaleString()}G` : ''}${hoursTxt}</div>
+      </div>
+      <div style="display:flex;gap:4px;">
+        <button class="small" onclick="editLog('${l.id}')">編集</button>
+        <button class="small danger" onclick="deleteLog('${l.id}')">×</button>
+      </div>
+    </div>
+    <div class="log-nums">
+      <div><div style="font-size:10px;color:var(--muted);">実差枚 / 収支</div><span class="${signClass(l.actualDiff)}">${fmtSign(l.actualDiff, '枚')}</span> / <span class="${signClass(l.yen)}">${fmtSign(l.yen, '円')}</span></div>
+      <div><div style="font-size:10px;color:var(--muted);">理論期待差枚</div>${expTxt}</div>
+      <div><div style="font-size:10px;color:var(--muted);">ヒキ乖離 (運)</div>${luckTxt}</div>
+    </div>
+    ${closeHtml}
+    ${tagsHtml}
+    ${memoHtml}
+  </div>`;
 }
 
 function renderHistory() {
@@ -1909,73 +2080,94 @@ function renderHistory() {
   if (mFilter) list = list.filter(l => l.machine === mFilter);
   list.sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
 
-  document.getElementById('historyCount').textContent = `${list.length}件`;
+  const dayMap = {};
+  const dayOrder = [];
+  list.forEach(l => {
+    const dt = l.date || '日付不明';
+    if (!dayMap[dt]) {
+      dayMap[dt] = { date: dt, diff: 0, yen: 0, logs: [] };
+      dayOrder.push(dt);
+    }
+    dayMap[dt].diff += l.actualDiff;
+    dayMap[dt].yen += l.yen;
+    dayMap[dt].logs.push(l);
+  });
+
+  document.getElementById('historyCount').textContent = `${list.length}件 / ${dayOrder.length}日`;
   const wrap = document.getElementById('historyList');
   if (list.length === 0) {
     wrap.innerHTML = '<div class="alert info">該当する実戦履歴がありません。右上の「サンプル」から動作確認用データを読み込めます。</div>';
     return;
   }
 
-  wrap.innerHTML = list.map(l => {
-    const unitTxt = l.unit !== null ? ` #${l.unit}` : '';
-    const isLow = (Number(l.lendRate) || 46) > 60;
-    const rateTag = isLow ? '[低貸]' : '';
-    const rateTxt = l.investType === 'replay'
-      ? `再プレイ(${l.exchangeRate}枚)`
-      : (l.investType === 'carry' ? `台移動(${l.exchangeRate}枚)` : `${l.lendRate}/${l.exchangeRate}枚`);
-    const outTxt = l.outType === 'deposit' ? '・貯メダル' : (l.outType === 'carry' ? '・次台へ持越' : '');
-    const hoursTxt = (l.hours && l.hours > 0) ? ` ｜ ${l.hours}h` : '';
-    const expTxt = l.expectedDiff !== null
-      ? `<span class="${signClass(l.expectedDiff)}">${fmtSign(l.expectedDiff, '枚')}</span> <span style="font-size:10px;color:var(--muted);">(${l.expPayout}%)</span>`
-      : '<span style="color:var(--muted);">-</span>';
-    const luckTxt = l.luckDiff !== null
-      ? `<span class="${signClass(l.luckDiff)}">${fmtSign(l.luckDiff, '枚')}</span>`
-      : '<span style="color:var(--muted);">-</span>';
-
-    let closeHtml = '';
-    const match = findClosingMatch(l);
-    if (match) {
-      const r = match.record;
-      const ev = match.eval;
-      const pillCls = ev.status === 'high' ? 'high' : (ev.status === 'short' ? 'none' : 'low');
-      const combStr = isFinite(ev.comb) ? `合算1/${ev.comb.toFixed(1)}` : '';
-      const diffStr = ev.diff !== null ? `最終差枚 ${fmtSign(ev.diff, '枚')}` : '';
-      closeHtml = `<div class="close-match-box">
-        <strong style="color:var(--accent);">閉店照合:</strong>
-        <span class="pill ${pillCls}">最終:${ev.label}</span>
-        <span>${r.games.toLocaleString()}G ${combStr} ${diffStr}</span>
-      </div>`;
-    }
-
-    const tagsHtml = (l.tags && l.tags.length > 0)
-      ? `<div class="log-tags">${l.tags.map(t => `<span class="mini-tag">${escapeHtml(t)}</span>`).join('')}</div>`
-      : '';
-    const memoHtml = l.memo ? `<div style="font-size:11px;color:var(--muted);margin-top:4px;">メモ: ${escapeHtml(l.memo)}</div>` : '';
-
-    return `<div class="log-card">
-      <div class="log-head">
+  wrap.innerHTML = dayOrder.map(dt => {
+    const g = dayMap[dt];
+    const wd = getWeekdayLabel(dt);
+    const wdTxt = wd ? ` (${wd})` : '';
+    return `<div class="day-group">
+      <div class="day-group-head">
         <div>
-          <div class="log-title">${rateTag}${escapeHtml(l.machine)}${unitTxt}</div>
-          <div class="log-meta">${l.date} ｜ ${escapeHtml(l.store)} ｜ ${rateTxt}${outTxt}${l.myGames ? ` ｜ ${l.myGames.toLocaleString()}G` : ''}${hoursTxt}</div>
+          <span class="day-group-date">${escapeHtml(dt)}${wdTxt}</span>
+          <span class="day-group-cnt">${g.logs.length}台</span>
         </div>
-        <div style="display:flex;gap:4px;">
-          <button class="small" onclick="editLog('${l.id}')">編集</button>
-          <button class="small danger" onclick="deleteLog('${l.id}')">×</button>
+        <div class="day-group-sum">
+          <span style="font-size:10px;color:var(--muted);font-weight:600;">日計:</span>
+          <span class="${signClass(g.diff)}">${fmtSign(g.diff, '枚')}</span>
+          <span style="color:var(--muted);">/</span>
+          <span class="${signClass(g.yen)}">${fmtSign(g.yen, '円')}</span>
         </div>
       </div>
-      <div class="log-nums">
-        <div><div style="font-size:10px;color:var(--muted);">実差枚 / 収支</div><span class="${signClass(l.actualDiff)}">${fmtSign(l.actualDiff, '枚')}</span> / <span class="${signClass(l.yen)}">${fmtSign(l.yen, '円')}</span></div>
-        <div><div style="font-size:10px;color:var(--muted);">理論期待差枚</div>${expTxt}</div>
-        <div><div style="font-size:10px;color:var(--muted);">ヒキ乖離 (運)</div>${luckTxt}</div>
-      </div>
-      ${closeHtml}
-      ${tagsHtml}
-      ${memoHtml}
+      ${g.logs.map(renderSingleLogCard).join('')}
     </div>`;
   }).join('');
 }
 
 // === 3. 収支・期待値分析 ===
+function renderMonthlyStats(logs) {
+  const tbody = document.getElementById('monthlyStatsBody');
+  if (!tbody) return;
+  if (!logs || logs.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:12px;">データがありません</td></tr>';
+    return;
+  }
+
+  const byMonth = {};
+  logs.forEach(l => {
+    const ym = (l.date || '').slice(0, 7) || '不明';
+    if (!byMonth[ym]) {
+      byMonth[ym] = { ym, n: 0, wins: 0, diff: 0, yen: 0, expDiff: 0, expN: 0, hours: 0, yenWithH: 0 };
+    }
+    const b = byMonth[ym];
+    b.n++;
+    if (l.actualDiff > 0) b.wins++;
+    b.diff += l.actualDiff;
+    b.yen += l.yen;
+    if (l.expectedDiff !== null && l.myGames > 0) {
+      b.expDiff += l.expectedDiff;
+      b.expN++;
+    }
+    const h = (l.hours && l.hours > 0) ? Number(l.hours) : 0;
+    if (h > 0) {
+      b.hours += h;
+      b.yenWithH += l.yen;
+    }
+  });
+
+  const rows = Object.values(byMonth).sort((a, b) => b.ym.localeCompare(a.ym));
+  tbody.innerHTML = rows.map(b => {
+    const wr = (b.wins / b.n * 100).toFixed(0);
+    const hourly = b.hours > 0 ? Math.round(b.yenWithH / b.hours) : null;
+    return `<tr>
+      <td><strong>${escapeHtml(b.ym)}</strong></td>
+      <td>${b.n}戦 (${wr}%)</td>
+      <td class="${signClass(b.diff)}">${fmtSign(b.diff, '枚')}</td>
+      <td class="${signClass(b.yen)}">${fmtSign(b.yen, '円')}</td>
+      <td class="${signClass(b.expN > 0 ? b.expDiff : null)}">${b.expN > 0 ? fmtSign(b.expDiff, '枚') : '-'}</td>
+      <td class="${signClass(hourly)}">${hourly !== null ? fmtSign(hourly, '円/h') : '-'}</td>
+    </tr>`;
+  }).join('');
+}
+
 function renderStats() {
   const logs = filterByRate([...logState.logs]).sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
   const alertEl = document.getElementById('statsAlert');
@@ -1990,6 +2182,7 @@ function renderStats() {
     document.getElementById('tagStatsBody').innerHTML = '';
     document.getElementById('entityStatsBody').innerHTML = '';
     renderCalendar(logs);
+    renderMonthlyStats([]);
     renderJugglerLuckReport([]);
     renderAtVolatilityReport([]);
     return;
@@ -2065,6 +2258,7 @@ function renderStats() {
   `;
 
   renderCalendar(logs);
+  renderMonthlyStats(logs);
   renderEntityStats(logs);
   renderDualLineChart(expLogs);
   renderQuadrants(expLogs);
@@ -2107,8 +2301,7 @@ function renderCalendar(sourceLogs) {
     byDay[l.date].logs.push(l);
   });
 
-  const wds = ['日', '月', '火', '水', '木', '金', '土'];
-  let html = wds.map(w => `<div class="cal-wd">${w}</div>`).join('');
+  let html = WEEKDAYS.map(w => `<div class="cal-wd">${w}</div>`).join('');
 
   const firstWd = new Date(calYear, calMonth - 1, 1).getDay();
   const daysInMonth = new Date(calYear, calMonth, 0).getDate();
@@ -2842,16 +3035,26 @@ function checkHandoffParams() {
   }
 }
 
-// === データ管理（JSON / CSV / 容量表示 / サンプル削除） ===
+// === データ管理（単体JSON/CSV ＋ 全ツール一括バックアップ＆選択復元） ===
 function openDataModal() {
   const bytes = new Blob([JSON.stringify(logState)]).size;
   const kb = (bytes / 1024).toFixed(1);
   const bankCnt = Object.keys(logState.medalBank || {}).length;
+  const predData = readLocalJsonSafe(SHARED_STORAGE_KEY);
+  const customData = readLocalJsonSafe(CUSTOM_MACHINES_KEY);
+  const predCnt = predData && Array.isArray(predData.records) ? predData.records.length : 0;
+  const custCnt = customData && typeof customData === 'object' ? Object.keys(customData).length : 0;
+
   document.getElementById('storageInfoBox').innerHTML =
-    `登録実戦ログ: <strong>${logState.logs.length}件</strong> ／ 貯メダル台帳: <strong>${bankCnt}店舗</strong><br>使用容量: <strong>${kb} KB</strong>（目安上限 約5,000 KB）`;
+    `実戦収支: <strong>${logState.logs.length}件</strong> ／ 貯メダル台帳: <strong>${bankCnt}店舗</strong>（${kb} KB）<br>` +
+    `他ツール保持中: 狙い台予測 <strong>${predCnt}件</strong> ／ カスタム機種 <strong>${custCnt}件</strong>`;
+  cancelFullBundleRestore();
   document.getElementById('dataModal').classList.add('open');
 }
-function closeDataModal() { document.getElementById('dataModal').classList.remove('open'); }
+function closeDataModal() {
+  cancelFullBundleRestore();
+  document.getElementById('dataModal').classList.remove('open');
+}
 
 function exportJSON() {
   logState.backupMeta = { lastExportAt: Date.now(), changes: 0 };
@@ -2909,15 +3112,14 @@ function handleImportJSON(e) {
   reader.onload = () => {
     try {
       const parsed = JSON.parse(reader.result);
+      if (parsed && parsed.bundleType === FULL_BUNDLE_TYPE) {
+        alert('これは「全ツール一括バックアップ」ファイルです。\n下の『全ツール一括バックアップ＆選択復元』欄の「一括JSONを選択復元」から読み込んでください。');
+        return;
+      }
       if (!parsed || !Array.isArray(parsed.logs)) throw new Error('不正な収支データ形式です');
       if (importMode === 'replace') {
-        if (!parsed.lastRates) parsed.lastRates = { lend: 46, exchange: 52, investType: 'cash', outType: 'cash' };
-        if (!parsed.medalBank || typeof parsed.medalBank !== 'object') parsed.medalBank = {};
-        Object.keys(parsed.medalBank).forEach(k => {
-          if (parsed.medalBank[k] && parsed.medalBank[k].replayLimit === undefined) parsed.medalBank[k].replayLimit = 0;
-        });
-        if (!parsed.backupMeta) parsed.backupMeta = { lastExportAt: Date.now(), changes: 0 };
-        logState = parsed;
+        logState = normalizeLoadedLogState(parsed);
+        if (!logState.backupMeta.lastExportAt) logState.backupMeta.lastExportAt = Date.now();
         saveLogState();
         populateDatalists();
         updateLivePreview();
@@ -2983,6 +3185,147 @@ function handleImportJSON(e) {
   };
   reader.readAsText(file);
   e.target.value = '';
+}
+
+// === 全ツール一括バックアップ＆選択復元 ===
+function exportFullBundle() {
+  const now = Date.now();
+  logState.backupMeta = { lastExportAt: now, changes: 0 };
+  saveLogState();
+  renderBackupAlert();
+
+  const predData = readLocalJsonSafe(SHARED_STORAGE_KEY);
+  if (predData && typeof predData === 'object' && Array.isArray(predData.records)) {
+    predData.backupMeta = { lastExportAt: now, changes: 0 };
+    try { localStorage.setItem(SHARED_STORAGE_KEY, JSON.stringify(predData)); } catch (e) {}
+  }
+  const customData = readLocalJsonSafe(CUSTOM_MACHINES_KEY);
+
+  const bundle = {
+    bundleType: FULL_BUNDLE_TYPE,
+    exportedAt: new Date(now).toISOString(),
+    isTestEnv: IS_TEST_ENV,
+    data: {
+      predictor: (predData && Array.isArray(predData.stores) && Array.isArray(predData.machines) && Array.isArray(predData.records)) ? predData : null,
+      personalLog: logState,
+      customMachines: (customData && typeof customData === 'object' && !Array.isArray(customData)) ? customData : null
+    }
+  };
+
+  const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${IS_TEST_ENV ? 'test_' : ''}slot_tools_full_backup_${todayStr()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('全3領域の一括バックアップJSONを書き出しました');
+}
+
+function handleFullBundleFile(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (!parsed || parsed.bundleType !== FULL_BUNDLE_TYPE || !parsed.data || typeof parsed.data !== 'object') {
+        throw new Error('全ツール一括バックアップ形式のJSONではありません（単体バックアップは上の欄から読み込んでください）');
+      }
+      pendingFullBundle = parsed;
+
+      const d = parsed.data;
+      const hasPred = !!(d.predictor && Array.isArray(d.predictor.stores) && Array.isArray(d.predictor.machines) && Array.isArray(d.predictor.records));
+      const hasLog = !!(d.personalLog && Array.isArray(d.personalLog.logs));
+      const hasCust = !!(d.customMachines && typeof d.customMachines === 'object' && !Array.isArray(d.customMachines));
+
+      const setRow = (rowId, chkId, lblId, available, text) => {
+        const row = document.getElementById(rowId);
+        const chk = document.getElementById(chkId);
+        const lbl = document.getElementById(lblId);
+        chk.disabled = !available;
+        chk.checked = available;
+        row.classList.toggle('disabled', !available);
+        lbl.textContent = text;
+      };
+
+      const predTxt = hasPred
+        ? `狙い台予測（${d.predictor.stores.length}店舗 / ${d.predictor.records.length}件）`
+        : '狙い台予測（ファイルに未含有）';
+      const bankCnt = hasLog && d.personalLog.medalBank ? Object.keys(d.personalLog.medalBank).length : 0;
+      const logTxt = hasLog
+        ? `実戦収支＆貯メダル台帳（${d.personalLog.logs.length}件 / ${bankCnt}店舗）`
+        : '実戦収支＆貯メダル台帳（ファイルに未含有）';
+      const custCnt = hasCust ? Object.keys(d.customMachines).length : 0;
+      const custTxt = hasCust
+        ? `設定判別 カスタム機種（${custCnt}機種）`
+        : '設定判別 カスタム機種（ファイルに未含有）';
+
+      setRow('brRowPred', 'brChkPred', 'brLblPred', hasPred, predTxt);
+      setRow('brRowLog', 'brChkLog', 'brLblLog', hasLog, logTxt);
+      setRow('brRowCustom', 'brChkCustom', 'brLblCustom', hasCust, custTxt);
+
+      const expStr = parsed.exportedAt ? parsed.exportedAt.slice(0, 10) : '日付不明';
+      document.getElementById('bundleRestoreMeta').textContent = `読込済: ${file.name}（作成日: ${expStr}）`;
+      document.getElementById('bundleRestorePanel').classList.add('open');
+    } catch (err) {
+      alert('読み込みに失敗しました: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+function cancelFullBundleRestore() {
+  pendingFullBundle = null;
+  const panel = document.getElementById('bundleRestorePanel');
+  if (panel) panel.classList.remove('open');
+}
+
+function executeFullBundleRestore() {
+  if (!pendingFullBundle || !pendingFullBundle.data) return;
+  const doPred = document.getElementById('brChkPred').checked && !document.getElementById('brChkPred').disabled;
+  const doLog = document.getElementById('brChkLog').checked && !document.getElementById('brChkLog').disabled;
+  const doCust = document.getElementById('brChkCustom').checked && !document.getElementById('brChkCustom').disabled;
+
+  const targets = [];
+  if (doPred) targets.push('狙い台予測');
+  if (doLog) targets.push('実戦収支＆貯メダル台帳');
+  if (doCust) targets.push('設定判別 カスタム機種');
+
+  if (targets.length === 0) {
+    alert('復元する領域を1つ以上選択してください');
+    return;
+  }
+  if (!confirm(`選択した以下の領域を上書き復元しますか？\n・${targets.join('\n・')}\n\n※チェックを外した領域の既存データは変更されません。`)) {
+    return;
+  }
+
+  const d = pendingFullBundle.data;
+  try {
+    if (doPred) {
+      const predObj = JSON.parse(JSON.stringify(d.predictor));
+      if (!predObj.backupMeta) predObj.backupMeta = { lastExportAt: Date.now(), changes: 0 };
+      localStorage.setItem(SHARED_STORAGE_KEY, JSON.stringify(predObj));
+      loadSharedData();
+    }
+    if (doLog) {
+      logState = normalizeLoadedLogState(JSON.parse(JSON.stringify(d.personalLog)));
+      if (!logState.backupMeta.lastExportAt) logState.backupMeta.lastExportAt = Date.now();
+      saveLogState();
+    }
+    if (doCust) {
+      localStorage.setItem(CUSTOM_MACHINES_KEY, JSON.stringify(d.customMachines));
+    }
+
+    populateDatalists();
+    updateLivePreview();
+    refreshViews();
+    closeDataModal();
+    showToast(`一括復元完了: ${targets.join('・')}`);
+  } catch (err) {
+    alert('復元中にエラーが発生しました: ' + err.message);
+  }
 }
 
 function deleteSampleLogs() {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>設定期待度計算ツール v1.10.2</title>
+<title>設定期待度計算ツール v1.11.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -412,11 +412,21 @@
   .oc-minus-toggle.active {
     background: var(--red-bg); border-color: var(--red); color: #fecaca;
   }
-  .oc-games-row {
-    display: flex; gap: 6px; align-items: center; margin-bottom: 10px;
-    background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px;
+  .oc-games-panel {
+    display: flex; flex-direction: column; gap: 6px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px; margin-bottom: 10px;
   }
-  .oc-games-row input { width: 96px; padding: 6px 8px; font-size: 15px; font-weight: 700; text-align: right; }
+  .oc-games-row {
+    display: flex; gap: 6px; align-items: center;
+  }
+  .oc-games-row span { font-size: 11px; color: var(--muted); flex: 1; white-space: nowrap; }
+  .oc-games-row input { width: 92px; padding: 6px 8px; font-size: 14px; font-weight: 700; text-align: right; }
+  .oc-sync-row {
+    display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap;
+    padding-top: 6px; border-top: 1px dashed var(--border);
+  }
+  .oc-sync-hint { font-size: 10px; color: var(--muted); margin-right: auto; }
   .oc-pad-grid {
     display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
   }
@@ -451,7 +461,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>設定期待度計算</h1>
-      <span class="ver-badge">v1.10.2</span>
+      <span class="ver-badge">v1.11.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="openCustomModal()">＋機種管理</button>
@@ -672,7 +682,7 @@
 </div>
 
 <footer>
-  多機種対応・設定期待度計算ツール v1.10.2 ｜ 入力値（最大3台分）・カスタム機種は端末内へ自動保存されます
+  多機種対応・設定期待度計算ツール v1.11.0 ｜ 入力値（最大3台分）・カスタム機種は端末内へ自動保存されます
 </footer>
 
 <!-- 片手小役カウンター モーダル -->
@@ -691,11 +701,24 @@
       <span style="font-size:11px;color:var(--muted);" id="ocModeHint">タップで +1 カウント</span>
       <button type="button" class="oc-minus-toggle" id="ocMinusToggle" onclick="toggleOcMinusMode()">誤タップ修正 (-1): OFF</button>
     </div>
-    <div class="oc-games-row" id="ocGamesRow" style="display:none;">
-      <span style="font-size:11px;color:var(--muted);flex:1;">自力G数</span>
-      <input type="number" id="ocMyGamesInput" inputmode="numeric" placeholder="0" oninput="onOcMyGamesInput(this.value)">
-      <button type="button" class="small" onclick="addOcMyGames(100)">+100</button>
-      <button type="button" class="small" onclick="addOcMyGames(500)">+500</button>
+    <div class="oc-games-panel">
+      <div class="oc-games-row">
+        <span>総回転数 (G)</span>
+        <input type="number" id="ocTotalGamesInput" inputmode="numeric" placeholder="0" oninput="onOcTotalGamesInput(this.value)">
+        <button type="button" class="small" onclick="addOcTotalGames(100)">+100</button>
+        <button type="button" class="small" onclick="addOcTotalGames(500)">+500</button>
+      </div>
+      <div class="oc-games-row" id="ocGamesRow" style="display:none;">
+        <span>自力G数</span>
+        <input type="number" id="ocMyGamesInput" inputmode="numeric" placeholder="0" oninput="onOcMyGamesInput(this.value)">
+        <button type="button" class="small" onclick="addOcMyGames(100)">+100</button>
+        <button type="button" class="small" onclick="addOcMyGames(500)">+500</button>
+      </div>
+      <div class="oc-sync-row" id="ocSyncRow" style="display:none;">
+        <span class="oc-sync-hint" id="ocSyncHint">自力Gへ明示反映:</span>
+        <button type="button" class="inline-act-btn" onclick="applyMorningZeroSync()">朝一0G同期</button>
+        <button type="button" class="inline-act-btn green" id="ocApplyStartDiffBtn" style="display:none;" onclick="applyStartGamesDiff()"></button>
+      </div>
     </div>
     <div class="oc-pad-grid" id="ocPadGrid"></div>
   </div>
@@ -789,7 +812,6 @@
 </div>
 
 <div id="toast" class="toast"></div>
-
 <script>
 const IS_TEST_ENV = /\/test(\/|$)/i.test(window.location.pathname);
 const EST_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_estimator_draft_v1';
@@ -1763,46 +1785,68 @@ function applyMorningZeroSync() {
   if (sEl) sEl.value = '0';
   const mEl = document.getElementById('in_myGames');
   if (mEl) mEl.value = String(totG);
+  const ocMyEl = document.getElementById('ocMyGamesInput');
+  if (ocMyEl) ocMyEl.value = String(totG);
   recalc(false);
   showToast(`朝一0G：自力G数を ${totG.toLocaleString()}G に同期しました`);
 }
 
-function updateStartGamesHelper() {
-  const btn = document.getElementById('applyStartDiffBtn');
-  if (!btn) return;
+function getStartGamesDiffInfo() {
   const slot = getActiveSlot();
   const sVal = slot.startGames;
   const totG = getNum('games') || 0;
   if (sVal === '' || sVal === null || sVal === undefined || isNaN(Number(sVal))) {
-    btn.style.display = 'none';
-    return;
+    return { valid: false, startG: null, diff: 0, same: false };
   }
   const startG = Math.max(0, Math.round(Number(sVal)));
   const diff = totG - startG;
-  if (totG > 0 && diff > 0) {
-    btn.style.display = 'inline-flex';
-    const curMy = getNum('myGames');
-    const same = curMy === diff;
-    btn.textContent = same ? `自力G一致済 (${diff.toLocaleString()}G)` : `差分 ${diff.toLocaleString()}G を自力Gへ反映`;
-    btn.className = same ? 'inline-act-btn' : 'inline-act-btn green';
-  } else {
-    btn.style.display = 'none';
+  const curMy = getNum('myGames');
+  return {
+    valid: totG > 0 && diff > 0,
+    startG,
+    diff,
+    same: curMy === diff
+  };
+}
+
+function updateStartGamesHelper() {
+  const info = getStartGamesDiffInfo();
+  const btn = document.getElementById('applyStartDiffBtn');
+  if (btn) {
+    if (info.valid) {
+      btn.style.display = 'inline-flex';
+      btn.textContent = info.same ? `自力G一致済 (${info.diff.toLocaleString()}G)` : `差分 ${info.diff.toLocaleString()}G を自力Gへ反映`;
+      btn.className = info.same ? 'inline-act-btn' : 'inline-act-btn green';
+    } else {
+      btn.style.display = 'none';
+    }
+  }
+  const ocBtn = document.getElementById('ocApplyStartDiffBtn');
+  const ocHint = document.getElementById('ocSyncHint');
+  if (ocBtn) {
+    if (info.valid) {
+      ocBtn.style.display = 'inline-flex';
+      ocBtn.textContent = info.same ? `差分一致済 (${info.diff.toLocaleString()}G)` : `差分 ${info.diff.toLocaleString()}G 反映`;
+      ocBtn.className = info.same ? 'inline-act-btn' : 'inline-act-btn green';
+    } else {
+      ocBtn.style.display = 'none';
+    }
+  }
+  if (ocHint) {
+    ocHint.textContent = info.startG !== null ? `打ち始め ${info.startG.toLocaleString()}G:` : '自力Gへ明示反映:';
   }
 }
 
 function applyStartGamesDiff() {
-  const slot = getActiveSlot();
-  const sVal = slot.startGames;
-  const totG = getNum('games') || 0;
-  if (sVal === '' || isNaN(Number(sVal))) return;
-  const startG = Math.max(0, Math.round(Number(sVal)));
-  const diff = totG - startG;
-  if (diff <= 0) return;
-  inputs.myGames = String(diff);
+  const info = getStartGamesDiffInfo();
+  if (!info.valid) return;
+  inputs.myGames = String(info.diff);
   const el = document.getElementById('in_myGames');
-  if (el) el.value = diff;
+  if (el) el.value = info.diff;
+  const ocMyEl = document.getElementById('ocMyGamesInput');
+  if (ocMyEl) ocMyEl.value = info.diff;
   recalc(false);
-  showToast(`自力G数を ${diff.toLocaleString()}G に反映しました`);
+  showToast(`自力G数を ${info.diff.toLocaleString()}G に反映しました`);
 }
 
 // === 差枚計算補助（ジャグラー用） ===
@@ -2916,7 +2960,7 @@ function recalc(shouldRunMc) {
   saveDraft();
 }
 
-// === 片手小役カウンター ===
+// === 片手小役カウンター（総回転数入力＆明示差分・朝一0G同期対応） ===
 function openOneHandCounter() {
   ocMinusMode = false;
   updateOcMinusUI();
@@ -2940,6 +2984,24 @@ function updateOcMinusUI() {
   btn.classList.toggle('active', ocMinusMode);
   btn.textContent = ocMinusMode ? '誤タップ修正 (-1): ON' : '誤タップ修正 (-1): OFF';
   hint.textContent = ocMinusMode ? 'タップで -1 減算します' : 'タップで +1 カウント';
+}
+
+function onOcTotalGamesInput(val) {
+  inputs.games = val;
+  const mainEl = document.getElementById('in_games');
+  if (mainEl) mainEl.value = val;
+  recalc(false);
+}
+
+function addOcTotalGames(delta) {
+  const cur = Number(inputs.games) || 0;
+  const next = Math.max(0, cur + delta);
+  inputs.games = String(next);
+  const mainEl = document.getElementById('in_games');
+  if (mainEl) mainEl.value = next;
+  const ocEl = document.getElementById('ocTotalGamesInput');
+  if (ocEl) ocEl.value = next;
+  recalc(false);
 }
 
 function onOcMyGamesInput(val) {
@@ -2981,14 +3043,23 @@ function renderOneHandCounterBody() {
     pEl.className = 's-val ' + (s.expPayout >= 100 ? 'pos' : 'neg');
   }
 
+  const ocTotIn = document.getElementById('ocTotalGamesInput');
+  if (ocTotIn && document.activeElement !== ocTotIn) {
+    ocTotIn.value = inputs.games ?? '';
+  }
+
   const hasMyGames = (m.details || []).some(f => f.isTrial);
   const gRow = document.getElementById('ocGamesRow');
+  const syncRow = document.getElementById('ocSyncRow');
   if (hasMyGames) {
     gRow.style.display = 'flex';
+    syncRow.style.display = 'flex';
     const ocIn = document.getElementById('ocMyGamesInput');
     if (document.activeElement !== ocIn) ocIn.value = inputs.myGames ?? '';
+    updateStartGamesHelper();
   } else {
     gRow.style.display = 'none';
+    syncRow.style.display = 'none';
   }
 
   const mg = getNum('myGames') || 0;
