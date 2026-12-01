@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>狙い台予測分析ツール v1.7.0</title>
+<title>狙い台予測分析ツール v1.7.1</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -152,6 +152,22 @@
   .auto-hint { font-size: 10px; color: var(--accent); font-weight: 700; }
   .btn-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
   .btn-row button { flex: 1; min-width: 110px; padding: 10px; font-size: 13px; }
+
+  /* 登録済み直近日付チップ */
+  .quick-chip-row {
+    display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; overflow-x: auto;
+    margin-top: 8px; padding-bottom: 2px; -webkit-overflow-scrolling: touch;
+  }
+  .quick-chip-lbl { font-size: 10px; color: var(--muted); flex-shrink: 0; }
+  .quick-chip {
+    padding: 4px 8px; font-size: 11px; font-weight: 600;
+    background: var(--bg); color: var(--muted);
+    border: 1px solid var(--border); border-radius: 999px;
+    flex-shrink: 0;
+  }
+  .quick-chip.active {
+    background: rgba(56, 189, 248, 0.16); color: var(--accent); border-color: var(--accent);
+  }
 
   /* 特定日ルール選択チップ */
   .tail-chip-grid {
@@ -309,7 +325,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析ツール</h1>
-      <span class="ver-badge">v1.7.0</span>
+      <span class="ver-badge">v1.7.1</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="loadSampleData()">サンプル</button>
@@ -381,6 +397,8 @@
           </select>
         </div>
       </div>
+      <div class="quick-chip-row" id="recentDateChips" style="display:none;"></div>
+
       <div class="form-grid" style="margin-top:10px;">
         <div class="field">
           <label>台番号</label>
@@ -565,6 +583,7 @@
           <tbody id="jugglerBaseBody"></tbody>
         </table>
       </div>
+      <p id="jugglerBaseSpecNote" style="font-size:11px;color:var(--muted);margin:8px 0 0 0;display:none;"></p>
     </div>
 
     <!-- AT機限定：差枚中央値（メディアン）＆ プラス台比率 -->
@@ -754,7 +773,7 @@
 </div>
 
 <footer>
-  狙い台予測分析ツール v1.7.0 ｜ データは端末ブラウザ内（localStorage）に保存されます
+  狙い台予測分析ツール v1.7.1 ｜ データは端末ブラウザ内（localStorage）に保存されます
 </footer>
 
 <!-- 店舗・特定日ルール設定モーダル -->
@@ -1006,6 +1025,26 @@ function defaultFirstHitForMachine(m) {
   return def && def.firstHitThreshold ? def.firstHitThreshold : 300;
 }
 
+function cleanupConfigKeysByStore(storeId) {
+  const prefix = `${storeId}_`;
+  ['islandConfigs', 'parseOrderConfigs'].forEach(prop => {
+    if (!state[prop]) return;
+    Object.keys(state[prop]).forEach(k => {
+      if (k.startsWith(prefix)) delete state[prop][k];
+    });
+  });
+}
+
+function cleanupConfigKeysByMachine(machineId) {
+  const suffix = `_${machineId}`;
+  ['islandConfigs', 'parseOrderConfigs'].forEach(prop => {
+    if (!state[prop]) return;
+    Object.keys(state[prop]).forEach(k => {
+      if (k.endsWith(suffix)) delete state[prop][k];
+    });
+  });
+}
+
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -1223,8 +1262,7 @@ function syncParseOrderForContext() {
     sel.value = saved;
     if (hint) hint.textContent = '前回確定時の列順を復元';
   } else {
-    const m = getCurrentMachine();
-    sel.value = (m && m.ruleType === 'diff') ? 'u_g_b_r_d' : 'u_g_b_r_d';
+    sel.value = 'u_g_b_r_d';
     if (hint) hint.textContent = '';
   }
 }
@@ -1290,12 +1328,51 @@ function applyAutoDayTypeToInput() {
 function onInputDateChange() {
   applyAutoDayTypeToInput();
   renderHandoffBanner();
+  renderRecentDateChips();
   renderDayRecords();
 }
 
 function onManualDayTypeChange() {
   const hint = document.getElementById('inDayTypeHint');
   if (hint) hint.textContent = '手動選択';
+}
+
+function renderRecentDateChips() {
+  const wrap = document.getElementById('recentDateChips');
+  if (!wrap) return;
+  const recs = getFilteredRecords();
+  const counts = {};
+  recs.forEach(r => {
+    if (r.date) counts[r.date] = (counts[r.date] || 0) + 1;
+  });
+  const dates = Object.keys(counts).sort().reverse().slice(0, 5);
+  if (dates.length === 0) {
+    wrap.style.display = 'none';
+    wrap.innerHTML = '';
+    return;
+  }
+  const curDate = document.getElementById('inDate').value;
+  wrap.style.display = 'flex';
+  wrap.innerHTML = '<span class="quick-chip-lbl">登録済:</span>' + dates.map(d => {
+    const active = d === curDate ? ' active' : '';
+    const shortD = d.slice(5).replace('-', '/');
+    return `<button type="button" class="quick-chip${active}" onclick="selectRecentDate('${d}')">${shortD} (${counts[d]}台)</button>`;
+  }).join('');
+}
+
+function selectRecentDate(dateStr) {
+  document.getElementById('inDate').value = dateStr;
+  const dayRec = getFilteredRecords().find(r => r.date === dateStr);
+  if (dayRec && dayRec.dayType && DAY_TYPES[dayRec.dayType]) {
+    document.getElementById('inDayType').value = dayRec.dayType;
+    const hint = document.getElementById('inDayTypeHint');
+    if (hint) hint.textContent = '登録済み区分を表示';
+  } else {
+    applyAutoDayTypeToInput();
+  }
+  renderHandoffBanner();
+  renderRecentDateChips();
+  renderDayRecords();
 }
 
 function applyAutoPredDayType() {
@@ -1363,6 +1440,7 @@ function deleteCurrentStore() {
   if (!confirm(`店舗「${cur.name}」と紐づく ${cnt}件 のデータを削除しますか？`)) return;
   state.stores = state.stores.filter(s => s.id !== cur.id);
   state.records = state.records.filter(r => r.storeId !== cur.id);
+  cleanupConfigKeysByStore(cur.id);
   state.currentStoreId = state.stores[0].id;
   saveState();
   renderSelectors();
@@ -1513,6 +1591,7 @@ function deleteCurrentMachine() {
   if (!confirm(`機種「${m.name}」と紐づく ${cnt}件 のデータを削除しますか？`)) return;
   state.machines = state.machines.filter(x => x.id !== m.id);
   state.records = state.records.filter(r => r.machineId !== m.id);
+  cleanupConfigKeysByMachine(m.id);
   state.currentMachineId = state.machines[0].id;
   saveState();
   closeMachineModal();
@@ -1750,6 +1829,7 @@ function editRecord(id) {
   document.getElementById('inReg').value = r.reg;
   document.getElementById('inDiff').value = r.diff !== null ? r.diff : '';
   document.getElementById('inMemo').value = r.memo || '';
+  renderRecentDateChips();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -2430,7 +2510,8 @@ function interpSetting(val, arr) {
 }
 
 function estimateBaseSetting(machineName, comb, regProb) {
-  const spec = JUGGLER_BASE_SPECS[machineName] || JUGGLER_BASE_SPECS['マイジャグラーⅥ'];
+  const spec = JUGGLER_BASE_SPECS[machineName];
+  if (!spec) return null;
   const sComb = interpSetting(comb, spec.comb);
   const sReg = interpSetting(regProb, spec.reg);
   return (sComb + sReg) / 2;
@@ -2467,11 +2548,14 @@ function renderJugglerBaseCard() {
   const allComb = (totB + totR) > 0 ? totG / (totB + totR) : Infinity;
   const allReg = totR > 0 ? totG / totR : Infinity;
   const allBase = estimateBaseSetting(machine.name, allComb, allReg);
+  const baseValHtml = allBase !== null
+    ? `<div class="val" style="color:${allBase >= 3.0 ? '#4ade80' : 'var(--accent)'};">設定${allBase.toFixed(1)}</div>`
+    : `<div class="val" style="color:var(--muted);font-size:14px;">未対応</div>`;
 
   document.getElementById('jugglerBaseSummary').innerHTML = `
     <div class="stat-box"><div class="val">${isFinite(allComb) ? '1/' + allComb.toFixed(1) : '-'}</div><div class="lbl">全期間 総合算</div></div>
     <div class="stat-box"><div class="val">${isFinite(allReg) ? '1/' + allReg.toFixed(1) : '-'}</div><div class="lbl">全期間 総REG</div></div>
-    <div class="stat-box"><div class="val" style="color:${allBase >= 3.0 ? '#4ade80' : 'var(--accent)'};">設定${allBase.toFixed(1)}</div><div class="lbl">推定ベース相当</div></div>
+    <div class="stat-box">${baseValHtml}<div class="lbl">推定ベース相当</div></div>
   `;
 
   const days = Object.values(byDate).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10);
@@ -2479,7 +2563,11 @@ function renderJugglerBaseCard() {
     const comb = (d.b + d.r) > 0 ? d.g / (d.b + d.r) : Infinity;
     const regP = d.r > 0 ? d.g / d.r : Infinity;
     const base = estimateBaseSetting(machine.name, comb, regP);
-    const cls = base >= 3.5 ? 'num-pos' : (base < 2.0 ? 'num-neg' : '');
+    let baseCell = '<span style="color:var(--muted);">-</span>';
+    if (base !== null) {
+      const cls = base >= 3.5 ? 'num-pos' : (base < 2.0 ? 'num-neg' : '');
+      baseCell = `<strong class="${cls}">設定${base.toFixed(1)}</strong>`;
+    }
     return `<tr>
       <td><strong>${d.date.slice(5)}</strong></td>
       <td>${DAY_TYPES[d.dayType] || d.dayType}</td>
@@ -2487,9 +2575,19 @@ function renderJugglerBaseCard() {
       <td>${d.g.toLocaleString()}</td>
       <td>${isFinite(comb) ? '1/' + comb.toFixed(1) : '-'}</td>
       <td>${isFinite(regP) ? '1/' + regP.toFixed(1) : '-'}</td>
-      <td><strong class="${cls}">設定${base.toFixed(1)}</strong></td>
+      <td>${baseCell}</td>
     </tr>`;
   }).join('');
+
+  const noteEl = document.getElementById('jugglerBaseSpecNote');
+  if (noteEl) {
+    if (allBase === null) {
+      noteEl.style.display = 'block';
+      noteEl.textContent = `※「${machine.name}」は推定ベース設定の標準スペック表（ジャグラー10機種）に未登録のため、誤計算防止として総合算・総REGのみ表示しています。`;
+    } else {
+      noteEl.style.display = 'none';
+    }
+  }
 }
 
 function renderJugglerUnluckyCard() {
@@ -2663,6 +2761,7 @@ function renderAtUnluckyCard() {
 
 function refreshAllViews(forceAutoPredType) {
   renderBackupAlert();
+  renderRecentDateChips();
   renderDayRecords();
   renderBaseStats();
   renderTrendStats();
@@ -2831,6 +2930,7 @@ function deleteSampleStore() {
   }
   state.stores = state.stores.filter(s => s.id !== 's_sample');
   state.records = state.records.filter(r => r.storeId !== 's_sample');
+  cleanupConfigKeysByStore('s_sample');
   if (state.stores.length === 0) {
     state.stores.push({ id: 's1', name: 'マイホールA', eventRule: { tails: [], days: [], zoromeDay: false, zoromeMonthDay: false } });
   }
@@ -2937,6 +3037,9 @@ function loadSampleData() {
       });
     }
 
+    if (!state.islandConfigs) state.islandConfigs = {};
+    state.islandConfigs[`${storeId}_${machineId}`] = '101-104, 105-108';
+
     state.currentStoreId = storeId;
     state.currentMachineId = machineId;
     saveState();
@@ -2946,7 +3049,7 @@ function loadSampleData() {
     applyAutoDayTypeToInput();
     renderHandoffBanner();
     refreshAllViews(true);
-    showToast('サンプル店舗（8台×14日分・特定日0/5/7設定済）を読み込みました');
+    showToast('サンプル店舗（8台×14日・特定日0/5/7・島配置済）を読み込みました');
   } catch (e) {
     showToast('サンプル読込エラー: ' + e.message);
   }

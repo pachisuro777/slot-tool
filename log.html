@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>実戦収支＆期待値検証ログ v1.8.0</title>
+<title>実戦収支＆期待値検証ログ v1.8.2</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -355,7 +355,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>実戦収支ログ</h1>
-      <span class="ver-badge">v1.8.0</span>
+      <span class="ver-badge">v1.8.2</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="loadSampleLogs()">サンプル</button>
@@ -434,7 +434,7 @@
         <div class="form-grid">
           <div class="field">
             <label>貸出(枚/千円)</label>
-            <input type="number" step="0.1" id="inLendRate" inputmode="decimal" value="46" oninput="updateLivePreview()">
+            <input type="number" step="0.1" id="inLendRate" inputmode="decimal" value="46" oninput="onLendRateInput()">
           </div>
           <div class="field">
             <label>交換(枚/千円)</label>
@@ -467,7 +467,7 @@
           </div>
           <div class="field">
             <label><span>総投資枚数 (枚)</span><span id="cashHint" style="color:var(--accent);font-size:10px;"></span></label>
-            <input type="number" id="inMedalsIn" inputmode="numeric" placeholder="例: 460" oninput="updateLivePreview()">
+            <input type="number" id="inMedalsIn" inputmode="numeric" placeholder="例: 460" oninput="onMedalsInManualInput()">
           </div>
           <div class="field">
             <label><span>回収枚数 (枚)</span><span id="outHint" style="color:var(--accent);font-size:10px;"></span></label>
@@ -686,9 +686,9 @@
       <div class="quad-grid" id="quadrantGrid"></div>
     </div>
 
-    <!-- Aタイプ限定：BIG / REG ヒキ乖離（運の分解） -->
+    <!-- ジャグラー限定：BIG / REG ヒキ乖離（運の分解） -->
     <div class="card" id="jugglerLuckCard" style="display:none;">
-      <h2>BIG / REG ヒキ乖離（運の分解・Aタイプ限定）</h2>
+      <h2>BIG / REG ヒキ乖離（運の分解・ジャグラー対応機種）</h2>
       <p style="font-size:11px; color:var(--muted); margin-top:0;">
         自力G数・期待機械割・自力BIG/REGが入力されたジャグラー系実戦から、推定設定の理論回数に対するヒキの偏りを枚数換算します。
       </p>
@@ -709,6 +709,7 @@
           <tbody id="jugglerLuckBody"></tbody>
         </table>
       </div>
+      <p id="jugglerLuckSkipNote" style="font-size:11px; color:var(--muted); margin:6px 0 0 0; display:none;"></p>
     </div>
 
     <!-- AT機限定：荒波度・資金管理レポート -->
@@ -811,7 +812,7 @@
 </div>
 
 <footer>
-  実戦収支＆期待値検証ログ v1.8.0 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
+  実戦収支＆期待値検証ログ v1.8.2 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
 </footer>
 
 <!-- データ管理モーダル -->
@@ -1087,8 +1088,9 @@ function getDailyReplayUsed(date, storeName, excludeId) {
   }, 0);
 }
 
+// 残高0枚クランプ後の「実変動量 (after - before)」を返却し、削除・編集時の錬成バグを防止
 function applyBankDelta(storeName, delta, exchangeRate, lendRate) {
-  if (!storeName || !delta) return;
+  if (!storeName || !delta) return 0;
   if (!logState.medalBank) logState.medalBank = {};
   if (!logState.medalBank[storeName]) {
     logState.medalBank[storeName] = {
@@ -1099,7 +1101,9 @@ function applyBankDelta(storeName, delta, exchangeRate, lendRate) {
       updatedAt: todayStr()
     };
   }
-  logState.medalBank[storeName].balance = Math.max(0, (Number(logState.medalBank[storeName].balance) || 0) + delta);
+  const before = Number(logState.medalBank[storeName].balance) || 0;
+  const after = Math.max(0, before + delta);
+  logState.medalBank[storeName].balance = after;
   if (!logState.medalBank[storeName].exchangeRate && exchangeRate && exchangeRate > 0) {
     logState.medalBank[storeName].exchangeRate = exchangeRate;
   }
@@ -1107,6 +1111,7 @@ function applyBankDelta(storeName, delta, exchangeRate, lendRate) {
     logState.medalBank[storeName].lendRate = lendRate;
   }
   logState.medalBank[storeName].updatedAt = todayStr();
+  return after - before;
 }
 
 function getEffectiveBankLend(entry) {
@@ -1381,6 +1386,14 @@ function applyRatePreset(lend, exch) {
   updateLivePreview();
 }
 
+function onLendRateInput() {
+  if (document.getElementById('inCashK').value !== '') {
+    onCashKInput();
+  } else {
+    updateLivePreview();
+  }
+}
+
 function applyBankStoreRate() {
   const storeName = document.getElementById('inStore').value.trim();
   const entry = storeName && logState.medalBank ? logState.medalBank[storeName] : null;
@@ -1423,6 +1436,11 @@ function onCashKInput() {
     document.getElementById('inMedalsIn').value = Math.round(k * lend);
     updateLivePreview();
   }
+}
+
+function onMedalsInManualInput() {
+  document.getElementById('inCashK').value = '';
+  updateLivePreview();
 }
 
 function calcMetrics(inMedals, outMedals, lendRate, exchangeRate, investType, myGames, expPayout) {
@@ -1517,25 +1535,58 @@ function updateLivePreview() {
   const replayLim = bankEntry ? (Number(bankEntry.replayLimit) || 0) : 0;
   currentReplayRemFill = 0;
 
-  let prevDelta = 0;
+  let prevLog = null;
+  let prevDeltaSameStore = 0;
+  let switchedBankStoreNote = '';
   if (editId) {
-    const prevLog = logState.logs.find(x => x.id === editId);
-    if (prevLog && prevLog.store === storeName && prevLog.bankDelta) {
-      prevDelta = prevLog.bankDelta;
+    prevLog = logState.logs.find(x => x.id === editId) || null;
+    if (prevLog && prevLog.bankDelta) {
+      if (prevLog.store === storeName) {
+        prevDeltaSameStore = prevLog.bankDelta;
+      } else {
+        switchedBankStoreNote = ` ※旧店舗「${escapeHtml(prevLog.store)}」の残高は保存時に自動調整`;
+      }
     }
   }
 
-  if (delta !== 0 || curBal !== null || invType === 'carry' || outType === 'carry') {
-    bankBar.style.display = 'flex';
-    const curTxt = curBal !== null ? `現在貯メダル: ${curBal.toLocaleString()}枚` : '現在貯メダル: 未登録(0枚)';
-    const effCur = Math.max(0, (curBal || 0) - prevDelta);
-    const nextBal = Math.max(0, effCur + delta);
-    let rightTxt = delta !== 0 ? `保存後: ${nextBal.toLocaleString()}枚 (${fmtSign(delta, '枚')})` : '残高変動なし';
-    let fillBtnHtml = '';
+  const baseCurNum = curBal || 0;
+  const effCur = Math.max(0, baseCurNum - prevDeltaSameStore);
+  const rawNextBal = effCur + delta;
+  const nextBal = Math.max(0, rawNextBal);
+  const shortage = rawNextBal < 0 ? Math.abs(rawNextBal) : 0;
+  const netDiffFromCur = nextBal - baseCurNum;
 
-    if (invType === 'carry' && delta === 0) {
+  if (delta !== 0 || prevDeltaSameStore !== 0 || switchedBankStoreNote || curBal !== null || invType === 'carry' || outType === 'carry') {
+    bankBar.style.display = 'flex';
+    let curTxt;
+    if (prevDeltaSameStore !== 0) {
+      curTxt = `編集中ログ除外残高: ${effCur.toLocaleString()}枚 (現台帳 ${baseCurNum.toLocaleString()}枚)`;
+    } else {
+      curTxt = curBal !== null ? `現在貯メダル: ${curBal.toLocaleString()}枚` : '現在貯メダル: 未登録(0枚)';
+    }
+
+    let rightTxt;
+    if (prevDeltaSameStore !== 0) {
+      const diffTxt = netDiffFromCur === 0 ? '現台帳比 ±0枚' : `現台帳比 ${fmtSign(netDiffFromCur, '枚')}`;
+      rightTxt = `保存後: ${nextBal.toLocaleString()}枚 (${diffTxt})`;
+    } else if (delta !== 0) {
+      const effDelta = nextBal - effCur;
+      rightTxt = `保存後: ${nextBal.toLocaleString()}枚 (${fmtSign(effDelta, '枚')})`;
+    } else if (invType === 'carry') {
       rightTxt = '台移動（貯メダル・再プレイ上限の消費なし）';
-    } else if (invType === 'replay' && replayLim > 0) {
+    } else {
+      rightTxt = '残高変動なし';
+    }
+
+    if (shortage > 0) {
+      rightTxt += ` ※残高不足 ${shortage.toLocaleString()}枚(0枚止め)`;
+    }
+    if (switchedBankStoreNote) {
+      rightTxt += switchedBankStoreNote;
+    }
+
+    let fillBtnHtml = '';
+    if (invType === 'replay' && replayLim > 0) {
       const usedToday = getDailyReplayUsed(dateStr, storeName, editId);
       const remBefore = Math.max(0, replayLim - usedToday);
       const remAfter = replayLim - (usedToday + inM);
@@ -1550,16 +1601,21 @@ function updateLivePreview() {
     bankBar.style.display = 'none';
   }
 
+  let warns = [];
+  if (shortage > 0) {
+    warns.push(`<strong>貯メダル残高不足:</strong> 現在の台帳残高に対して <strong>${shortage.toLocaleString()}枚</strong> 不足しています。保存時は残高0枚止めとなります（不足分を現金投資した場合は投資区分を見直すか、事前に台帳残高を修正してください）。`);
+  }
   if (invType === 'replay' && replayLim > 0 && inM > 0) {
     const usedToday = getDailyReplayUsed(dateStr, storeName, editId);
     const totalToday = usedToday + inM;
     if (totalToday > replayLim) {
       const over = totalToday - replayLim;
-      warnBar.style.display = 'block';
-      warnBar.innerHTML = `<strong>1日再プレイ上限を超過しています（警告）:</strong> 本日の再プレイ累計が <strong>${totalToday.toLocaleString()}枚</strong> となり、上限（${replayLim.toLocaleString()}枚）を <strong>${over.toLocaleString()}枚</strong> 超過します。超過分は「現金投資」で別登録するか、投資区分を見直してください。`;
-    } else {
-      warnBar.style.display = 'none';
+      warns.push(`<strong>1日再プレイ上限を超過しています（警告）:</strong> 本日の再プレイ累計が <strong>${totalToday.toLocaleString()}枚</strong> となり、上限（${replayLim.toLocaleString()}枚）を <strong>${over.toLocaleString()}枚</strong> 超過します。超過分は「現金投資」で別登録するか、投資区分を見直してください。`);
     }
+  }
+  if (warns.length > 0) {
+    warnBar.style.display = 'block';
+    warnBar.innerHTML = warns.join('<br>');
   } else {
     warnBar.style.display = 'none';
   }
@@ -1651,14 +1707,28 @@ function saveLog() {
   const myBig = myBigStr === '' ? null : Math.max(0, Number(myBigStr) || 0);
   const myReg = myRegStr === '' ? null : Math.max(0, Number(myRegStr) || 0);
   const m = calcMetrics(inMedals, outMedals, lendRate, exchangeRate, investType, myGames, expPayout);
-  const bankDelta = calcBankDelta(investType, outType, inMedals, outMedals);
+  const rawBankDelta = calcBankDelta(investType, outType, inMedals, outMedals);
 
   const editId = document.getElementById('editId').value;
+  let existingIdx = -1;
+  if (editId) {
+    existingIdx = logState.logs.findIndex(x => x.id === editId);
+    if (existingIdx >= 0) {
+      const prev = logState.logs[existingIdx];
+      if (prev.bankDelta) applyBankDelta(prev.store, -prev.bankDelta, prev.exchangeRate, prev.lendRate);
+    }
+  }
+
+  const actualBankDelta = rawBankDelta !== 0
+    ? applyBankDelta(store, rawBankDelta, exchangeRate, lendRate)
+    : 0;
+
   const record = {
     id: editId || ('log_' + Date.now() + Math.random().toString(36).slice(2, 6)),
     date, store, machine,
     unit: unitStr === '' ? null : Number(unitStr),
-    lendRate, exchangeRate, investType, outType, bankDelta,
+    lendRate, exchangeRate, investType, outType,
+    bankDelta: actualBankDelta,
     inMedals, outMedals,
     actualDiff: m.actualDiff,
     yen: m.yen,
@@ -1681,21 +1751,10 @@ function saveLog() {
     outType: outType === 'carry' ? (logState.lastRates.outType || 'cash') : outType
   };
 
-  if (editId) {
-    const idx = logState.logs.findIndex(x => x.id === editId);
-    if (idx >= 0) {
-      const prev = logState.logs[idx];
-      if (prev.bankDelta) applyBankDelta(prev.store, -prev.bankDelta, prev.exchangeRate, prev.lendRate);
-      logState.logs[idx] = record;
-    } else {
-      logState.logs.push(record);
-    }
+  if (existingIdx >= 0) {
+    logState.logs[existingIdx] = record;
   } else {
     logState.logs.push(record);
-  }
-
-  if (bankDelta !== 0) {
-    applyBankDelta(store, bankDelta, exchangeRate, lendRate);
   }
 
   if (!logState.backupMeta) logState.backupMeta = { lastExportAt: null, changes: 0 };
@@ -1734,16 +1793,16 @@ function loadSampleLogs() {
 
     samples.forEach(s => {
       const m = calcMetrics(s.inMedals, s.outMedals, s.lendRate, s.exchangeRate, s.investType, s.myGames, s.expPayout);
-      const bankDelta = calcBankDelta(s.investType, s.outType, s.inMedals, s.outMedals);
+      const rawDelta = calcBankDelta(s.investType, s.outType, s.inMedals, s.outMedals);
+      const actualDelta = rawDelta !== 0 ? applyBankDelta(s.store, rawDelta, s.exchangeRate, s.lendRate) : 0;
       logState.logs.push({
         ...s,
-        bankDelta,
+        bankDelta: actualDelta,
         actualDiff: m.actualDiff,
         yen: m.yen,
         expectedDiff: m.expectedDiff,
         luckDiff: m.luckDiff
       });
-      if (bankDelta !== 0) applyBankDelta(s.store, bankDelta, s.exchangeRate, s.lendRate);
     });
 
     saveLogState();
@@ -2238,7 +2297,7 @@ function renderTagStats(logs) {
   </tr>`).join('');
 }
 
-// === Aタイプ限定：BIG / REG ヒキ乖離（運の分解）レポート ===
+// === ジャグラー限定：BIG / REG ヒキ乖離（運の分解）レポート ===
 const JUGGLER_LUCK_SPECS = {
   'マイジャグラーⅥ':           { payout: [97.0, 98.0, 99.9, 102.8, 105.3, 109.4], big: [273.1, 270.8, 266.4, 254.0, 240.1, 229.1], reg: [409.6, 385.5, 336.1, 290.0, 268.6, 229.1], bigM: 240, regM: 96 },
   'マイジャグラーV':            { payout: [97.0, 98.0, 99.9, 102.8, 105.3, 109.4], big: [273.1, 270.8, 266.4, 254.0, 240.1, 229.1], reg: [409.6, 385.5, 336.1, 290.0, 268.6, 229.1], bigM: 240, regM: 96 },
@@ -2267,13 +2326,18 @@ function interpDenomByPayout(expPayout, payoutArr, denomArr) {
 
 function renderJugglerLuckReport(logs) {
   const card = document.getElementById('jugglerLuckCard');
+  const skipNoteEl = document.getElementById('jugglerLuckSkipNote');
   if (!card) return;
 
-  const targets = logs.filter(l =>
+  const allWithBR = logs.filter(l =>
     l.myGames > 0 &&
     l.expPayout !== null && !isNaN(l.expPayout) &&
     ((l.myBig !== null && l.myBig !== undefined) || (l.myReg !== null && l.myReg !== undefined))
   );
+
+  // 未対応Aタイプ機種への誤計算フォールバックを排除し、定義済みジャグラー機種のみ集計
+  const targets = allWithBR.filter(l => !!JUGGLER_LUCK_SPECS[l.machine]);
+  const skippedMachines = [...new Set(allWithBR.filter(l => !JUGGLER_LUCK_SPECS[l.machine]).map(l => l.machine))];
 
   if (targets.length === 0) {
     card.style.display = 'none';
@@ -2286,7 +2350,7 @@ function renderJugglerLuckReport(logs) {
   const byMachine = {};
 
   targets.forEach(l => {
-    const spec = JUGGLER_LUCK_SPECS[l.machine] || JUGGLER_LUCK_SPECS['マイジャグラーⅥ'];
+    const spec = JUGGLER_LUCK_SPECS[l.machine];
     const thBigDenom = interpDenomByPayout(l.expPayout, spec.payout, spec.big);
     const thRegDenom = interpDenomByPayout(l.expPayout, spec.payout, spec.reg);
 
@@ -2343,6 +2407,15 @@ function renderJugglerLuckReport(logs) {
       <td class="${signClass(sumM)}">${fmtSign(sumM, '枚')}</td>
     </tr>`;
   }).join('');
+
+  if (skipNoteEl) {
+    if (skippedMachines.length > 0) {
+      skipNoteEl.style.display = 'block';
+      skipNoteEl.textContent = `※未対応Aタイプ機種（${skippedMachines.join('、')}）は誤計算防止のため集計対象外としています。`;
+    } else {
+      skipNoteEl.style.display = 'none';
+    }
+  }
 }
 
 // === AT機限定：荒波度・資金管理レポート ===
@@ -2852,26 +2925,57 @@ function handleImportJSON(e) {
         closeDataModal();
         showToast('収支データを上書き復元しました');
       } else {
-        let added = 0, updated = 0;
-        parsed.logs.forEach(item => {
-          const idx = logState.logs.findIndex(x => x.id === item.id);
-          if (idx >= 0) { logState.logs[idx] = item; updated++; }
-          else { logState.logs.push(item); added++; }
-        });
+        if (!logState.medalBank || typeof logState.medalBank !== 'object') logState.medalBank = {};
+        // 新規店舗はインポート元の台帳残高をそのまま採用（二重加算防止）し、既存店舗のみ追加・変更ログの差分を反映
+        const importedNewBankStores = new Set();
         if (parsed.medalBank && typeof parsed.medalBank === 'object') {
-          if (!logState.medalBank) logState.medalBank = {};
           Object.keys(parsed.medalBank).forEach(k => {
-            if (!logState.medalBank[k]) {
+            if (!logState.medalBank[k] && parsed.medalBank[k]) {
               logState.medalBank[k] = { replayLimit: 0, ...parsed.medalBank[k] };
+              importedNewBankStores.add(k);
             }
           });
         }
+
+        let added = 0, updated = 0, bankAdjusted = 0;
+        parsed.logs.forEach(rawItem => {
+          const item = { ...rawItem };
+          const idx = logState.logs.findIndex(x => x.id === item.id);
+          const itemDelta = Number(item.bankDelta) || 0;
+
+          if (idx >= 0) {
+            const prev = logState.logs[idx];
+            const prevDelta = Number(prev.bankDelta) || 0;
+            const sameBankEffect = (prev.store === item.store && prevDelta === itemDelta);
+            if (!sameBankEffect) {
+              if (prevDelta !== 0 && !importedNewBankStores.has(prev.store)) {
+                applyBankDelta(prev.store, -prevDelta, prev.exchangeRate, prev.lendRate);
+                bankAdjusted++;
+              }
+              if (itemDelta !== 0 && !importedNewBankStores.has(item.store)) {
+                item.bankDelta = applyBankDelta(item.store, itemDelta, item.exchangeRate, item.lendRate);
+                bankAdjusted++;
+              }
+            }
+            logState.logs[idx] = item;
+            updated++;
+          } else {
+            if (itemDelta !== 0 && !importedNewBankStores.has(item.store)) {
+              item.bankDelta = applyBankDelta(item.store, itemDelta, item.exchangeRate, item.lendRate);
+              bankAdjusted++;
+            }
+            logState.logs.push(item);
+            added++;
+          }
+        });
+
         saveLogState();
         populateDatalists();
         updateLivePreview();
         refreshViews();
         closeDataModal();
-        showToast(`統合完了: 新規${added}件 / 更新${updated}件`);
+        const bankNote = bankAdjusted > 0 ? ` / 台帳反映${bankAdjusted}件` : '';
+        showToast(`統合完了: 新規${added}件 / 更新${updated}件${bankNote}`);
       }
     } catch (err) {
       alert('読み込みに失敗しました: ' + err.message);

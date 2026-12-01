@@ -1,4 +1,5 @@
-const CACHE_NAME = 'slot-tools-v1.10.1';
+const CACHE_NAME = 'slot-tools-v1.10.3';
+const NETWORK_TIMEOUT_MS = 2500;
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -26,6 +27,16 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+async function fetchWithTimeout(req, timeoutMs) {
+  const controller = new AbortController();
+  const timerId = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(req, { signal: controller.signal });
+  } finally {
+    clearTimeout(timerId);
+  }
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -36,16 +47,22 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network First: オンライン時は最新を取得してキャッシュ更新、オフライン時はキャッシュ返却
+  // クエリ文字列を除去した正規化URLをキャッシュキーとして使用（重複蓄積の防止）
+  const normalizedUrl = url.origin + url.pathname;
+
   event.respondWith(
-    fetch(req)
+    fetchWithTimeout(req, NETWORK_TIMEOUT_MS)
       .then((res) => {
-        if (res && res.status === 200) {
+        if (res && res.status === 200 && res.type === 'basic') {
           const clone = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
+          caches.open(CACHE_NAME).then((cache) => cache.put(normalizedUrl, clone));
         }
         return res;
       })
-      .catch(() => caches.match(req, { ignoreSearch: true }))
+      .catch(async () => {
+        const cached = await caches.match(normalizedUrl);
+        if (cached) return cached;
+        return caches.match(req, { ignoreSearch: true });
+      })
   );
 });
