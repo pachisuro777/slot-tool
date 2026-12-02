@@ -55,17 +55,33 @@
     border-radius: 999px; background: rgba(239, 68, 68, 0.22); color: #fca5a5;
     border: 1px solid rgba(239, 68, 68, 0.65);
   }
- .nav-links {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px;
+  .header-right { display: flex; gap: 5px; align-items: center; margin-left: auto; flex-wrap: wrap; }
+  .help-link {
+    font-size: 11px; font-weight: 600; padding: 5px 8px;
+    border-radius: 8px; text-decoration: none;
+    background: var(--card-alt); color: var(--accent);
+    border: 1px solid rgba(56, 189, 248, 0.45); white-space: nowrap;
   }
-  .nav-link {
-    font-size: 12px; font-weight: 700; padding: 8px 4px;
-    border-radius: 8px; text-decoration: none; white-space: nowrap;
-    text-align: center;
-    background: var(--card); color: var(--muted); border: 1px solid var(--border);
+  .help-link:active { opacity: 0.75; }
+  .global-nav {
+    max-width: 860px; margin: 8px auto 0 auto;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
   }
-  .nav-link.active {
+  .gnav-item {
+    padding: 8px 4px; font-size: 12px; font-weight: 700; text-align: center;
+    border-radius: 8px; text-decoration: none;
+    background: var(--card-alt); color: var(--muted);
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .gnav-item:active { opacity: 0.75; }
+  .gnav-item.active {
     background: var(--accent-dark); color: #fff; border-color: var(--accent);
+    box-shadow: 0 2px 8px rgba(2, 132, 199, 0.35);
+  }
+  @media (max-width: 420px) {
+    h1 { font-size: 13px; }
+    .header-right button, .header-right .help-link { padding: 4px 6px; font-size: 11px; }
   }
   .container { max-width: 900px; margin: 0 auto; padding: 12px; }
   .card {
@@ -300,16 +316,16 @@
         <h1>実戦収支ツール</h1>
         <span class="ver-badge">v2.0.0</span>
       </div>
-      <div style="display:flex;gap:6px;">
+      <div class="header-right">
+        <a class="help-link" href="help.html">ガイド</a>
         <button type="button" class="small" onclick="loadSampleLogs()">サンプル</button>
         <button type="button" class="small primary" onclick="openDataModal()">データ管理</button>
       </div>
     </div>
-    <nav class="nav-links">
-      <a class="nav-link" href="index.html">狙い台予測</a>
-      <a class="nav-link" href="estimator.html">設定判別</a>
-      <a class="nav-link active" href="log.html">実戦収支</a>
-      <a class="nav-link" href="help.html">ガイド</a>
+    <nav class="global-nav">
+      <a class="gnav-item" href="index.html">狙い台予測</a>
+      <a class="gnav-item" href="estimator.html">設定判別</a>
+      <a class="gnav-item active" href="log.html">実戦収支</a>
     </nav>
   </div>
 </header>
