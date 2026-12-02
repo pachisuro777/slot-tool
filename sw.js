@@ -1,4 +1,4 @@
-const CACHE_NAME = 'slot-tools-v1.11.3';
+const CACHE_NAME = 'slot-tools-v2.0.0';
 const NETWORK_TIMEOUT_MS = 2500;
 const CORE_ASSETS = [
   './',
@@ -6,6 +6,7 @@ const CORE_ASSETS = [
   './estimator.html',
   './log.html',
   './help.html',
+  './ocr-engine.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
@@ -42,7 +43,7 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  // 同一オリジン以外、または /test/ 環境はキャッシュ制御から除外
+  // 同一オリジン以外（OCR用CDN等）、または /test/ 環境はキャッシュ制御から除外
   if (url.origin !== self.location.origin || /\/test(\/|$)/i.test(url.pathname)) {
     return;
   }
