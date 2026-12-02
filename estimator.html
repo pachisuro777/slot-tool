@@ -395,6 +395,16 @@
   </div>
 </header>
 
+<div style="max-width:860px;margin:10px auto 0 auto;padding:0 12px;">
+  <button type="button" class="ocr-hero-btn" style="margin-bottom:0;" onclick="openOcrEstModal()">
+    <div>
+      <div class="ocr-hero-title">スナップ設定判別（Snap Judge）</div>
+      <div class="ocr-hero-sub">カメラ撮影・スクショから即座に簡易ベイズ推定（データ非保存）</div>
+    </div>
+    <span class="ocr-hero-badge">起動 →</span>
+  </button>
+</div>
+
 <div class="sticky-summary">
   <div class="sticky-inner">
     <div class="sum-grid">
@@ -421,13 +431,6 @@
 
 <main class="container">
   <div id="handoffBanner"></div>
-  <button type="button" class="ocr-hero-btn" onclick="openOcrEstModal()">
-    <div>
-      <div class="ocr-hero-title">設定判別予測システム（カメラ・画像OCR）</div>
-      <div class="ocr-hero-sub">撮影・スクショから即座に簡易ベイズ推定（データ非保存）</div>
-    </div>
-    <span class="ocr-hero-badge">起動 →</span>
-  </button>
   <!-- 1. 機種選択＆3台比較スロット -->
   <div class="card">
     <h2>
@@ -726,11 +729,11 @@
   </div>
 </div>
 
-<!-- モーダル3：画像から簡易設定判定（v2.0.0・データ非保存） -->
+<!-- モーダル3：スナップ設定判別（Snap Judge）（v2.0.0・データ非保存） -->
 <div class="modal-backdrop" id="ocrEstModal">
   <div class="modal-box">
     <div class="modal-head">
-      <h3 id="ocrEstTitle">画像から簡易設定判定 (β)</h3>
+      <h3 id="ocrEstTitle">スナップ設定判別（Snap Judge）(β)</h3>
       <button type="button" class="small" onclick="closeOcrEstModal()">閉じる</button>
     </div>
     <div class="alert info" style="margin-bottom:8px;">
@@ -3229,7 +3232,7 @@ function openOcrEstModal() {
   ocrEstTempInputs = {};
   ocrEstPreset = 'light';
 
-  document.getElementById('ocrEstTitle').textContent = `画像から簡易判定｜${m.name}`;
+  document.getElementById('ocrEstTitle').textContent = `Snap Judge｜${m.name}`;
   document.getElementById('ocrEstPreLight').classList.add('active');
   document.getElementById('ocrEstPreDark').classList.remove('active');
   document.getElementById('ocrEstCropT').value = 0;
