@@ -3,11 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>狙い台予測ツール v2.0.0</title>
+<title>狙い台予測分析ツール v2.0.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
   :root {
@@ -33,29 +31,29 @@
     background: var(--bg); color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
     font-size: 14px; line-height: 1.5;
-    padding-bottom: 48px;
+    padding-bottom: 44px;
   }
   header {
     background: #0b1120; border-bottom: 1px solid var(--border);
-    padding: 8px 12px; position: sticky; top: 0; z-index: 60;
+    padding: 9px 12px; position: sticky; top: 0; z-index: 60;
   }
-  .header-inner { max-width: 900px; margin: 0 auto; }
   .header-top {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    max-width: 860px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
   }
-  .title-wrap { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  h1 { margin: 0; font-size: 15px; font-weight: 800; letter-spacing: 0.02em; }
+  .title-wrap { display: flex; align-items: center; gap: 6px; }
+  h1 { margin: 0; font-size: 15px; font-weight: 700; white-space: nowrap; }
   .ver-badge {
     font-size: 10px; font-weight: 700; padding: 2px 6px;
     border-radius: 999px; background: rgba(56, 189, 248, 0.18); color: var(--accent);
-    border: 1px solid rgba(56, 189, 248, 0.4);
+    border: 1px solid rgba(56, 189, 248, 0.35); white-space: nowrap;
   }
   .test-badge {
     font-size: 10px; font-weight: 800; padding: 2px 6px;
     border-radius: 999px; background: rgba(239, 68, 68, 0.22); color: #fca5a5;
-    border: 1px solid rgba(239, 68, 68, 0.65);
+    border: 1px solid rgba(239, 68, 68, 0.65); white-space: nowrap;
   }
-  .header-right { display: flex; gap: 5px; align-items: center; margin-left: auto; flex-wrap: wrap; }
+  .header-right { display: flex; gap: 5px; align-items: center; margin-left: auto; }
   .help-link {
     font-size: 11px; font-weight: 600; padding: 5px 8px;
     border-radius: 8px; text-decoration: none;
@@ -66,7 +64,7 @@
 
   /* メイン3ボタン（縦広・強調デザイン） */
   .global-nav {
-    max-width: 900px; margin: 9px auto 0 auto;
+    max-width: 860px; margin: 9px auto 0 auto;
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
   }
   .gnav-item {
@@ -87,255 +85,275 @@
     box-shadow: 0 3px 12px rgba(14, 165, 233, 0.45);
   }
 
-  /* 設定判別ツール専用：画像判別システム起動ボタン */
-  .ocr-hero-btn {
-    width: 100%; padding: 12px 14px; margin-bottom: 12px;
-    border-radius: 10px;
-    background: linear-gradient(135deg, rgba(14, 165, 233, 0.22) 0%, rgba(34, 197, 94, 0.18) 100%);
-    border: 1px solid rgba(56, 189, 248, 0.65);
-    color: #f8fafc;
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    text-align: left;
-    box-shadow: 0 3px 10px rgba(2, 132, 199, 0.22);
+  button, .file-btn {
+    font-family: inherit; font-size: 12px; font-weight: 600;
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px 9px; cursor: pointer;
+    background: var(--card-alt); color: var(--text);
+    display: inline-flex; align-items: center; justify-content: center;
+    white-space: nowrap;
   }
-  .ocr-hero-title { font-size: 13px; font-weight: 800; color: #38bdf8; }
-  .ocr-hero-sub { font-size: 11px; color: #cbd5e1; font-weight: 500; margin-top: 2px; }
-  .ocr-hero-badge {
-    font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
-    background: var(--accent-dark); color: #fff; white-space: nowrap;
-  }
-
+  button:active, .file-btn:active { opacity: 0.75; }
+  button.primary, .file-btn.primary { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
+  button.success { background: #15803d; border-color: var(--green); color: #fff; }
+  button.danger { background: #991b1b; border-color: var(--red); color: #fff; }
+  button.small, .file-btn.small { padding: 5px 8px; font-size: 11px; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  input[type="file"] { display: none; }
   @media (max-width: 420px) {
     h1 { font-size: 13px; }
     .header-right button, .header-right .help-link { padding: 4px 6px; font-size: 11px; }
     .gnav-item { padding: 10px 4px; font-size: 12px; }
   }
-  .container { max-width: 900px; margin: 0 auto; padding: 12px; }
+
+  .container { max-width: 860px; margin: 0 auto; padding: 12px; }
+
+  .context-bar {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 10px 12px; margin-bottom: 12px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  }
+  @media (max-width: 520px) { .context-bar { grid-template-columns: 1fr; } }
+  .ctx-group { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .ctx-label { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+  .ctx-btns { display: flex; gap: 4px; }
+  .ctx-sub { font-size: 10px; color: var(--accent); min-height: 14px; }
+
+  select, input, textarea {
+    width: 100%; min-width: 0; background: var(--bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; font-size: 14px; font-family: inherit;
+  }
+  select:focus, input:focus, textarea:focus { outline: none; border-color: var(--accent); }
+
+  .tabs {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    margin-bottom: 10px;
+  }
+  .tab-btn {
+    padding: 9px 4px; font-size: 12px; text-align: center;
+    background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    border-radius: 8px; font-weight: 700;
+  }
+  .tab-btn.active { background: var(--accent-dark); color: #fff; border-color: var(--accent); }
+
+  /* 集計期間フィルタバー */
+  .period-bar {
+    display: none; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 8px 12px; margin-bottom: 12px;
+  }
+  .period-bar.show { display: flex; }
+  .period-left { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .period-lbl { font-size: 11px; color: var(--muted); font-weight: 700; }
+  .period-range { font-size: 11px; color: var(--accent); font-weight: 600; }
+
+  .sub-tabs { display: flex; gap: 6px; }
+  .sub-tab {
+    padding: 4px 10px; font-size: 11px; border-radius: 6px;
+    background: var(--bg); color: var(--muted); border: 1px solid var(--border);
+  }
+  .sub-tab.active { background: var(--accent-dark); color: #fff; border-color: var(--accent); }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
   .card {
     background: var(--card); border: 1px solid var(--border);
     border-radius: var(--radius); padding: 14px; margin-bottom: 12px;
   }
   .card h2 {
-    margin: 0 0 10px 0; font-size: 14px; color: var(--accent);
-    display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin: 0 0 10px 0; font-size: 15px; display: flex;
+    align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
   }
-  .sub-meta { font-size: 11px; color: var(--muted); font-weight: 500; }
 
-  button, .file-btn {
-    background: var(--card-alt); color: var(--text); border: 1px solid var(--border);
-    border-radius: 8px; padding: 8px 11px; font-size: 12px; font-weight: 700;
-    cursor: pointer; font-family: inherit;
-    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-  }
-  button.primary, .file-btn.primary { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
-  button.success { background: #15803d; border-color: var(--green); color: #fff; }
-  button.danger { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.55); color: #fca5a5; }
-  button.small, .file-btn.small { padding: 5px 8px; font-size: 11px; }
-  button:disabled { opacity: 0.45; cursor: not-allowed; }
-  input[type="file"] { display: none; }
+  .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .form-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .field label { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .auto-hint { font-size: 10px; color: var(--accent); font-weight: 700; }
+  .btn-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .btn-row button { flex: 1; min-width: 110px; padding: 10px; font-size: 13px; }
 
-  select, input[type="number"], input[type="text"], input[type="date"], textarea {
-    background: var(--bg); color: var(--text); border: 1px solid var(--border);
-    border-radius: 8px; padding: 8px 10px; font-size: 14px; font-family: inherit; width: 100%;
+  /* 登録済み直近日付チップ＆カスタム取込チップ */
+  .quick-chip-row {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    margin-top: 8px;
   }
-  select:focus, input:focus, textarea:focus { outline: none; border-color: var(--accent); }
-
-  /* 店舗・機種セレクタ */
-  .ctx-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
-  @media (min-width: 640px) { .ctx-grid { grid-template-columns: 1fr 1fr; } }
-  .ctx-row { display: flex; gap: 6px; align-items: center; }
-  .ctx-row select { flex: 1; min-width: 0; }
-  .ctx-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
-
-  /* メインタブ */
-  .tabs {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px;
-  }
-  .tab-btn {
-    padding: 8px 4px; font-size: 12px; background: var(--card); color: var(--muted);
-    border: 1px solid var(--border); border-radius: 8px;
-  }
-  .tab-btn.active { background: var(--accent-dark); color: #fff; border-color: var(--accent); }
-  .panel { display: none; }
-  .panel.active { display: block; }
-
-  /* 集計期間フィルタバー */
-  .period-bar {
-    display: none; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-    background: var(--card); border: 1px solid var(--border); border-radius: 8px;
-    padding: 7px 10px; margin-bottom: 10px; font-size: 11px;
-  }
-  .period-bar.show { display: flex; }
-  .sub-tabs { display: inline-flex; gap: 4px; }
-  .sub-tab {
-    padding: 4px 8px; font-size: 11px; border-radius: 6px;
-    background: var(--bg); color: var(--muted); border: 1px solid var(--border);
-  }
-  .sub-tab.active { background: var(--accent-dark); color: #fff; border-color: var(--accent); }
-
-  /* フォーム */
-  .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-  @media (min-width: 640px) { .form-grid.cols-3 { grid-template-columns: repeat(3, 1fr); } }
-  .field { display: flex; flex-direction: column; gap: 4px; }
-  .field label {
-    font-size: 11px; color: var(--muted); font-weight: 600;
-    display: flex; justify-content: space-between; align-items: center; gap: 4px;
-  }
-  .quick-chips {
-    display: none; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 8px;
-  }
-  .quick-chip-lbl { font-size: 11px; color: var(--muted); }
+  .quick-chip-lbl { font-size: 10px; color: var(--muted); flex-shrink: 0; }
   .quick-chip {
-    font-size: 11px; padding: 3px 8px; border-radius: 999px;
-    background: var(--bg); border: 1px solid var(--border); color: var(--muted);
+    padding: 4px 8px; font-size: 11px; font-weight: 600;
+    background: var(--bg); color: var(--muted);
+    border: 1px solid var(--border); border-radius: 999px;
+    flex-shrink: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
   }
-  .quick-chip.active { background: rgba(56, 189, 248, 0.18); border-color: var(--accent); color: var(--accent); }
+  .quick-chip.active {
+    background: rgba(56, 189, 248, 0.16); color: var(--accent); border-color: var(--accent);
+  }
+  .custom-import-box {
+    display: none; background: rgba(56, 189, 248, 0.08);
+    border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 8px;
+    padding: 8px 10px; margin-bottom: 10px;
+  }
+  .custom-import-box.show { display: block; }
 
-  /* スマート一括取込 */
-  details.bulk-acc {
+  /* 特定日ルール選択チップ */
+  .tail-chip-grid {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 4px;
+  }
+  .tail-chip {
+    padding: 7px 4px; font-size: 12px; font-weight: 700; text-align: center;
+    border-radius: 8px; background: var(--bg); color: var(--muted);
+    border: 1px solid var(--border); cursor: pointer; user-select: none;
+  }
+  .tail-chip.active {
+    background: rgba(56, 189, 248, 0.22); color: var(--accent); border-color: var(--accent);
+  }
+  .chk-row {
+    display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text);
     background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
-    padding: 10px; margin-top: 12px;
+    padding: 8px 10px; margin-top: 6px; cursor: pointer;
   }
-  details.bulk-acc summary {
-    cursor: pointer; font-weight: 700; font-size: 13px; color: var(--accent);
-  }
-  .preview-input {
-    width: 68px; padding: 4px 5px; font-size: 12px; text-align: right;
-  }
-  .preview-input.unit-in { width: 58px; font-weight: 700; }
+  .chk-row input { width: 16px; height: 16px; margin: 0; flex-shrink: 0; }
+  .chk-row.disabled { opacity: 0.5; cursor: not-allowed; }
 
-  /* テーブル */
-  .table-wrap { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: 12px; }
-  th, td { padding: 7px 5px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
-  th { color: var(--muted); font-size: 11px; font-weight: 600; }
+  .jump-bar {
+    margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+
+  .alert {
+    padding: 10px 12px; border-radius: 8px; margin-bottom: 12px;
+    font-size: 13px; border: 1px solid transparent;
+  }
+  .alert.warn { background: var(--amber-bg); border-color: rgba(245,158,11,0.4); color: #fde68a; }
+  .alert.danger { background: var(--red-bg); border-color: rgba(239,68,68,0.4); color: #fecaca; }
+  .alert.info { background: rgba(56,189,248,0.12); border-color: rgba(56,189,248,0.35); color: #bae6fd; }
+  .alert.good { background: var(--green-bg); border-color: rgba(34,197,94,0.4); color: #bbf7d0; }
+
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 340px; }
+  th, td {
+    padding: 7px 6px; text-align: right; border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  th { color: var(--muted); font-weight: 600; background: rgba(15,23,42,0.5); }
+  th:first-child, td:first-child { text-align: left; }
 
   .pill {
-    display: inline-block; padding: 2px 6px; border-radius: 999px;
-    font-size: 10px; font-weight: 800;
+    display: inline-block; padding: 2px 7px; border-radius: 999px;
+    font-size: 11px; font-weight: 700;
   }
-  .pill.high { background: var(--green-bg); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.45); }
-  .pill.low { background: var(--card-alt); color: var(--muted); border: 1px solid var(--border); }
-  .pill.none { background: rgba(148, 163, 184, 0.12); color: var(--muted); }
-  .pill.unlucky { background: var(--amber-bg); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.45); }
+  .pill.high { background: var(--green-bg); color: #4ade80; border: 1px solid rgba(34,197,94,0.4); }
+  .pill.low { background: var(--red-bg); color: #f87171; border: 1px solid rgba(239,68,68,0.4); }
+  .pill.none { background: rgba(148,163,184,0.15); color: var(--muted); }
+  .pill.unlucky { background: var(--amber-bg); color: #fbbf24; border: 1px solid rgba(245,158,11,0.5); }
 
-  .num-pos { color: #4ade80; font-weight: 700; }
-  .num-neg { color: #f87171; font-weight: 700; }
+  .num-pos { color: #4ade80; font-weight: 600; }
+  .num-neg { color: #f87171; font-weight: 600; }
 
-  /* アラート */
-  .alert {
-    padding: 9px 11px; border-radius: 8px; font-size: 12px; margin-bottom: 8px;
-    border: 1px solid var(--border);
-  }
-  .alert.info { background: rgba(56, 189, 248, 0.10); border-color: rgba(56, 189, 248, 0.35); }
-  .alert.good { background: var(--green-bg); border-color: rgba(34, 197, 94, 0.4); }
-  .alert.warn { background: var(--amber-bg); border-color: rgba(245, 158, 11, 0.45); }
-  .alert.danger { background: var(--red-bg); border-color: rgba(239, 68, 68, 0.5); }
-
-  /* 統計ボックス・ヒートマップ */
-  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
-  .stat-box {
-    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
-    padding: 8px 6px; text-align: center;
-  }
-  .stat-box .val { font-size: 16px; font-weight: 800; }
-  .stat-box .lbl { font-size: 10px; color: var(--muted); margin-top: 2px; }
-
-  .heat-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .heatmap-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
   .heat-cell {
-    border: 1px solid var(--border); border-radius: 8px; padding: 6px 4px; text-align: center;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 4px; text-align: center;
   }
-  .heat-digit { font-size: 10px; color: var(--muted); font-weight: 700; }
-  .heat-rate { font-size: 14px; font-weight: 800; margin-top: 2px; }
+  .heat-digit { font-size: 13px; font-weight: 700; }
+  .heat-rate { font-size: 13px; font-weight: 700; margin-top: 2px; }
   .heat-sub { font-size: 10px; color: var(--muted); }
 
-  /* 直近マトリクス */
-  .matrix-cell {
-    display: inline-block; width: 22px; height: 22px; line-height: 22px;
-    border-radius: 5px; font-size: 10px; font-weight: 800; text-align: center;
+  .stat-boxes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .stat-box {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 9px 6px; text-align: center;
   }
-  .mc-high { background: var(--green-bg); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.45); }
-  .mc-low { background: var(--card-alt); color: var(--muted); }
-  .mc-short { background: rgba(148, 163, 184, 0.12); color: #64748b; }
+  .stat-box .val { font-size: 18px; font-weight: 800; color: var(--accent); }
+  .stat-box .lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .matrix-cell {
+    display: inline-block; width: 20px; height: 20px; line-height: 20px;
+    text-align: center; border-radius: 4px; font-size: 11px; font-weight: 700;
+  }
+  .mc-high { background: #15803d; color: #fff; }
+  .mc-low { background: #334155; color: #cbd5e1; }
+  .mc-short { background: #1e293b; color: #64748b; border: 1px dashed #475569; }
   .mc-empty { color: #475569; }
 
-  /* 予測ランキング */
   .rank-item {
-    display: flex; justify-content: space-between; align-items: center; gap: 10px;
     background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
-    padding: 10px; margin-bottom: 8px;
+    padding: 10px 12px; margin-bottom: 8px;
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
   }
-  .rank-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .rank-left { display: flex; gap: 10px; align-items: flex-start; }
   .rank-no {
-    width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0;
+    width: 28px; height: 28px; border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
-    font-weight: 800; font-size: 13px; background: var(--card-alt); color: var(--muted);
+    font-weight: 800; font-size: 13px; flex-shrink: 0;
+    background: var(--card-alt); color: var(--text);
   }
-  .rank-no.top1 { background: rgba(245, 158, 11, 0.25); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.6); }
-  .rank-no.top2 { background: rgba(148, 163, 184, 0.22); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.5); }
-  .rank-no.top3 { background: rgba(180, 83, 9, 0.25); color: #fdba74; border: 1px solid rgba(180, 83, 9, 0.55); }
-  .rank-unit { font-size: 14px; font-weight: 800; }
-  .rank-reasons { font-size: 11px; color: var(--muted); margin-top: 2px; }
-  .rank-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .rank-no.top1 { background: #ca8a04; color: #fff; }
+  .rank-no.top2 { background: #64748b; color: #fff; }
+  .rank-no.top3 { background: #9a3412; color: #fff; }
+  .rank-unit { font-size: 15px; font-weight: 700; }
+  .rank-reasons { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .rank-right {
+    display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex-shrink: 0;
+  }
   .rank-score { text-align: right; }
   .score-val { font-size: 18px; font-weight: 800; color: var(--accent); line-height: 1.1; }
-  .score-lbl { font-size: 9px; color: var(--muted); }
+  .score-lbl { font-size: 10px; color: var(--muted); }
   .est-jump-btn {
-    padding: 6px 8px; font-size: 11px; background: var(--accent-dark);
-    border-color: var(--accent); color: #fff; white-space: nowrap;
+    padding: 4px 8px; font-size: 11px; font-weight: 700;
+    background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.5);
+    color: var(--accent); border-radius: 6px;
   }
 
-  /* 翌日予測ジャンプバー */
-  .jump-bar {
-    display: none; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-    background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.4);
-    border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; font-size: 12px;
+  details {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px; margin-top: 10px;
   }
+  summary { cursor: pointer; font-weight: 700; font-size: 13px; color: var(--accent); }
 
-  /* モーダル共通 */
+  .preview-input { width: 58px; padding: 4px 5px; font-size: 12px; text-align: right; }
+  .preview-input.unit-in { width: 52px; text-align: left; }
+
+  .storage-info {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 9px 10px; margin-bottom: 10px; font-size: 12px; color: var(--muted);
+  }
+  .bundle-box {
+    margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);
+  }
+  .bundle-title {
+    font-size: 13px; font-weight: 700; color: var(--accent); margin-bottom: 4px;
+  }
+  .bundle-desc {
+    font-size: 11px; color: var(--muted); margin: 0 0 8px 0; line-height: 1.45;
+  }
+  .bundle-restore-panel {
+    display: none; margin-top: 10px; padding: 10px;
+    background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.4);
+    border-radius: 8px;
+  }
+  .bundle-restore-panel.open { display: block; }
+
   .modal-backdrop {
-    display: none; position: fixed; inset: 0; z-index: 100;
-    background: rgba(2, 6, 23, 0.82); padding: 12px; overflow-y: auto;
-    align-items: flex-start; justify-content: center;
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+    z-index: 100; align-items: center; justify-content: center; padding: 14px;
   }
   .modal-backdrop.open { display: flex; }
-  .modal-box {
+  .modal {
     background: var(--card); border: 1px solid var(--border);
-    border-radius: 12px; width: 100%; max-width: 600px; padding: 14px; margin: auto 0;
+    border-radius: var(--radius); width: 100%; max-width: 480px;
+    padding: 16px; max-height: 90vh; overflow-y: auto;
   }
-  .modal-head {
-    display: flex; justify-content: space-between; align-items: center; gap: 8px;
-    padding-bottom: 10px; border-bottom: 1px solid var(--border); margin-bottom: 10px;
+  .modal h2 {
+    margin: 0 0 12px 0; font-size: 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
   }
-  .modal-head h3 { margin: 0; font-size: 14px; color: var(--accent); }
 
-  .tail-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 4px; }
-  .tail-chip {
-    text-align: center; padding: 6px 4px; border-radius: 6px; font-size: 12px; font-weight: 700;
-    background: var(--bg); border: 1px solid var(--border); color: var(--muted); cursor: pointer;
-  }
-  .tail-chip.active { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
-
-  .custom-import-wrap {
-    display: none; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.35);
-    border-radius: 8px; padding: 8px; margin-bottom: 10px;
-  }
-  .custom-import-wrap.show { display: block; }
-
-  .bundle-panel {
-    display: none; margin-top: 10px; padding: 10px;
-    background: var(--bg); border: 1px solid var(--accent-dark); border-radius: 8px;
-  }
-  .bundle-panel.open { display: block; }
-  .bundle-row {
-    display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: 12px;
-  }
-  .bundle-row.disabled { opacity: 0.45; }
-  .bundle-row input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); }
-
-  /* OCR一括抽出モーダル */
+  /* OCR一括抽出モーダル用スタイル */
   .ocr-preset-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; }
-  .preset-btn { padding: 7px 6px; font-size: 11px; background: var(--bg); color: var(--muted); }
+  .preset-btn { padding: 7px 6px; font-size: 11px; background: var(--bg); color: var(--muted); border: 1px solid var(--border); border-radius: 8px; }
   .preset-btn.active { background: var(--accent-dark); color: #fff; border-color: var(--accent); }
   .ocr-canvas-wrap {
     margin-top: 8px; background: #020617; border: 1px solid var(--border);
@@ -351,248 +369,326 @@
   details.ocr-adv { margin-top: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
   details.ocr-adv summary { font-size: 12px; color: var(--muted); cursor: pointer; font-weight: 700; }
   .ocr-adv-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; font-size: 11px; }
-  .ocr-adv-grid input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .ocr-adv-grid input[type="range"] { width: 100%; accent-color: var(--accent); padding: 0; }
 
   .toast {
-    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px);
-    background: #0284c7; color: #fff; padding: 9px 16px; border-radius: 999px;
-    font-size: 12px; font-weight: 700; opacity: 0; pointer-events: none;
-    transition: all 0.25s; z-index: 200; max-width: 92vw; text-align: center;
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: #0ea5e9; color: #fff; padding: 9px 16px; border-radius: 999px;
+    font-weight: 700; font-size: 13px; z-index: 200;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.4);
   }
-  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-  footer { text-align: center; font-size: 11px; color: var(--muted); margin-top: 16px; padding: 0 12px; }
+  .toast.show { opacity: 1; }
+
+  footer {
+    text-align: center; color: var(--muted); font-size: 11px;
+    margin-top: 24px; padding: 12px; border-top: 1px solid var(--border);
+  }
 </style>
 <script src="ocr-engine.js"></script>
 </head>
 <body>
 
 <header>
-  <div class="header-inner">
-    <div class="header-top">
-      <div class="title-wrap">
-        <h1>狙い台予測ツール</h1>
-        <span class="ver-badge">v2.0.0</span>
-      </div>
-<div class="header-right">
-        <button type="button" class="small" onclick="loadSampleData()">サンプル</button>
-        <button type="button" class="small primary" onclick="openDataModal()">データ管理</button>
-        <a class="help-link" href="help.html">ガイド</a>
-      </div>
+  <div class="header-top">
+    <div class="title-wrap">
+      <h1>狙い台予測分析ツール</h1>
+      <span class="ver-badge">v2.0.0</span>
     </div>
-    <nav class="global-nav">
-      <a class="gnav-item active" href="index.html">狙い台予測</a>
-      <a class="gnav-item" href="estimator.html">設定判別</a>
-      <a class="gnav-item" href="log.html">実戦収支</a>
-    </nav>
+    <div class="header-right">
+      <button type="button" class="small" onclick="loadSampleData()">サンプル</button>
+      <button type="button" class="small" onclick="openDataModal()">データ管理</button>
+      <a class="help-link" href="help.html">ガイド</a>
+    </div>
   </div>
+  <nav class="global-nav">
+    <a class="gnav-item active" href="index.html">狙い台予測</a>
+    <a class="gnav-item" href="estimator.html">設定判別</a>
+    <a class="gnav-item" href="log.html">実戦収支</a>
+  </nav>
 </header>
-<main class="container">
-  <div id="handoffBanner"></div>
-  <div id="backupAlertArea"></div>
 
-  <!-- 対象店舗・機種選択 -->
-  <div class="card">
-    <div class="ctx-grid">
-      <div>
-        <div style="font-size:11px;color:var(--muted);font-weight:700;margin-bottom:4px;">対象店舗</div>
-        <div class="ctx-row">
-          <select id="storeSelect" onchange="onContextChange()"></select>
-          <button type="button" class="small" onclick="addStorePrompt()">＋追加</button>
-          <button type="button" class="small" onclick="openStoreRuleModal()">特定日</button>
-          <button type="button" class="small danger" onclick="deleteCurrentStore()">削除</button>
+<div class="container">
+  <div id="backupAlertArea"></div>
+  <div id="handoffBanner"></div>
+
+  <!-- 店舗・機種セレクタ -->
+  <div class="context-bar">
+    <div class="ctx-group">
+      <div class="ctx-label">
+        <span>対象店舗</span>
+        <div class="ctx-btns">
+          <button type="button" class="small" style="padding:2px 6px;" onclick="addStorePrompt()">＋追加</button>
+          <button type="button" class="small primary" style="padding:2px 6px;" onclick="openStoreRuleModal()">特定日</button>
+          <button type="button" class="small danger" style="padding:2px 6px;" onclick="deleteCurrentStore()">削除</button>
         </div>
-        <div class="ctx-sub" id="storeRuleSummary">-</div>
       </div>
-      <div>
-        <div style="font-size:11px;color:var(--muted);font-weight:700;margin-bottom:4px;">対象機種</div>
-        <div class="ctx-row">
-          <select id="machineSelect" onchange="onContextChange()"></select>
-          <button type="button" class="small" onclick="openMachineModal()">＋追加 / 設定</button>
-        </div>
-        <div class="ctx-sub" id="criteriaSummary">-</div>
+      <select id="storeSelect" onchange="onContextChange()"></select>
+      <div class="ctx-sub" id="storeRuleSummary"></div>
+    </div>
+    <div class="ctx-group">
+      <div class="ctx-label">
+        <span>対象機種（高設定挙動の判定基準）</span>
+        <button type="button" class="small" style="padding:2px 6px;" onclick="openMachineModal()">＋追加 / 設定</button>
       </div>
+      <select id="machineSelect" onchange="onContextChange()"></select>
+      <div class="ctx-sub" id="criteriaSummary" style="color:var(--muted);"></div>
     </div>
   </div>
 
-  <!-- メインタブ -->
+  <!-- タブ -->
   <div class="tabs">
-    <button type="button" class="tab-btn active" data-tab="input" onclick="switchTab('input')">1. データ入力</button>
-    <button type="button" class="tab-btn" data-tab="base" onclick="switchTab('base')">2. 店舗ベース</button>
-    <button type="button" class="tab-btn" data-tab="trend" onclick="switchTab('trend')">3. 傾向分析</button>
-    <button type="button" class="tab-btn" data-tab="predict" onclick="switchTab('predict')">4. 狙い台予測</button>
+    <button class="tab-btn active" data-tab="input" onclick="switchTab('input')">1. データ入力</button>
+    <button class="tab-btn" data-tab="base" onclick="switchTab('base')">2. 店舗ベース</button>
+    <button class="tab-btn" data-tab="trend" onclick="switchTab('trend')">3. 傾向分析</button>
+    <button class="tab-btn" data-tab="predict" onclick="switchTab('predict')">4. 狙い台予測</button>
   </div>
 
-  <!-- 集計期間フィルタ（タブ2〜4で表示） -->
-  <div class="period-bar" id="periodFilterBar">
-    <div style="display:flex;align-items:center;gap:6px;">
-      <span style="color:var(--muted);font-weight:700;">集計期間:</span>
+  <!-- 集計期間フィルタバー（分析系3タブで表示） -->
+  <div id="periodFilterBar" class="period-bar">
+    <div class="period-left">
+      <span class="period-lbl">集計期間:</span>
       <div class="sub-tabs">
         <button type="button" class="sub-tab active" data-period="all" onclick="setAnalysisPeriod('all')">全期間</button>
         <button type="button" class="sub-tab" data-period="30d" onclick="setAnalysisPeriod('30d')">直近30日</button>
         <button type="button" class="sub-tab" data-period="14d" onclick="setAnalysisPeriod('14d')">直近14日</button>
       </div>
     </div>
-    <span id="periodRangeText" style="color:var(--muted);">-</span>
+    <div class="period-range" id="periodRangeText"></div>
   </div>
 
-  <!-- パネル1：データ入力 -->
-  <section class="panel active" id="panel-input">
+  <!-- 1. データ入力 -->
+  <section id="panel-input" class="panel active">
     <div class="card">
-      <h2>閉店データの登録（1台ずつ）</h2>
+      <h2>
+        <span>稼働データ登録</span>
+      </h2>
       <div class="form-grid">
         <div class="field">
           <label>稼働日</label>
           <input type="date" id="inDate" onchange="onInputDateChange()">
         </div>
         <div class="field">
-          <label><span>日区分</span><span id="inDayTypeHint" style="color:var(--accent);font-size:10px;"></span></label>
+          <label><span>日区分</span><span class="auto-hint" id="inDayTypeHint"></span></label>
           <select id="inDayType" onchange="onManualDayTypeChange()">
             <option value="normal">通常日</option>
-            <option value="event">特定日</option>
+            <option value="event">特定日（イベント）</option>
             <option value="new">新台入替</option>
             <option value="weekend">土日祝</option>
           </select>
         </div>
       </div>
-      <div class="quick-chips" id="recentDateChips"></div>
+      <div class="quick-chip-row" id="recentDateChips" style="display:none;"></div>
 
-      <div class="form-grid cols-3" style="margin-top:10px;">
-        <div class="field"><label>台番号 ※必須</label><input type="number" id="inUnit" inputmode="numeric" placeholder="例: 101"></div>
-        <div class="field"><label>総回転数 (G) ※必須</label><input type="number" id="inGames" inputmode="numeric" placeholder="例: 7200"></div>
-        <div class="field"><label>BIG / 初当り回数</label><input type="number" id="inBig" inputmode="numeric" placeholder="0"></div>
-        <div class="field"><label>REG / ST回数</label><input type="number" id="inReg" inputmode="numeric" placeholder="0"></div>
-        <div class="field"><label>差枚数 (任意)</label><input type="number" id="inDiff" inputmode="numeric" placeholder="例: +1800"></div>
-        <div class="field"><label>メモ (任意)</label><input type="text" id="inMemo" placeholder="例: 並び・角台"></div>
+      <div class="form-grid" style="margin-top:10px;">
+        <div class="field">
+          <label>台番号</label>
+          <input type="number" id="inUnit" inputmode="numeric" placeholder="例: 101">
+        </div>
+        <div class="field">
+          <label>総回転数 (G)</label>
+          <input type="number" id="inGames" inputmode="numeric" placeholder="例: 6500">
+        </div>
+      </div>
+      <div class="form-grid-3" style="margin-top:10px;">
+        <div class="field">
+          <label>BIG / 初当り</label>
+          <input type="number" id="inBig" inputmode="numeric" placeholder="0">
+        </div>
+        <div class="field">
+          <label>REG / ST</label>
+          <input type="number" id="inReg" inputmode="numeric" placeholder="0">
+        </div>
+        <div class="field">
+          <label>差枚数 (任意)</label>
+          <input type="number" id="inDiff" inputmode="numeric" placeholder="例: +1500">
+        </div>
+      </div>
+      <div class="field" style="margin-top:10px;">
+        <label>メモ（任意）</label>
+        <input type="text" id="inMemo" placeholder="例: 角台、並び挙動など">
       </div>
 
-      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
-        <button type="button" class="primary" style="flex:1;" onclick="saveRecord(false)">保存する</button>
-        <button type="button" class="success" style="flex:1;" onclick="saveRecord(true)">保存して次の台番 (+1) →</button>
+      <div class="btn-row">
+        <button class="primary" onclick="saveRecord(true)">保存して次の台へ (+1)</button>
+        <button class="success" onclick="saveRecord(false)">この台を保存</button>
       </div>
 
-      <!-- スマート一括取込（OCR支援付き） -->
-      <details class="bulk-acc">
-        <summary>スマート一括取込（テキスト貼付 / 画像OCR支援）</summary>
-        <div style="margin-top:10px;">
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">
-            <button type="button" class="primary small" onclick="openOcrBulkModal()">画像からテキスト抽出 (β)</button>
-            <span style="font-size:11px;color:var(--muted);">スクショや写真から数値を読み取って下の欄へ流し込みます</span>
+      <!-- スマートパーサー（画像OCR支援付き） -->
+      <details id="smartParserDetails">
+        <summary>スマート一括取込（サイト画面コピー自動整形 / 画像OCR支援）</summary>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0;">
+          <button type="button" class="primary small" onclick="openOcrBulkModal()">画像からテキスト抽出 (β)</button>
+          <span style="font-size:11px;color:var(--muted);">スクショや写真から数値を読み取って下の欄へ流し込みます</span>
+        </div>
+        <p style="font-size:12px;color:var(--muted);margin:6px 0;">
+          データサイトの表をコピーしてそのまま貼り付けできます（カンマ・G・回・枚・番台などを自動除去）。<br>
+          対応例：<code>101番台 7,200G BIG 30 REG 28 +2,100枚</code> や <code>101,7200,30,28,2100</code>
+        </p>
+        <div class="field" style="margin-bottom:6px;">
+          <label><span>貼り付けデータの列順（確定登録時に店舗×機種で記憶）</span><span class="auto-hint" id="parseOrderHint"></span></label>
+          <select id="parseOrder" onchange="document.getElementById('parseOrderHint').textContent='手動変更';">
+            <option value="u_g_b_r_d">標準：台番 → 総回転 → BIG → REG → 差枚</option>
+            <option value="u_b_r_g_d">サイトセブン系：台番 → BIG → REG → 総回転 → 差枚</option>
+            <option value="u_g_d">AT機簡易：台番 → 総回転 → 差枚（B/Rなし）</option>
+          </select>
+        </div>
+        <textarea id="bulkText" rows="5" placeholder="101番台 7,200G 30回 28回 +2,100枚
+102番台 4,800G 15回 12回 -850枚"></textarea>
+        <div class="btn-row" style="margin-top:8px;">
+          <button class="primary" onclick="runSmartParse()">解析してプレビュー表示</button>
+        </div>
+        <div id="parsePreviewArea" style="display:none;margin-top:12px;">
+          <div style="font-size:12px;color:#bae6fd;margin-bottom:6px;" id="parsePreviewInfo"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>取込</th>
+                  <th>台番</th>
+                  <th>回転数</th>
+                  <th>BIG</th>
+                  <th>REG</th>
+                  <th>差枚</th>
+                </tr>
+              </thead>
+              <tbody id="parsePreviewBody"></tbody>
+            </table>
           </div>
-
-          <div class="field" style="margin-bottom:8px;">
-            <label><span>数値の並び順</span><span id="parseOrderHint" style="color:var(--accent);font-size:10px;"></span></label>
-            <select id="parseOrder">
-              <option value="u_g_b_r_d">標準: 台番 → 回転数 → BIG/初当 → REG/ST → 差枚</option>
-              <option value="u_b_r_g_d">サイトセブン系: 台番 → BIG → REG → 回転数 → 差枚</option>
-              <option value="u_g_d">差枚のみ: 台番 → 回転数 → 差枚</option>
-            </select>
-          </div>
-          <textarea id="bulkText" rows="4" placeholder="1行1台で貼り付け（例: 101 7200 30 28 +1850）&#10;確率(1/125.0)やカンマは自動除去されます"></textarea>
-          <div style="display:flex;gap:8px;margin-top:8px;">
-            <button type="button" class="primary" onclick="runSmartParse()">解析してプレビュー表示</button>
-            <button type="button" onclick="document.getElementById('bulkText').value='';clearPreview();">クリア</button>
-          </div>
-
-          <div id="parsePreviewArea" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
-            <div id="parsePreviewInfo" style="font-size:12px;color:var(--accent);margin-bottom:6px;"></div>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr><th>対象</th><th>台番</th><th>回転数</th><th>BIG/初当</th><th>REG/ST</th><th>差枚</th></tr>
-                </thead>
-                <tbody id="parsePreviewBody"></tbody>
-              </table>
-            </div>
-            <div style="display:flex;gap:8px;margin-top:8px;">
-              <button type="button" class="success" style="flex:1;" onclick="commitParsedRecords()">チェックした台を確定登録</button>
-              <button type="button" onclick="clearPreview()">キャンセル</button>
-            </div>
+          <div class="btn-row" style="margin-top:8px;">
+            <button onclick="clearPreview()">キャンセル</button>
+            <button class="success" onclick="commitParsedRecords()">チェックした台を確定登録</button>
           </div>
         </div>
       </details>
     </div>
 
-    <!-- 当日登録一覧 -->
     <div class="card">
       <h2>
-        <span id="dayListTitle">登録データ</span>
-        <span class="sub-meta" id="dayListCount">0台</span>
+        <span id="dayListTitle">登録済みデータ</span>
+        <span id="dayListCount" style="font-size:12px;color:var(--muted);"></span>
       </h2>
-      <div class="jump-bar" id="jumpPredictBar">
-        <span id="jumpPredictDesc"></span>
-        <button type="button" class="small primary" onclick="jumpToNextDayPrediction()">翌日予測を見る →</button>
-      </div>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>台番</th><th>回転数</th><th id="dayColBR">B / R</th><th id="dayColComb">合算</th><th>差枚</th><th>判定</th><th>操作</th>
+              <th>台番</th>
+              <th>回転数</th>
+              <th id="dayColBR">B / R</th>
+              <th id="dayColComb">合算</th>
+              <th>差枚</th>
+              <th>判定</th>
+              <th>操作</th>
             </tr>
           </thead>
           <tbody id="dayRecordsBody"></tbody>
         </table>
       </div>
+      <div class="jump-bar" id="jumpPredictBar" style="display:none;">
+        <span style="font-size:11px;color:var(--muted);" id="jumpPredictDesc"></span>
+        <button type="button" class="primary" onclick="jumpToNextDayPrediction()">この日のデータで翌日予測へ →</button>
+      </div>
     </div>
   </section>
 
-  <!-- パネル2：店舗ベース -->
-  <section class="panel" id="panel-base">
+  <!-- 2. 店舗ベース -->
+  <section id="panel-base" class="panel">
+    <div id="baseAlert"></div>
     <div class="card">
       <h2>
-        <span>日区分・日付末尾・曜日別ベース</span>
+        <span>日区分別 店舗ベース集計</span>
         <div class="sub-tabs">
           <button type="button" class="sub-tab active" id="baseScopeMachine" onclick="setBaseScope('machine')">選択機種のみ</button>
-          <button type="button" class="sub-tab" id="baseScopeAll" onclick="setBaseScope('all')">店舗全体</button>
+          <button type="button" class="sub-tab" id="baseScopeAll" onclick="setBaseScope('all')">店舗全体(全機種)</button>
         </div>
       </h2>
-      <div id="baseAlert"></div>
-
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>日区分</th><th>延べ台数</th><th>平均G</th><th>平均差枚</th><th>高挙動率</th><th id="baseColComb">全体合算</th></tr>
+            <tr>
+              <th>日区分</th>
+              <th>延べ台数</th>
+              <th>平均回転</th>
+              <th>平均差枚</th>
+              <th>高挙動率</th>
+              <th id="baseColComb">全体合算</th>
+            </tr>
           </thead>
           <tbody id="dayTypeStatsBody"></tbody>
         </table>
       </div>
+    </div>
 
-      <h2 style="margin-top:14px;">日付末尾別（〇のつく日）ヒートマップ</h2>
-      <div class="heat-grid" id="dateTailHeatmap"></div>
+    <div class="card">
+      <h2>日付の末尾別 集計（特定日・○のつく日分析）</h2>
+      <p style="font-size:11px;color:var(--muted);margin-top:0;">
+        日付の一の位（例：3・13・23日＝「3のつく日」）ごとの高挙動率と平均差枚です。
+      </p>
+      <div id="dateTailHeatmap" class="heatmap-grid"></div>
+    </div>
 
-      <h2 style="margin-top:14px;">曜日別ベース</h2>
+    <div class="card">
+      <h2>曜日別 集計</h2>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>曜日</th><th>延べ台数</th><th>平均G</th><th>平均差枚</th><th>高挙動率</th></tr>
+            <tr>
+              <th>曜日</th>
+              <th>延べ台数</th>
+              <th>平均回転</th>
+              <th>平均差枚</th>
+              <th>高挙動率</th>
+            </tr>
           </thead>
           <tbody id="weekdayStatsBody"></tbody>
         </table>
       </div>
     </div>
 
-    <!-- Aタイプ限定：機種ベース設定 -->
+    <!-- Aタイプ限定：機種単位のベース設定（総合算） -->
     <div class="card" id="jugglerBaseCard" style="display:none;">
-      <h2>Aタイプ 機種ベース設定（総合算・総REG）</h2>
-      <div class="stat-grid" id="jugglerBaseSummary"></div>
+      <h2>機種ベース設定（全台合算・Aタイプ限定）</h2>
+      <p style="font-size:11px;color:var(--muted);margin-top:0;">
+        対象機種の全登録台を合算した「総合算・総REG確率」から、ホールのベース設定（推定平均設定）を算出します。
+      </p>
+      <div class="stat-boxes" id="jugglerBaseSummary"></div>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>日付</th><th>区分</th><th>台数</th><th>総G</th><th>総合算</th><th>総REG</th><th>推定ベース</th></tr>
+            <tr>
+              <th>稼働日</th>
+              <th>区分</th>
+              <th>台数</th>
+              <th>総回転</th>
+              <th>総合算</th>
+              <th>総REG</th>
+              <th>推定ベース</th>
+            </tr>
           </thead>
           <tbody id="jugglerBaseBody"></tbody>
         </table>
       </div>
-      <div id="jugglerBaseSpecNote" class="ctx-sub" style="display:none;"></div>
+      <p id="jugglerBaseSpecNote" style="font-size:11px;color:var(--muted);margin:8px 0 0 0;display:none;"></p>
     </div>
 
-    <!-- AT機限定：差枚中央値・プラス台率 -->
+    <!-- AT機限定：差枚中央値（メディアン）＆ プラス台比率 -->
     <div class="card" id="atBaseCard" style="display:none;">
-      <h2>AT機 差枚中央値・プラス台比率（一撃偏り除外）</h2>
-      <div class="stat-grid" id="atBaseSummary"></div>
+      <h2>差枚分布サマリー（中央値・勝率・AT機限定）</h2>
+      <p style="font-size:11px;color:var(--muted);margin-top:0;">
+        スマスロは1台の万枚等で平均差枚が大きく跳ね上がるため、中央値とプラス台比率でホールの実態（全体還元か一部爆出しのみか）を判定します。
+      </p>
+      <div class="stat-boxes" id="atBaseSummary"></div>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>日区分</th><th>台数</th><th>平均差枚</th><th>差枚中央値</th><th>プラス台率</th><th>+3000枚超</th></tr>
+            <tr>
+              <th>日区分</th>
+              <th>差枚台数</th>
+              <th>平均差枚</th>
+              <th>中央値</th>
+              <th>プラス台率</th>
+              <th>+3,000枚超</th>
+            </tr>
           </thead>
           <tbody id="atBaseBody"></tbody>
         </table>
@@ -600,15 +696,24 @@
     </div>
   </section>
 
-  <!-- パネル3：傾向分析 -->
-  <section class="panel" id="panel-trend">
+  <!-- 3. 傾向分析 -->
+  <section id="panel-trend" class="panel">
+    <div id="trendAlert"></div>
     <div class="card">
-      <h2>前日挙動 → 翌日遷移（上げ・据え置き傾向）</h2>
-      <div id="trendAlert"></div>
+      <h2>前日挙動 → 翌日遷移分析（上げ・据え置き傾向）</h2>
+      <p style="font-size:12px;color:var(--muted);margin-top:0;">
+        同一台で連続した稼働日データがある組み合わせから、翌日に高設定挙動へ遷移した割合を集計します。
+      </p>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>前日の状態</th><th>検証数</th><th>翌日高挙動</th><th>高挙動率</th><th>翌日平均差枚</th></tr>
+            <tr>
+              <th>前日の状態</th>
+              <th>サンプル</th>
+              <th>翌日高挙動</th>
+              <th>翌日高挙動率</th>
+              <th>翌日平均差枚</th>
+            </tr>
           </thead>
           <tbody id="transitionStatsBody"></tbody>
         </table>
@@ -616,12 +721,19 @@
     </div>
 
     <div class="card">
-      <h2>並び（塊）投入の検出</h2>
-      <div class="stat-grid" id="clusterSummary"></div>
+      <h2>並び（塊）傾向の検出</h2>
+      <p style="font-size:12px;color:var(--muted);margin-top:0;">
+        同一日に連番の台（例：101・102番台）が同時に高設定挙動となった回数を集計します。
+      </p>
+      <div class="stat-boxes" id="clusterSummary"></div>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>並び箇所</th><th>発生回数</th><th>最終発生日</th></tr>
+            <tr>
+              <th>並び箇所（台番）</th>
+              <th>発生回数</th>
+              <th>直近発生日</th>
+            </tr>
           </thead>
           <tbody id="clusterSpotBody"></tbody>
         </table>
@@ -630,14 +742,22 @@
 
     <div class="card">
       <h2>
-        <span>島配置（角台・角2・中台）の強さ</span>
+        <span>配置別分析（角台・角2・中台）＆島区切り設定</span>
         <button type="button" class="small" onclick="editIslandConfig()">島配置を設定</button>
       </h2>
-      <div class="ctx-sub" id="islandConfigSummary" style="margin-bottom:8px;"></div>
+      <p style="font-size:11px;color:var(--muted);margin-top:0;" id="islandConfigSummary">
+        島配置が未設定です（設定すると別島をまたぐ並び誤検出を防ぎ、角・角2の強さを分析できます）。
+      </p>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>位置</th><th>有効台数</th><th>高挙動</th><th>高挙動率</th><th>平均差枚</th></tr>
+            <tr>
+              <th>配置区分</th>
+              <th>有効台数</th>
+              <th>高挙動</th>
+              <th>高挙動率</th>
+              <th>平均差枚</th>
+            </tr>
           </thead>
           <tbody id="positionStatsBody"></tbody>
         </table>
@@ -645,37 +765,58 @@
     </div>
 
     <div class="card">
-      <h2>台番末尾別ヒートマップ</h2>
-      <div class="heat-grid" id="tailHeatmap"></div>
+      <h2>台番号 末尾別ヒートマップ（0～9）</h2>
+      <div id="tailHeatmap" class="heatmap-grid"></div>
     </div>
 
     <div class="card">
-      <h2>直近10日 台別マトリクス</h2>
+      <h2>直近推移マップ（最大10日分）</h2>
+      <p style="font-size:11px;color:var(--muted);margin-top:0;">
+        <span class="matrix-cell mc-high">高</span> 高設定挙動 /
+        <span class="matrix-cell mc-low">低</span> 低～中間挙動 /
+        <span class="matrix-cell mc-short">少</span> 回転数不足（対象外）
+      </p>
       <div class="table-wrap" id="recentMatrixWrap"></div>
     </div>
 
-    <!-- Aタイプ限定：REG先行不発台 -->
+    <!-- Aタイプ限定：REG先行・差枚マイナス（不発高設定）抽出 -->
     <div class="card" id="jugglerUnluckyCard" style="display:none;">
-      <h2>Aタイプ REG先行・差枚マイナス（不発高設定台）</h2>
-      <div class="ctx-sub" id="jugglerUnluckyDesc" style="margin-bottom:8px;"></div>
+      <h2>REG先行・差枚マイナス（不発高設定台・Aタイプ限定）</h2>
+      <p style="font-size:11px;color:var(--muted);margin-top:0;" id="jugglerUnluckyDesc"></p>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>日付</th><th>台番</th><th>総G</th><th>B/R</th><th>REG確率</th><th>差枚</th><th>翌日結果</th></tr>
+            <tr>
+              <th>日付</th>
+              <th>台番</th>
+              <th>回転数</th>
+              <th>B / R</th>
+              <th>REG確率</th>
+              <th>差枚</th>
+              <th>翌日結果</th>
+            </tr>
           </thead>
           <tbody id="jugglerUnluckyBody"></tbody>
         </table>
       </div>
     </div>
 
-    <!-- AT機限定：初当り良好・差枚マイナス -->
+    <!-- AT機限定：初当たり良好・差枚マイナス（AT不発台）抽出 -->
     <div class="card" id="atUnluckyCard" style="display:none;">
-      <h2>AT機 初当り良好・差枚マイナス（AT不発台）</h2>
-      <div class="ctx-sub" id="atUnluckyDesc" style="margin-bottom:8px;"></div>
+      <h2>初当たり良好・差枚マイナス（AT不発台・AT機限定）</h2>
+      <p style="font-size:11px;color:var(--muted);margin-top:0;" id="atUnluckyDesc"></p>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>日付</th><th>台番</th><th>総G</th><th>初当</th><th>初当確率</th><th>差枚</th><th>翌日結果</th></tr>
+            <tr>
+              <th>日付</th>
+              <th>台番</th>
+              <th>回転数</th>
+              <th>初当り</th>
+              <th>初当り確率</th>
+              <th>差枚</th>
+              <th>翌日結果</th>
+            </tr>
           </thead>
           <tbody id="atUnluckyBody"></tbody>
         </table>
@@ -683,159 +824,204 @@
     </div>
   </section>
 
-  <!-- パネル4：狙い台予測 -->
-  <section class="panel" id="panel-predict">
+  <!-- 4. 狙い台予測 -->
+  <section id="panel-predict" class="panel">
     <div class="card">
-      <h2>翌日 狙い台ランキング</h2>
-      <div class="form-grid" style="margin-bottom:10px;">
+      <h2>予測条件の設定</h2>
+      <div class="form-grid">
         <div class="field">
-          <label>基準日（前日データ）</label>
+          <label>基準日（この日の翌日を予測）</label>
           <select id="predBaseDate" onchange="onPredBaseDateChange()"></select>
         </div>
         <div class="field">
-          <label><span>予測日の日区分</span><span id="predDayTypeHint" style="color:var(--accent);font-size:10px;"></span></label>
+          <label><span>予測日の日区分</span><span class="auto-hint" id="predDayTypeHint"></span></label>
           <select id="predDayType" onchange="onManualPredDayTypeChange()">
+            <option value="event">特定日（イベント）</option>
             <option value="normal">通常日</option>
-            <option value="event">特定日</option>
             <option value="new">新台入替</option>
             <option value="weekend">土日祝</option>
           </select>
         </div>
       </div>
-      <div id="predictAlert"></div>
+      <p style="font-size:11px;color:var(--muted);margin:8px 0 0 0;">
+        ※「予測日の日区分」は上部アラート（対象日区分のホール還元度判定）にのみ使用し、下の台別ランキングスコアは対象期間内の全データから算出しています。
+      </p>
+    </div>
+
+    <div id="predictAlert"></div>
+
+    <div class="card">
+      <h2>狙い台ランキング（スコア順）</h2>
+      <p style="font-size:12px;color:var(--muted);margin-top:0;">
+        「前日挙動からの遷移率」「末尾の強さ」「台別の過去実績」「並び頻出箇所」「角・角2配置」を合算し、相対スコア（0～100）で順位付けしています。
+      </p>
       <div id="rankingList"></div>
     </div>
   </section>
-</main>
+</div>
 
-<!-- モーダル1：店舗・特定日ルール設定 -->
-<div class="modal-backdrop" id="storeRuleModal">
-  <div class="modal-box">
-    <div class="modal-head">
-      <h3>店舗名 ＆ 特定日ルール設定</h3>
-      <button type="button" class="small" onclick="closeStoreRuleModal()">閉じる</button>
-    </div>
+<footer>
+  狙い台予測分析ツール v2.0.0 ｜ データは端末ブラウザ内（localStorage）に保存されます
+</footer>
+
+<!-- 店舗・特定日ルール設定モーダル -->
+<div id="storeRuleModal" class="modal-backdrop" onclick="if(event.target===this)closeStoreRuleModal()">
+  <div class="modal">
+    <h2>店舗設定＆特定日ルール（自動判定）</h2>
     <div class="field" style="margin-bottom:10px;">
       <label>店舗名</label>
-      <input type="text" id="srName">
+      <input type="text" id="srName" placeholder="例: マイホールA">
     </div>
     <div class="field" style="margin-bottom:10px;">
-      <label>〇のつく日（タップで複数選択）</label>
-      <div class="tail-grid" id="srTailGrid"></div>
+      <label>特定日：○のつく日（一の位を複数選択可）</label>
+      <div class="tail-chip-grid" id="srTailGrid"></div>
     </div>
     <div class="field" style="margin-bottom:10px;">
-      <label>毎月の特定日（カンマ区切り・例: 1, 15, 25）</label>
-      <input type="text" id="srFixedDays" placeholder="例: 1, 15">
+      <label>特定日：毎月の固定日（1～31をカンマ区切り・任意）</label>
+      <input type="text" id="srFixedDays" placeholder="例: 15, 22">
     </div>
-    <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;margin-bottom:12px;">
-      <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="srZoromeDay" style="width:16px;height:16px;"> 毎月11日・22日（日のゾロ目）を特定日にする</label>
-      <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="srZoromeMonthDay" style="width:16px;height:16px;"> 月日ゾロ目（1/1, 2/2, ..., 12/12）を特定日にする</label>
+    <div class="field" style="margin-bottom:10px;">
+      <label>特定日：ゾロ目設定</label>
+      <label class="chk-row">
+        <input type="checkbox" id="srZoromeDay">
+        <span>毎月 11日・22日 を特定日にする</span>
+      </label>
+      <label class="chk-row">
+        <input type="checkbox" id="srZoromeMonthDay">
+        <span>月日ゾロ目（1/1, 2/2 ～ 12/12）を特定日にする</span>
+      </label>
     </div>
-    <div style="display:flex;justify-content:flex-end;gap:8px;">
-      <button type="button" onclick="closeStoreRuleModal()">キャンセル</button>
+    <p style="font-size:11px;color:var(--muted);margin:6px 0 0 0;">
+      ※ルール一致日は「特定日」、それ以外の土日は「土日祝」、平日は「通常日」へ自動設定されます（祝日・新台入替日は手動切替）。
+    </p>
+    <div class="btn-row">
+      <button type="button" onclick="closeStoreRuleModal()">閉じる</button>
       <button type="button" class="primary" onclick="saveStoreRuleModal()">保存する</button>
     </div>
   </div>
 </div>
 
-<!-- モーダル2：機種追加・基準設定 -->
-<div class="modal-backdrop" id="machineModal">
-  <div class="modal-box">
-    <div class="modal-head">
-      <h3>機種の追加 ＆ 高挙動基準設定</h3>
-      <button type="button" class="small" onclick="closeMachineModal()">閉じる</button>
-    </div>
+<!-- 機種追加・基準設定モーダル -->
+<div id="machineModal" class="modal-backdrop" onclick="if(event.target===this)closeMachineModal()">
+  <div class="modal">
+    <h2>機種の追加・判定基準設定</h2>
     <div class="field" style="margin-bottom:10px;">
       <label>操作モード</label>
       <select id="mMode" onchange="onMachineModalMode()">
-        <option value="edit">現在選択中の機種を編集</option>
+        <option value="edit">現在選択中の機種の基準を変更</option>
         <option value="add">新しい機種を追加</option>
       </select>
     </div>
 
-    <div class="custom-import-wrap" id="mCustomImportWrap">
-      <div style="font-size:11px;color:var(--accent);font-weight:700;margin-bottom:6px;">設定判別ツールのカスタム機種を1タップ取込:</div>
-      <div id="mCustomImportChips" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+    <!-- 設定判別カスタム機種からの1タップ取込（新規追加モード時） -->
+    <div id="mCustomImportWrap" class="custom-import-box">
+      <div style="font-size:11px;font-weight:700;color:var(--accent);">設定判別のカスタム機種から1タップ取込（名称・A/ATを同期）</div>
+      <div class="quick-chip-row" id="mCustomImportChips" style="margin-top:5px;"></div>
     </div>
 
+    <div class="field" style="margin-bottom:10px;">
+      <label>機種名</label>
+      <input type="text" id="mName" placeholder="例: マイジャグラーⅥ / スマスロ北斗の拳">
+    </div>
+    <div class="field" style="margin-bottom:10px;">
+      <label>高設定挙動の判定方式</label>
+      <select id="mRuleType" onchange="toggleRuleInputs()">
+        <option value="comb">Aタイプ向け（合算確率 ＋ 任意でREG確率）</option>
+        <option value="diff">AT機向け（差枚数 +X 枚以上）</option>
+      </select>
+    </div>
     <div class="form-grid" style="margin-bottom:10px;">
-      <div class="field" style="grid-column:1/-1;">
-        <label>機種名</label>
-        <input type="text" id="mName" placeholder="例: マイジャグラーⅥ">
+      <div class="field" id="mCombWrap">
+        <label>合算基準 (1/X 以下)</label>
+        <input type="number" id="mComb" value="135" inputmode="decimal">
       </div>
-      <div class="field" style="grid-column:1/-1;">
-        <label>判定タイプ</label>
-        <select id="mRuleType" onchange="toggleRuleInputs()">
-          <option value="comb">Aタイプ（合算・REG確率基準）</option>
-          <option value="diff">AT・ART機（差枚数基準）</option>
-        </select>
+      <div class="field" id="mRegWrap">
+        <label>REG基準 (1/X 以下・0で無効)</label>
+        <input type="number" id="mReg" value="300" inputmode="decimal">
       </div>
-      <div class="field" id="mCombWrap"><label>合算上限 (1/X以下)</label><input type="number" id="mComb" value="135"></div>
-      <div class="field" id="mRegWrap"><label>REG上限 (1/X以下・0で無視)</label><input type="number" id="mReg" value="300"></div>
-      <div class="field" id="mDiffWrap"><label>差枚下限 (+X枚以上)</label><input type="number" id="mDiff" value="1500"></div>
-      <div class="field" id="mFirstHitWrap"><label>不発AT初当り上限 (1/X以下)</label><input type="number" id="mFirstHit" value="300"></div>
-      <div class="field" style="grid-column:1/-1;"><label>最低有効回転数 (G)</label><input type="number" id="mMinGames" value="3000"></div>
+      <div class="field" id="mDiffWrap" style="display:none;">
+        <label>差枚基準 (+X 枚以上)</label>
+        <input type="number" id="mDiff" value="1500" inputmode="numeric">
+      </div>
+      <div class="field" id="mFirstHitWrap" style="display:none;">
+        <label>不発AT 初当り基準 (1/X 以下)</label>
+        <input type="number" id="mFirstHit" value="300" inputmode="decimal">
+      </div>
+      <div class="field">
+        <label>最低回転数フィルタ (G)</label>
+        <input type="number" id="mMinGames" value="3000" inputmode="numeric">
+      </div>
     </div>
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-      <button type="button" class="danger" id="mDeleteBtn" onclick="deleteCurrentMachine()">この機種を削除</button>
-      <div style="display:flex;gap:8px;">
-        <button type="button" onclick="closeMachineModal()">キャンセル</button>
-        <button type="button" class="primary" onclick="saveMachineModal()">保存する</button>
-      </div>
+    <div class="btn-row">
+      <button onclick="closeMachineModal()">閉じる</button>
+      <button class="danger" id="mDeleteBtn" onclick="deleteCurrentMachine()">この機種を削除</button>
+      <button class="primary" onclick="saveMachineModal()">保存する</button>
     </div>
   </div>
 </div>
 
-<!-- モーダル3：データ管理 -->
-<div class="modal-backdrop" id="dataModal">
-  <div class="modal-box">
-    <div class="modal-head">
-      <h3>データ管理 ＆ バックアップ</h3>
-      <button type="button" class="small" onclick="closeDataModal()">閉じる</button>
-    </div>
-    <div class="alert info" id="storageInfoBox"></div>
-
-    <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:6px;">狙い台予測データ（単体）</div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
-      <button type="button" class="primary small" onclick="exportJSON()">JSON書き出し</button>
-      <button type="button" class="small" onclick="exportCSV()">CSV書き出し</button>
-      <button type="button" class="small" onclick="triggerImport('merge')">JSON統合（マージ）</button>
-      <button type="button" class="small danger" onclick="triggerImport('replace')">JSON上書き復元</button>
-      <input type="file" id="importFile" accept=".json,application/json" onchange="handleImportJSON(event)">
+<!-- データ管理モーダル -->
+<div id="dataModal" class="modal-backdrop" onclick="if(event.target===this)closeDataModal()">
+  <div class="modal">
+    <h2>データ管理（バックアップ・仲間と統合）</h2>
+    <div class="storage-info" id="storageInfoBox"></div>
+    <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px;">狙い台予測データ単体（仲間内共有はこちら）</div>
+    <div class="btn-row" style="flex-direction:column;margin-top:4px;">
+      <button class="primary" onclick="exportJSON()">JSONファイルとして書き出し（狙い台予測のみ）</button>
+      <button onclick="exportCSV()">CSVファイルとして書き出し（Excel/表計算用）</button>
+      <button class="success" onclick="triggerImport('merge')">JSONをマージ読み込み（既存データと統合）</button>
+      <button onclick="triggerImport('replace')">JSONを上書き読み込み（完全復元）</button>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none;" onchange="handleImportJSON(event)">
+      <button onclick="deleteSampleStore()">サンプル店舗データのみ削除</button>
+      <button class="danger" onclick="clearAllData()">狙い台予測データを初期化（削除）</button>
     </div>
 
-    <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:6px;">全ツール一括バックアップ＆選択復元</div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;">
-      <button type="button" class="success small" onclick="exportFullBundle()">全3領域を一括JSON保存</button>
-      <label class="file-btn small" for="bundleFile">一括JSONを選択復元</label>
-      <input type="file" id="bundleFile" accept=".json,application/json" onchange="handleFullBundleFile(event)">
-    </div>
-
-    <div class="bundle-panel" id="bundleRestorePanel">
-      <div id="bundleRestoreMeta" style="font-size:11px;color:var(--accent);margin-bottom:6px;font-weight:700;"></div>
-      <label class="bundle-row" id="brRowPred"><input type="checkbox" id="brChkPred"><span id="brLblPred"></span></label>
-      <label class="bundle-row" id="brRowLog"><input type="checkbox" id="brChkLog"><span id="brLblLog"></span></label>
-      <label class="bundle-row" id="brRowCustom"><input type="checkbox" id="brChkCustom"><span id="brLblCustom"></span></label>
-      <div style="display:flex;gap:6px;margin-top:8px;">
-        <button type="button" class="primary small" onclick="executeFullBundleRestore()">選択した領域を復元</button>
-        <button type="button" class="small" onclick="cancelFullBundleRestore()">キャンセル</button>
+    <!-- 全ツール一括バックアップ＆選択復元 -->
+    <div class="bundle-box">
+      <div class="bundle-title">全ツール一括バックアップ＆選択復元（自分用）</div>
+      <p class="bundle-desc">
+        狙い台予測・実戦収支＆貯メダル台帳・カスタム機種の3領域を1つのJSONへ保存します。<strong style="color:#fde68a;">※個人収支を含むため仲間へ共有しないでください。</strong>
+      </p>
+      <div class="btn-row" style="margin-top:0;">
+        <button type="button" class="primary" onclick="exportFullBundle()">全3領域を一括書き出し</button>
+        <button type="button" class="success" onclick="document.getElementById('importFullFile').click()">一括JSONを選択復元</button>
+        <input type="file" id="importFullFile" accept=".json,application/json" style="display:none;" onchange="handleFullBundleFile(event)">
+      </div>
+      <div id="bundleRestorePanel" class="bundle-restore-panel">
+        <div style="font-size:12px;font-weight:700;color:#bae6fd;margin-bottom:4px;" id="bundleRestoreMeta"></div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">復元する領域にチェックを入れてください（選択領域のみ上書き復元）：</div>
+        <label class="chk-row" id="brRowPred">
+          <input type="checkbox" id="brChkPred">
+          <span id="brLblPred">狙い台予測</span>
+        </label>
+        <label class="chk-row" id="brRowLog">
+          <input type="checkbox" id="brChkLog">
+          <span id="brLblLog">実戦収支＆貯メダル台帳</span>
+        </label>
+        <label class="chk-row" id="brRowCustom">
+          <input type="checkbox" id="brChkCustom">
+          <span id="brLblCustom">設定判別 カスタム機種</span>
+        </label>
+        <div class="btn-row" style="margin-top:8px;">
+          <button type="button" onclick="cancelFullBundleRestore()">キャンセル</button>
+          <button type="button" class="primary" onclick="executeFullBundleRestore()">選択領域を上書き復元</button>
+        </div>
       </div>
     </div>
 
-    <div style="margin-top:14px;padding-top:10px;border-top:1px solid var(--border);display:flex;gap:6px;flex-wrap:wrap;justify-content:space-between;">
-      <button type="button" class="small" onclick="deleteSampleStore()">サンプル店舗のみ削除</button>
-      <button type="button" class="small danger" onclick="clearAllData()">狙い台データを全初期化</button>
+    <div class="btn-row">
+      <button onclick="closeDataModal()">閉じる</button>
     </div>
   </div>
 </div>
 
-<!-- モーダル4：画像から一括テキスト抽出（v2.0.0） -->
-<div class="modal-backdrop" id="ocrBulkModal">
-  <div class="modal-box">
-    <div class="modal-head">
-      <h3>画像からテキスト抽出 (β)</h3>
+<!-- 画像から一括テキスト抽出モーダル（v2.0.0） -->
+<div id="ocrBulkModal" class="modal-backdrop" onclick="if(event.target===this)closeOcrBulkModal()">
+  <div class="modal">
+    <h2>
+      <span>画像からテキスト抽出 (β)</span>
       <button type="button" class="small" onclick="closeOcrBulkModal()">閉じる</button>
-    </div>
+    </h2>
     <div class="alert info" style="margin-bottom:8px;">
       データサイトのスクショ等からテキストを抽出し、スマート一括取込の貼り付け欄へ流し込みます（直接保存はされません）。
     </div>
@@ -880,16 +1066,15 @@
         <span id="ocrBulkMeta"></span>
       </div>
       <textarea id="ocrBulkResultText" rows="5" placeholder="OCR実行後に抽出テキストが表示されます"></textarea>
-      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
-        <button type="button" class="primary" style="flex:1;" onclick="applyOcrToBulk(false)">貼り付け欄へ上書き反映</button>
-        <button type="button" style="flex:1;" onclick="applyOcrToBulk(true)">貼り付け欄へ追記</button>
+      <div class="btn-row" style="margin-top:8px;">
+        <button type="button" class="primary" onclick="applyOcrToBulk(false)">貼り付け欄へ上書き反映</button>
+        <button type="button" onclick="applyOcrToBulk(true)">貼り付け欄へ追記</button>
       </div>
     </div>
   </div>
 </div>
 
-<footer>狙い台予測ツール v2.0.0（完全ローカル動作・OCRオンデマンド）</footer>
-<div class="toast" id="toast"></div>
+<div id="toast" class="toast"></div>
 <script>
 const IS_TEST_ENV = /\/test(\/|$)/i.test(window.location.pathname);
 const STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_predictor_v1_data';
@@ -1177,7 +1362,7 @@ function getStoreRecords() {
   return state.records.filter(r => r.storeId === state.currentStoreId);
 }
 
-// === 集計期間フィルタ ===
+// === 集計期間フィルタ（対象データの最新登録日を起点） ===
 function applyPeriodFilter(recs, period) {
   const arr = recs || [];
   if (arr.length === 0) return { filtered: [], total: 0, startDate: '', endDate: '' };
@@ -1287,7 +1472,7 @@ function escapeHtml(str) {
   }[s]));
 }
 
-// === 設定判別ツールからのデータ受け取り ===
+// === 設定判別ツールからのデータ受け取り（仮セット＆店舗確認バナー・店舗切替ボタン対応） ===
 function findMachineByName(name) {
   if (!name) return null;
   const target = normMachineName(name);
@@ -1403,7 +1588,7 @@ function checkIncomingHandoff() {
   }
 }
 
-// === 狙い台ランキング → 設定判別ツールへ遷移 ===
+// === 狙い台ランキング → 設定判別ツールへ遷移（店舗名もリレー連携） ===
 function openInEstimator(unitNum) {
   const m = getCurrentMachine();
   const s = getCurrentStore();
@@ -1803,7 +1988,7 @@ function saveStoreRuleModal() {
   showToast(`「${name}」の特定日ルールを保存しました`);
 }
 
-// === 機種追加・基準設定モーダル ===
+// === 機種追加・基準設定モーダル（設定判別カスタム機種の1タップ取込対応） ===
 function renderCustomMachineImportChips() {
   const wrap = document.getElementById('mCustomImportWrap');
   const chipsEl = document.getElementById('mCustomImportChips');
@@ -2308,7 +2493,7 @@ function renderDayRecords() {
   }).join('');
 }
 
-// === 2. 店舗ベース ===
+// === 2. 店舗ベース（単一機種 / 店舗全体切替・期間フィルタ対応） ===
 function calcDateTailStats(recs, fixedMachine) {
   const tails = Array.from({ length: 10 }, (_, d) => ({ digit: d, valid: 0, high: 0, diffSum: 0, diffCnt: 0 }));
   recs.forEach(r => {
@@ -2451,7 +2636,7 @@ function renderBaseStats() {
   renderAtBaseCard();
 }
 
-// === 3. 傾向分析 ===
+// === 3. 傾向分析（島配置・角台・並び・期間フィルタ対応） ===
 function getIslandKey() {
   return `${state.currentStoreId}_${state.currentMachineId}`;
 }
@@ -2742,7 +2927,7 @@ function renderTrendStats() {
   renderAtUnluckyCard();
 }
 
-// === 4. 狙い台予測 ===
+// === 4. 狙い台予測（期間フィルタ対応） ===
 function populatePredDates(forceAutoType) {
   const recs = getAnalysisRecords();
   const dates = [...new Set(recs.map(r => r.date))].sort().reverse();
@@ -2903,7 +3088,7 @@ function renderPrediction() {
   }).join('');
 }
 
-// === Aタイプ限定：機種ベース設定＆REG先行不発台 ===
+// === Aタイプ限定：機種ベース設定（総合算）＆ REG先行不発台抽出 ===
 const JUGGLER_BASE_SPECS = {
   'マイジャグラーⅥ':           { comb: [163.8, 159.1, 148.6, 135.4, 126.8, 114.6], reg: [409.6, 385.5, 336.1, 290.0, 268.6, 229.1] },
   'マイジャグラーV':            { comb: [163.8, 159.1, 148.6, 135.4, 126.8, 114.6], reg: [409.6, 385.5, 336.1, 290.0, 268.6, 229.1] },
@@ -3069,7 +3254,7 @@ function renderJugglerUnluckyCard() {
   }).join('');
 }
 
-// === AT機限定：差枚中央値・AT不発台 ===
+// === AT機限定：差枚中央値・プラス台比率 ＆ 初当たり良好・差枚マイナス（AT不発台）抽出 ===
 function renderAtBaseCard() {
   const card = document.getElementById('atBaseCard');
   if (!card) return;
@@ -3194,7 +3379,7 @@ function refreshAllViews(forceAutoPredType) {
   renderPrediction();
 }
 
-// === データ管理 ===
+// === データ管理（単体JSON/CSV ＋ 全ツール一括バックアップ＆選択復元） ===
 function readLocalJsonSafe(key) {
   try {
     const raw = localStorage.getItem(key);

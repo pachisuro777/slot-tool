@@ -3,11 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>設定判別ツール v2.0.0</title>
+<title>設定期待度計算ツール v2.0.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
   :root {
@@ -20,13 +18,13 @@
     --accent: #38bdf8;
     --accent-dark: #0284c7;
     --green: #22c55e;
-    --green-bg: rgba(34, 197, 94, 0.15);
+    --green-bg: rgba(34, 197, 94, 0.16);
     --amber: #f59e0b;
-    --amber-bg: rgba(245, 158, 11, 0.15);
+    --amber-bg: rgba(245, 158, 11, 0.16);
     --red: #ef4444;
-    --red-bg: rgba(239, 68, 68, 0.15);
+    --red-bg: rgba(239, 68, 68, 0.16);
     --radius: 10px;
-    --header-h: 92px;
+    --header-h: 96px;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body {
@@ -34,29 +32,29 @@
     background: var(--bg); color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
     font-size: 14px; line-height: 1.5;
-    padding-bottom: 48px;
+    padding-bottom: 44px;
   }
   header {
     background: #0b1120; border-bottom: 1px solid var(--border);
-    padding: 8px 12px; position: sticky; top: 0; z-index: 60;
+    padding: 9px 12px; position: sticky; top: 0; z-index: 60;
   }
-  .header-inner { max-width: 860px; margin: 0 auto; }
   .header-top {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    max-width: 860px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
   }
-  .title-wrap { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  h1 { margin: 0; font-size: 15px; font-weight: 800; letter-spacing: 0.02em; }
+  .title-wrap { display: flex; align-items: center; gap: 6px; }
+  h1 { margin: 0; font-size: 15px; font-weight: 700; white-space: nowrap; }
   .ver-badge {
     font-size: 10px; font-weight: 700; padding: 2px 6px;
     border-radius: 999px; background: rgba(56, 189, 248, 0.18); color: var(--accent);
-    border: 1px solid rgba(56, 189, 248, 0.4);
+    border: 1px solid rgba(56, 189, 248, 0.35); white-space: nowrap;
   }
   .test-badge {
     font-size: 10px; font-weight: 800; padding: 2px 6px;
     border-radius: 999px; background: rgba(239, 68, 68, 0.22); color: #fca5a5;
-    border: 1px solid rgba(239, 68, 68, 0.65);
+    border: 1px solid rgba(239, 68, 68, 0.65); white-space: nowrap;
   }
-  .header-right { display: flex; gap: 5px; align-items: center; margin-left: auto; flex-wrap: wrap; }
+  .header-right { display: flex; gap: 5px; align-items: center; margin-left: auto; }
   .help-link {
     font-size: 11px; font-weight: 600; padding: 5px 8px;
     border-radius: 8px; text-decoration: none;
@@ -67,7 +65,7 @@
 
   /* メイン3ボタン（縦広・強調デザイン） */
   .global-nav {
-    max-width: 900px; margin: 9px auto 0 auto;
+    max-width: 860px; margin: 9px auto 0 auto;
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
   }
   .gnav-item {
@@ -88,9 +86,9 @@
     box-shadow: 0 3px 12px rgba(14, 165, 233, 0.45);
   }
 
-  /* 設定判別ツール専用：画像判別システム起動ボタン */
+  /* スナップ設定判別（Snap Judge）起動ボタン */
   .ocr-hero-btn {
-    width: 100%; padding: 12px 14px; margin-bottom: 12px;
+    width: 100%; padding: 11px 13px;
     border-radius: 10px;
     background: linear-gradient(135deg, rgba(14, 165, 233, 0.22) 0%, rgba(34, 197, 94, 0.18) 100%);
     border: 1px solid rgba(56, 189, 248, 0.65);
@@ -100,255 +98,400 @@
     box-shadow: 0 3px 10px rgba(2, 132, 199, 0.22);
   }
   .ocr-hero-title { font-size: 13px; font-weight: 800; color: #38bdf8; }
-  .ocr-hero-sub { font-size: 11px; color: #cbd5e1; font-weight: 500; margin-top: 2px; }
+  .ocr-hero-sub { font-size: 11px; color: #cbd5e1; font-weight: 500; margin-top: 2px; line-height: 1.35; }
   .ocr-hero-badge {
     font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
-    background: var(--accent-dark); color: #fff; white-space: nowrap;
+    background: var(--accent-dark); color: #fff; white-space: nowrap; flex-shrink: 0;
   }
 
+  button, .file-btn {
+    font-family: inherit; font-size: 12px; font-weight: 600;
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px 9px; cursor: pointer;
+    background: var(--card-alt); color: var(--text);
+    display: inline-flex; align-items: center; justify-content: center;
+    white-space: nowrap;
+  }
+  button:active, .file-btn:active { opacity: 0.75; }
+  button.primary, .file-btn.primary { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
+  button.success { background: #15803d; border-color: var(--green); color: #fff; }
+  button.danger { background: #991b1b; border-color: var(--red); color: #fff; }
+  button.small { padding: 5px 8px; font-size: 11px; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  input[type="file"] { display: none; }
   @media (max-width: 420px) {
     h1 { font-size: 13px; }
     .header-right button, .header-right .help-link { padding: 4px 6px; font-size: 11px; }
     .gnav-item { padding: 10px 4px; font-size: 12px; }
   }
 
-  /* 固定サマリーバー */
   .sticky-summary {
-    position: sticky; top: var(--header-h); z-index: 50;
-    background: rgba(15, 23, 42, 0.96); backdrop-filter: blur(6px);
-    border-bottom: 1px solid var(--border); padding: 8px 12px;
+    position: sticky; top: var(--header-h, 96px); z-index: 50;
+    background: rgba(15, 23, 42, 0.96);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 12px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    text-align: center;
   }
-  .sticky-inner { max-width: 860px; margin: 0 auto; }
-  .sum-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  .sum-cell {
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 8px; padding: 6px 4px; text-align: center;
-  }
-  .s-lbl { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .s-val { font-size: 16px; font-weight: 800; margin-top: 1px; }
-  .s-val.pos { color: #4ade80; }
-  .s-val.neg { color: #f87171; }
-  .sum-actions {
-    display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap;
-  }
-  .sum-actions button { flex: 1; min-width: 90px; padding: 6px 8px; font-size: 11px; }
+  .sum-item .s-lbl { font-size: 10px; color: var(--muted); }
+  .sum-item .s-val { font-size: 16px; font-weight: 800; color: var(--accent); }
+  .sum-item .s-val.pos { color: #4ade80; }
+  .sum-item .s-val.neg { color: #f87171; }
 
-  .container { max-width: 860px; margin: 0 auto; padding: 12px; }
+  .container { max-width: 720px; margin: 0 auto; padding: 12px; }
+
   .card {
     background: var(--card); border: 1px solid var(--border);
     border-radius: var(--radius); padding: 14px; margin-bottom: 12px;
   }
   .card h2 {
-    margin: 0 0 10px 0; font-size: 14px; color: var(--accent);
-    display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin: 0 0 10px 0; font-size: 14px; color: var(--text);
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
   }
-  .tag-pill {
-    font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
-    background: var(--card-alt); color: var(--muted); border: 1px solid var(--border);
-  }
-  button, .file-btn {
-    background: var(--card-alt); color: var(--text); border: 1px solid var(--border);
-    border-radius: 8px; padding: 8px 11px; font-size: 12px; font-weight: 700;
-    cursor: pointer; font-family: inherit;
-    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-  }
-  button.primary, .file-btn.primary { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
-  button.success { background: #15803d; border-color: var(--green); color: #fff; }
-  button.danger { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.55); color: #fca5a5; }
-  button.small { padding: 5px 8px; font-size: 11px; }
-  button:disabled { opacity: 0.45; cursor: not-allowed; }
-  input[type="file"] { display: none; }
 
-  select, input[type="number"], input[type="text"] {
-    background: var(--bg); color: var(--text); border: 1px solid var(--border);
-    border-radius: 8px; padding: 8px 10px; font-size: 14px; font-family: inherit; width: 100%;
+  select, input {
+    width: 100%; min-width: 0; background: var(--bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; font-size: 15px; font-family: inherit;
   }
   select:focus, input:focus { outline: none; border-color: var(--accent); }
 
-  .machine-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-  .machine-row select { flex: 1; min-width: 200px; }
-  .quick-chips {
-    display: none; gap: 6px; flex-wrap: wrap; margin-top: 8px; align-items: center;
+  /* 直近2機種クイック切替チップ */
+  .quick-chip-row {
+    display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+    margin-top: 6px;
   }
   #recentMachineChips::before {
     content: "直近機種:";
-    font-size: 11px; color: var(--muted); font-weight: 700; margin-right: 2px;
+    font-size: 10px; color: var(--muted); font-weight: 700; margin-right: 2px;
   }
   .quick-chip {
-    font-size: 11px; padding: 4px 9px; border-radius: 999px;
+    padding: 4px 9px; font-size: 11px; font-weight: 600;
+    background: var(--bg); color: var(--muted);
+    border: 1px solid var(--border); border-radius: 999px;
+    max-width: 165px; overflow: hidden; text-overflow: ellipsis;
+  }
+  .quick-chip.active {
+    background: rgba(56, 189, 248, 0.16); color: var(--accent); border-color: var(--accent);
+  }
+
+  .preset-row {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px;
+  }
+  .preset-btn {
+    padding: 7px 4px; font-size: 11px; text-align: center;
     background: var(--bg); border: 1px solid var(--border); color: var(--muted);
-    max-width: 165px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    border-radius: 8px;
   }
-  .quick-chip.active { background: rgba(56, 189, 248, 0.18); border-color: var(--accent); color: var(--accent); }
+  .preset-btn.active {
+    background: var(--accent-dark); color: #fff; border-color: var(--accent);
+  }
 
-  /* 3台比較スロット */
-  .slot-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+  /* 3台比較スロット用スタイル */
+  .slot-section {
+    margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+  }
+  .slot-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    margin-bottom: 6px; font-size: 11px; color: var(--muted);
+  }
+  .slot-tabs {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+  }
   .slot-tab {
-    flex-direction: column; gap: 2px; padding: 7px 6px;
     background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px 4px; text-align: center; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 1px; color: var(--muted);
   }
-  .slot-tab.active { background: rgba(56, 189, 248, 0.16); border-color: var(--accent); }
-  .slot-tab-name { font-size: 12px; font-weight: 800; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .slot-tab-sub { font-size: 10px; color: var(--muted); }
-  .slot-meta-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-  .slot-meta-row input { flex: 1; min-width: 140px; padding: 6px 9px; font-size: 12px; }
-  .store-pill {
+  .slot-tab.active {
+    background: rgba(2, 132, 199, 0.24); border-color: var(--accent); color: #fff;
+  }
+  .slot-tab-name { font-size: 12px; font-weight: 700; line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .slot-tab-sub { font-size: 10px; font-weight: 700; }
+  .slot-label-row {
+    display: flex; align-items: center; gap: 6px; margin-top: 7px; flex-wrap: wrap;
+  }
+  .slot-label-row input {
+    padding: 5px 8px; font-size: 12px; flex: 1; min-width: 160px;
+  }
+  .slot-store-pill {
     display: none; align-items: center; gap: 5px;
-    font-size: 11px; padding: 4px 8px; border-radius: 999px;
-    background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.45); color: var(--accent);
+    padding: 4px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.45);
+    color: var(--accent); max-width: 100%;
   }
-  .store-pill.show { display: inline-flex; }
-  .store-pill button { padding: 0 4px; font-size: 11px; border: none; background: transparent; color: #fca5a5; }
+  .slot-store-pill.show { display: inline-flex; }
+  .slot-store-clear {
+    background: transparent; border: none; color: #fca5a5;
+    padding: 0 2px; font-size: 12px; font-weight: 800; cursor: pointer;
+  }
   .compare-box {
-    display: none; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+    margin-top: 8px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px; overflow-x: auto;
   }
-  .compare-title { font-size: 11px; color: var(--muted); margin-bottom: 6px; font-weight: 700; }
-  .compare-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-  .compare-table th, .compare-table td { padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: left; }
-  .compare-table th { color: var(--muted); font-size: 11px; }
-  .cmp-row { cursor: pointer; }
-  .cmp-row.is-active { background: rgba(56, 189, 248, 0.10); }
+  .compare-title {
+    font-size: 11px; font-weight: 700; color: var(--accent); margin-bottom: 5px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .compare-table {
+    width: 100%; border-collapse: collapse; font-size: 11px; min-width: 300px;
+  }
+  .compare-table th, .compare-table td {
+    padding: 5px 4px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap;
+  }
+  .compare-table th { color: var(--muted); font-weight: 600; }
+  .compare-table th:first-child, .compare-table td:first-child { text-align: left; }
+  .compare-table tr.cmp-row { cursor: pointer; }
+  .compare-table tr.cmp-row.is-active { background: rgba(56, 189, 248, 0.12); }
   .best-pill {
-    font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 999px;
-    background: var(--green-bg); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4); margin-left: 4px;
+    display: inline-block; font-size: 9px; font-weight: 800; padding: 1px 5px;
+    border-radius: 999px; background: var(--green-bg); color: #4ade80;
+    border: 1px solid rgba(34, 197, 94, 0.45); margin-left: 4px;
   }
 
-  /* プリセットボタン */
-  .preset-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  .preset-btn { padding: 7px 6px; font-size: 11px; background: var(--bg); color: var(--muted); }
-  .preset-btn.active { background: var(--accent-dark); color: #fff; border-color: var(--accent); }
-
-  .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-  .field { display: flex; flex-direction: column; gap: 4px; }
-  .field label {
-    font-size: 11px; color: var(--muted); font-weight: 600;
-    display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  /* 差枚計算補助＆打ち始めG差分ボタン */
+  .diff-helper-btn, .inline-act-btn {
+    padding: 3px 8px; font-size: 11px; font-weight: 700;
+    border-radius: 6px; background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.45); color: var(--accent);
   }
-  .prob-hint { font-size: 11px; color: var(--accent); font-weight: 700; }
-  .counter-row { display: flex; gap: 5px; align-items: center; }
-  .counter-row input { flex: 1; min-width: 0; }
-  .step-btn { padding: 8px 10px; font-size: 12px; min-width: 40px; }
-  .step-btn.minus { background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
-
-  .start-g-box {
-    background: var(--bg); border: 1px solid var(--border);
-    border-radius: 8px; padding: 8px 10px; margin-bottom: 10px;
-  }
-  .start-g-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 5px; }
-  .start-g-row input { width: 110px; padding: 6px 8px; font-size: 12px; }
-  .inline-act-btn {
-    padding: 5px 8px; font-size: 11px; background: var(--card-alt);
-    border: 1px solid var(--border); color: var(--text); border-radius: 6px;
-  }
-  .inline-act-btn.green { background: var(--green-bg); border-color: rgba(34, 197, 94, 0.5); color: #4ade80; }
-
-  .diff-helper-btn {
-    padding: 2px 6px; font-size: 10px; background: var(--card-alt);
-    border: 1px solid var(--border); color: var(--accent); border-radius: 5px;
+  .inline-act-btn.green {
+    background: var(--green-bg); border-color: rgba(34, 197, 94, 0.5); color: #4ade80;
   }
   .diff-helper-box {
     display: none; grid-column: 1 / -1;
-    background: var(--bg); border: 1px solid var(--accent-dark);
-    border-radius: 8px; padding: 10px;
+    background: var(--bg); border: 1px solid rgba(56, 189, 248, 0.4);
+    border-radius: 8px; padding: 10px; margin-top: 2px;
   }
   .diff-helper-box.open { display: block; }
-  .diff-helper-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
-  .diff-helper-cell { display: flex; flex-direction: column; gap: 3px; font-size: 10px; color: var(--muted); }
-  .diff-helper-cell input { padding: 6px; font-size: 12px; }
-  .diff-helper-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 6px; flex-wrap: wrap; }
+  .diff-helper-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px;
+  }
+  .diff-helper-cell { display: flex; flex-direction: column; gap: 3px; }
+  .diff-helper-cell span { font-size: 10px; color: var(--muted); }
+  .diff-helper-cell input { padding: 6px 7px; font-size: 13px; }
+  .diff-helper-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-top: 8px; flex-wrap: wrap;
+  }
+  .start-g-box {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; margin-bottom: 10px;
+  }
+  .start-g-row {
+    display: flex; align-items: center; gap: 6px; margin-top: 4px; flex-wrap: wrap;
+  }
+  .start-g-row input { width: 104px; padding: 6px 8px; font-size: 14px; }
 
-  /* 示唆カウンター */
-  .hint-sum-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0; }
-  .hint-sum-cell { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 6px; text-align: center; }
-  .hint-sum-lbl { font-size: 10px; color: var(--muted); }
-  .hint-sum-val { font-size: 12px; font-weight: 800; margin-top: 2px; }
+  .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .form-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .field label { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+  .prob-hint { font-size: 11px; color: var(--accent); font-weight: 600; }
+
+  .counter-row { display: flex; gap: 5px; align-items: center; }
+  .counter-row input { flex: 1; min-width: 60px; }
+  .step-btn { padding: 8px 9px; font-size: 13px; font-weight: 700; min-width: 38px; }
+  .step-btn.minus { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
+
+  .counter-launch-bar {
+    display: none; margin-top: 10px;
+  }
+  .counter-launch-btn {
+    width: 100%; padding: 9px 12px; font-size: 13px; font-weight: 700;
+    background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.5);
+    color: var(--accent); border-radius: 8px;
+  }
+
+  /* 示唆カウンター用スタイル */
+  .hint-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
   .hint-row {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 5px 0; border-bottom: 1px solid var(--border); font-size: 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 7px 10px;
   }
-  .hint-pct { font-size: 11px; color: var(--muted); margin-left: 4px; }
+  .hint-lbl { font-size: 12px; font-weight: 700; color: var(--text); }
+  .hint-pct { font-size: 11px; color: var(--muted); margin-left: 6px; font-weight: 600; }
   .hint-ctrls { display: flex; align-items: center; gap: 6px; }
-  .hint-val { min-width: 24px; text-align: center; font-weight: 800; }
+  .hint-val { min-width: 28px; text-align: center; font-size: 15px; font-weight: 800; color: var(--accent); }
+  .hint-summary {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    margin-top: 10px; text-align: center;
+  }
+  .hint-sum-cell {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 6px 4px;
+  }
+  .hint-sum-lbl { font-size: 10px; color: var(--muted); }
+  .hint-sum-val { font-size: 13px; font-weight: 800; margin-top: 2px; }
 
-  /* アラート */
+  details {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px 14px; margin-bottom: 12px;
+  }
+  summary {
+    cursor: pointer; font-weight: 700; font-size: 14px; color: var(--accent);
+    list-style: none; display: flex; justify-content: space-between; align-items: center;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "▼"; font-size: 11px; color: var(--muted); }
+  details[open] summary::after { content: "▲"; }
+
   .alert {
-    padding: 9px 11px; border-radius: 8px; font-size: 12px; margin-bottom: 8px;
-    border: 1px solid var(--border);
+    padding: 9px 11px; border-radius: 8px; margin-bottom: 10px;
+    font-size: 12px; border: 1px solid transparent;
   }
-  .alert.info { background: rgba(56, 189, 248, 0.10); border-color: rgba(56, 189, 248, 0.35); }
-  .alert.good { background: var(--green-bg); border-color: rgba(34, 197, 94, 0.4); }
-  .alert.warn { background: var(--amber-bg); border-color: rgba(245, 158, 11, 0.45); }
-  .alert.danger { background: var(--red-bg); border-color: rgba(239, 68, 68, 0.5); }
+  .alert.warn { background: var(--amber-bg); border-color: rgba(245,158,11,0.4); color: #fde68a; }
+  .alert.danger { background: var(--red-bg); border-color: rgba(239,68,68,0.4); color: #fecaca; }
+  .alert.info { background: rgba(56,189,248,0.12); border-color: rgba(56,189,248,0.35); color: #bae6fd; }
+  .alert.good { background: var(--green-bg); border-color: rgba(34,197,94,0.4); color: #bbf7d0; }
 
-  /* 設定別分布バー */
-  .bar-row { display: grid; grid-template-columns: 46px 1fr 48px; align-items: center; gap: 8px; margin-top: 6px; }
-  .bar-lbl { font-size: 12px; font-weight: 700; }
-  .bar-track { height: 12px; background: var(--bg); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
-  .bar-fill { height: 100%; border-radius: 999px; transition: width 0.2s; }
-  .bar-pct { font-size: 12px; font-weight: 800; text-align: right; }
-  .bar-sub { font-size: 10px; color: var(--muted); margin-left: 54px; margin-bottom: 2px; }
+  .bar-row {
+    display: grid; grid-template-columns: 52px 1fr 54px; align-items: center;
+    gap: 8px; margin-bottom: 8px;
+  }
+  .bar-lbl { font-weight: 700; font-size: 13px; }
+  .bar-track {
+    height: 16px; background: var(--bg); border-radius: 6px;
+    overflow: hidden; border: 1px solid var(--border); position: relative;
+  }
+  .bar-fill { height: 100%; border-radius: 5px; transition: width 0.2s ease; }
+  .bar-pct { text-align: right; font-weight: 700; font-size: 13px; }
+  .bar-sub { font-size: 10px; color: var(--muted); margin-top: -5px; margin-bottom: 7px; padding-left: 60px; }
 
-  /* 換金ギャップ・シミュレーター */
-  .sub-box {
-    margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);
+  .gap-box {
+    margin-top: 12px; padding: 10px 12px; border-radius: 8px;
+    background: var(--bg); border: 1px solid var(--border);
   }
-  .sub-head {
-    display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;
+  .gap-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 8px;
   }
-  .sub-title { font-size: 12px; font-weight: 800; color: var(--accent); }
-  .gap-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-  .gap-cell { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px; text-align: center; }
+  .gap-head select, .gap-head input { width: auto; padding: 4px 8px; font-size: 12px; }
+  .gap-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; text-align: center;
+  }
+  .gap-grid.cols-4 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  @media (min-width: 520px) {
+    .gap-grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
+  }
+  .gap-cell {
+    background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 7px 6px;
+  }
   .gap-lbl { font-size: 10px; color: var(--muted); }
-  .gap-val { font-size: 15px; font-weight: 800; margin-top: 2px; }
+  .gap-val { font-size: 14px; font-weight: 800; margin-top: 2px; }
   .gap-sub { font-size: 10px; color: var(--muted); margin-top: 1px; }
-  .gap-note { font-size: 11px; color: var(--muted); margin-top: 6px; }
-  .retreat-val { font-size: 16px; font-weight: 800; margin-top: 4px; }
+  .gap-note { font-size: 10px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
   .num-pos { color: #4ade80; }
   .num-neg { color: #f87171; }
   .num-warn { color: #fbbf24; }
 
-  .at-param-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 8px; }
-  @media (min-width: 600px) { .at-param-grid { grid-template-columns: repeat(4, 1fr); } }
+  .at-param-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 8px;
+  }
+  @media (min-width: 520px) {
+    .at-param-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+  .at-param-cell { display: flex; flex-direction: column; gap: 3px; }
+  .at-param-cell span { font-size: 10px; color: var(--muted); }
+  .at-param-cell input, .at-param-cell select { padding: 5px 7px; font-size: 13px; }
 
-  /* モーダル共通 */
+  .retreat-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 9px 10px;
+  }
+  .retreat-val { font-size: 16px; font-weight: 800; color: var(--accent); }
+
+  .btn-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .btn-row button { flex: 1; min-width: 130px; padding: 10px; font-size: 13px; }
+
+  .result-actions {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px;
+  }
+  .result-actions button {
+    width: 100%; padding: 10px 6px; font-size: 12px;
+  }
+  .result-actions button.full-span {
+    grid-column: 1 / -1;
+  }
+
+  .source-note {
+    font-size: 11px; color: var(--muted); line-height: 1.5;
+    border-top: 1px solid var(--border); padding-top: 10px; margin-top: 10px;
+  }
+
   .modal-backdrop {
-    display: none; position: fixed; inset: 0; z-index: 100;
-    background: rgba(2, 6, 23, 0.82); padding: 12px; overflow-y: auto;
-    align-items: flex-start; justify-content: center;
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.78);
+    z-index: 120; align-items: center; justify-content: center; padding: 12px;
   }
   .modal-backdrop.open { display: flex; }
-  .modal-box {
+  .modal {
     background: var(--card); border: 1px solid var(--border);
-    border-radius: 12px; width: 100%; max-width: 640px; padding: 14px; margin: auto 0;
+    border-radius: var(--radius); width: 100%; max-width: 480px;
+    padding: 16px; max-height: 92vh; overflow-y: auto;
   }
-  .modal-head {
-    display: flex; justify-content: space-between; align-items: center; gap: 8px;
-    padding-bottom: 10px; border-bottom: 1px solid var(--border); margin-bottom: 10px;
-  }
-  .modal-head h3 { margin: 0; font-size: 14px; color: var(--accent); }
+  .modal h2 { margin: 0 0 10px 0; font-size: 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .spec-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 4px; }
+  .spec-cell { display: flex; flex-direction: column; gap: 2px; }
+  .spec-cell span { font-size: 10px; color: var(--muted); }
+  .spec-cell input { padding: 6px 7px; font-size: 13px; }
 
-  /* 片手カウンターモーダル */
-  .oc-pad-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
+  /* 片手カウンター用スタイル */
+  .oc-summary {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px; margin-bottom: 10px; text-align: center;
+  }
+  .oc-mode-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .oc-toggle-group { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+  .oc-minus-toggle, .oc-link-toggle {
+    padding: 6px 10px; font-size: 11px; font-weight: 700; border-radius: 8px;
+    background: var(--bg); border: 1px solid var(--border); color: var(--muted);
+  }
+  .oc-minus-toggle.active {
+    background: var(--red-bg); border-color: var(--red); color: #fecaca;
+  }
+  .oc-link-toggle.active {
+    background: var(--green-bg); border-color: rgba(34, 197, 94, 0.55); color: #4ade80;
+  }
+  .oc-games-panel {
+    display: flex; flex-direction: column; gap: 6px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px; margin-bottom: 10px;
+  }
+  .oc-games-row {
+    display: flex; gap: 6px; align-items: center;
+  }
+  .oc-games-row span { font-size: 11px; color: var(--muted); flex: 1; white-space: nowrap; }
+  .oc-games-row input { width: 92px; padding: 6px 8px; font-size: 14px; font-weight: 700; text-align: right; }
+  .oc-sync-row {
+    display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap;
+    padding-top: 6px; border-top: 1px dashed var(--border);
+  }
+  .oc-sync-hint { font-size: 10px; color: var(--muted); margin-right: auto; }
+  .oc-pad-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+  }
   .oc-pad {
-    flex-direction: column; gap: 2px; min-height: 76px; padding: 10px 8px;
-    background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+    background: var(--bg); border: 1px solid rgba(56, 189, 248, 0.45);
+    border-radius: 10px; padding: 12px 8px; min-height: 82px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px; cursor: pointer; user-select: none; touch-action: manipulation;
   }
-  .oc-pad.bonus-pad { border-color: rgba(56, 189, 248, 0.55); background: rgba(56, 189, 248, 0.08); }
-  .oc-pad.minus-mode { border-color: rgba(239, 68, 68, 0.65); background: rgba(239, 68, 68, 0.12); }
-  .oc-pad-lbl { font-size: 11px; color: var(--muted); }
-  .oc-pad-cnt { font-size: 24px; font-weight: 800; color: var(--text); line-height: 1.1; }
+  .oc-pad:active { transform: scale(0.97); background: rgba(56, 189, 248, 0.18); }
+  .oc-pad.bonus-pad { border-color: rgba(245, 158, 11, 0.55); background: rgba(245, 158, 11, 0.08); }
+  .oc-pad.minus-mode { border-color: rgba(239, 68, 68, 0.65); background: rgba(239, 68, 68, 0.08); }
+  .oc-pad-lbl { font-size: 11px; color: var(--muted); font-weight: 700; text-align: center; line-height: 1.25; }
+  .oc-pad-cnt { font-size: 24px; font-weight: 900; color: var(--text); line-height: 1.15; }
   .oc-pad-prob { font-size: 11px; color: var(--accent); font-weight: 700; }
-  .oc-toggle-btn { font-size: 11px; padding: 5px 9px; }
-  .oc-toggle-btn.active { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
-  .oc-toggle-btn.danger.active { background: #b91c1c; border-color: var(--red); color: #fff; }
 
-  /* カスタム機種ビルダー */
-  .spec-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  @media (min-width: 560px) { .spec-grid { grid-template-columns: repeat(6, 1fr); } }
-  .spec-cell { display: flex; flex-direction: column; gap: 2px; font-size: 10px; color: var(--muted); }
-  .spec-cell input { padding: 6px; font-size: 12px; }
-
-  /* OCR簡易判定モーダル */
+  /* OCR簡易判定モーダル用スタイル */
   .ocr-preset-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; }
   .ocr-canvas-wrap {
     margin-top: 8px; background: #020617; border: 1px solid var(--border);
@@ -364,346 +507,359 @@
   details.ocr-adv { margin-top: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
   details.ocr-adv summary { font-size: 12px; color: var(--muted); cursor: pointer; font-weight: 700; }
   .ocr-adv-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; font-size: 11px; }
-  .ocr-adv-grid input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .ocr-adv-grid input[type="range"] { width: 100%; accent-color: var(--accent); padding: 0; }
 
   .toast {
-    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px);
-    background: #0284c7; color: #fff; padding: 9px 16px; border-radius: 999px;
-    font-size: 12px; font-weight: 700; opacity: 0; pointer-events: none;
-    transition: all 0.25s; z-index: 200; max-width: 92vw; text-align: center;
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: #0ea5e9; color: #fff; padding: 9px 16px; border-radius: 999px;
+    font-weight: 700; font-size: 13px; z-index: 200;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s;
   }
-  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-  footer { text-align: center; font-size: 11px; color: var(--muted); margin-top: 16px; padding: 0 12px; }
+  .toast.show { opacity: 1; }
+  footer {
+    text-align: center; color: var(--muted); font-size: 11px;
+    margin-top: 20px; padding: 12px; border-top: 1px solid var(--border);
+  }
 </style>
 <script src="ocr-engine.js"></script>
 </head>
 <body>
 
 <header id="appHeader">
-  <div class="header-inner">
-    <div class="header-top">
-      <div class="title-wrap">
-        <h1>設定判別ツール</h1>
-        <span class="ver-badge">v2.0.0</span>
-      </div>
-        <div class="header-right">
-        <button type="button" class="small" onclick="openCustomModal()">＋機種</button>
-        <button type="button" class="small danger" onclick="resetInputs()">リセット</button>
-        <a class="help-link" href="help.html">ガイド</a>
-      </div>    </div>
-    <nav class="global-nav">
-      <a class="gnav-item" href="index.html">狙い台予測</a>
-      <a class="gnav-item active" href="estimator.html">設定判別</a>
-      <a class="gnav-item" href="log.html">実戦収支</a>
-    </nav>
+  <div class="header-top">
+    <div class="title-wrap">
+      <h1>設定期待度計算</h1>
+      <span class="ver-badge">v2.0.0</span>
+    </div>
+    <div class="header-right">
+      <button type="button" class="small" onclick="openCustomModal()">＋機種管理</button>
+      <button type="button" class="small" onclick="resetInputs()">リセット</button>
+      <a class="help-link" href="help.html">ガイド</a>
+    </div>
   </div>
+  <nav class="global-nav">
+    <a class="gnav-item" href="index.html">狙い台予測</a>
+    <a class="gnav-item active" href="estimator.html">設定判別</a>
+    <a class="gnav-item" href="log.html">実戦収支</a>
+  </nav>
 </header>
 
 <div class="sticky-summary">
-  <div class="sticky-inner">
-    <div class="sum-grid">
-      <div class="sum-cell">
-        <div class="s-lbl" id="sumLblHigh4">設定4以上 (Slot A)</div>
-        <div class="s-val" id="sumHigh4">-</div>
-      </div>
-      <div class="sum-cell">
-        <div class="s-lbl">設定5・6</div>
-        <div class="s-val" id="sumHigh56">-</div>
-      </div>
-      <div class="sum-cell">
-        <div class="s-lbl">期待機械割</div>
-        <div class="s-val" id="sumPayout">-</div>
-      </div>
-    </div>
-    <div class="sum-actions">
-      <button type="button" onclick="copyResult()">結果をコピー</button>
-      <button type="button" class="primary" onclick="sendToLog()">収支記録へ →</button>
-      <button type="button" onclick="sendToPredictor()">狙い台予測へ →</button>
-    </div>
+  <div class="sum-item">
+    <div class="s-lbl" id="sumLblHigh4">設定4以上 (Slot A)</div>
+    <div class="s-val" id="sumHigh4">-</div>
+  </div>
+  <div class="sum-item">
+    <div class="s-lbl">設定5・6</div>
+    <div class="s-val" id="sumHigh56">-</div>
+  </div>
+  <div class="sum-item">
+    <div class="s-lbl">期待機械割</div>
+    <div class="s-val" id="sumPayout">-</div>
   </div>
 </div>
 
-<main class="container">
+<div class="container">
   <div id="handoffBanner"></div>
-  <!-- 1. 機種選択＆3台比較スロット -->
-  <div class="card">
-    <h2>
-      <span>1. 機種選択 ＆ 比較スロット</span>
-      <span class="tag-pill" id="machineTypeTag">-</span>
-    </h2>
-    <div class="machine-row">
-      <select id="machineSelect" onchange="onMachineChange()"></select>
-    </div>
-    <div class="quick-chips" id="recentMachineChips"></div>
 
-    <div style="margin-top:12px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:11px;">
-        <span style="color:var(--muted);">最大3台を同時保持して比較</span>
+  <!-- 機種＆直近2機種チップ＆ホール配分＆Snap Judge＆3台比較スロット -->
+  <div class="card">
+    <div class="field">
+      <label><span>対象機種を選択</span><span id="machineTypeTag" style="color:var(--accent);font-weight:700;"></span></label>
+      <select id="machineSelect" onchange="onMachineChange()"></select>
+      <div class="quick-chip-row" id="recentMachineChips" style="display:none;"></div>
+    </div>
+    <div class="field" style="margin-top:10px;">
+      <label><span>ホール配分モデル（事前確率・3台共通）</span><span id="priorHint" style="font-size:11px;color:var(--muted);"></span></label>
+      <div class="preset-row">
+        <button class="preset-btn active" data-preset="strict" onclick="setPreset('strict')">通常日・シビア</button>
+        <button class="preset-btn" data-preset="event" onclick="setPreset('event')">特定日・還元</button>
+        <button class="preset-btn" data-preset="flat" onclick="setPreset('flat')">フラット(均等)</button>
+      </div>
+    </div>
+
+    <!-- スナップ設定判別（Snap Judge）起動バナー -->
+    <div style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
+      <button type="button" class="ocr-hero-btn" onclick="openOcrEstModal()">
+        <div>
+          <div class="ocr-hero-title">スナップ設定判別（Snap Judge）</div>
+          <div class="ocr-hero-sub">カメラ・画像から即座に簡易ベイズ推定（データ非保存）</div>
+          <div class="ocr-hero-sub" style="color:#fde68a;margin-top:3px;">※上の「対象機種」「ホール配分モデル」を設定してから起動してください</div>
+        </div>
+        <span class="ocr-hero-badge">起動 →</span>
+      </button>
+    </div>
+
+    <!-- 同一機種内 3台比較スロット -->
+    <div class="slot-section">
+      <div class="slot-head">
+        <span>複数台比較スロット（最大3台を同時保持）</span>
         <span id="activeSlotHint" style="color:var(--accent);font-weight:700;">Slot A を編集中</span>
       </div>
       <div class="slot-tabs" id="slotTabs"></div>
-      <div class="slot-meta-row">
-        <input type="text" id="slotLabelInput" placeholder="台番やメモ（例: 101番台・角台）" oninput="onSlotLabelInput(this.value)">
-        <span class="store-pill" id="slotStorePill">
+      <div class="slot-label-row">
+        <input type="text" id="slotLabelInput" placeholder="台番・メモ（例: 101 / 101番台 / 角台 101）" oninput="onSlotLabelInput(this.value)">
+        <span class="slot-store-pill" id="slotStorePill">
           <span id="slotStoreText"></span>
-          <button type="button" onclick="clearActiveSlotStore()" title="連携店舗名を解除">×</button>
+          <button type="button" class="slot-store-clear" title="連携店舗を解除" onclick="clearActiveSlotStore()">×</button>
         </span>
       </div>
-      <div class="compare-box" id="slotCompareBox"></div>
+      <div class="compare-box" id="slotCompareBox" style="display:none;"></div>
+    </div>
+
+    <div class="counter-launch-bar" id="counterLaunchBar">
+      <button type="button" class="counter-launch-btn" onclick="openOneHandCounter()">片手小役カウンターを開く（稼働中タップ用）</button>
     </div>
   </div>
 
-  <!-- 2. ホール配分（事前確率） -->
+  <!-- 1. 空き台データ（データカウンター値） -->
   <div class="card">
     <h2>
-      <span>2. ホール配分（事前確率）</span>
-      <span class="tag-pill" id="priorHint">設定1・2比率: -</span>
-    </h2>
- <div class="preset-row">
-      <button type="button" class="preset-btn active" data-preset="strict" onclick="setPreset('strict')">通常日（厳しめ）</button>
-      <button type="button" class="preset-btn" data-preset="event" onclick="setPreset('event')">特定日（バランス）</button>
-      <button type="button" class="preset-btn" data-preset="flat" onclick="setPreset('flat')">フラット（均等）</button>
-    </div>
-  </div>
-
-  <!-- スナップ設定判別（Snap Judge）起動バナー -->
-  <button type="button" class="ocr-hero-btn" onclick="openOcrEstModal()">
-    <div>
-      <div class="ocr-hero-title">スナップ設定判別（Snap Judge）</div>
-      <div class="ocr-hero-sub">カメラ・画像から即座に簡易ベイズ推定（データ非保存）</div>
-      <div class="ocr-hero-sub" style="color:#fde68a;margin-top:3px;">※上の「1.機種選択」「2.ホール配分」を設定してから起動してください</div>
-    </div>
-    <span class="ocr-hero-badge">起動 →</span>
-  </button>
-
-  <!-- 3. 基本データ入力 -->
-  <div class="card">
-    <h2>
-      <span>3. 基本データ入力 <span class="tag-pill" id="primarySlotTag">Slot A</span></span>
-      <div id="cherryAccWrap" style="display:none;align-items:center;gap:4px;font-size:11px;color:var(--muted);">
-        <span>チェリー取得率:</span>
-        <select id="cherryAccSelect" style="width:auto;padding:3px 6px;font-size:11px;" onchange="onCherryAccChange()">
-          <option value="1.0">100%（完全奪取）</option>
-          <option value="0.9">90%（ほぼ奪取）</option>
-          <option value="0.75">75%（取りこぼし有）</option>
-          <option value="0.5">50%（フリー打ち）</option>
-        </select>
-      </div>
+      <span>1. 空き台・データカウンター値</span>
+      <span id="primarySlotTag" style="font-size:11px;color:var(--accent);font-weight:700;"></span>
     </h2>
     <div id="primaryFields"></div>
-    <div id="counterLaunchBar" style="margin-top:10px;">
-      <button type="button" class="primary" style="width:100%;" onclick="openOneHandCounter()">片手小役カウンターを開く</button>
+    <!-- ジャグラー限定：前任者チェリー目押し補正 -->
+    <div class="field" id="cherryAccWrap" style="display:none; margin-top:10px; padding-top:8px; border-top:1px solid var(--border);">
+      <label><span>前任者のチェリー目押し精度（差枚ブドウ逆算の補正）</span></label>
+      <select id="cherryAccSelect" onchange="onCherryAccChange()">
+        <option value="1.0">完全奪取（100%・標準）</option>
+        <option value="0.7">やや取りこぼし（70%・一般稼働想定）</option>
+        <option value="0.35">適当打ち（35%・年配/フリー打ち想定）</option>
+      </select>
     </div>
   </div>
 
-  <!-- 4. 詳細カウント -->
-  <div class="card">
-    <h2>4. 詳細カウント（自力区間・小役・抽選）</h2>
-    <div id="detailFields"></div>
-  </div>
+  <!-- 2. 自力カウント・詳細要素 -->
+  <details id="detailSection">
+    <summary>2. 自力カウント・詳細要素（タップで開閉）</summary>
+    <div style="margin-top:10px;" id="detailFields"></div>
+  </details>
 
-  <!-- 5. 確定演出＆示唆カウンター（AT機のみ表示） -->
+  <!-- 3. 確定系・示唆演出（AT機等） -->
   <div class="card" id="confirmCard" style="display:none;">
-    <h2>5. 確定演出 ＆ 終了画面・示唆カウンター</h2>
-    <div class="field" style="margin-bottom:10px;">
-      <label>確定演出フィルタ（否定設定を0%に除外）</label>
+    <h2>3. 確定演出フィルタ（トロフィー・終了画面等）</h2>
+    <div class="field">
+      <label>確認できた最も強い確定・否定演出</label>
       <select id="confirmSelect" onchange="onConfirmChange()"></select>
     </div>
-    <div class="hint-sum-grid" id="hintSummary"></div>
-    <div id="hintList"></div>
+
+    <!-- AT機限定：終了画面・示唆演出の偶奇・高低カウンター -->
+    <details id="hintCounterDetails" style="margin-top:12px; margin-bottom:0; background:var(--bg); padding:10px 12px;">
+      <summary style="font-size:13px;">終了画面・示唆演出カウンター（偶奇・高低の参考集計）</summary>
+      <div class="hint-summary" id="hintSummary"></div>
+      <div class="hint-list" id="hintList"></div>
+      <div class="gap-note">※正確な振分が非公表の機種が多いため、ベイズ推定の確率計算には混ぜず独立した参考指標として集計します。</div>
+    </details>
   </div>
 
-  <!-- 6. 推定結果＆期待値シミュレーター -->
+  <!-- アラート -->
+  <div id="alertArea"></div>
+
+  <!-- 判定結果 -->
   <div class="card">
-    <h2>6. 設定期待度 ＆ 期待値・ヤメ時分析</h2>
-    <div id="alertArea"></div>
+    <h2>設定別 事後確率（ベイズ推定）</h2>
     <div id="resultBars"></div>
 
-    <!-- 換金ギャップ考慮 -->
-    <div class="sub-box">
-      <div class="sub-head">
-        <span class="sub-title">換金ギャップ考慮（残り3,000G想定）</span>
-        <select id="gapRateSelect" style="width:auto;padding:4px 8px;font-size:11px;" onchange="recalc(false)">
-          <option value="46_46">20スロ 等価 (46貸/46換)</option>
-          <option value="50_50">20スロ 等価 (50貸/50換)</option>
-          <option value="46_50">20スロ 5.0枚 (46貸/50換)</option>
-          <option value="46_51.2">20スロ 5.1枚 (46貸/51.2換)</option>
-          <option value="46_52" selected>20スロ 5.2枚 (46貸/52換)</option>
-          <option value="46_56">20スロ 5.6枚 (46貸/56換)</option>
-          <option value="200_200">5スロ 等価 (200貸/200換)</option>
-          <option value="184_184">5スロ 等価 (184貸/184換)</option>
-          <option value="184_200">5スロ 非等価 (184貸/200換)</option>        </select>
+    <!-- 換金ギャップ考慮ブロック -->
+    <div class="gap-box">
+      <div class="gap-head">
+        <span style="font-size:12px;font-weight:700;color:var(--accent);">換金ギャップ考慮（残り3,000G目安）</span>
+        <select id="gapRateSelect" onchange="recalc(false)">
+          <option value="46_46">等価 (46貸/46換)</option>
+          <option value="50_50">等価 (50貸/50換)</option>
+          <option value="46_51.2">46貸 / 51.2換 (約5.1枚)</option>
+          <option value="46_52" selected>46貸 / 52換 (約5.2枚)</option>
+          <option value="46_56">46貸 / 56換 (約5.6枚)</option>
+          <option value="200_200">5スロ等価 (200/200)</option>
+          <option value="184_200">5スロ非等価 (184/200)</option>
+        </select>
       </div>
       <div class="gap-grid" id="gapGrid"></div>
       <div class="gap-note" id="gapNote"></div>
     </div>
 
-    <!-- Aタイプ専用：撤退ライン＆残りGシミュレーター -->
-    <div class="sub-box" id="retreatBox" style="display:none;">
-      <div class="sub-head">
-        <span class="sub-title">見切り目安（ノーボーナス時のボーダー割れG数）</span>
-        <span style="font-size:11px;color:var(--muted);" id="retreatSub"></span>
+    <!-- Aタイプ限定：撤退ライン（見切りG数）自動算出 -->
+    <div class="gap-box" id="retreatBox" style="display:none;">
+      <div class="gap-head" style="margin-bottom:6px;">
+        <span style="font-size:12px;font-weight:700;color:var(--amber);">撤退ライン（見切りG数目安・Aタイプ限定）</span>
       </div>
-      <div class="retreat-val" id="retreatVal">-</div>
+      <div class="retreat-row">
+        <div>
+          <div style="font-size:11px;color:var(--muted);">ノーボーナス継続で実質ボーダー割れまで</div>
+          <div style="font-size:10px;color:var(--muted);" id="retreatSub"></div>
+        </div>
+        <div class="retreat-val" id="retreatVal">-</div>
+      </div>
+      <div class="gap-note">※現在の換金ギャップ実質ボーダー（等価時は100.0%）を基準に、現在の小役評価を維持したままBIG・REGなしが続いた場合の到達G数を逆算しています。</div>
     </div>
 
-    <div class="sub-box" id="simBox" style="display:none;">
-      <div class="sub-head">
-        <span class="sub-title">残りG数 期待差枚・勝率シミュレーター（Aタイプ）</span>
-        <div style="display:flex;align-items:center;gap:4px;font-size:11px;">
-          <span>残り</span>
-          <input type="number" id="simRemGames" value="2000" style="width:74px;padding:4px 6px;font-size:12px;" oninput="recalc(false)">
-          <span>G</span>
+    <!-- Aタイプ限定：残りG数ベース 期待収支・勝率シミュレーター -->
+    <div class="gap-box" id="simBox" style="display:none;">
+      <div class="gap-head">
+        <span style="font-size:12px;font-weight:700;color:#4ade80;">残りG数シミュレーター（Aタイプ限定）</span>
+        <div style="display:flex;align-items:center;gap:4px;">
+          <span style="font-size:11px;color:var(--muted);">残り</span>
+          <input type="number" id="simRemGames" inputmode="numeric" value="2000" min="100" max="9000" step="100" style="width:78px;text-align:right;" oninput="recalc(false)">
+          <span style="font-size:11px;color:var(--muted);">G</span>
         </div>
       </div>
-      <div class="gap-grid" id="simGrid"></div>
+      <div class="gap-grid cols-4" id="simGrid"></div>
+      <div class="gap-note" id="simNote">※現在の設定別事後確率とAタイプ理論分散（完全確率・混合正規近似）から算出。持ちメダル基準の目安値です。</div>
     </div>
 
-    <!-- AT機専用：天井・次当たり＆モンテカルロ -->
-    <div class="sub-box" id="atCeilingBox" style="display:none;">
-      <div class="sub-head">
-        <span class="sub-title">AT機 天井・次当たり必要投資シミュレーター</span>
+    <!-- AT機限定：天井・次当たり特化シミュレーター（カスタムAT機対応） -->
+    <div class="gap-box" id="atCeilingBox" style="display:none;">
+      <div class="gap-head" style="margin-bottom:6px;">
+        <span style="font-size:12px;font-weight:700;color:var(--amber);">天井・次当たり特化シミュレーター（AT機・カスタム対応）</span>
       </div>
       <div class="at-param-grid">
-        <div class="field">
-          <label>現在ハマり (G)</label>
-          <input type="number" id="atCurGames" inputmode="numeric" placeholder="0" oninput="onAtParamChange()">
+        <div class="at-param-cell">
+          <span>現在ハマり (G)</span>
+          <input type="number" id="atCurGames" inputmode="numeric" min="0" max="3000" placeholder="0" oninput="onAtParamChange()">
         </div>
-        <div class="field">
-          <label>天井G数</label>
-          <input type="number" id="atCeiling" inputmode="numeric" value="1000" oninput="onAtParamChange()">
+        <div class="at-param-cell">
+          <span>天井 (G)</span>
+          <input type="number" id="atCeiling" inputmode="numeric" min="100" max="3000" placeholder="1000" oninput="onAtParamChange()">
         </div>
-        <div class="field">
-          <label>コイン持ち (G/50枚)</label>
-          <input type="number" step="0.1" id="atCoinHold" inputmode="decimal" value="33.0" oninput="onAtParamChange()">
+        <div class="at-param-cell">
+          <span>50枚/G (コイン持ち)</span>
+          <input type="number" step="0.1" id="atCoinHold" inputmode="decimal" min="15" max="60" placeholder="33.0" oninput="onAtParamChange()">
         </div>
-        <div class="field">
-          <label>TY上書き (枚・任意)</label>
-          <input type="number" id="atTyOverride" inputmode="numeric" placeholder="自動計算" oninput="onAtParamChange()">
+        <div class="at-param-cell">
+          <span>期待獲得TY (空欄=自動)</span>
+          <input type="number" id="atTyOverride" inputmode="numeric" min="50" max="5000" placeholder="自動逆算" oninput="onAtParamChange()">
         </div>
       </div>
-      <div class="gap-grid" id="atCeilingGrid"></div>
+      <div class="gap-grid cols-4" id="atCeilingGrid"></div>
       <div class="gap-note" id="atCeilingNote"></div>
     </div>
 
-    <div class="sub-box" id="atMcBox" style="display:none;">
-      <div class="sub-head">
-        <span class="sub-title">AT機 モンテカルロ試算（2,000回試行）</span>
-        <button type="button" class="small primary" onclick="runAtMonteCarlo()">再試算</button>
+    <!-- AT機限定：残りG数 モンテカルロ・シミュレーター（カスタムAT機対応） -->
+    <div class="gap-box" id="atMcBox" style="display:none;">
+      <div class="gap-head">
+        <span style="font-size:12px;font-weight:700;color:#4ade80;">残りG数 モンテカルロ試算（2,000回・AT機）</span>
+        <button type="button" class="small primary" onclick="runAtMonteCarlo()">再シミュレート</button>
       </div>
-      <div class="form-grid" style="margin-bottom:8px;">
-        <div class="field">
-          <label>残り通常時稼働 (G)</label>
-          <input type="number" id="atMcRemGames" value="2000" inputmode="numeric" oninput="onAtMcRemGamesInput()">
+      <div class="at-param-grid" style="grid-template-columns: repeat(2, 1fr);">
+        <div class="at-param-cell">
+          <span>残り通常時稼働 (G)</span>
+          <input type="number" id="atMcRemGames" inputmode="numeric" min="200" max="9000" step="100" value="2000" oninput="onAtMcRemGamesInput()">
         </div>
-        <div class="field">
-          <label>出玉荒波度 (σ)</label>
+        <div class="at-param-cell">
+          <span>荒波度プリセット (獲得枚数分布)</span>
           <select id="atMcVol" onchange="onAtMcParamChange(); runAtMonteCarlo();">
-            <option value="mild">マイルド (σ=0.65)</option>
-            <option value="standard" selected>標準 (σ=0.90)</option>
-            <option value="wild">荒波・上位AT型 (σ=1.25)</option>
+            <option value="mild">マイルド (カバネリ・南国系)</option>
+            <option value="standard" selected>標準 (北斗・モンキー系)</option>
+            <option value="wild">荒波 (VVV・喰種系)</option>
           </select>
         </div>
       </div>
-      <div class="gap-grid" id="atMcGrid"></div>
+      <div class="gap-grid cols-4" id="atMcGrid"></div>
+      <div class="gap-note" id="atMcNote">※現在の設定別事後確率・天井打ち切り・対数正規獲得分布から通常時ベースで2,000回擬似試行。ゾーン偏りや有利区間優遇/冷遇は非考慮の目安値です。</div>
     </div>
 
-    <div class="gap-note" id="sourceNote" style="margin-top:12px;"></div>
+    <div class="result-actions">
+      <button type="button" class="primary full-span" onclick="copyResult()">判定結果をコピー</button>
+      <button type="button" class="success" onclick="sendToLog()">収支記録へ →</button>
+      <button type="button" class="primary" onclick="sendToPredictor()">狙い台予測へ →</button>
+    </div>
+    <div class="source-note" id="sourceNote"></div>
   </div>
-</main>
+</div>
 
-<!-- モーダル1：片手小役カウンター -->
-<div class="modal-backdrop" id="oneHandModal">
-  <div class="modal-box">
-    <div class="modal-head">
-      <h3 id="ocTitle">片手カウンター</h3>
+<footer>
+  多機種対応・設定期待度計算ツール v2.0.0 ｜ 入力値（最大3台分）・カスタム機種は端末内へ自動保存されます
+</footer>
+
+<!-- 片手小役カウンター モーダル -->
+<div id="oneHandModal" class="modal-backdrop" onclick="if(event.target===this)closeOneHandCounter()">
+  <div class="modal">
+    <h2>
+      <span id="ocTitle">片手小役カウンター</span>
       <button type="button" class="small" onclick="closeOneHandCounter()">閉じる</button>
+    </h2>
+    <div class="oc-summary">
+      <div class="sum-item"><div class="s-lbl">設定4以上</div><div class="s-val" id="ocHigh4" style="font-size:15px;">-</div></div>
+      <div class="sum-item"><div class="s-lbl">設定5・6</div><div class="s-val" id="ocHigh56" style="font-size:15px;">-</div></div>
+      <div class="sum-item"><div class="s-lbl">期待機械割</div><div class="s-val" id="ocPayout" style="font-size:15px;">-</div></div>
     </div>
-    <div class="sum-grid" style="margin-bottom:8px;">
-      <div class="sum-cell"><div class="s-lbl">設定4以上</div><div class="s-val" id="ocHigh4">-</div></div>
-      <div class="sum-cell"><div class="s-lbl">設定5・6</div><div class="s-val" id="ocHigh56">-</div></div>
-      <div class="sum-cell"><div class="s-lbl">期待割</div><div class="s-val" id="ocPayout">-</div></div>
-    </div>
-
-    <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap;">
-      <span style="font-size:11px;color:var(--muted);min-width:52px;">総回転数:</span>
-      <input type="number" id="ocTotalGamesInput" inputmode="numeric" style="width:92px;padding:5px 7px;font-size:13px;" oninput="onOcTotalGamesInput(this.value)">
-      <button type="button" class="small" onclick="addOcTotalGames(100)">+100</button>
-      <button type="button" class="small" onclick="addOcTotalGames(500)">+500</button>
-    </div>
-
-    <div id="ocGamesRow" style="display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap;">
-      <span style="font-size:11px;color:var(--muted);min-width:52px;">自力G数:</span>
-      <input type="number" id="ocMyGamesInput" inputmode="numeric" style="width:92px;padding:5px 7px;font-size:13px;" oninput="onOcMyGamesInput(this.value)">
-      <button type="button" class="small" onclick="addOcMyGames(100)">+100</button>
-      <button type="button" class="small" onclick="addOcMyGames(500)">+500</button>
-    </div>
-
-    <div id="ocSyncRow" style="display:flex;gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap;font-size:11px;">
-      <span id="ocSyncHint" style="color:var(--muted);">自力Gへ明示反映:</span>
-      <button type="button" class="inline-act-btn" onclick="applyMorningZeroSync()">朝一0G同期</button>
-      <button type="button" class="inline-act-btn green" id="ocApplyStartDiffBtn" style="display:none;" onclick="applyStartGamesDiff()"></button>
-    </div>
-
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-      <div style="display:flex;gap:6px;flex-wrap:wrap;">
-        <button type="button" class="oc-toggle-btn danger" id="ocMinusToggle" onclick="toggleOcMinusMode()">誤タップ修正 (-1): OFF</button>
-        <button type="button" class="oc-toggle-btn active" id="ocRegLinkToggle" onclick="toggleOcRegLinkMode()" style="display:none;">内訳REG→総REG連動: ON</button>
+    <div class="oc-mode-bar">
+      <span style="font-size:11px;color:var(--muted);" id="ocModeHint">タップで +1 カウント</span>
+      <div class="oc-toggle-group">
+        <button type="button" class="oc-link-toggle active" id="ocRegLinkToggle" style="display:none;" onclick="toggleOcRegLinkMode()">内訳REG→総REG連動: ON</button>
+        <button type="button" class="oc-minus-toggle" id="ocMinusToggle" onclick="toggleOcMinusMode()">誤タップ修正 (-1): OFF</button>
       </div>
-      <span id="ocModeHint" style="font-size:11px;color:var(--muted);">タップで +1 カウント</span>
     </div>
-
+    <div class="oc-games-panel">
+      <div class="oc-games-row">
+        <span>総回転数 (G)</span>
+        <input type="number" id="ocTotalGamesInput" inputmode="numeric" placeholder="0" oninput="onOcTotalGamesInput(this.value)">
+        <button type="button" class="small" onclick="addOcTotalGames(100)">+100</button>
+        <button type="button" class="small" onclick="addOcTotalGames(500)">+500</button>
+      </div>
+      <div class="oc-games-row" id="ocGamesRow" style="display:none;">
+        <span>自力G数</span>
+        <input type="number" id="ocMyGamesInput" inputmode="numeric" placeholder="0" oninput="onOcMyGamesInput(this.value)">
+        <button type="button" class="small" onclick="addOcMyGames(100)">+100</button>
+        <button type="button" class="small" onclick="addOcMyGames(500)">+500</button>
+      </div>
+      <div class="oc-sync-row" id="ocSyncRow" style="display:none;">
+        <span class="oc-sync-hint" id="ocSyncHint">自力Gへ明示反映:</span>
+        <button type="button" class="inline-act-btn" onclick="applyMorningZeroSync()">朝一0G同期</button>
+        <button type="button" class="inline-act-btn green" id="ocApplyStartDiffBtn" style="display:none;" onclick="applyStartGamesDiff()"></button>
+      </div>
+    </div>
     <div class="oc-pad-grid" id="ocPadGrid"></div>
   </div>
 </div>
 
-<!-- モーダル2：カスタム機種ビルダー -->
-<div class="modal-backdrop" id="customModal">
-  <div class="modal-box">
-    <div class="modal-head">
-      <h3>カスタム機種ビルダー</h3>
-      <button type="button" class="small" onclick="closeCustomModal()">閉じる</button>
-    </div>
+<!-- カスタム機種ビルダー モーダル -->
+<div id="customModal" class="modal-backdrop" onclick="if(event.target===this)closeCustomModal()">
+  <div class="modal">
+    <h2>カスタム機種ビルダー（作成・共有）</h2>
     <div class="field" style="margin-bottom:10px;">
-      <label>操作対象</label>
+      <label>操作モード</label>
       <select id="cmSelect" onchange="onCustomSelectChange()"></select>
     </div>
+
+    <div class="field" style="margin-bottom:10px;">
+      <label>機種名（狙い台予測・実戦収支と揃えると照合が安定します）</label>
+      <input type="text" id="cmName" placeholder="例: Lパチスロ ○○">
+    </div>
+
     <div class="form-grid" style="margin-bottom:10px;">
-      <div class="field" style="grid-column:1/-1;">
-        <label>機種名 ※必須</label>
-        <input type="text" id="cmName" placeholder="例: 新台スマスロ〇〇">
-      </div>
       <div class="field">
         <label>機種タイプ</label>
-        <select id="cmType" onchange="renderCustomSpecInputs(null)">
-          <option value="at">AT・ART機（初当たり）</option>
-          <option value="a">Aタイプ（BIG/REG）</option>
+        <select id="cmType" onchange="renderCustomSpecInputs()">
+          <option value="at">スマスロ・AT機（初当たり）</option>
+          <option value="a">Aタイプ（BIG / REG）</option>
         </select>
       </div>
       <div class="field">
         <label>設定段階</label>
-        <select id="cmStages" onchange="renderCustomSpecInputs(null)">
+        <select id="cmStages" onchange="renderCustomSpecInputs()">
           <option value="6">6段階（1・2・3・4・5・6）</option>
-          <option value="5">5段階（1・2・4・5・6）</option>
+          <option value="5">5段階（1・2・4・5・6 / 3なし）</option>
         </select>
       </div>
     </div>
 
-    <div class="field" style="margin-bottom:10px;">
-      <label>機械割 (%) ※必須（50〜200）</label>
-      <div class="spec-grid" id="cmPayoutGrid"></div>
-    </div>
-
-    <div id="cmMainProbArea"></div>
-
-    <div id="cmAtSimWrap" style="margin-bottom:10px;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:8px;">
-      <div style="font-size:11px;color:var(--accent);font-weight:700;margin-bottom:6px;">AT機シミュレーター標準値（任意）</div>
-      <div class="form-grid">
-        <div class="field"><label>天井G数</label><input type="number" id="cmAtCeiling" placeholder="1000"></div>
-        <div class="field"><label>コイン持ち (G/50枚)</label><input type="number" step="0.1" id="cmAtCoinHold" placeholder="33.0"></div>
-        <div class="field" style="grid-column:1/-1;">
-          <label>荒波度</label>
-          <select id="cmAtVol">
+    <!-- カスタムAT機用：シミュレーター初期値（任意） -->
+    <div id="cmAtSimWrap" style="margin-bottom:10px; padding:8px; background:var(--bg); border:1px solid var(--border); border-radius:8px;">
+      <div style="font-size:11px; color:var(--accent); font-weight:700; margin-bottom:6px;">ATシミュレーター初期値（任意・未入力は標準値）</div>
+      <div class="form-grid-3">
+        <div class="spec-cell">
+          <span>天井 (G)</span>
+          <input type="number" id="cmAtCeiling" inputmode="numeric" placeholder="1000">
+        </div>
+        <div class="spec-cell">
+          <span>50枚/G</span>
+          <input type="number" step="0.1" id="cmAtCoinHold" inputmode="decimal" placeholder="33.0">
+        </div>
+        <div class="spec-cell">
+          <span>荒波度</span>
+          <select id="cmAtVol" style="padding:5px;font-size:12px;">
             <option value="mild">マイルド</option>
             <option value="standard" selected>標準</option>
             <option value="wild">荒波</option>
@@ -713,40 +869,50 @@
     </div>
 
     <div class="field" style="margin-bottom:10px;">
-      <label>任意小役名（使わない場合は空欄）</label>
-      <input type="text" id="cmKoyakuName" placeholder="例: 共通ベル">
+      <label>機械割 (%) ※必須</label>
+      <div class="spec-grid" id="cmPayoutGrid"></div>
     </div>
-    <div class="field" style="margin-bottom:12px;">
-      <label>任意小役 確率分母 (1/X)</label>
+
+    <div id="cmMainProbArea"></div>
+
+    <div class="field" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
+      <label>任意の小役・特定役（1種・未入力なら省略可）</label>
+      <input type="text" id="cmKoyakuName" placeholder="例: 共通ベル / スイカ（空欄で無効）" style="margin-bottom:6px;">
       <div class="spec-grid" id="cmKoyakuGrid"></div>
     </div>
 
-    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center;">
-      <div style="display:flex;gap:6px;">
-        <button type="button" class="small" onclick="exportCustomJSON()">JSON書出</button>
-        <label class="file-btn small" for="cmImportFile">JSON取込</label>
-        <input type="file" id="cmImportFile" accept=".json,application/json" onchange="importCustomJSON(event)">
+    <div class="btn-row">
+      <button type="button" class="primary" onclick="saveCustomMachine()">この機種を保存</button>
+      <button type="button" class="danger" id="cmDeleteBtn" style="display:none;" onclick="deleteCustomMachine()">削除</button>
+    </div>
+
+    <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border);">
+      <div style="font-size:12px; color:var(--muted); margin-bottom:6px;">仲間とのカスタム機種共有（JSON）</div>
+      <div class="btn-row" style="margin-top:0;">
+        <button type="button" onclick="exportCustomJSON()">JSON書き出し</button>
+        <button type="button" class="success" onclick="document.getElementById('cmImportFile').click()">JSONマージ読込</button>
+        <input type="file" id="cmImportFile" accept=".json,application/json" style="display:none;" onchange="importCustomJSON(event)">
       </div>
-      <div style="display:flex;gap:6px;">
-        <button type="button" class="danger" id="cmDeleteBtn" style="display:none;" onclick="deleteCustomMachine()">削除</button>
-        <button type="button" class="primary" onclick="saveCustomMachine()">保存する</button>
-      </div>
+    </div>
+
+    <div class="btn-row">
+      <button type="button" onclick="closeCustomModal()">閉じる</button>
     </div>
   </div>
 </div>
 
-<!-- モーダル3：スナップ設定判別（Snap Judge）（v2.0.0・データ非保存） -->
-<div class="modal-backdrop" id="ocrEstModal">
-  <div class="modal-box">
-    <div class="modal-head">
-      <h3 id="ocrEstTitle">スナップ設定判別（Snap Judge）(β)</h3>
+<!-- スナップ設定判別（Snap Judge）モーダル（データ非保存） -->
+<div id="ocrEstModal" class="modal-backdrop" onclick="if(event.target===this)closeOcrEstModal()">
+  <div class="modal">
+    <h2>
+      <span id="ocrEstTitle">スナップ設定判別（Snap Judge）</span>
       <button type="button" class="small" onclick="closeOcrEstModal()">閉じる</button>
-    </div>
+    </h2>
     <div class="alert info" style="margin-bottom:8px;">
-      <strong>データ非保存モード:</strong> 選択中の機種スペックでその場限りの簡易判定を行います。<code>Slot A〜C</code> や保存データには一切反映されません。
+      <strong>データ非保存モード:</strong> 選択中の機種・ホール配分でその場限りの簡易判定を行います。<code>Slot A〜C</code> や保存データには一切反映されません。
     </div>
 
-      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
       <label class="file-btn primary" for="ocrEstCam" style="flex:1;">カメラで撮影</label>
       <input type="file" id="ocrEstCam" accept="image/*" capture="environment" onchange="onOcrEstFileSelected(event)">
       <label class="file-btn" for="ocrEstFile" style="flex:1;">ライブラリから選択</label>
@@ -790,18 +956,17 @@
       <div class="form-grid" id="ocrEstInputsArea"></div>
       <div id="ocrEstErr" style="margin-top:6px;"></div>
 
-      <div class="sum-grid" style="margin-top:10px;">
-        <div class="sum-cell"><div class="s-lbl">設定4以上</div><div class="s-val" id="ocrEstP4">-</div></div>
-        <div class="sum-cell"><div class="s-lbl">設定5・6</div><div class="s-val" id="ocrEstP56">-</div></div>
-        <div class="sum-cell"><div class="s-lbl">期待機械割</div><div class="s-val" id="ocrEstPay">-</div></div>
+      <div class="oc-summary" style="margin-top:10px;">
+        <div class="sum-item"><div class="s-lbl">設定4以上</div><div class="s-val" id="ocrEstP4" style="font-size:15px;">-</div></div>
+        <div class="sum-item"><div class="s-lbl">設定5・6</div><div class="s-val" id="ocrEstP56" style="font-size:15px;">-</div></div>
+        <div class="sum-item"><div class="s-lbl">期待機械割</div><div class="s-val" id="ocrEstPay" style="font-size:15px;">-</div></div>
       </div>
       <div id="ocrEstBars" style="margin-top:6px;"></div>
     </div>
   </div>
 </div>
 
-<footer>設定判別ツール v2.0.0（完全ローカル動作・OCRオンデマンド）</footer>
-<div class="toast" id="toast"></div>
+<div id="toast" class="toast"></div>
 <script>
 const IS_TEST_ENV = /\/test(\/|$)/i.test(window.location.pathname);
 const EST_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_estimator_draft_v1';
@@ -1606,7 +1771,7 @@ function saveDraft() {
   } catch (e) {}
 }
 
-// === index.html からの遷移受け取り ===
+// === index.html からの遷移受け取り（機種選択＋店舗名リレー保持＋空きスロット探索） ===
 function checkIncomingHandoff() {
   const params = new URLSearchParams(window.location.search);
   const machName = params.get('machine');
@@ -1789,7 +1954,7 @@ function renderSlotTabsAndCompare() {
   }
 }
 
-// === 打ち始めGからの差分反映＆朝一0Gワンタップ同期 ===
+// === 打ち始めGからの差分反映＆朝一0Gワンタップ同期（明示操作のみ） ===
 function onStartGamesInput(val) {
   const slot = getActiveSlot();
   slot.startGames = val;
@@ -3223,7 +3388,7 @@ function renderOneHandCounterBody() {
   }).join('');
 }
 
-// === v2.0.0：画像から簡易設定判定モーダル（データ非保存） ===
+// === v2.0.0：スナップ設定判別（Snap Judge・データ非保存） ===
 function getOcrEstFields(m) {
   return m.primary.filter(f => f.id !== 'diff');
 }

@@ -3,11 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>実戦収支ツール v2.0.0</title>
+<title>実戦収支＆期待値検証ログ v2.0.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
   :root {
@@ -20,11 +18,11 @@
     --accent: #38bdf8;
     --accent-dark: #0284c7;
     --green: #22c55e;
-    --green-bg: rgba(34, 197, 94, 0.15);
+    --green-bg: rgba(34, 197, 94, 0.16);
     --amber: #f59e0b;
-    --amber-bg: rgba(245, 158, 11, 0.15);
+    --amber-bg: rgba(245, 158, 11, 0.16);
     --red: #ef4444;
-    --red-bg: rgba(239, 68, 68, 0.15);
+    --red-bg: rgba(239, 68, 68, 0.16);
     --radius: 10px;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -33,29 +31,29 @@
     background: var(--bg); color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
     font-size: 14px; line-height: 1.5;
-    padding-bottom: 48px;
+    padding-bottom: 44px;
   }
   header {
     background: #0b1120; border-bottom: 1px solid var(--border);
-    padding: 8px 12px; position: sticky; top: 0; z-index: 60;
+    padding: 9px 12px; position: sticky; top: 0; z-index: 60;
   }
-  .header-inner { max-width: 900px; margin: 0 auto; }
   .header-top {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    max-width: 860px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
   }
-  .title-wrap { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  h1 { margin: 0; font-size: 15px; font-weight: 800; letter-spacing: 0.02em; }
+  .title-wrap { display: flex; align-items: center; gap: 6px; }
+  h1 { margin: 0; font-size: 15px; font-weight: 700; white-space: nowrap; }
   .ver-badge {
     font-size: 10px; font-weight: 700; padding: 2px 6px;
     border-radius: 999px; background: rgba(56, 189, 248, 0.18); color: var(--accent);
-    border: 1px solid rgba(56, 189, 248, 0.4);
+    border: 1px solid rgba(56, 189, 248, 0.35); white-space: nowrap;
   }
   .test-badge {
     font-size: 10px; font-weight: 800; padding: 2px 6px;
     border-radius: 999px; background: rgba(239, 68, 68, 0.22); color: #fca5a5;
-    border: 1px solid rgba(239, 68, 68, 0.65);
+    border: 1px solid rgba(239, 68, 68, 0.65); white-space: nowrap;
   }
-  .header-right { display: flex; gap: 5px; align-items: center; margin-left: auto; flex-wrap: wrap; }
+  .header-right { display: flex; gap: 5px; align-items: center; margin-left: auto; }
   .help-link {
     font-size: 11px; font-weight: 600; padding: 5px 8px;
     border-radius: 8px; text-decoration: none;
@@ -66,7 +64,7 @@
 
   /* メイン3ボタン（縦広・強調デザイン） */
   .global-nav {
-    max-width: 900px; margin: 9px auto 0 auto;
+    max-width: 860px; margin: 9px auto 0 auto;
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
   }
   .gnav-item {
@@ -87,311 +85,361 @@
     box-shadow: 0 3px 12px rgba(14, 165, 233, 0.45);
   }
 
-  /* 設定判別ツール専用：画像判別システム起動ボタン */
-  .ocr-hero-btn {
-    width: 100%; padding: 12px 14px; margin-bottom: 12px;
-    border-radius: 10px;
-    background: linear-gradient(135deg, rgba(14, 165, 233, 0.22) 0%, rgba(34, 197, 94, 0.18) 100%);
-    border: 1px solid rgba(56, 189, 248, 0.65);
-    color: #f8fafc;
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    text-align: left;
-    box-shadow: 0 3px 10px rgba(2, 132, 199, 0.22);
+  button {
+    font-family: inherit; font-size: 12px; font-weight: 600;
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px 9px; cursor: pointer;
+    background: var(--card-alt); color: var(--text);
+    display: inline-flex; align-items: center; justify-content: center;
+    white-space: nowrap;
   }
-  .ocr-hero-title { font-size: 13px; font-weight: 800; color: #38bdf8; }
-  .ocr-hero-sub { font-size: 11px; color: #cbd5e1; font-weight: 500; margin-top: 2px; }
-  .ocr-hero-badge {
-    font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
-    background: var(--accent-dark); color: #fff; white-space: nowrap;
-  }
-
+  button:active { opacity: 0.75; }
+  button.primary { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
+  button.success { background: #15803d; border-color: var(--green); color: #fff; }
+  button.warn { background: #b45309; border-color: var(--amber); color: #fff; }
+  button.danger { background: #991b1b; border-color: var(--red); color: #fff; }
+  button.small { padding: 5px 8px; font-size: 11px; }
   @media (max-width: 420px) {
     h1 { font-size: 13px; }
     .header-right button, .header-right .help-link { padding: 4px 6px; font-size: 11px; }
     .gnav-item { padding: 10px 4px; font-size: 12px; }
   }
 
-  .container { max-width: 900px; margin: 0 auto; padding: 12px; }
+  .container { max-width: 860px; margin: 0 auto; padding: 12px; }
+
+  .tabs {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
+    margin-bottom: 12px;
+  }
+  .tab-btn {
+    padding: 8px 2px; font-size: 11px; text-align: center;
+    background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    border-radius: 8px; font-weight: 700;
+  }
+  .tab-btn.active { background: var(--accent-dark); color: #fff; border-color: var(--accent); }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
   .card {
     background: var(--card); border: 1px solid var(--border);
     border-radius: var(--radius); padding: 14px; margin-bottom: 12px;
   }
   .card h2 {
-    margin: 0 0 10px 0; font-size: 14px; color: var(--accent);
-    display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin: 0 0 10px 0; font-size: 15px; display: flex;
+    align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
   }
 
-  button, .file-btn {
-    background: var(--card-alt); color: var(--text); border: 1px solid var(--border);
-    border-radius: 8px; padding: 8px 11px; font-size: 12px; font-weight: 700;
-    cursor: pointer; font-family: inherit;
-    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-  }
-  button.primary, .file-btn.primary { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
-  button.success { background: #15803d; border-color: var(--green); color: #fff; }
-  button.warn { background: rgba(245, 158, 11, 0.18); border-color: rgba(245, 158, 11, 0.55); color: #fbbf24; }
-  button.danger { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.55); color: #fca5a5; }
-  button.small, .file-btn.small { padding: 5px 8px; font-size: 11px; }
-  input[type="file"] { display: none; }
-
-  select, input[type="number"], input[type="text"], input[type="date"], textarea {
-    background: var(--bg); color: var(--text); border: 1px solid var(--border);
-    border-radius: 8px; padding: 8px 10px; font-size: 14px; font-family: inherit; width: 100%;
+  select, input, textarea {
+    width: 100%; min-width: 0; background: var(--bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; font-size: 14px; font-family: inherit;
   }
   select:focus, input:focus, textarea:focus { outline: none; border-color: var(--accent); }
 
-  .tabs {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px;
-  }
-  .tab-btn {
-    padding: 8px 4px; font-size: 12px; background: var(--card); color: var(--muted);
-    border: 1px solid var(--border); border-radius: 8px;
-  }
-  .tab-btn.active { background: var(--accent-dark); color: #fff; border-color: var(--accent); }
-  .panel { display: none; }
-  .panel.active { display: block; }
-
-  .sub-tabs { display: inline-flex; gap: 4px; }
-  .sub-tab {
-    padding: 4px 8px; font-size: 11px; border-radius: 6px;
-    background: var(--bg); color: var(--muted); border: 1px solid var(--border);
-  }
-  .sub-tab.active { background: var(--accent-dark); color: #fff; border-color: var(--accent); }
-
-  .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: end; }
-  @media (min-width: 640px) { .form-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .form-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-  .field label {
-    font-size: 11px; color: var(--muted); font-weight: 600;
-    display: flex; justify-content: space-between; align-items: center; gap: 4px;
-  }
+  .field label { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 4px; }
 
-  .quick-chips {
-    display: none; grid-column: 1 / -1;
-    gap: 5px; flex-wrap: wrap; align-items: center;
-    margin-top: -2px; max-width: 100%;
+  .quick-chip-row {
+    display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+    margin-top: 6px;
   }
-  #recentStoreChips::before {
-    content: "直近店舗:";
+  #recentStoreChips::before, #recentMachineChips::before {
     font-size: 10px; color: var(--muted); font-weight: 700; margin-right: 2px;
   }
-  #recentMachineChips::before {
-    content: "直近機種:";
-    font-size: 10px; color: var(--muted); font-weight: 700; margin-right: 2px;
-  }
+  #recentStoreChips::before { content: "直近店舗:"; }
+  #recentMachineChips::before { content: "直近機種:"; }
   .quick-chip {
-    font-size: 11px; padding: 3px 8px; border-radius: 999px;
-    background: var(--bg); border: 1px solid var(--border); color: var(--muted);
-    max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    padding: 4px 9px; font-size: 11px; font-weight: 600;
+    background: var(--bg); color: var(--muted);
+    border: 1px solid var(--border); border-radius: 999px;
+    max-width: 165px; overflow: hidden; text-overflow: ellipsis;
   }
+  .quick-chip:active { border-color: var(--accent); color: var(--accent); }
+
   .inline-act-btn {
-    padding: 3px 7px; font-size: 10px; background: var(--card-alt);
-    border: 1px solid var(--border); color: var(--accent); border-radius: 6px;
+    padding: 2px 7px; font-size: 10px; font-weight: 700;
+    border-radius: 5px; background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.45); color: var(--accent);
   }
-  .inline-act-btn.green { background: var(--green-bg); border-color: rgba(34, 197, 94, 0.5); color: #4ade80; }
+  .inline-act-btn.green {
+    background: var(--green-bg); border-color: rgba(34, 197, 94, 0.5); color: #4ade80;
+  }
 
-  .rate-presets { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 8px; }
-  .rate-presets button { padding: 4px 8px; font-size: 10px; }
+  .preset-row { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 8px; }
+  .preset-btn {
+    padding: 5px 7px; font-size: 11px;
+    background: var(--bg); border: 1px solid var(--border); color: var(--muted);
+    border-radius: 6px;
+  }
+  .preset-btn.bank-apply {
+    background: rgba(56, 189, 248, 0.16); border-color: var(--accent); color: var(--accent); font-weight: 700;
+  }
 
-  /* ライブプレビュー */
   .live-preview {
-    display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;
     background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
-    padding: 8px; margin-top: 10px;
+    padding: 10px; margin-top: 10px;
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
   }
   @media (min-width: 560px) { .live-preview { grid-template-columns: repeat(4, 1fr); } }
-  .lp-cell { text-align: center; }
+  .lp-item { text-align: center; }
   .lp-lbl { font-size: 10px; color: var(--muted); }
-  .lp-val { font-size: 15px; font-weight: 800; margin-top: 1px; }
+  .lp-val { font-size: 15px; font-weight: 800; margin-top: 2px; }
 
-  .bank-preview-bar {
-    display: none; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
-    background: rgba(56, 189, 248, 0.10); border: 1px solid rgba(56, 189, 248, 0.35);
-    border-radius: 8px; padding: 7px 10px; margin-top: 8px; font-size: 11px;
+  .bank-hint-bar {
+    margin-top: 8px; padding: 7px 10px; border-radius: 6px;
+    background: rgba(56, 189, 248, 0.09); border: 1px solid rgba(56, 189, 248, 0.3);
+    font-size: 11px; color: #bae6fd; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .bank-warn-bar {
+    margin-top: 6px; padding: 8px 10px; border-radius: 6px;
+    background: var(--red-bg); border: 1px solid rgba(239, 68, 68, 0.5);
+    font-size: 11px; color: #fecaca; line-height: 1.45;
   }
 
-  /* タグ選択 */
-  .tag-grid { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+  .tag-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
   .tag-chip {
-    font-size: 11px; font-weight: 700; padding: 5px 9px; border-radius: 999px;
-    background: var(--bg); border: 1px solid var(--border); color: var(--muted); cursor: pointer;
+    padding: 5px 9px; font-size: 11px; font-weight: 600;
+    border-radius: 999px; background: var(--bg); color: var(--muted);
+    border: 1px solid var(--border); cursor: pointer; user-select: none;
   }
-  .tag-chip.selected { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
+  .tag-chip.selected {
+    background: rgba(56, 189, 248, 0.2); color: var(--accent);
+    border-color: var(--accent);
+  }
 
-  /* アラート */
+  .btn-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .btn-row button { flex: 1; min-width: 110px; padding: 10px; font-size: 13px; }
+
   .alert {
-    padding: 9px 11px; border-radius: 8px; font-size: 12px; margin-bottom: 8px;
-    border: 1px solid var(--border);
+    padding: 10px 12px; border-radius: 8px; margin-bottom: 12px;
+    font-size: 12px; border: 1px solid transparent;
   }
-  .alert.info { background: rgba(56, 189, 248, 0.10); border-color: rgba(56, 189, 248, 0.35); }
-  .alert.good { background: var(--green-bg); border-color: rgba(34, 197, 94, 0.4); }
-  .alert.warn { background: var(--amber-bg); border-color: rgba(245, 158, 11, 0.45); }
-  .alert.danger { background: var(--red-bg); border-color: rgba(239, 68, 68, 0.5); }
+  .alert.warn { background: var(--amber-bg); border-color: rgba(245,158,11,0.4); color: #fde68a; }
+  .alert.danger { background: var(--red-bg); border-color: rgba(239,68,68,0.4); color: #fecaca; }
+  .alert.info { background: rgba(56,189,248,0.12); border-color: rgba(56,189,248,0.35); color: #bae6fd; }
+  .alert.good { background: var(--green-bg); border-color: rgba(34,197,94,0.4); color: #bbf7d0; }
 
   .num-pos { color: #4ade80; font-weight: 700; }
   .num-neg { color: #f87171; font-weight: 700; }
   .num-zero { color: var(--muted); font-weight: 700; }
 
-  /* 履歴カード（日別グループ） */
-  .day-group { margin-bottom: 12px; }
-  .day-group-head {
-    display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
-    background: var(--card-alt); border: 1px solid var(--border);
-    border-radius: 8px 8px 0 0; padding: 6px 10px; font-size: 12px;
+  .pill {
+    display: inline-block; padding: 2px 7px; border-radius: 999px;
+    font-size: 10px; font-weight: 700;
   }
-  .day-group-date { font-weight: 800; color: var(--text); }
-  .day-group-cnt { font-size: 10px; color: var(--muted); margin-left: 6px; }
-  .day-group-sum { display: flex; gap: 5px; align-items: center; font-weight: 700; }
-  .log-card {
-    background: var(--bg); border: 1px solid var(--border); border-top: none;
+  .pill.high { background: var(--green-bg); color: #4ade80; border: 1px solid rgba(34,197,94,0.4); }
+  .pill.low { background: var(--red-bg); color: #f87171; border: 1px solid rgba(239,68,68,0.4); }
+  .pill.none { background: rgba(148,163,184,0.15); color: var(--muted); }
+
+  .stat-boxes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px; }
+  @media (min-width: 560px) { .stat-boxes { grid-template-columns: repeat(3, 1fr); } }
+  .stat-box {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 8px; text-align: center;
+  }
+  .stat-box .val { font-size: 16px; font-weight: 800; }
+  .stat-box .lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .quad-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .quad-cell {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
     padding: 10px;
   }
-  .log-card:last-child { border-radius: 0 0 8px 8px; }
-  .log-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-  .log-title { font-size: 13px; font-weight: 800; }
-  .log-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .quad-title { font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+  .quad-sub { font-size: 11px; color: var(--muted); }
+  .quad-val { font-size: 15px; font-weight: 800; margin-top: 4px; }
+  .quad-good { border-color: rgba(34,197,94,0.45); background: rgba(34,197,94,0.08); }
+  .quad-down { border-color: rgba(56,189,248,0.45); background: rgba(56,189,248,0.08); }
+  .quad-luck { border-color: rgba(245,158,11,0.45); background: rgba(245,158,11,0.08); }
+  .quad-bad  { border-color: rgba(239,68,68,0.45); background: rgba(239,68,68,0.08); }
+
+  .cal-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 8px; gap: 8px;
+  }
+  .cal-title { font-size: 15px; font-weight: 800; color: var(--text); }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .cal-wd { text-align: center; font-size: 11px; color: var(--muted); font-weight: 700; padding-bottom: 4px; }
+  .cal-cell {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+    min-height: 54px; padding: 4px 2px; text-align: center;
+    display: flex; flex-direction: column; justify-content: flex-start;
+    cursor: pointer; transition: border-color 0.15s;
+  }
+  .cal-cell.empty { background: transparent; border-color: transparent; cursor: default; }
+  .cal-cell.has-pos { background: rgba(34, 197, 94, 0.14); border-color: rgba(34, 197, 94, 0.45); }
+  .cal-cell.has-neg { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.45); }
+  .cal-cell.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .cal-day { font-size: 11px; font-weight: 700; color: var(--muted); }
+  .cal-diff { font-size: 10px; font-weight: 800; margin-top: 2px; line-height: 1.2; }
+  .cal-yen { font-size: 9px; color: var(--muted); line-height: 1.2; }
+  .cal-detail { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .sub-tabs { display: flex; gap: 6px; }
+  .sub-tab {
+    padding: 4px 10px; font-size: 11px; border-radius: 6px;
+    background: var(--bg); color: var(--muted); border: 1px solid var(--border);
+  }
+  .sub-tab.active { background: var(--accent-dark); color: #fff; border-color: var(--accent); }
+
+  .chart-wrap {
+    width: 100%; overflow-x: auto; background: var(--bg);
+    border: 1px solid var(--border); border-radius: 8px; padding: 8px;
+  }
+  .legend-row { display: flex; gap: 14px; font-size: 11px; color: var(--muted); margin-bottom: 6px; justify-content: center; }
+  .legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 360px; }
+  th, td {
+    padding: 7px 6px; text-align: right; border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  th { color: var(--muted); font-weight: 600; background: rgba(15,23,42,0.5); }
+  th:first-child, td:first-child { text-align: left; }
+
+  /* 履歴の日付別グループ */
+  .day-group { margin-bottom: 14px; }
+  .day-group:last-child { margin-bottom: 0; }
+  .day-group-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    background: rgba(56, 189, 248, 0.09); border: 1px solid rgba(56, 189, 248, 0.32);
+    border-radius: 8px; padding: 6px 10px; margin-bottom: 7px;
+  }
+  .day-group-date { font-size: 12px; font-weight: 800; color: var(--accent); }
+  .day-group-cnt { font-size: 11px; color: var(--muted); font-weight: 600; margin-left: 5px; }
+  .day-group-sum { font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+
+  .log-card {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 12px; margin-bottom: 8px;
+  }
+  .log-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .log-title { font-weight: 700; font-size: 13px; }
+  .log-meta { font-size: 11px; color: var(--muted); }
   .log-nums {
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
-    margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 12px;
+    margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border);
+    font-size: 12px;
   }
   .close-match-box {
-    margin-top: 6px; padding: 5px 8px; border-radius: 6px;
+    margin-top: 7px; padding: 6px 8px; border-radius: 6px;
     background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.25);
-    font-size: 11px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+    font-size: 11px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
   }
-  .log-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+  .log-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
   .mini-tag {
     font-size: 10px; padding: 2px 6px; border-radius: 999px;
     background: var(--card-alt); color: var(--muted); border: 1px solid var(--border);
   }
-  .pill { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 800; }
-  .pill.high { background: var(--green-bg); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.45); }
-  .pill.low { background: var(--card-alt); color: var(--muted); border: 1px solid var(--border); }
-  .pill.none { background: rgba(148, 163, 184, 0.12); color: var(--muted); }
 
-  /* 統計ボックス・カレンダー・テーブル */
-  .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px; }
-  @media (min-width: 600px) { .stat-grid.cols-3 { grid-template-columns: repeat(3, 1fr); } }
-  .stat-box {
+  .storage-info {
     background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
-    padding: 8px 6px; text-align: center;
+    padding: 9px 10px; margin-bottom: 10px; font-size: 12px; color: var(--muted);
   }
-  .stat-box .val { font-size: 15px; font-weight: 800; }
-  .stat-box .lbl { font-size: 10px; color: var(--muted); margin-top: 2px; }
-
-  .table-wrap { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: 12px; }
-  th, td { padding: 7px 5px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
-  th { color: var(--muted); font-size: 11px; font-weight: 600; }
-
-  .cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-  .cal-wd { text-align: center; font-size: 10px; color: var(--muted); font-weight: 700; padding: 2px 0; }
-  .cal-cell {
-    min-height: 54px; background: var(--bg); border: 1px solid var(--border);
-    border-radius: 6px; padding: 3px; cursor: pointer; display: flex; flex-direction: column;
+  .chk-row {
+    display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text);
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; margin-top: 6px; cursor: pointer;
   }
-  .cal-cell.empty { background: transparent; border-color: transparent; cursor: default; }
-  .cal-cell.has-pos { background: rgba(34, 197, 94, 0.12); border-color: rgba(34, 197, 94, 0.35); }
-  .cal-cell.has-neg { background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.35); }
-  .cal-cell.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-  .cal-day { font-size: 10px; color: var(--muted); font-weight: 700; }
-  .cal-diff { font-size: 10px; font-weight: 800; margin-top: auto; text-align: right; }
-  .cal-yen { font-size: 9px; color: var(--muted); text-align: right; }
-  .cal-detail { margin-top: 8px; padding: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; }
+  .chk-row input { width: 16px; height: 16px; margin: 0; flex-shrink: 0; }
+  .chk-row.disabled { opacity: 0.5; cursor: not-allowed; }
+  .bundle-box {
+    margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);
+  }
+  .bundle-title {
+    font-size: 13px; font-weight: 700; color: var(--accent); margin-bottom: 4px;
+  }
+  .bundle-desc {
+    font-size: 11px; color: var(--muted); margin: 0 0 8px 0; line-height: 1.45;
+  }
+  .bundle-restore-panel {
+    display: none; margin-top: 10px; padding: 10px;
+    background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.4);
+    border-radius: 8px;
+  }
+  .bundle-restore-panel.open { display: block; }
 
-  /* 4象限 */
-  .quad-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-  .quad-cell { border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
-  .quad-good { background: var(--green-bg); border-color: rgba(34, 197, 94, 0.45); }
-  .quad-down { background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.45); }
-  .quad-luck { background: var(--amber-bg); border-color: rgba(245, 158, 11, 0.45); }
-  .quad-bad  { background: var(--red-bg); border-color: rgba(239, 68, 68, 0.45); }
-  .quad-title { font-size: 12px; font-weight: 800; }
-  .quad-sub { font-size: 10px; color: var(--muted); margin-top: 2px; }
-  .quad-val { font-size: 16px; font-weight: 800; margin-top: 6px; }
+  .canvas-preview-wrap {
+    background: #020617; border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px; text-align: center;
+  }
+  .canvas-preview-wrap canvas {
+    width: 100%; max-width: 640px; height: auto; border-radius: 6px; display: block; margin: 0 auto;
+  }
 
-  /* モーダル */
   .modal-backdrop {
-    display: none; position: fixed; inset: 0; z-index: 100;
-    background: rgba(2, 6, 23, 0.82); padding: 12px; overflow-y: auto;
-    align-items: flex-start; justify-content: center;
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+    z-index: 100; align-items: center; justify-content: center; padding: 14px;
   }
   .modal-backdrop.open { display: flex; }
-  .modal-box {
+  .modal {
     background: var(--card); border: 1px solid var(--border);
-    border-radius: 12px; width: 100%; max-width: 600px; padding: 14px; margin: auto 0;
+    border-radius: var(--radius); width: 100%; max-width: 460px;
+    padding: 16px; max-height: 90vh; overflow-y: auto;
   }
-  .modal-head {
-    display: flex; justify-content: space-between; align-items: center; gap: 8px;
-    padding-bottom: 10px; border-bottom: 1px solid var(--border); margin-bottom: 10px;
-  }
-  .modal-head h3 { margin: 0; font-size: 14px; color: var(--accent); }
-  .bundle-panel {
-    display: none; margin-top: 10px; padding: 10px;
-    background: var(--bg); border: 1px solid var(--accent-dark); border-radius: 8px;
-  }
-  .bundle-panel.open { display: block; }
-  .bundle-row { display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: 12px; }
-  .bundle-row.disabled { opacity: 0.45; }
-  .bundle-row input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); }
+  .modal h2 { margin: 0 0 12px 0; font-size: 16px; }
 
   .toast {
-    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px);
-    background: #0284c7; color: #fff; padding: 9px 16px; border-radius: 999px;
-    font-size: 12px; font-weight: 700; opacity: 0; pointer-events: none;
-    transition: all 0.25s; z-index: 200; max-width: 92vw; text-align: center;
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: #0ea5e9; color: #fff; padding: 9px 16px; border-radius: 999px;
+    font-weight: 700; font-size: 13px; z-index: 200;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s;
   }
-  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-  footer { text-align: center; font-size: 11px; color: var(--muted); margin-top: 16px; padding: 0 12px; }
+  .toast.show { opacity: 1; }
+
+  footer {
+    text-align: center; color: var(--muted); font-size: 11px;
+    margin-top: 24px; padding: 12px; border-top: 1px solid var(--border);
+  }
 </style>
 </head>
 <body>
 
 <header>
-  <div class="header-inner">
-    <div class="header-top">
-      <div class="title-wrap">
-        <h1>実戦収支ツール</h1>
-        <span class="ver-badge">v2.0.0</span>
-      </div>
-        <div class="header-right">
-        <button type="button" class="small" onclick="loadSampleLogs()">サンプル</button>
-        <button type="button" class="small primary" onclick="openDataModal()">データ管理</button>
-        <a class="help-link" href="help.html">ガイド</a>
-      </div>
+  <div class="header-top">
+    <div class="title-wrap">
+      <h1>実戦収支ログ</h1>
+      <span class="ver-badge">v2.0.0</span>
     </div>
-    <nav class="global-nav">
-      <a class="gnav-item" href="index.html">狙い台予測</a>
-      <a class="gnav-item" href="estimator.html">設定判別</a>
-      <a class="gnav-item active" href="log.html">実戦収支</a>
-    </nav>
+    <div class="header-right">
+      <button type="button" class="small" onclick="loadSampleLogs()">サンプル</button>
+      <button type="button" class="small" onclick="openDataModal()">データ管理</button>
+      <a class="help-link" href="help.html">ガイド</a>
+    </div>
   </div>
+  <nav class="global-nav">
+    <a class="gnav-item" href="index.html">狙い台予測</a>
+    <a class="gnav-item" href="estimator.html">設定判別</a>
+    <a class="gnav-item active" href="log.html">実戦収支</a>
+  </nav>
 </header>
 
-<main class="container">
-  <div id="handoffBanner"></div>
+<div class="container">
   <div id="backupAlertArea"></div>
+  <div id="handoffBanner"></div>
 
   <div class="tabs">
-    <button type="button" class="tab-btn active" data-tab="input" onclick="switchTab('input')">1. 実戦登録</button>
-    <button type="button" class="tab-btn" data-tab="history" onclick="switchTab('history')">2. 履歴・照合</button>
-    <button type="button" class="tab-btn" data-tab="stats" onclick="switchTab('stats')">3. 収支分析</button>
-    <button type="button" class="tab-btn" data-tab="extra" onclick="switchTab('extra')">4. 検証・共有</button>
+    <button class="tab-btn active" data-tab="input" onclick="switchTab('input')">1. 実戦登録</button>
+    <button class="tab-btn" data-tab="history" onclick="switchTab('history')">2. 履歴・照合</button>
+    <button class="tab-btn" data-tab="stats" onclick="switchTab('stats')">3. 収支・期待値</button>
+    <button class="tab-btn" data-tab="extra" onclick="switchTab('extra')">4. チルト・共有</button>
   </div>
 
-  <!-- パネル1：実戦登録 -->
-  <section class="panel active" id="panel-input">
+  <!-- 1. 実戦登録 -->
+  <section id="panel-input" class="panel active">
     <div class="card">
       <h2>
         <span id="formTitle">実戦データの登録</span>
-        <button type="button" class="small" onclick="resetForm()">フォーム初期化</button>
+        <button class="small" onclick="resetForm()">入力クリア</button>
       </h2>
-      <input type="hidden" id="editId">
+      <input type="hidden" id="editId" value="">
 
-<div class="form-grid">
+      <div class="form-grid">
         <div class="field">
-          <label>稼働日 ※必須</label>
+          <label>稼働日</label>
           <input type="date" id="inDate" onchange="updateLivePreview()">
         </div>
         <div class="field">
@@ -399,142 +447,178 @@
           <input type="text" id="inStore" list="storeList" placeholder="例: マイホールA" oninput="updateLivePreview()">
           <datalist id="storeList"></datalist>
         </div>
-        <div class="quick-chips" id="recentStoreChips"></div>
+      </div>
+      <div class="quick-chip-row" id="recentStoreChips" style="display:none;"></div>
+
+      <div class="form-grid" style="margin-top:10px;">
         <div class="field">
-          <label>機種名 ※必須</label>
+          <label>機種名</label>
           <input type="text" id="inMachine" list="machineList" placeholder="例: マイジャグラーⅥ" oninput="updateLivePreview()">
           <datalist id="machineList"></datalist>
         </div>
         <div class="field">
-          <label>台番号（任意・閉店照合用）</label>
+          <label>台番号 (照合用)</label>
           <input type="number" id="inUnit" inputmode="numeric" placeholder="例: 101">
         </div>
-        <div class="quick-chips" id="recentMachineChips"></div>
       </div>
-      </div>
+      <div class="quick-chip-row" id="recentMachineChips" style="display:none;"></div>
 
-      <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
-          <span style="font-size:11px;color:var(--muted);font-weight:700;">レート・投資・回収</span>
-          <button type="button" class="inline-act-btn" id="bankRateApplyBtn" style="display:none;" onclick="applyBankStoreRate()"></button>
+      <!-- 交換率・投資回収 -->
+      <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
+        <div style="font-size:12px; color:var(--accent); font-weight:700; margin-bottom:6px;">
+          貸出・交換率と投資回収（任意レート・5スロ・貯メダル・台移動対応）
         </div>
-        <div class="rate-presets">
-          <button type="button" onclick="applyRatePreset(46,46)">46/46 (等価)</button>
-          <button type="button" onclick="applyRatePreset(46,50)">46/50 (5.0枚)</button>
-          <button type="button" onclick="applyRatePreset(46,52)">46/52 (5.2枚)</button>
-          <button type="button" onclick="applyRatePreset(46,56)">46/56 (5.6枚)</button>
-          <button type="button" onclick="applyRatePreset(184,200)">5スロ (184/200)</button>
+        <div class="preset-row">
+          <button type="button" class="preset-btn bank-apply" id="bankRateApplyBtn" style="display:none;" onclick="applyBankStoreRate()"></button>
+          <button type="button" class="preset-btn" onclick="applyRatePreset(46, 46)">等価(46/46)</button>
+          <button type="button" class="preset-btn" onclick="applyRatePreset(50, 50)">等価(50/50)</button>
+          <button type="button" class="preset-btn" onclick="applyRatePreset(46, 51.2)">46貸/51.2換</button>
+          <button type="button" class="preset-btn" onclick="applyRatePreset(46, 52)">46貸/52換</button>
+          <button type="button" class="preset-btn" onclick="applyRatePreset(46, 56)">46貸/56換</button>
+          <button type="button" class="preset-btn" onclick="applyRatePreset(200, 200)">5スロ(200/200)</button>
+          <button type="button" class="preset-btn" onclick="applyRatePreset(184, 200)">5スロ(184/200)</button>
         </div>
-
         <div class="form-grid">
           <div class="field">
-            <label>貸出 (枚/千円)</label>
+            <label>貸出(枚/千円)</label>
             <input type="number" step="0.1" id="inLendRate" inputmode="decimal" value="46" oninput="onLendRateInput()">
           </div>
           <div class="field">
-            <label>交換 (枚/千円)</label>
+            <label>交換(枚/千円)</label>
             <input type="number" step="0.1" id="inExchangeRate" inputmode="decimal" value="52" oninput="updateLivePreview()">
           </div>
+        </div>
+        <div class="form-grid" style="margin-top:8px;">
           <div class="field">
             <label>投資区分</label>
             <select id="inInvestType" onchange="updateLivePreview()">
               <option value="cash">現金投資</option>
               <option value="replay">貯メダル再プレイ</option>
-              <option value="carry">台移動（持玉継続）</option>
+              <option value="carry">台移動（持ちメダル）</option>
             </select>
           </div>
           <div class="field">
-            <label>回収の扱い</label>
+            <label>回収の扱い（貯メダル連動）</label>
             <select id="inOutType" onchange="updateLivePreview()">
               <option value="cash">換金する</option>
               <option value="deposit">貯メダルする</option>
-              <option value="carry">次の台へ持ち越す</option>
+              <option value="carry">次の台へ持ち運び（精算なし）</option>
             </select>
           </div>
         </div>
 
-        <div class="form-grid cols-3" style="margin-top:10px;">
+        <div class="form-grid-3" style="margin-top:10px;">
           <div class="field">
-            <label>現金投資 (千円・補助)</label>
-            <input type="number" step="0.5" id="inCashK" inputmode="decimal" placeholder="例: 10" oninput="onCashKInput()">
+            <label><span>現金換算(千円)</span></label>
+            <input type="number" step="0.5" id="inCashK" inputmode="decimal" placeholder="例: 10 → 460枚" oninput="onCashKInput()">
           </div>
           <div class="field">
-            <label><span>総投資枚数 ※必須</span><span id="cashHint" style="color:var(--accent);font-size:10px;"></span></label>
+            <label><span>総投資枚数 (枚)</span><span id="cashHint" style="color:var(--accent);font-size:10px;"></span></label>
             <input type="number" id="inMedalsIn" inputmode="numeric" placeholder="例: 460" oninput="onMedalsInManualInput()">
           </div>
           <div class="field">
-            <label><span>回収枚数 ※必須</span><span id="outHint" style="color:var(--accent);font-size:10px;"></span></label>
-            <input type="number" id="inMedalsOut" inputmode="numeric" placeholder="例: 1200" oninput="updateLivePreview()">
+            <label><span>回収枚数 (枚)</span><span id="outHint" style="color:var(--accent);font-size:10px;"></span></label>
+            <input type="number" id="inMedalsOut" inputmode="numeric" placeholder="例: 1250" oninput="updateLivePreview()">
           </div>
         </div>
-
-        <div class="bank-preview-bar" id="bankPreviewBar"></div>
-        <div class="alert warn" id="replayWarnBar" style="display:none;margin-top:8px;"></div>
-
-        <div class="live-preview">
-          <div class="lp-cell"><div class="lp-lbl">実差枚</div><div class="lp-val" id="lpDiff">-</div></div>
-          <div class="lp-cell"><div class="lp-lbl">現金収支</div><div class="lp-val" id="lpYen">-</div></div>
-          <div class="lp-cell"><div class="lp-lbl">理論期待差枚</div><div class="lp-val" id="lpExpDiff">-</div></div>
-          <div class="lp-cell"><div class="lp-lbl">ヒキ乖離 (運)</div><div class="lp-val" id="lpLuck">-</div></div>
-        </div>
+        <div id="bankPreviewBar" class="bank-hint-bar" style="display:none;"></div>
+        <div id="replayWarnBar" class="bank-warn-bar" style="display:none;"></div>
       </div>
 
-      <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
-        <div style="font-size:11px;color:var(--muted);font-weight:700;margin-bottom:6px;">期待値・稼働詳細（任意）</div>
-        <div class="form-grid cols-3">
+      <!-- 期待値検証＆稼働時間 -->
+      <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
+        <div style="font-size:12px; color:var(--accent); font-weight:700; margin-bottom:6px;">
+          期待値検証＆稼働時間（設定判別ツール連携・任意）
+        </div>
+        <div class="form-grid">
           <div class="field">
             <label>自力回転数 (G)</label>
-            <input type="number" id="inMyGames" inputmode="numeric" placeholder="例: 3500" oninput="updateLivePreview()">
+            <input type="number" id="inMyGames" inputmode="numeric" placeholder="例: 2500" oninput="updateLivePreview()">
           </div>
           <div class="field">
-            <label><span>稼働時間 (h)</span><button type="button" class="inline-act-btn" id="estHoursBtn" style="display:none;" onclick="applyEstimatedHours()"></button></label>
-            <input type="number" step="0.1" id="inHours" inputmode="decimal" placeholder="例: 4.5" oninput="updateLivePreview()">
+            <label>
+              <span>稼働時間 (h・任意)</span>
+              <button type="button" class="inline-act-btn" id="estHoursBtn" style="display:none;" onclick="applyEstimatedHours()"></button>
+            </label>
+            <input type="number" step="0.1" id="inHours" inputmode="decimal" placeholder="例: 3.5" oninput="updateLivePreview()">
           </div>
+        </div>
+        <div class="form-grid" style="margin-top:10px;">
           <div class="field">
             <label>期待機械割 (%)</label>
             <input type="number" step="0.1" id="inExpPayout" inputmode="decimal" placeholder="例: 104.2" oninput="updateLivePreview()">
           </div>
           <div class="field">
             <label>設定4以上 (%)</label>
-            <input type="number" step="0.1" id="inP4Plus" inputmode="decimal" placeholder="例: 68.5">
-          </div>
-          <div class="field">
-            <label>自力BIG (Aタイプ用)</label>
-            <input type="number" id="inMyBig" inputmode="numeric" placeholder="任意">
-          </div>
-          <div class="field">
-            <label>自力REG (Aタイプ用)</label>
-            <input type="number" id="inMyReg" inputmode="numeric" placeholder="任意">
+            <input type="number" step="0.1" id="inP4Plus" inputmode="decimal" placeholder="任意">
           </div>
         </div>
+        <div class="form-grid" style="margin-top:10px;">
+          <div class="field">
+            <label>自力BIG回数 (Aタイプ任意)</label>
+            <input type="number" id="inMyBig" inputmode="numeric" placeholder="空欄可">
+          </div>
+          <div class="field">
+            <label>自力REG回数 (Aタイプ任意)</label>
+            <input type="number" id="inMyReg" inputmode="numeric" placeholder="空欄可">
+          </div>
+        </div>
+        <p style="font-size:11px; color:var(--muted); margin:6px 0 0 0;">
+          ※前任者の回転数は含めず「自分が回したゲーム数」を入力すると、理論期待差枚とヒキ乖離を正確に算出できます。
+        </p>
+      </div>
 
-        <div class="field" style="margin-top:10px;">
-          <label>着席理由タグ（複数選択可）</label>
-          <div class="tag-grid" id="tagGrid"></div>
+      <!-- リアルタイム計算プレビュー -->
+      <div class="live-preview">
+        <div class="lp-item">
+          <div class="lp-lbl">実差枚</div>
+          <div class="lp-val" id="lpDiff">-</div>
         </div>
-        <div class="field" style="margin-top:10px;">
-          <label>メモ</label>
-          <input type="text" id="inMemo" placeholder="例: 特定日・角2で末尾一致">
+        <div class="lp-item">
+          <div class="lp-lbl">現金収支</div>
+          <div class="lp-val" id="lpYen">-</div>
+        </div>
+        <div class="lp-item">
+          <div class="lp-lbl">理論期待差枚</div>
+          <div class="lp-val" id="lpExpDiff">-</div>
+        </div>
+        <div class="lp-item">
+          <div class="lp-lbl">ヒキ乖離 (運)</div>
+          <div class="lp-val" id="lpLuck">-</div>
         </div>
       </div>
 
-      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
-        <button type="button" class="primary" style="flex:1;" onclick="saveLog(false)">実戦ログを保存</button>
-        <button type="button" class="success" id="saveCarryNextBtn" style="display:none;flex:1;" onclick="saveLog(true)">保存して次の台へ移動 →</button>
+      <!-- 着席理由タグ -->
+      <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
+        <div style="font-size:12px; color:var(--muted); margin-bottom:6px;">着席理由タグ（複数選択可）</div>
+        <div class="tag-grid" id="tagGrid"></div>
+      </div>
+
+      <div class="field" style="margin-top:10px;">
+        <label>メモ（任意）</label>
+        <input type="text" id="inMemo" placeholder="例: 末尾3狙い、設定4以上確定画面あり、見切り早すぎた等">
+      </div>
+
+      <div class="btn-row">
+        <button class="primary" onclick="saveLog(false)">実戦ログを保存</button>
+        <button class="success" id="saveCarryNextBtn" style="display:none;" onclick="saveLog(true)">保存して台移動（次台へ）→</button>
       </div>
     </div>
   </section>
 
-  <!-- パネル2：履歴＆閉店照合 -->
-  <section class="panel" id="panel-history">
+  <!-- 2. 履歴・閉店照合 -->
+  <section id="panel-history" class="panel">
     <div class="card">
       <h2>
-        <span>実戦履歴 ＆ 閉店データ照合</span>
-        <span style="font-size:11px;color:var(--muted);" id="historyCount">0件</span>
+        <span>実戦履歴＆閉店データ照合（日付別グループ）</span>
+        <span id="historyCount" style="font-size:12px;color:var(--muted);font-weight:400;"></span>
       </h2>
+      <p style="font-size:11px;color:var(--muted);margin-top:0;">
+        日付ごとに合計差枚・円収支を日計表示します。狙い台予測ツールに同日・同台番号の閉店データがある場合は自動照合します。
+      </p>
       <div class="form-grid" style="margin-bottom:10px;">
         <div class="field">
-          <label>期間</label>
+          <label>期間フィルタ</label>
           <select id="filterPeriod" onchange="renderHistory()">
             <option value="all">全期間</option>
             <option value="month">今月</option>
@@ -543,74 +627,94 @@
         </div>
         <div class="field">
           <label>機種フィルタ</label>
-          <select id="filterMachine" onchange="renderHistory()"></select>
+          <select id="filterMachine" onchange="renderHistory()">
+            <option value="">すべての機種</option>
+          </select>
         </div>
       </div>
       <div id="historyList"></div>
     </div>
   </section>
 
-  <!-- パネル3：収支・期待値分析 -->
-  <section class="panel" id="panel-stats">
+  <!-- 3. 収支・期待値分析 -->
+  <section id="panel-stats" class="panel">
+    <div id="statsAlert"></div>
+
     <div class="card">
       <h2>
-        <span>収支サマリー</span>
+        <span>トータル収支＆期待値サマリー</span>
         <div class="sub-tabs">
           <button type="button" class="sub-tab active" id="rateFilterAll" onclick="setRateFilter('all')">全レート</button>
           <button type="button" class="sub-tab" id="rateFilter20" onclick="setRateFilter('20')">20スロ</button>
           <button type="button" class="sub-tab" id="rateFilterLow" onclick="setRateFilter('low')">低貸</button>
         </div>
       </h2>
-      <div id="statsAlert"></div>
-      <div class="stat-grid cols-3" id="summaryBoxes"></div>
+      <div class="stat-boxes" id="summaryBoxes"></div>
     </div>
 
-    <!-- 貯メダル台帳 -->
+    <!-- 店舗別 貯メダル残高（台帳） -->
     <div class="card">
       <h2>
-        <span>店舗別 貯メダル台帳</span>
-        <button type="button" class="small primary" onclick="addOrEditBankPrompt()">＋店舗を追加 / 編集</button>
+        <span>店舗別 貯メダル残高（台帳）</span>
+        <button type="button" class="small primary" onclick="addOrEditBankPrompt('')">＋残高を手動登録</button>
       </h2>
-      <div class="stat-grid" id="bankSummaryBoxes"></div>
+      <p style="font-size:11px;color:var(--muted);margin-top:0;">
+        実戦登録の「再プレイ／貯メダルする」に連動して自動増減します。「換金」は残高からの精算のみを行い、実戦収支へ二重計上しません。
+      </p>
+      <div class="stat-boxes" id="bankSummaryBoxes" style="grid-template-columns: repeat(2, 1fr);"></div>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>店舗名</th><th>残高</th><th>換金目安</th><th>更新日</th><th>操作</th></tr>
+            <tr>
+              <th>店舗名 (レート・上限)</th>
+              <th>現在残高</th>
+              <th>換金目安</th>
+              <th>更新日</th>
+              <th>操作</th>
+            </tr>
           </thead>
           <tbody id="medalBankBody"></tbody>
         </table>
       </div>
     </div>
 
-    <!-- 収支カレンダー -->
     <div class="card">
-      <h2>月別 収支カレンダー</h2>
+      <h2>月間収支カレンダー</h2>
       <div class="cal-head">
-        <button type="button" class="small" onclick="changeCalMonth(-1)">◀ 前月</button>
-        <strong id="calTitle">-</strong>
-        <button type="button" class="small" onclick="changeCalMonth(1)">翌月 ▶</button>
+        <button type="button" class="small" onclick="changeCalMonth(-1)">← 前月</button>
+        <div class="cal-title" id="calTitle">-</div>
+        <button type="button" class="small" onclick="changeCalMonth(1)">翌月 →</button>
       </div>
       <div class="cal-grid" id="calGrid"></div>
       <div id="calDetailArea"></div>
     </div>
 
-    <!-- 月次収支推移 -->
+    <!-- 月別収支サマリー（月次推移） -->
     <div class="card">
-      <h2>月次収支・期待値サマリー</h2>
+      <h2>月別収支サマリー（月次推移）</h2>
+      <p style="font-size:11px;color:var(--muted);margin-top:0;">
+        上部のレートフィルタに連動した月ごとの成績推移です。実時給は稼働時間が入力された実戦から算出します。
+      </p>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>年月</th><th>戦績</th><th>実差枚</th><th>現金収支</th><th>理論期待</th><th>実時給</th></tr>
+            <tr>
+              <th>年月</th>
+              <th>戦数(勝率)</th>
+              <th>合計差枚</th>
+              <th>現金収支</th>
+              <th>理論期待差枚</th>
+              <th>実時給</th>
+            </tr>
           </thead>
           <tbody id="monthlyStatsBody"></tbody>
         </table>
       </div>
     </div>
 
-    <!-- 店舗別・機種別ランキング -->
     <div class="card">
       <h2>
-        <span>店舗別 / 機種別 成績</span>
+        <span>店舗別・機種別 成績集計</span>
         <div class="sub-tabs">
           <button type="button" class="sub-tab active" id="rankBtnStore" onclick="setRankMode('store')">店舗別</button>
           <button type="button" class="sub-tab" id="rankBtnMachine" onclick="setRankMode('machine')">機種別</button>
@@ -619,82 +723,136 @@
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th id="rankColLabel">店舗名</th><th>戦績</th><th>実差枚</th><th>現金収支</th><th>理論期待</th><th>平均期待割</th></tr>
+            <tr>
+              <th id="rankColLabel">店舗名</th>
+              <th>戦数(勝率)</th>
+              <th>合計差枚</th>
+              <th>合計円収支</th>
+              <th>理論期待差枚</th>
+              <th>平均期待割</th>
+            </tr>
           </thead>
           <tbody id="entityStatsBody"></tbody>
         </table>
       </div>
     </div>
 
-    <!-- 2本線グラフ -->
     <div class="card">
-      <h2>累計 実差枚（青） vs 理論期待差枚（緑）</h2>
-      <div id="dualChartWrap"></div>
+      <h2>累計 実差枚 vs 理論期待差枚 グラフ</h2>
+      <p style="font-size:11px; color:var(--muted); margin-top:0;">
+        自力回転数と期待機械割が入力された実戦のみを時系列で集計しています。緑線（理論）が右肩上がりなら立ち回りは合理的です。
+      </p>
+      <div class="legend-row">
+        <span><span class="legend-dot" style="background:#38bdf8;"></span>実差枚（結果）</span>
+        <span><span class="legend-dot" style="background:#22c55e;"></span>理論期待差枚（実力目安）</span>
+      </div>
+      <div class="chart-wrap" id="dualChartWrap"></div>
     </div>
 
-    <!-- 4象限分析 -->
     <div class="card">
-      <h2>立ち回り4象限（期待値 × 実戦結果）</h2>
+      <h2>立ち回り4象限分析（期待値 × 実戦結果）</h2>
+      <p style="font-size:11px; color:var(--muted); margin-top:0;">
+        ※事後データから算出した期待機械割には「出た台ほど高く判定される事後バイアス」が含まれる点に留意してください。
+      </p>
       <div class="quad-grid" id="quadrantGrid"></div>
     </div>
 
-    <!-- タグ別集計 -->
-    <div class="card">
-      <h2>着席理由タグ別 成績</h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>タグ</th><th>回数</th><th>実差枚</th><th>現金収支</th><th>平均期待割</th><th>理論期待</th></tr>
-          </thead>
-          <tbody id="tagStatsBody"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- ジャグラー限定：BIG/REGヒキ乖離 -->
+    <!-- ジャグラー限定：BIG / REG ヒキ乖離（運の分解） -->
     <div class="card" id="jugglerLuckCard" style="display:none;">
-      <h2>ジャグラー BIG / REG ヒキ乖離レポート</h2>
-      <div class="stat-grid cols-3" id="jugglerLuckSummary"></div>
+      <h2>BIG / REG ヒキ乖離（運の分解・ジャグラー対応機種）</h2>
+      <p style="font-size:11px; color:var(--muted); margin-top:0;">
+        自力G数・期待機械割・自力BIG/REGが入力されたジャグラー系実戦から、推定設定の理論回数に対するヒキの偏りを枚数換算します。
+      </p>
+      <div class="stat-boxes" id="jugglerLuckSummary"></div>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>機種</th><th>総G</th><th>BIG 実/理</th><th>BIG乖離</th><th>REG 実/理</th><th>REG乖離</th><th>合計枚数</th></tr>
+            <tr>
+              <th>機種名</th>
+              <th>総自力G</th>
+              <th>BIG(実/理)</th>
+              <th>BIG乖離</th>
+              <th>REG(実/理)</th>
+              <th>REG乖離</th>
+              <th>合計枚数</th>
+            </tr>
           </thead>
           <tbody id="jugglerLuckBody"></tbody>
         </table>
       </div>
-      <div id="jugglerLuckSkipNote" style="display:none;font-size:11px;color:var(--muted);margin-top:6px;"></div>
+      <p id="jugglerLuckSkipNote" style="font-size:11px; color:var(--muted); margin:6px 0 0 0; display:none;"></p>
     </div>
 
-    <!-- AT機限定：荒波度・資金管理 -->
+    <!-- AT機限定：荒波度・資金管理レポート -->
     <div class="card" id="atVolatilityCard" style="display:none;">
-      <h2>AT機 荒波度・必要資金レポート</h2>
-      <div class="stat-grid cols-3" id="atVolatilitySummary"></div>
+      <h2>荒波度・資金管理レポート（AT機限定）</h2>
+      <p style="font-size:11px; color:var(--muted); margin-top:0;">
+        AT機実戦の投資額と収支の標準偏差（1σ＝ブレ幅の目安）を集計し、必要軍資金の把握に役立てます。
+      </p>
+      <div class="stat-boxes" id="atVolatilitySummary"></div>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>機種</th><th>戦数</th><th>平均投資</th><th>最大投資</th><th>標準偏差(1σ)</th><th>最高差枚</th></tr>
+            <tr>
+              <th>機種名</th>
+              <th>戦数</th>
+              <th>平均投資</th>
+              <th>最大投資</th>
+              <th>標準偏差(1σ)</th>
+              <th>最大差枚</th>
+            </tr>
           </thead>
           <tbody id="atVolatilityBody"></tbody>
         </table>
       </div>
     </div>
+
+    <div class="card">
+      <h2>着席理由タグ別 成績集計</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>タグ</th>
+              <th>回数</th>
+              <th>合計差枚</th>
+              <th>合計円収支</th>
+              <th>平均期待割</th>
+              <th>理論期待差枚</th>
+            </tr>
+          </thead>
+          <tbody id="tagStatsBody"></tbody>
+        </table>
+      </div>
+    </div>
   </section>
 
-  <!-- パネル4：閉店答え合わせ・チルト分析・スコアカード -->
-  <section class="panel" id="panel-extra">
+  <!-- 4. チルト分析・閉店答え合わせ・スコアカード -->
+  <section id="panel-extra" class="panel">
     <div class="card">
-      <h2>閉店データ答え合わせ（ツモ率）</h2>
-      <div class="stat-grid cols-3" id="closingSummaryBoxes"></div>
+      <h2>閉店データ照合（答え合わせサマリー）</h2>
+      <p style="font-size:11px; color:var(--muted); margin-top:0;">
+        狙い台予測ツールの登録データと一致した実戦から、最終的に高挙動だった台をどれくらい掴めていたかを集計します。
+      </p>
+      <div class="stat-boxes" id="closingSummaryBoxes"></div>
     </div>
 
     <div class="card">
-      <h2>チルト（感情稼働・追いかけ）検知レポート</h2>
+      <h2>チルト（メンタル・乱れ打ち）分析</h2>
+      <p style="font-size:11px; color:var(--muted); margin-top:0;">
+        大敗直後の稼働や、同日に負けた後の2台目以降で期待値マイナス稼働が増えていないかを検証します。
+      </p>
       <div id="tiltAlert"></div>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>稼働パターン</th><th>件数</th><th>累計差枚</th><th>平均差枚</th><th>平均期待割</th></tr>
+            <tr>
+              <th>シチュエーション</th>
+              <th>件数</th>
+              <th>合計差枚</th>
+              <th>平均差枚</th>
+              <th>平均期待割</th>
+            </tr>
           </thead>
           <tbody id="tiltTableBody"></tbody>
         </table>
@@ -704,68 +862,86 @@
     <div class="card">
       <h2>
         <span>共有用スコアカード（金額・店舗名 非表示）</span>
-        <select id="cardPeriod" style="width:auto;padding:4px 8px;font-size:11px;" onchange="renderScoreCard()">
+        <select id="cardPeriod" style="width:auto;padding:4px 8px;font-size:12px;" onchange="renderScoreCard()">
           <option value="all">全期間</option>
           <option value="month">今月</option>
           <option value="30d">直近30日</option>
         </select>
       </h2>
-      <div style="text-align:center;margin-bottom:10px;">
-        <canvas id="scoreCardCanvas" width="800" height="470" style="max-width:100%;height:auto;border-radius:10px;border:1px solid var(--border);"></canvas>
+      <p style="font-size:11px; color:var(--muted); margin-top:0;">
+        現金収支（円）や店舗名は一切含めず、差枚・期待値・立ち回り指標だけを画像化します。仲間への共有や振り返りに使えます。
+      </p>
+      <div class="canvas-preview-wrap">
+        <canvas id="scoreCardCanvas" width="800" height="500"></canvas>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button type="button" class="primary" style="flex:1;" onclick="downloadScoreCard()">画像を保存 (PNG)</button>
-        <button type="button" style="flex:1;" onclick="copyScoreCardText()">要約テキストをコピー</button>
+      <div class="btn-row">
+        <button class="primary" onclick="downloadScoreCard()">PNG画像として保存</button>
+        <button class="success" onclick="copyScoreCardText()">テキスト要約をコピー</button>
       </div>
     </div>
   </section>
-</main>
+</div>
 
-<!-- モーダル：データ管理 -->
-<div class="modal-backdrop" id="dataModal">
-  <div class="modal-box">
-    <div class="modal-head">
-      <h3>データ管理 ＆ バックアップ</h3>
-      <button type="button" class="small" onclick="closeDataModal()">閉じる</button>
-    </div>
-    <div class="alert info" id="storageInfoBox"></div>
+<footer>
+  実戦収支＆期待値検証ログ v2.0.0 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
+</footer>
 
-    <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:6px;">実戦収支データ（単体）</div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
-      <button type="button" class="primary small" onclick="exportJSON()">JSON書き出し</button>
-      <button type="button" class="small" onclick="exportCSV()">CSV書き出し</button>
-      <button type="button" class="small" onclick="triggerImport('merge')">JSON統合（マージ）</button>
-      <button type="button" class="small danger" onclick="triggerImport('replace')">JSON上書き復元</button>
-      <input type="file" id="importFile" accept=".json,application/json" onchange="handleImportJSON(event)">
-    </div>
-
-    <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:6px;">全ツール一括バックアップ＆選択復元</div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;">
-      <button type="button" class="success small" onclick="exportFullBundle()">全3領域を一括JSON保存</button>
-      <label class="file-btn small" for="bundleFile">一括JSONを選択復元</label>
-      <input type="file" id="bundleFile" accept=".json,application/json" onchange="handleFullBundleFile(event)">
+<!-- データ管理モーダル -->
+<div id="dataModal" class="modal-backdrop" onclick="if(event.target===this)closeDataModal()">
+  <div class="modal">
+    <h2>個人収支データ管理</h2>
+    <div class="storage-info" id="storageInfoBox"></div>
+    <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px;">個人収支データ単体</div>
+    <div class="btn-row" style="flex-direction:column;margin-top:4px;">
+      <button class="primary" onclick="exportJSON()">収支JSONを書き出し（バックアップ用）</button>
+      <button onclick="exportCSV()">収支CSVを書き出し（Excel/表計算用）</button>
+      <button class="success" onclick="triggerImport('merge')">収支JSONをマージ読み込み</button>
+      <button onclick="triggerImport('replace')">収支JSONを上書き復元</button>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none;" onchange="handleImportJSON(event)">
+      <button onclick="deleteSampleLogs()">検証用サンプルログのみ削除</button>
+      <button class="danger" onclick="clearAllLogs()">個人収支データを全削除</button>
     </div>
 
-    <div class="bundle-panel" id="bundleRestorePanel">
-      <div id="bundleRestoreMeta" style="font-size:11px;color:var(--accent);margin-bottom:6px;font-weight:700;"></div>
-      <label class="bundle-row" id="brRowPred"><input type="checkbox" id="brChkPred"><span id="brLblPred"></span></label>
-      <label class="bundle-row" id="brRowLog"><input type="checkbox" id="brChkLog"><span id="brLblLog"></span></label>
-      <label class="bundle-row" id="brRowCustom"><input type="checkbox" id="brChkCustom"><span id="brLblCustom"></span></label>
-      <div style="display:flex;gap:6px;margin-top:8px;">
-        <button type="button" class="primary small" onclick="executeFullBundleRestore()">選択した領域を復元</button>
-        <button type="button" class="small" onclick="cancelFullBundleRestore()">キャンセル</button>
+    <!-- 全ツール一括バックアップ＆選択復元 -->
+    <div class="bundle-box">
+      <div class="bundle-title">全ツール一括バックアップ＆選択復元（自分用）</div>
+      <p class="bundle-desc">
+        狙い台予測・実戦収支＆貯メダル台帳・カスタム機種の3領域を1つのJSONへ保存します。<strong style="color:#fde68a;">※個人収支を含むため仲間へ共有しないでください。</strong>
+      </p>
+      <div class="btn-row" style="margin-top:0;">
+        <button type="button" class="primary" onclick="exportFullBundle()">全3領域を一括書き出し</button>
+        <button type="button" class="success" onclick="document.getElementById('importFullFile').click()">一括JSONを選択復元</button>
+        <input type="file" id="importFullFile" accept=".json,application/json" style="display:none;" onchange="handleFullBundleFile(event)">
+      </div>
+      <div id="bundleRestorePanel" class="bundle-restore-panel">
+        <div style="font-size:12px;font-weight:700;color:#bae6fd;margin-bottom:4px;" id="bundleRestoreMeta"></div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">復元する領域にチェックを入れてください（選択領域のみ上書き復元）：</div>
+        <label class="chk-row" id="brRowPred">
+          <input type="checkbox" id="brChkPred">
+          <span id="brLblPred">狙い台予測</span>
+        </label>
+        <label class="chk-row" id="brRowLog">
+          <input type="checkbox" id="brChkLog">
+          <span id="brLblLog">実戦収支＆貯メダル台帳</span>
+        </label>
+        <label class="chk-row" id="brRowCustom">
+          <input type="checkbox" id="brChkCustom">
+          <span id="brLblCustom">設定判別 カスタム機種</span>
+        </label>
+        <div class="btn-row" style="margin-top:8px;">
+          <button type="button" onclick="cancelFullBundleRestore()">キャンセル</button>
+          <button type="button" class="primary" onclick="executeFullBundleRestore()">選択領域を上書き復元</button>
+        </div>
       </div>
     </div>
 
-    <div style="margin-top:14px;padding-top:10px;border-top:1px solid var(--border);display:flex;gap:6px;flex-wrap:wrap;justify-content:space-between;">
-      <button type="button" class="small" onclick="deleteSampleLogs()">サンプルログのみ削除</button>
-      <button type="button" class="small danger" onclick="clearAllLogs()">個人収支データを全初期化</button>
+    <div class="btn-row">
+      <button onclick="closeDataModal()">閉じる</button>
     </div>
   </div>
 </div>
 
-<footer>実戦収支ツール v2.0.0（完全ローカル保存）</footer>
-<div class="toast" id="toast"></div>
+<div id="toast" class="toast"></div>
 <script>
 const IS_TEST_ENV = /\/test(\/|$)/i.test(window.location.pathname);
 const LOG_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_personal_log_v1_data';
