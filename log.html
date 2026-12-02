@@ -63,26 +63,54 @@
     border: 1px solid rgba(56, 189, 248, 0.45); white-space: nowrap;
   }
   .help-link:active { opacity: 0.75; }
+
+  /* メイン3ボタン（縦広・強調デザイン） */
   .global-nav {
-    max-width: 860px; margin: 8px auto 0 auto;
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    max-width: 900px; margin: 9px auto 0 auto;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
   }
   .gnav-item {
-    padding: 8px 4px; font-size: 12px; font-weight: 700; text-align: center;
-    border-radius: 8px; text-decoration: none;
-    background: var(--card-alt); color: var(--muted);
-    border: 1px solid var(--border);
+    padding: 11px 6px; font-size: 13px; font-weight: 800; text-align: center;
+    letter-spacing: 0.03em; border-radius: 9px; text-decoration: none;
+    background: linear-gradient(180deg, #2b3a52 0%, #1e293b 100%);
+    color: #cbd5e1;
+    border: 1px solid #475569;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.28);
     display: flex; align-items: center; justify-content: center;
+    transition: transform 0.1s, opacity 0.15s;
   }
-  .gnav-item:active { opacity: 0.75; }
+  .gnav-item:active { transform: translateY(1px); opacity: 0.85; }
   .gnav-item.active {
-    background: var(--accent-dark); color: #fff; border-color: var(--accent);
-    box-shadow: 0 2px 8px rgba(2, 132, 199, 0.35);
+    background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%);
+    color: #ffffff;
+    border-color: #7dd3fc;
+    box-shadow: 0 3px 12px rgba(14, 165, 233, 0.45);
   }
+
+  /* 設定判別ツール専用：画像判別システム起動ボタン */
+  .ocr-hero-btn {
+    width: 100%; padding: 12px 14px; margin-bottom: 12px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, rgba(14, 165, 233, 0.22) 0%, rgba(34, 197, 94, 0.18) 100%);
+    border: 1px solid rgba(56, 189, 248, 0.65);
+    color: #f8fafc;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    text-align: left;
+    box-shadow: 0 3px 10px rgba(2, 132, 199, 0.22);
+  }
+  .ocr-hero-title { font-size: 13px; font-weight: 800; color: #38bdf8; }
+  .ocr-hero-sub { font-size: 11px; color: #cbd5e1; font-weight: 500; margin-top: 2px; }
+  .ocr-hero-badge {
+    font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
+    background: var(--accent-dark); color: #fff; white-space: nowrap;
+  }
+
   @media (max-width: 420px) {
     h1 { font-size: 13px; }
     .header-right button, .header-right .help-link { padding: 4px 6px; font-size: 11px; }
+    .gnav-item { padding: 10px 4px; font-size: 12px; }
   }
+
   .container { max-width: 900px; margin: 0 auto; padding: 12px; }
   .card {
     background: var(--card); border: 1px solid var(--border);
@@ -316,10 +344,10 @@
         <h1>実戦収支ツール</h1>
         <span class="ver-badge">v2.0.0</span>
       </div>
-      <div class="header-right">
-        <a class="help-link" href="help.html">ガイド</a>
+        <div class="header-right">
         <button type="button" class="small" onclick="loadSampleLogs()">サンプル</button>
         <button type="button" class="small primary" onclick="openDataModal()">データ管理</button>
+        <a class="help-link" href="help.html">ガイド</a>
       </div>
     </div>
     <nav class="global-nav">
