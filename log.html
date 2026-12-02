@@ -158,20 +158,31 @@
   }
   .sub-tab.active { background: var(--accent-dark); color: #fff; border-color: var(--accent); }
 
-  .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-  @media (min-width: 640px) { .form-grid.cols-3 { grid-template-columns: repeat(3, 1fr); } }
-  .field { display: flex; flex-direction: column; gap: 4px; }
+  .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: end; }
+  @media (min-width: 640px) { .form-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .field label {
     font-size: 11px; color: var(--muted); font-weight: 600;
     display: flex; justify-content: space-between; align-items: center; gap: 4px;
   }
 
   .quick-chips {
-    display: none; gap: 5px; flex-wrap: wrap; margin-top: 4px;
+    display: none; grid-column: 1 / -1;
+    gap: 5px; flex-wrap: wrap; align-items: center;
+    margin-top: -2px; max-width: 100%;
+  }
+  #recentStoreChips::before {
+    content: "直近店舗:";
+    font-size: 10px; color: var(--muted); font-weight: 700; margin-right: 2px;
+  }
+  #recentMachineChips::before {
+    content: "直近機種:";
+    font-size: 10px; color: var(--muted); font-weight: 700; margin-right: 2px;
   }
   .quick-chip {
-    font-size: 10px; padding: 3px 7px; border-radius: 999px;
+    font-size: 11px; padding: 3px 8px; border-radius: 999px;
     background: var(--bg); border: 1px solid var(--border); color: var(--muted);
+    max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .inline-act-btn {
     padding: 3px 7px; font-size: 10px; background: var(--card-alt);
@@ -378,7 +389,7 @@
       </h2>
       <input type="hidden" id="editId">
 
-      <div class="form-grid">
+<div class="form-grid">
         <div class="field">
           <label>稼働日 ※必須</label>
           <input type="date" id="inDate" onchange="updateLivePreview()">
@@ -387,18 +398,19 @@
           <label>店舗名</label>
           <input type="text" id="inStore" list="storeList" placeholder="例: マイホールA" oninput="updateLivePreview()">
           <datalist id="storeList"></datalist>
-          <div class="quick-chips" id="recentStoreChips"></div>
         </div>
+        <div class="quick-chips" id="recentStoreChips"></div>
         <div class="field">
           <label>機種名 ※必須</label>
           <input type="text" id="inMachine" list="machineList" placeholder="例: マイジャグラーⅥ" oninput="updateLivePreview()">
           <datalist id="machineList"></datalist>
-          <div class="quick-chips" id="recentMachineChips"></div>
         </div>
         <div class="field">
           <label>台番号（任意・閉店照合用）</label>
           <input type="number" id="inUnit" inputmode="numeric" placeholder="例: 101">
         </div>
+        <div class="quick-chips" id="recentMachineChips"></div>
+      </div>
       </div>
 
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
