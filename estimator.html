@@ -395,14 +395,6 @@
   </div>
 </header>
 
-<div style="max-width:860px;margin:10px auto 0 auto;padding:0 12px;">
-  <button type="button" class="ocr-hero-btn" style="margin-bottom:0;" onclick="openOcrEstModal()">
-    <div>
-      <div class="ocr-hero-title">スナップ設定判別（Snap Judge）</div>
-      <div class="ocr-hero-sub">カメラ撮影・スクショから即座に簡易ベイズ推定（データ非保存）</div>
-    </div>
-    <span class="ocr-hero-badge">起動 →</span>
-  </button>
 </div>
 
 <div class="sticky-summary">
@@ -465,12 +457,22 @@
       <span>2. ホール配分（事前確率）</span>
       <span class="tag-pill" id="priorHint">設定1・2比率: -</span>
     </h2>
-    <div class="preset-row">
+ <div class="preset-row">
       <button type="button" class="preset-btn active" data-preset="strict" onclick="setPreset('strict')">通常日（厳しめ）</button>
       <button type="button" class="preset-btn" data-preset="event" onclick="setPreset('event')">特定日（バランス）</button>
       <button type="button" class="preset-btn" data-preset="flat" onclick="setPreset('flat')">フラット（均等）</button>
     </div>
   </div>
+
+  <!-- スナップ設定判別（Snap Judge）起動バナー -->
+  <button type="button" class="ocr-hero-btn" onclick="openOcrEstModal()">
+    <div>
+      <div class="ocr-hero-title">スナップ設定判別（Snap Judge）</div>
+      <div class="ocr-hero-sub">カメラ・画像から即座に簡易ベイズ推定（データ非保存）</div>
+      <div class="ocr-hero-sub" style="color:#fde68a;margin-top:3px;">※上の「1.機種選択」「2.ホール配分」を設定してから起動してください</div>
+    </div>
+    <span class="ocr-hero-badge">起動 →</span>
+  </button>
 
   <!-- 3. 基本データ入力 -->
   <div class="card">
