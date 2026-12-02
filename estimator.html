@@ -170,6 +170,10 @@
   .quick-chips {
     display: none; gap: 6px; flex-wrap: wrap; margin-top: 8px; align-items: center;
   }
+  #recentMachineChips::before {
+    content: "直近機種:";
+    font-size: 11px; color: var(--muted); font-weight: 700; margin-right: 2px;
+  }
   .quick-chip {
     font-size: 11px; padding: 4px 9px; border-radius: 999px;
     background: var(--bg); border: 1px solid var(--border); color: var(--muted);
@@ -395,8 +399,6 @@
   </div>
 </header>
 
-</div>
-
 <div class="sticky-summary">
   <div class="sticky-inner">
     <div class="sum-grid">
@@ -523,12 +525,14 @@
         <span class="sub-title">換金ギャップ考慮（残り3,000G想定）</span>
         <select id="gapRateSelect" style="width:auto;padding:4px 8px;font-size:11px;" onchange="recalc(false)">
           <option value="46_46">20スロ 等価 (46貸/46換)</option>
+          <option value="50_50">20スロ 等価 (50貸/50換)</option>
           <option value="46_50">20スロ 5.0枚 (46貸/50換)</option>
+          <option value="46_51.2">20スロ 5.1枚 (46貸/51.2換)</option>
           <option value="46_52" selected>20スロ 5.2枚 (46貸/52換)</option>
           <option value="46_56">20スロ 5.6枚 (46貸/56換)</option>
+          <option value="200_200">5スロ 等価 (200貸/200換)</option>
           <option value="184_184">5スロ 等価 (184貸/184換)</option>
-          <option value="184_200">5スロ 非等価 (184貸/200換)</option>
-        </select>
+          <option value="184_200">5スロ 非等価 (184貸/200換)</option>        </select>
       </div>
       <div class="gap-grid" id="gapGrid"></div>
       <div class="gap-note" id="gapNote"></div>
@@ -2129,7 +2133,7 @@ function onMachineChange() {
   const slot = getActiveSlot();
   inputs = { ...slot.inputs };
   diffHelperOpen = false;
-  document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === currentPreset));
+  document.querySelectorAll('.preset-btn[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === currentPreset));
   renderRecentMachineChips();
   renderMachineUI();
   syncAtSimInputsFromState();
@@ -2139,7 +2143,7 @@ function onMachineChange() {
 
 function setPreset(p) {
   currentPreset = p;
-  document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === p));
+  document.querySelectorAll('.preset-btn[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === p));
   recalc(true);
   saveDraft();
 }
@@ -3827,7 +3831,7 @@ loadCustomMachines();
 loadDraft();
 checkIncomingHandoff();
 initMachineSelect();
-document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === currentPreset));
+document.querySelectorAll('.preset-btn[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === currentPreset));
 renderMachineUI();
 syncAtSimInputsFromState();
 recalc(true);
