@@ -3,11 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>ガイド・マニュアル v2.0.0</title>
+<title>使い方ガイド＆更新履歴 v2.0.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
   :root {
@@ -33,40 +31,37 @@
     background: var(--bg); color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
     font-size: 14px; line-height: 1.6;
-    padding-bottom: 48px;
+    padding-bottom: 44px;
   }
   header {
     background: #0b1120; border-bottom: 1px solid var(--border);
-    padding: 8px 12px; position: sticky; top: 0; z-index: 60;
+    padding: 9px 12px; position: sticky; top: 0; z-index: 60;
   }
-  .header-inner { max-width: 860px; margin: 0 auto; }
   .header-top {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    max-width: 860px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
   }
-  .title-wrap { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  h1 { margin: 0; font-size: 15px; font-weight: 800; letter-spacing: 0.02em; }
+  .title-wrap { display: flex; align-items: center; gap: 6px; }
+  h1 { margin: 0; font-size: 15px; font-weight: 700; white-space: nowrap; }
   .ver-badge {
     font-size: 10px; font-weight: 700; padding: 2px 6px;
     border-radius: 999px; background: rgba(56, 189, 248, 0.18); color: var(--accent);
-    border: 1px solid rgba(56, 189, 248, 0.4);
+    border: 1px solid rgba(56, 189, 248, 0.35); white-space: nowrap;
   }
   .test-badge {
     font-size: 10px; font-weight: 800; padding: 2px 6px;
     border-radius: 999px; background: rgba(239, 68, 68, 0.22); color: #fca5a5;
-    border: 1px solid rgba(239, 68, 68, 0.65);
+    border: 1px solid rgba(239, 68, 68, 0.65); white-space: nowrap;
   }
-  .header-right { display: flex; gap: 5px; align-items: center; margin-left: auto; flex-wrap: wrap; }
+  .header-right { display: flex; gap: 6px; align-items: center; margin-left: auto; }
   .help-link {
-    font-size: 11px; font-weight: 600; padding: 5px 8px;
+    font-size: 11px; font-weight: 700; padding: 5px 8px;
     border-radius: 8px; text-decoration: none;
-    background: var(--card-alt); color: var(--accent);
-    border: 1px solid rgba(56, 189, 248, 0.45); white-space: nowrap;
+    background: var(--accent-dark); color: #fff;
+    border: 1px solid var(--accent); white-space: nowrap;
   }
-  .help-link:active { opacity: 0.75; }
-
-  /* メイン3ボタン（縦広・強調デザイン） */
   .global-nav {
-    max-width: 900px; margin: 9px auto 0 auto;
+    max-width: 860px; margin: 9px auto 0 auto;
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
   }
   .gnav-item {
@@ -80,196 +75,332 @@
     transition: transform 0.1s, opacity 0.15s;
   }
   .gnav-item:active { transform: translateY(1px); opacity: 0.85; }
-  .gnav-item.active {
-    background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%);
-    color: #ffffff;
-    border-color: #7dd3fc;
-    box-shadow: 0 3px 12px rgba(14, 165, 233, 0.45);
-  }
-
-  /* 設定判別ツール専用：画像判別システム起動ボタン */
-  .ocr-hero-btn {
-    width: 100%; padding: 12px 14px; margin-bottom: 12px;
-    border-radius: 10px;
-    background: linear-gradient(135deg, rgba(14, 165, 233, 0.22) 0%, rgba(34, 197, 94, 0.18) 100%);
-    border: 1px solid rgba(56, 189, 248, 0.65);
-    color: #f8fafc;
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    text-align: left;
-    box-shadow: 0 3px 10px rgba(2, 132, 199, 0.22);
-  }
-  .ocr-hero-title { font-size: 13px; font-weight: 800; color: #38bdf8; }
-  .ocr-hero-sub { font-size: 11px; color: #cbd5e1; font-weight: 500; margin-top: 2px; }
-  .ocr-hero-badge {
-    font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
-    background: var(--accent-dark); color: #fff; white-space: nowrap;
-  }
-
   @media (max-width: 420px) {
     h1 { font-size: 13px; }
-    .header-right button, .header-right .help-link { padding: 4px 6px; font-size: 11px; }
     .gnav-item { padding: 10px 4px; font-size: 12px; }
   }
+
   .container { max-width: 860px; margin: 0 auto; padding: 12px; }
+
+  .tabs {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;
+    margin-bottom: 12px;
+  }
+  .tab-btn {
+    padding: 9px 6px; font-size: 13px; text-align: center; cursor: pointer;
+    background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    border-radius: 8px; font-weight: 700; font-family: inherit;
+  }
+  .tab-btn.active { background: var(--accent-dark); color: #fff; border-color: var(--accent); }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
   .card {
     background: var(--card); border: 1px solid var(--border);
     border-radius: var(--radius); padding: 14px; margin-bottom: 12px;
   }
-  .card h2 {
-    margin: 0 0 10px 0; font-size: 14px; color: var(--accent);
-    display: flex; justify-content: space-between; align-items: center; gap: 8px;
-  }
+  .card h2 { margin: 0 0 10px 0; font-size: 15px; color: var(--text); }
 
-  /* シングルオープン・アコーディオン */
-  details.acc {
-    background: var(--bg); border: 1px solid var(--border);
-    border-radius: 8px; margin-bottom: 8px; overflow: hidden;
+  details {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px 14px; margin-bottom: 10px;
   }
-  details.acc summary {
-    padding: 10px 12px; cursor: pointer; font-weight: 700; font-size: 13px;
+  details.limit-box {
+    border-color: rgba(245, 158, 11, 0.55);
+  }
+  details.limit-box summary {
+    color: #fbbf24;
+  }
+  summary {
+    cursor: pointer; font-weight: 700; font-size: 14px; color: var(--accent);
     list-style: none; display: flex; justify-content: space-between; align-items: center;
-    user-select: none;
   }
-  details.acc summary::-webkit-details-marker { display: none; }
-  details.acc summary::after {
-    content: '＋'; color: var(--accent); font-weight: 800; font-size: 14px;
-  }
-  details.acc[open] summary::after { content: '－'; }
-  details.acc[open] summary {
-    border-bottom: 1px solid var(--border); color: var(--accent);
-    background: rgba(56, 189, 248, 0.06);
-  }
-  .acc-body { padding: 10px 12px; font-size: 13px; }
-  .acc-body ul, .acc-body ol { margin: 6px 0; padding-left: 18px; }
-  .acc-body li { margin-bottom: 5px; }
-  .acc-body p { margin: 6px 0; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "▼"; font-size: 11px; color: var(--muted); flex-shrink: 0; margin-left: 8px; }
+  details[open] summary::after { content: "▲"; }
+  .detail-body { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 13px; }
+  .detail-body p { margin: 0 0 8px 0; }
+  .detail-body ul, .detail-body ol { margin: 0 0 8px 0; padding-left: 20px; }
+  .detail-body li { margin-bottom: 5px; }
 
-  code {
-    background: var(--card-alt); color: #e2e8f0; padding: 1px 5px;
-    border-radius: 4px; font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  .flow-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px;
   }
+  @media (min-width: 600px) { .flow-grid { grid-template-columns: repeat(4, 1fr); } }
+  .flow-step {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px; font-size: 12px;
+  }
+  .flow-num { font-size: 11px; font-weight: 800; color: var(--accent); margin-bottom: 3px; }
+  .flow-title { font-weight: 700; margin-bottom: 4px; color: var(--text); }
+  .flow-desc { font-size: 11px; color: var(--muted); }
 
   .alert {
-    padding: 9px 11px; border-radius: 8px; font-size: 12px; margin: 8px 0;
-    border: 1px solid var(--border);
+    padding: 10px 12px; border-radius: 8px; margin: 8px 0;
+    font-size: 12px; border: 1px solid transparent;
   }
-  .alert.info { background: rgba(56, 189, 248, 0.10); border-color: rgba(56, 189, 248, 0.35); }
-  .alert.warn { background: var(--amber-bg); border-color: rgba(245, 158, 11, 0.45); }
+  .alert.warn { background: var(--amber-bg); border-color: rgba(245,158,11,0.4); color: #fde68a; }
+  .alert.danger { background: var(--red-bg); border-color: rgba(239,68,68,0.4); color: #fecaca; }
+  .alert.info { background: rgba(56,189,248,0.12); border-color: rgba(56,189,248,0.35); color: #bae6fd; }
 
-  /* バージョン履歴 */
-  .ver-group {
-    background: var(--bg); border: 1px solid var(--border);
-    border-radius: 8px; padding: 10px 12px; margin-bottom: 10px;
-  }
+  .ver-group { margin-bottom: 14px; }
+  .ver-group:last-child { margin-bottom: 0; }
   .ver-head {
-    display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
-    margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1px solid var(--border);
   }
   .ver-tag {
-    font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px;
+    font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px;
     background: rgba(56, 189, 248, 0.16); color: var(--accent);
     border: 1px solid rgba(56, 189, 248, 0.4);
   }
-  .ver-tag.tool-est {
-    background: rgba(34, 197, 94, 0.15); color: #4ade80;
-    border-color: rgba(34, 197, 94, 0.4);
-  }
   .ver-tag.tool-log {
-    background: rgba(245, 158, 11, 0.15); color: #fbbf24;
-    border-color: rgba(245, 158, 11, 0.4);
+    background: var(--green-bg); color: #4ade80; border-color: rgba(34, 197, 94, 0.4);
   }
-  .ver-list { margin: 0; padding-left: 18px; font-size: 12px; }
-  .ver-list li { margin-bottom: 5px; }
-
-  footer { text-align: center; font-size: 11px; color: var(--muted); margin-top: 16px; padding: 0 12px; }
+  .ver-tag.tool-est {
+    background: var(--amber-bg); color: #fbbf24; border-color: rgba(245, 158, 11, 0.4);
+  }
+  .ver-list { margin: 0; padding-left: 18px; font-size: 12px; color: var(--text); }
+  .ver-list li { margin-bottom: 4px; }
+  code {
+    background: var(--bg); padding: 1px 5px; border-radius: 4px;
+    font-size: 12px; border: 1px solid var(--border); color: #bae6fd;
+  }
+  footer {
+    text-align: center; color: var(--muted); font-size: 11px;
+    margin-top: 24px; padding: 12px; border-top: 1px solid var(--border);
+  }
 </style>
 </head>
 <body>
 
 <header>
-  <div class="header-inner">
-    <div class="header-top">
-      <div class="title-wrap">
-        <h1>ガイド・マニュアル</h1>
-        <span class="ver-badge">v2.0.0</span>
-      </div>
-      <div class="header-right">
-        <a class="help-link" href="help.html">ガイド</a>
-      </div>
+  <div class="header-top">
+    <div class="title-wrap">
+      <h1>使い方ガイド＆履歴</h1>
+      <span class="ver-badge">v2.0.0</span>
     </div>
-    <nav class="global-nav">
-      <a class="gnav-item" href="index.html">狙い台予測</a>
-      <a class="gnav-item" href="estimator.html">設定判別</a>
-      <a class="gnav-item" href="log.html">実戦収支</a>
-    </nav>
+    <div class="header-right">
+      <a class="help-link" href="help.html">ガイド</a>
+    </div>
   </div>
+  <nav class="global-nav">
+    <a class="gnav-item" href="index.html">狙い台予測</a>
+    <a class="gnav-item" href="estimator.html">設定判別</a>
+    <a class="gnav-item" href="log.html">実戦収支</a>
+  </nav>
 </header>
 
-<main class="container">
+<div class="container">
+  <div class="tabs">
+    <button type="button" class="tab-btn active" data-tab="manual" onclick="switchTab('manual')">簡易マニュアル</button>
+    <button type="button" class="tab-btn" data-tab="changelog" onclick="switchTab('changelog')">バージョン履歴</button>
+  </div>
+
   <!-- 1. 簡易マニュアル -->
-  <div class="card">
-    <h2>1. 簡易マニュアル（タップで開閉）</h2>
-
-    <details class="acc" open>
-      <summary>1. ツール全体の構成と連携フロー</summary>
-      <div class="acc-body">
-        <p>本システムはサーバーへ一切データを送信せず、端末内のブラウザ（<code>localStorage</code>）だけで完結する3ツール構成です。</p>
-        <ol>
-          <li><strong>狙い台予測（index.html）:</strong> ホールの閉店データを蓄積し、店舗ベース・上げ/据え置き傾向・並び・島配置・末尾から翌日の狙い台をスコアリングします。</li>
-          <li><strong>設定判別（estimator.html）:</strong> 稼働中のデータからベイズ推定で設定期待度・期待機械割・ヤメ時を算出します。予測ランキングの「判別へ →」から店舗名・機種・台番を引き継げます。</li>
-          <li><strong>実戦収支（log.html）:</strong> 投資・回収・貯メダル残高・理論期待差枚・ヒキ乖離を記録し、狙い台予測の閉店データと自動照合して「最終ツモ率」を検証します。</li>
-        </ol>
+  <section id="panel-manual" class="panel active">
+    <div class="card">
+      <h2>3ツールの基本フロー（店舗名リレー＆双方向連携）</h2>
+      <div class="flow-grid">
+        <div class="flow-step">
+          <div class="flow-num">STEP 1</div>
+          <div class="flow-title">狙い台予測 → 判別へ</div>
+          <div class="flow-desc">ランキング各行の「判別へ →」から店舗名・機種・台番を空きスロットへ直接セット。</div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">STEP 2</div>
+          <div class="flow-title">設定判別（最大3台比較）</div>
+          <div class="flow-desc">直近2機種切替・片手カウンター・Snap Judge（画像OCR簡易判定）で続行可否を判断。</div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">STEP 3</div>
+          <div class="flow-title">収支記録へ → 一括連携</div>
+          <div class="flow-desc">店舗名・機種・台番・自力G・期待割を転送し、台帳レート・残枠・台移動ボタンで登録。</div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">STEP 4</div>
+          <div class="flow-title">狙い台予測へ → 閉店検証</div>
+          <div class="flow-desc">判別から狙い台予測へデータ仮セット→店舗確認（相違時は1タップ切替）して保存。</div>
+        </div>
       </div>
-    </details>
+    </div>
 
-    <details class="acc">
-      <summary>2. 狙い台予測ツール（index.html）の使い方</summary>
-      <div class="acc-body">
+    <!-- 最重要：分析の前提条件と統計的限界 -->
+    <details class="limit-box">
+      <summary>【必読】分析モデルの前提条件と限界（誤用防止ガイド）</summary>
+      <div class="detail-body">
+        <p>本ツール群は統計モデルに基づく<strong>意思決定の補助ツール</strong>です。数値の過信やデータ汚染を防ぐため、以下の前提と制約を踏まえて活用してください。</p>
         <ul>
-          <li><strong>店舗・特定日ルール:</strong> 「特定日」ボタンから〇のつく日・毎月固定日・ゾロ目を設定すると、稼働日や翌日予測の日区分が自動判定されます。</li>
-          <li><strong>スマート一括取込:</strong> データサイト等からコピーしたテキストを1行1台で貼り付けると、確率表記（<code>1/125.0</code>）やカンマを自動除去してプレビュー表示します。<strong>「画像からテキスト抽出 (β)」</strong>を使えば、スクリーンショットや写真からOCRでテキストを流し込むことも可能です。</li>
-          <li><strong>データ汚染防止:</strong> 手動登録・一括取込ともに、回転数超過などの回数矛盾はブロックされ、未来日や桁ミス（<code>12,000G</code>超・<code>±30,000枚</code>超）は確認ダイアログが表示されます。</li>
-          <li><strong>集計期間フィルタ:</strong> 店舗ベース・傾向分析・狙い台予測の各タブでは、全期間／直近30日／直近14日を切り替えられます。配置変更やリニューアル後は直近期間に絞るとノイズを減らせます。</li>
+          <li><strong>設定判別（ベイズ推定・差枚補助・示唆）の限界:</strong>
+            <ul>
+              <li><strong>試行回数不足:</strong> 総回転数が2,000G未満の段階では確率のブレが極めて大きく、実測値よりも「ホール配分モデル（事前確率）」の影響が強く出ます。</li>
+              <li><strong>非公表数値の扱い:</strong> ジャグラーのブドウ・単独REG確率などメーカー非公表の項目は、前作や解析推定値を代替使用しています。また、AT機の「示唆演出カウンター」は正確な振分が非公表の機種が多いため、ベイズ推定の確率には混ぜない独立した参考指標としています。</li>
+              <li><strong>差枚計算補助の適用範囲:</strong> ジャグラーの「計算補助（投資・現在持ちメダルから差枚算出）」は<strong>朝一0Gからの自力稼働専用</strong>です。前任者の稼働がある空き台に自分の投資・持ちメダルを入れると、逆算ブドウ確率が大きく歪みます。</li>
+            </ul>
+          </li>
+          <li><strong>ツール間データ連携の安全制約（意図しない自動上書きの防止）:</strong>
+            <ul>
+              <li><strong>台番号の厳格抽出:</strong> 設定判別から実戦収支・狙い台予測へ渡す台番号は、スロットラベル内に<strong>数値の塊がちょうど1つだけ含まれる場合</strong>（例：<code>101</code> / <code>101番台</code> / <code>角台 101</code>）のみ抽出します。<code>角2 101</code> のように複数数値が混ざる場合は誤抽出防止のため空欄になります。</li>
+              <li><strong>自力BIG/REGの引き継ぎ条件:</strong> 設定判別から実戦収支へのBIG/REG転送は、Aタイプで<strong>朝一0G稼働（自力G数 ＝ 総回転数）と完全一致した場合のみ</strong>実行します（詳細枠または片手カウンター内の <code>朝一0G同期</code> ボタンで1タップ設定可能）。途中稼働台では前任者分の混入を防ぐため空欄になります。</li>
+              <li><strong>閉店データ送信時の店舗確認:</strong> 設定判別から狙い台予測へデータ送信した直後は自動保存されません。遷移先の上部バナーで<strong>対象店舗（送信元店舗と異なる場合は1タップ切替ボタンを表示）と稼働日</strong>を確認してから保存してください。</li>
+            </ul>
+          </li>
+          <li><strong>AT機シミュレーター（天井・モンテカルロ）の限界:</strong>
+            <ul>
+              <li>本モデルは「天井まで現在の期待設定の初当たり確率で均等に抽選される（打ち切り幾何分布）」「獲得枚数は荒波度プリセットの対数正規分布に従う」という理論近似です。</li>
+              <li><strong>規定G数ゾーンの偏り・有利区間差枚による優遇/冷遇・モード滞在は非考慮</strong>です。朝一リセット等の短縮天井は自動判定されないため、天井G数欄を手動で書き換えて使用してください。</li>
+            </ul>
+          </li>
+          <li><strong>狙い台予測の限界:</strong>
+            <ul>
+              <li>蓄積データが少ない段階（延べ20～30台未満）では、たまたま出た台や末尾に高スコアが偏ります。集計期間フィルタ（直近14日・30日）は営業方針変化の検知に有効ですが、期間を絞るほどサンプル不足によるブレが大きくなる点に留意してください。</li>
+              <li>「4. 狙い台予測」の「予測日の日区分」は上部アラート（対象日区分のホール還元度判定）にのみ使用し、下の台別ランキングスコアは対象期間内の全データから算出しています。</li>
+              <li>AT機は1台の万枚等で「平均差枚」が大きく跳ね上がるため、必ずAT機専用の<strong>「差枚中央値」と「プラス台率」</strong>を併せて確認してください。</li>
+              <li>Aタイプの「機種ベース設定」は標準ジャグラー10機種のスペック表に一致する機種のみ推定設定を算出します（未対応Aタイプ機種は誤計算防止のため総合算・総REGのみ表示）。</li>
+              <li>店舗別の特定日自動判定は、日本の国民の祝日および新台入替日を自動判定できません。祝日・新台入替日は日区分プルダウンから手動で切り替えてください。</li>
+            </ul>
+          </li>
+          <li><strong>実戦収支・期待値検証の限界:</strong>
+            <ul>
+              <li><strong>事後バイアス:</strong> 実戦後のデータから算出した期待機械割は「出た台ほど高く判定されやすい」性質があります。理論期待差枚や4象限分析は絶対値ではなく傾向把握用として扱ってください。</li>
+              <li><strong>自力回転数と稼働時間概算:</strong> 前任者の回転数を含めると理論期待差枚とヒキ乖離が大きく歪みます。また、「BIG/REGヒキ乖離レポート」は標準ジャグラー10機種のみを集計対象とし、未対応Aタイプ機種は誤計算防止のため対象外としています。稼働時間の概算入力ボタン（Aタイプ約750G/h・AT機約550G/h）は目安値のため、AT消化時間や休憩があった場合は手動で微調整してください。</li>
+            </ul>
+          </li>
         </ul>
       </div>
     </details>
 
-    <details class="acc">
-      <summary>3. 設定判別ツール（estimator.html）の使い方</summary>
-      <div class="acc-body">
+    <details>
+      <summary>1. ホーム画面アプリ化（PWA）とオフライン利用・更新手順</summary>
+      <div class="detail-body">
         <ul>
-          <li><strong>複数台比較スロット（最大3台）＆店舗名リレー:</strong> 同一機種内で <code>Slot A / Slot B / Slot C</code> を同時保持。台番やメモを入力するとタブ表示が入力名へ切り替わり、2台以上入力すると比較表が自動表示されます。狙い台予測から渡された店舗名も保持し、収支記録・狙い台予測へそのまま引き継ぎます。</li>
-          <li><strong>片手小役カウンター:</strong> ジャグラーのブドウ・単独/チェリー重複REGやAT機の小役を大きなタップボタンでカウントできます。誤タップ修正（-1）や朝一0G同期に対応。</li>
-          <li><strong>換金ギャップ＆シミュレーター:</strong> 20スロ・5スロ（2,500円基準自動切替）の換金ギャップを考慮した実質ボーダーを表示。Aタイプはノーボーナス撤退G数、AT機は天井必要投資・モンテカルロ試算に対応します。</li>
-          <li><strong>カスタム機種ビルダー:</strong> 「＋機種管理」から未収録の新台（5段階／6段階、Aタイプ／AT機）を追加・JSON共有できます。機械割 <code>50〜200%</code>・確率分母 <code>1.01</code>以上の範囲チェック付きです。</li>
-          <li><strong>スナップ設定判別（Snap Judge）(β):</strong> ヘッダーから起動できるデータ非保存の簡易判定モーダルです（詳細は項目5を参照）。</li>
+          <li><strong>ホーム画面への追加:</strong>
+            <ul>
+              <li><strong>Android (Chrome):</strong> 右上メニュー「アプリをインストール」または「ホーム画面に追加」。</li>
+              <li><strong>iPhone (Safari):</strong> 下部共有ボタン（□↑）→「ホーム画面に追加」。</li>
+            </ul>
+          </li>
+          <li><strong>オフライン動作（弱電界ホール対策）:</strong> 一度オンラインで開くと全ページが端末にキャッシュされます。通信が不安定なホール内でも、2.5秒以内に応答がない場合は自動でキャッシュ表示へ切り替わり、設定判別や収支入力を継続できます（※画像OCR機能のみオンライン環境が必要です）。</li>
+          <li><strong>ツール更新時の反映手順:</strong> バージョンアップ後は、オンライン状態でアプリを<strong>「一度開く → アプリを完全終了（タスクキル） → 再起動」</strong>することで最新版へ切り替わります（キャッシュ更新で保存データは消えません）。</li>
+        </ul>
+        <div class="alert warn">
+          <strong>iPhone（iOS）利用時の重要注意:</strong> iOSの仕様上、通常のSafariと「ホーム画面に追加したアプリ」では保存データが分離されます。ホーム画面アプリへ移行する際は、先にSafari側で全ツール一括バックアップ（または各JSON書き出し）を行い、ホーム画面アプリ側から読み込んでください。
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary>2. データ保存・一括バックアップ・仲間内共有（JSON / CSV）</summary>
+      <div class="detail-body">
+        <ul>
+          <li><strong>完全ローカル保存:</strong> 全データは端末内に保存され、外部サーバーへは送信されません。端末の故障やブラウザ履歴削除に備え、定期的にJSONバックアップを保存してください。</li>
+          <li><strong>全ツール一括バックアップ＆選択復元（自分用）:</strong> <code>狙い台予測</code> および <code>実戦収支</code> の「データ管理」モーダルから、3領域（狙い台予測・実戦収支＆貯メダル台帳・カスタム機種）を1つのファイル（<code>slot_tools_full_backup_YYYY-MM-DD.json</code>）へ一括保存できます。復元時はチェックを入れた領域のみ上書き復元できます。</li>
+          <li><strong>仲間内共有時のデータ分離:</strong> 仲間と店舗データを共有・分担入力する際は、必ず<strong>狙い台予測単体のJSON書き出し／マージ読み込み</strong>を使用してください。一括バックアップJSONには個人収支・貯メダル残高が含まれるため、他者へ送信しないでください。</li>
+          <li><strong>実戦収支のJSONマージ:</strong> 複数端末で記録した収支JSONを統合する際、新規店舗の台帳残高はそのまま取り込みつつ、既存店舗に追加・更新されたログ分の増減のみ台帳へ整合反映します。</li>
+          <li><strong>CSVエクスポート:</strong> 予測・収支ともにExcelやスプレッドシートでそのまま開けるCSV出力に対応しています。</li>
         </ul>
       </div>
     </details>
 
-    <details class="acc">
-      <summary>4. 実戦収支ツール（log.html）の使い方</summary>
-      <div class="acc-body">
+    <details>
+      <summary>3. 狙い台予測ツールの機能と使い分け</summary>
+      <div class="detail-body">
+        <p>対象機種の判定方式に応じて、Aタイプ／AT機の専用カードおよび列表示（合算／初当確率）が自動で切り替わります（標準21機種＋自由追加）。</p>
         <ul>
-          <li><strong>貯メダル台帳＆再プレイ上限:</strong> 投資区分「貯メダル再プレイ」・回収の扱い「貯メダルする」を選ぶと、店舗別の貯メダル残高が自動増減します。1日再プレイ上限を設定しておくと残枠のワンタップ入力・超過警告が使えます。</li>
-          <li><strong>理論期待差枚とヒキ乖離:</strong> 設定判別ツールから「収支記録へ →」で期待機械割と自力G数を引き継ぐと、実差枚を「理論期待値」と「運（ヒキ乖離）」に分解して4象限分析・2本線グラフで可視化します。</li>
-          <li><strong>閉店データ照合:</strong> 狙い台予測ツールに同日・同台番の閉店データが登録されていると、履歴カードと「検証・共有」タブで最終挙動とツモ率を自動照合します。</li>
-          <li><strong>共有用スコアカード:</strong> 金額・店舗名を非表示にしたPNG画像を生成でき、仲間内での振り返り共有に使えます。</li>
+          <li><strong>集計期間フィルタ＆省力化機能:</strong>
+            <ul>
+              <li><strong>集計期間フィルタ（全期間／直近30日／直近14日）:</strong> 分析系3タブ（店舗ベース・傾向分析・狙い台予測）の上部から対象期間を切り替えられます。対象データの最新登録日を起点として絞り込むため、ホールの営業方針変化や特定日の弱体化を検知できます（データ入力タブは常に全期間表示）。</li>
+              <li><strong>カスタム機種の1タップ取込:</strong> 「＋追加 / 設定」モーダルの新規追加モードで、設定判別ツールに登録済みのカスタム機種から名称・判定方式（A/AT）を1タップで取り込めます。</li>
+              <li><strong>店舗別 特定日ルール＆翌日予測遷移:</strong> 対象店舗横の <code>特定日</code> ボタンから「○のつく日」「毎月の固定日」「ゾロ目（11・22日／月日ゾロ目）」を設定すると、稼働日・予測日の日区分が自動判定されます。登録一覧下部の <code>この日のデータで翌日予測へ →</code> から即座に翌日ランキングへ移動できます。</li>
+              <li><strong>登録済み直近日付チップ:</strong> 「1. データ入力」の稼働日欄直下に登録済みの直近日付（最大5日・台数付き）を表示し、1タップで過去日データの確認・修正へ移動できます。</li>
+              <li><strong>ランキング → 設定判別連携:</strong> 狙い台ランキング各行の <code>判別へ →</code> ボタンから、対象店舗・機種・台番号を設定判別ツールの空きスロットへ直接引き渡せます。</li>
+              <li><strong>スマート一括取込の列順記憶＆画像OCR支援:</strong> サイト画面コピーの列順（標準／サイトセブン系／AT機簡易）を、確定登録時に「店舗×機種」単位で記憶し、次回は自動で初期選択します。また <code>画像からテキスト抽出 (β)</code> により、スクリーンショット等から数値を抽出して貼り付け欄へ流し込めます。</li>
+            </ul>
+          </li>
+          <li><strong>共通分析機能:</strong> 店舗全体（全機種横断）集計、島配置設定（<code>101-104, 105-108</code> 等で角台・角2分析＆別島またぎ防止）、店舗・機種・サンプル個別削除（サンプル読込時は島配置も自動セット）。</li>
+          <li><strong>Aタイプ選択時（自動表示）:</strong>
+            <ul>
+              <li><strong>機種ベース設定（総合算）:</strong> 全登録台の総回転・総BIG・総REGを合算し、日別・全期間の推定ベース設定を算出（標準ジャグラー10機種対応）。</li>
+              <li><strong>REG先行・不発高設定台の抽出:</strong> 最低回転数以上・REG優秀・差枚マイナスの台を自動抽出し、データ一覧へ <code>不発REG</code> バッジを付与（翌日結果も併記）。</li>
+            </ul>
+          </li>
+          <li><strong>AT機選択時（自動表示）:</strong>
+            <ul>
+              <li><strong>初当り確率表示・差枚中央値（メディアン）＆プラス台比率:</strong> 登録一覧・店舗ベースの確率列は初当り回数のみで算出します。外れ値（万枚等）の影響を除いた中央値とプラス台比率でホールの実態を集計します。</li>
+              <li><strong>初当たり良好・AT不発台の抽出:</strong> 最低回転数以上・初当たり優秀・差枚マイナスの台を自動抽出し、<code>不発AT</code> バッジを付与（※データ登録時に「BIG / 初当り」欄の入力が必要）。</li>
+            </ul>
+          </li>
         </ul>
       </div>
     </details>
 
-    <details class="acc">
-      <summary>5. 画像OCR機能（v2.0.0 β）の使い方と注意点</summary>
-      <div class="acc-body">
-        <p>ブラウザ完結型のOCRエンジン（Tesseract.js v5）をオンデマンド読み込みし、ライブラリ内の画像から数値を読み取ります。</p>
+    <details>
+      <summary>4. 設定判別ツールの機能と使い分け</summary>
+      <div class="detail-body">
+        <p><strong>標準プリセット（計21機種）＋ カスタム機種ビルダー（＋機種管理）:</strong> ジャグラー10機種、スマスロ・AT機11機種に加え、新台やマイナー機種を自作＆JSON共有できます。</p>
         <ul>
-          <li><strong>設定判別「スナップ設定判別（Snap Judge）(β)」:</strong> 現在選択中の機種スペックでその場限りのベイズ推定を行います。モーダルを閉じると数値は破棄され、<code>Slot A〜C</code> や保存データには一切残りません。</li>
-          <li><strong>狙い台予測「画像からテキスト抽出 (β)」:</strong> 抽出したテキストをスマート一括取込の貼り付け欄へ流し込みます。直接データベースには書き込まれず、必ずプレビュー画面での目視修正と矛盾チェックを通過します。</li>
+          <li><strong>省力化＆共通機能:</strong>
+            <ul>
+              <li><strong>スナップ設定判別（Snap Judge）:</strong> カメラ撮影・ライブラリ画像からOCRで数値を読み取り、その場限りで簡易ベイズ推定を実行できます（データ非保存・詳細は項目6参照）。</li>
+              <li><strong>直近使用2機種クイック切替チップ:</strong> 機種プルダウン直下に直近2機種を1タップ切替チップとして表示します。</li>
+              <li><strong>複数台比較スロット（最大3台）＆店舗名リレー:</strong> 同一機種内で <code>Slot A / Slot B / Slot C</code>（ラベル入力時は入力名のみ表示）を同時保持。2台以上に入力すると比較表が自動表示されます。狙い台予測から渡された店舗名もスロットに保持し、収支記録・狙い台予測へそのまま引き継ぎます。</li>
+              <li><strong>片手小役カウンター（BIG/REG・内訳REG連動・総G同期対応）:</strong> 稼働中のタップ入力（誤タップ修正 <code>-1</code> 切替付き）に加え、Aタイプでは <code>総BIG / 総REG</code> パッドおよびジャグラーの <code>内訳REG→総REG連動</code>（初期ON）に対応。モーダルを閉じずに総回転数（<code>+100/+500</code>）の更新および <code>朝一0G同期</code>／打ち始めGからの <code>差分反映</code> が可能です。</li>
+              <li><strong>打ち始めG数メモ＆朝一0G同期ボタン:</strong> 詳細枠で途中稼働の打ち始めGからの差分を1タップで自力G数へ反映できるほか、朝一稼働時は <code>朝一0G（総Gを自力へ）</code> ボタンで総回転数を自力G数へ同期できます（自動上書きなし）。</li>
+              <li><strong>ツール間データ送信＆換金ギャップ考慮:</strong> 判定結果下部の <code>収支記録へ →</code> および <code>狙い台予測へ →</code> ボタンから他ツールへ数値を引き継げます。換金ギャップは46枚貸し4種に加え、5スロ（2,500円投資基準自動切替）にも対応しています。</li>
+            </ul>
+          </li>
+          <li><strong>Aタイプ（ジャグラー）選択時:</strong>
+            <ul>
+              <li><strong>チェリー取りこぼし補正付きブドウ逆算＆差枚計算補助:</strong> 前任者の目押し精度を補正してブドウ確率を逆算。朝一自力稼働時は差枚欄の <code>計算補助</code> から投資・現在持ちメダルで差枚を計算できます。</li>
+              <li><strong>撤退ライン（見切りG数）＆残りG数シミュレーター:</strong> 実質ボーダー割れまでのノーボーナスG数逆算、および混合正規近似による期待差枚・プラス終了率・±1,000枚確率を算出。</li>
+            </ul>
+          </li>
+          <li><strong>AT機選択時（カスタムAT機にも対応）:</strong>
+            <ul>
+              <li><strong>終了画面・示唆演出カウンター:</strong> 「デフォルト／奇数／偶数／高設定示唆(弱・強)」をカウントし、偶奇バランスと高設定示唆率を参考集計（結果コピーにも反映）。</li>
+              <li><strong>天井・次当たり特化シミュレーター＆モンテカルロ試算（2,000回）:</strong> 現在ハマり・天井G数・コイン持ち・TYから、天井到達率・必要投資・次当たりヤメ期待差枚・残りG数勝率を試算（パラメータ変更時も自動再計算）。</li>
+            </ul>
+          </li>
+        </ul>
+      </div>
+    </details>
+
+    <details>
+      <summary>5. 実戦収支ログと貯メダル台帳・専用レポート</summary>
+      <div class="detail-body">
+        <ul>
+          <li><strong>入力省力化機能:</strong>
+            <ul>
+              <li><strong>直近利用クイック選択チップ:</strong> 店舗名行・機種名行の直下に直近店舗（最大4件）・直近機種（最大2件）を1タップ選択チップとして表示。機種候補リストは標準21機種＋設定判別のカスタム機種へ自動同期されます。</li>
+              <li><strong>台帳レート明示適用ボタン:</strong> 貯メダル台帳に店舗ごとの貸出率・交換率を登録しておくと、現在の入力レートと異なる場合のみ <code>台帳レートを適用</code> ボタンを表示します（5スロ稼働や過去編集時の意図しない自動上書きを防止）。</li>
+              <li><strong>本日残り再プレイ枠入力＆稼働時間概算:</strong> 再プレイ選択かつ上限設定店舗では残枠の1タップ入力ボタン、自力G数入力時は稼働時間の概算ボタン（Aタイプ750G/h・AT機550G/h目安）が表示されます。</li>
+            </ul>
+          </li>
+          <li><strong>貯メダル台帳・再プレイ上限・台移動:</strong>
+            <ul>
+              <li><strong>店舗別 貯メダル残高（台帳）:</strong> 実戦登録の「再プレイ／貯メダルする」に連動して店舗残高が自動増減します（残高不足時は0枚止め警告を表示し、実変動量を記録するため編集・削除時も残高がズレません）。</li>
+              <li><strong>直接換金（精算）:</strong> 景品交換だけ行った際は、台帳の <code>換金</code> ボタンから残高を減算して換金目安を確認できます（トータル収支へは二重計上しません）。</li>
+              <li><strong>1日再プレイ上限と超過警告:</strong> 店舗台帳の1日上限（枚）を同日累計が超過すると警告を表示します（超過分の現金投資は別登録または手動切替）。</li>
+              <li><strong>同日の台移動（持ちメダル）＆「保存して次の台へ移動」ボタン:</strong> 1台目の回収を <code>次の台へ持ち越す</code> にすると <code>保存して次の台へ移動 →</code> ボタンが出現します。押下すると保存後に同じ「稼働日・店舗・レート」＋「投資区分：台移動（持玉継続）」を引き継いだ状態で2台目の入力へ進めます。</li>
+            </ul>
+          </li>
+          <li><strong>履歴・月次・専用分析レポート:</strong> 日付別グループ化＆日計表示（履歴タブ）、月間収支カレンダー、月別収支サマリー表（月次推移）、任意レート・5スロ対応、実時給・理論期待時給、最大ドローダウン、店舗別・機種別ランキング、閉店データ自動照合、チルト分析、共有用スコアカード（金額・店舗名非表示PNG）、BIG/REGヒキ乖離レポート（標準ジャグラー10機種限定）、荒波度・資金管理レポート（AT機限定）。</li>
+        </ul>
+      </div>
+    </details>
+
+    <details>
+      <summary>6. 画像OCR機能（v2.0.0 β）の使い方と注意点</summary>
+      <div class="detail-body">
+        <p>ブラウザ完結型のOCRエンジン（Tesseract.js v5）をオンデマンド読み込みし、カメラ撮影やライブラリ内の画像から数値を読み取ります。</p>
+        <ul>
+          <li><strong>スナップ設定判別（Snap Judge / estimator.html）:</strong> 現在選択中の機種スペックでその場限りのベイズ推定を実行します。モーダルを閉じると数値は破棄され、<code>Slot A〜C</code> や保存データには一切残りません。</li>
+          <li><strong>画像からテキスト抽出 (β / index.html):</strong> スマート一括取込内で抽出したテキストを貼り付け欄へ流し込みます。直接データベースには保存されず、プレビュー修正画面と矛盾・桁ミスチェックを通過して登録されます。</li>
           <li><strong>読み取り精度を上げるコツ:</strong>
             <ul>
-              <li>白背景のサイトは「白背景・標準」、黒背景・ダークモード画面は「黒背景・ダーク反転」を選んでください。</li>
-              <li>余計な文字やグラフが多い場合は、「詳細調整」の上下左右カットで数値部分だけに絞ると精度が上がります。</li>
+              <li>白背景のサイトは「白背景・標準」、黒背景・ダークモード画面は「黒背景・ダーク反転」を選択してください。</li>
+              <li>余計な文字やグラフが多い場合は、「詳細調整」の上下左右カットで数値部分だけに絞ると誤認識が減ります。</li>
             </ul>
           </li>
         </ul>
@@ -277,71 +408,196 @@
           <strong>通信・運用上の注意:</strong>
           <ul>
             <li>初回OCR実行時のみ、エンジンと英語学習データの取得に<strong>約7MBのオンライン通信</strong>が必要です（学習データは端末にキャッシュされますが、OCR起動自体はオンライン環境を前提とします）。</li>
-            <li>PWA環境でのメモリ破棄を防ぐため、直接カメラ起動は行わず「事前に撮影・スクショ保存 → ライブラリから選択」の手順としています。なお、ホール内での撮影は店舗規約に従ってください。</li>
+            <li>PWA環境で「カメラで撮影」から直接起動した場合、OSのメモリ管理により裏側画面が再読み込みされることがあります（既存データは自動保存されているため消えません）。安定性を優先する場合は、標準カメラ等で撮影後に「ライブラリから選択」をご利用ください。なお、ホール内での撮影は店舗規約に従ってください。</li>
           </ul>
         </div>
       </div>
     </details>
-
-    <details class="acc">
-      <summary>6. データ管理・バックアップ・PWA運用</summary>
-      <div class="acc-body">
-        <ul>
-          <li><strong>全ツール一括バックアップ:</strong> 狙い台予測・実戦収支の「データ管理」から、①狙い台予測 ②実戦収支＆貯メダル台帳 ③カスタム機種 の全3領域を1つのJSONファイルへ一括保存・選択復元できます。</li>
-          <li><strong>環境保護:</strong> テスト環境（<code>/test/</code>）と本番環境は保存領域が完全に分離されており、一括復元時に環境が異なるファイルを選ぶと警告が表示されます。</li>
-          <li><strong>PWA（ホーム画面追加）:</strong> Chrome（Android）やSafari（iOS）から「ホーム画面に追加」すると、アプリのように起動でき、通常の予測・判別・収支機能はオフラインでも動作します。</li>
-        </ul>
-      </div>
-    </details>
-  </div>
+  </section>
 
   <!-- 2. バージョン履歴 -->
-  <div class="card">
-    <h2>2. バージョン履歴（主な変更点）</h2>
+  <section id="panel-changelog" class="panel">
+    <div class="card">
+      <h2>バージョン履歴（主な変更点）</h2>
 
-    <div class="ver-group">
-      <div class="ver-head">
-        <span class="ver-tag">狙い台予測 v2.0.0</span>
-        <span class="ver-tag tool-est">設定判別 v2.0.0</span>
-        <span class="ver-tag tool-log">実戦収支 v2.0.0</span>
-        <span class="ver-tag">ガイド v2.0.0</span>
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag">狙い台予測 v2.0.0</span>
+          <span class="ver-tag tool-est">設定判別 v2.0.0</span>
+          <span class="ver-tag tool-log">実戦収支 v2.0.0</span>
+          <span class="ver-tag">ガイド v2.0.0</span>
+        </div>
+        <ul class="ver-list">
+          <li><strong>[v2.0.0 新機能・クライアント完結OCR]</strong> 共通OCRモジュール（<code>ocr-engine.js</code> / Tesseract.js v5 CDNオンデマンド読込）を新設。カメラ撮影・ライブラリ画像から数値を抽出する機能を追加しました（白背景・黒背景反転の2プリセット＋トリミング・二値化しきい値調整対応）。</li>
+          <li><strong>[設定判別 v2.0.0]</strong> <strong>「スナップ設定判別（Snap Judge）」</strong>を追加。選択中機種のスペックでその場限りの簡易ベイズ推定を実行でき、データ非保存のため <code>Slot A〜C</code> を汚染しません。あわせて複数台比較スロットの名称を <code>Slot A / Slot B / Slot C</code> へ刷新しました。</li>
+          <li><strong>[狙い台予測 v2.0.0]</strong> スマート一括取込内に<strong>「画像からテキスト抽出 (β)」</strong>を追加。抽出したテキストを既存のプレビュー修正テーブルと矛盾チェックを通して安全に登録できます。</li>
+          <li><strong>[共通UI・実戦収支 v2.0.0]</strong> 全ツールを v2.0.0 へバージョン統一。メイン3ボタン（狙い台予測・設定判別・実戦収支）の視認性を高め、「ガイド」ボタンをヘッダー右端へ統一。PWAキャッシュを <code>sw.js v2.0.0</code> へ更新。</li>
+        </ul>
       </div>
-      <ul class="ver-list">
-        <li><strong>[v2.0.0 新機能・クライアント完結OCR]</strong> 共通OCRモジュール（<code>ocr-engine.js</code> / Tesseract.js v5 CDNオンデマンド読込）を新設。ライブラリ内のスクショ・写真から数値を自動抽出する2機能を追加しました。白背景・黒背景反転の2プリセットに加え、トリミング・二値化しきい値の詳細調整に対応します（※初回OCR実行時のみ約7MBの通信が必要・オンライン環境専用）。</li>
-        <li><strong>[設定判別 v2.0.0]</strong> ヘッダーに<strong>「スナップ設定判別（Snap Judge）(β)」</strong>を追加。選択中機種のスペックでその場限りのベイズ推定を実行でき、モーダルを閉じると破棄されるため <code>Slot A〜C</code> や保存データを汚染しません。あわせて複数台比較スロットの名称を <code>Slot A / Slot B / Slot C</code>（ラベル入力時は入力名のみ表示）へ刷新しました。</li>
-        <li><strong>[狙い台予測 v2.0.0]</strong> スマート一括取込内に<strong>「画像からテキスト抽出 (β)」</strong>を追加。抽出したテキストを貼り付け欄へ流し込み、既存のプレビュー修正テーブルおよび矛盾・桁ミスチェックを通して安全に登録できます。</li>
-        <li><strong>[実戦収支 v2.0.0]</strong> 全ツールでのメジャーバージョン統一に合わせて表記を更新。</li>
-      </ul>
-    </div>
 
-    <div class="ver-group">
-      <div class="ver-head">
-        <span class="ver-tag">狙い台予測 v1.8.2</span>
-        <span class="ver-tag tool-est">設定判別 v1.12.2</span>
-        <span class="ver-tag tool-log">実戦収支 v1.10.2</span>
-        <span class="ver-tag">ガイド v1.6.1</span>
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag">狙い台予測 v1.8.2</span>
+          <span class="ver-tag tool-est">設定判別 v1.12.2</span>
+          <span class="ver-tag tool-log">実戦収支 v1.10.2</span>
+          <span class="ver-tag">ガイド v1.6.1</span>
+        </div>
+        <ul class="ver-list">
+          <li><strong>[3ツール共通・データ汚染防止]</strong> 保存時の自動整数化（小数混入防止）、回数矛盾・負数・範囲外入力のブロック、未来日および桁ミス（<code>12,000G</code>超・<code>±30,000枚</code>超）の確認ダイアログを実装。JSON復元時の破損レコード自動スキップ、および一括バックアップ復元時のテスト／本番環境不一致警告を追加。</li>
+          <li><strong>[狙い台予測 v1.8.2]</strong> 手動登録に加え、スマート一括取込にも全行の矛盾ブロック・同一台番重複確認・桁ミス確認を適用。</li>
+          <li><strong>[設定判別 v1.12.2]</strong> 他ツール送信前の矛盾ブロック・桁ミス確認を追加。カスタム機種ビルダーおよびJSON取込に異常スペック制御（機械割 <code>50〜200%</code>・確率分母 <code>1.01</code>以上）を実装。AT機の天井パラメータ変更時のモンテカルロ自動再計算、5スロ選択時の換金ギャップ基準投資額自動切替（2,500円相当）に対応。</li>
+          <li><strong>[実戦収支 v1.10.2]</strong> AT機の閉店データ照合で初当り確率（<code>初当1/XX.X</code>）を正しく表示するよう修正。期待機械割・設定4以上・稼働時間・自力B/R回数矛盾の保存ブロックを追加。</li>
+        </ul>
       </div>
-      <ul class="ver-list">
-        <li><strong>[3ツール共通・データ汚染防止]</strong> 保存時の自動整数化（小数混入防止）、回数矛盾・負数・範囲外入力のブロック、未来日および桁ミス（<code>12,000G</code>超・<code>±30,000枚</code>超）の確認ダイアログを実装。JSON復元時の破損レコード自動スキップ、および一括バックアップ復元時のテスト／本番環境不一致警告を追加。</li>
-        <li><strong>[狙い台予測 v1.8.2]</strong> 手動登録に加え、スマート一括取込にも全行の矛盾ブロック・同一台番重複確認・桁ミス確認を適用。</li>
-        <li><strong>[設定判別 v1.12.2]</strong> 他ツール送信前の矛盾ブロック・桁ミス確認を追加。カスタム機種ビルダーおよびJSON取込に異常スペック制御（機械割 <code>50〜200%</code>・確率分母 <code>1.01</code>以上）を実装。AT機の現在ハマり・天井・コイン持ち・TY変更時のモンテカルロ自動再計算、および5スロ選択時の換金ギャップ基準投資額の自動切替（2,500円＝460枚相当）に対応。</li>
-        <li><strong>[実戦収支 v1.10.2]</strong> AT機の閉店データ照合で初当り確率（<code>初当1/XX.X</code>）を正しく表示するよう修正。期待機械割・設定4以上・稼働時間・自力B/R回数矛盾の保存ブロックを追加。</li>
-      </ul>
-    </div>
 
-    <div class="ver-group">
-      <div class="ver-head">
-        <span class="ver-tag">v1.x 主要基盤</span>
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag">狙い台予測 v1.8.1</span>
+          <span class="ver-tag tool-est">設定判別 v1.12.0</span>
+          <span class="ver-tag tool-log">実戦収支 v1.10.0</span>
+          <span class="ver-tag">ガイド v1.6</span>
+        </div>
+        <ul class="ver-list">
+          <li><strong>[共通・連携]</strong> 3ツール間の<strong>店舗名リレー引き継ぎ</strong>（狙い台予測→設定判別スロット保持→実戦収支／狙い台予測への1タップ店舗切替）を実装。直近機種チップを <code>直近機種:</code> ラベル付きの最大2機種へ統一。PWAキャッシュを <code>sw.js v1.12.0</code> へ更新。</li>
+          <li><strong>[狙い台予測 v1.8.1]</strong> AT機選択時の登録一覧・店舗ベースで「合算」が <code>初当り+ST</code> で誤計算されていた不具合を修正（初当り確率 <code>games / big</code> のみ算出・見出し自動切替）。予測日の日区分の適用範囲注記を追加。機種追加モーダルに<strong>設定判別カスタム機種の1タップ取込</strong>を追加。</li>
+          <li><strong>[設定判別 v1.12.0]</strong> AT機モンテカルロ試算で「残り通常時稼働 (G)」変更時に結果が自動更新されない不具合を修正。片手小役カウンターへAタイプの <code>総BIG / 総REG</code> パッドおよびジャグラーの <code>内訳REG→総REG連動</code> トグルを追加。換金ギャップ選択へ <code>等価(50/50)</code>・<code>5スロ(200/200, 184/200)</code> を追加。</li>
+          <li><strong>[実戦収支 v1.10.0]</strong> 投資・回収枚数の負数入力ガードを追加。回収「次の台へ持ち運び」時の<strong>「保存して台移動（次台へ）→」</strong>ボタンを追加。スマホ幅での台番号欄折り返し・直近チップ見切れを修正。</li>
+          <li><strong>[ガイド v1.6]</strong> 上記の改修・新機能に合わせて簡易マニュアルおよびバージョン履歴を更新。</li>
+        </ul>
       </div>
-      <ul class="ver-list">
-        <li>PWAオフライン対応（<code>sw.js</code> / <code>manifest.json</code>）、<code>/test/</code> テスト環境の保存領域分離、全3領域の一括バックアップ＆選択復元を実装。</li>
-        <li>ジャグラー10機種・スマスロAT機11機種のプリセット収録、カスタム機種ビルダー、片手小役カウンター、貯メダル台帳＆再プレイ上限管理、共有用スコアカード生成を実装。</li>
-      </ul>
-    </div>
-  </div>
-</main>
 
-<footer>ガイド・マニュアル v2.0.0</footer>
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag">狙い台予測 v1.8.0</span>
+          <span class="ver-tag tool-est">設定判別 v1.11.0</span>
+          <span class="ver-tag tool-log">実戦収支 v1.9.0</span>
+          <span class="ver-tag">ガイド v1.5</span>
+        </div>
+        <ul class="ver-list">
+          <li><strong>[共通・データ管理]</strong> <code>狙い台予測</code> と <code>実戦収支</code> のデータ管理モーダルに<strong>全ツール一括バックアップ＆選択復元（JSON）</strong>を追加（3領域を1ファイル保存、復元時は領域ごとにチェック選択可能・単体読込時の誤選択ガード付き）。</li>
+          <li><strong>[狙い台予測 v1.8.0]</strong> 分析系3タブ（店舗ベース・傾向分析・狙い台予測）へ<strong>集計期間フィルタ（全期間／直近30日／直近14日）</strong>を追加（対象データの最新登録日起点で日付範囲・件数を表示）。</li>
+          <li><strong>[設定判別 v1.11.0]</strong> <strong>片手小役カウンター内へ総回転数（G）入力＆+100/+500ボタン</strong>を追加し、モーダルを閉じずに <code>朝一0G同期</code> および打ち始めGからの <code>差分反映</code> を実行可能に拡張。</li>
+          <li><strong>[実戦収支 v1.9.0]</strong> 履歴タブを<strong>日付別グループ化＆日計（差枚・円収支）表示</strong>へ刷新。収支・期待値タブへレートフィルタ連動の<strong>月別収支サマリー表（月次推移）</strong>を追加。</li>
+        </ul>
+      </div>
+
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag">狙い台予測 v1.7.1</span>
+          <span class="ver-tag tool-est">設定判別 v1.10.2</span>
+          <span class="ver-tag tool-log">実戦収支 v1.8.2</span>
+          <span class="ver-tag">ガイド v1.4.1</span>
+        </div>
+        <ul class="ver-list">
+          <li><strong>[共通・PWA (sw.js v1.10.3)]</strong> クエリ付きURLのキャッシュ重複蓄積を防ぐ正規化キー化と、弱電界ホールでのフリーズを防ぐ <strong>2.5秒タイムアウト付きオフライン自動切替</strong> を実装。</li>
+          <li><strong>[狙い台予測 v1.7.1]</strong> 「1. データ入力」に<strong>登録済み直近日付チップ（最大5日）</strong>を追加し、サンプル読込時の島配置自動設定に対応。未対応Aタイプ機種の推定ベース設定誤計算フォールバック廃止、店舗・機種削除時の孤立設定キー掃除を実施。</li>
+          <li><strong>[設定判別 v1.10.1〜1.10.2]</strong> <strong>朝一0G（総Gを自力へ）ワンタップ同期ボタン</strong>追加、固定ヘッダー高さ実測によるサマリーバー重なり防止、結果アクションボタンのグリッド化を実施。換金レート切替時のモンテカルロ不要再実行防止、カスタム機種仕様変更時のスロット自動初期化、基本入力矛盾チェック強化を修正。</li>
+          <li><strong>[実戦収支 v1.8.1〜1.8.2]</strong> 貯メダル残高0枚クランプ時の実変動量保存（編集・削除時の巻き戻し不整合防止）と残高不足警告を追加。過去ログ編集時の貯メダルプレビュー表示矛盾解消、貸出率手入力時の現金換算連動・投資枚数手動編集時の現金換算クリア、JSONマージ時の貯メダル台帳整合化、未対応Aタイプ機種のヒキ乖離誤計算防止を実施。</li>
+        </ul>
+      </div>
+
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag">狙い台予測 v1.7.0</span>
+          <span class="ver-tag tool-est">設定判別 v1.10.0</span>
+          <span class="ver-tag tool-log">実戦収支 v1.8.0</span>
+          <span class="ver-tag">ガイド v1.4</span>
+        </div>
+        <ul class="ver-list">
+          <li><strong>[3ツール共通]</strong> 標準機種リストを全21機種へ完全同期（実戦収支の機種候補には設定判別のカスタム機種も自動連携）。暗黙の自動上書きを排除した明示操作ベースの省力化機能を導入。</li>
+          <li><strong>[狙い台予測]</strong> 狙い台ランキング各行に <strong>「判別へ →」</strong> ボタンを追加。設定判別からの閉店データ仮セット受け取り（店舗・日付確認バナー付き）、およびスマート一括取込の<strong>店舗×機種別 列順記憶</strong>を実装。</li>
+          <li><strong>[設定判別]</strong> クイック切替チップ、詳細枠の<strong>打ち始めG数メモ＆差分反映ボタン</strong>、狙い台予測との双方向連携（空きスロット探索受け取り／データ送信）を追加。実戦収支への転送で厳格な台番号抽出（単一数値のみ）および朝一0G稼働限定のBIG/REG引き継ぎに対応。</li>
+          <li><strong>[実戦収支]</strong> 直近店舗・機種クイック選択チップ、貯メダル台帳の貸出率対応＆<strong>「台帳レートを適用」ボタン</strong>、<strong>本日残り再プレイ枠の1タップ入力</strong>、<strong>稼働時間のG数概算ボタン</strong>を追加。設定判別からの台番・朝一自力B/R引き継ぎに対応。</li>
+        </ul>
+      </div>
+
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag">狙い台予測 v1.6.0</span>
+          <span class="ver-tag tool-est">設定判別 v1.9.0</span>
+          <span class="ver-tag tool-log">実戦収支 v1.7.1</span>
+          <span class="ver-tag">ガイド v1.3.1</span>
+        </div>
+        <ul class="ver-list">
+          <li><strong>[狙い台予測]</strong> 店舗別の<strong>特定日ルール設定</strong>（○のつく日・固定日・ゾロ目）による日区分自動判定、および登録済みデータ一覧からの<strong>翌日予測ワンタップ遷移</strong>を追加。</li>
+          <li><strong>[設定判別]</strong> 同一機種内で最大3台を同時保持・比較できる<strong>複数台比較スロット</strong>、ジャグラー向けの<strong>差枚計算補助</strong>（朝一自力稼働用）、AT機向けの<strong>終了画面・示唆演出カウンター</strong>（偶奇・高低の参考集計）を追加。</li>
+          <li><strong>[実戦収支]</strong> <strong>店舗別 貯メダル残高（台帳）</strong>、台帳からの<strong>直接換金（精算）</strong>、店舗別の<strong>1日再プレイ上限設定と超過警告</strong>、同日の<strong>台移動（持ちメダル／次台へ持ち運び）</strong>区分を追加。</li>
+          <li><strong>[ガイド]</strong> 上記新機能の解説を追加し、簡易マニュアルの初期全閉・排他的アコーディオン開閉（1項目のみ展開）に対応。</li>
+        </ul>
+      </div>
+
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag">狙い台予測 v1.5.0</span>
+          <span class="ver-tag tool-est">設定判別 v1.7.0</span>
+          <span class="ver-tag tool-log">実戦収支 v1.5.0</span>
+          <span class="ver-tag">ガイド v1.2</span>
+        </div>
+        <ul class="ver-list">
+          <li><strong>[設定判別・AT機]</strong> <strong>天井・次当たり特化シミュレーター</strong>（打ち切り幾何分布・必要投資算出）と<strong>残りG数モンテカルロ試算（2,000回・荒波度別）</strong>をAT機限定で追加。カスタムAT機ビルダーにも天井・コイン持ち・荒波度設定を統合。</li>
+          <li><strong>[狙い台予測・AT機]</strong> 店舗ベースに<strong>差枚中央値（メディアン）＆プラス台比率</strong>カードを追加。傾向分析・データ一覧に<strong>初当たり良好・差枚マイナス（不発AT）</strong>の自動抽出とバッジ表示を追加。</li>
+          <li><strong>[実戦収支・AT機]</strong> AT機実戦の<strong>平均投資・最大投資・収支標準偏差（1σ）</strong>を集計する「荒波度・資金管理レポート」を追加。</li>
+          <li><strong>[ガイド・品質]</strong> 「分析モデルの前提条件と限界（誤用防止ガイド）」およびアプリ更新手順を追記。文字化け対策を実施。</li>
+        </ul>
+      </div>
+
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag">狙い台予測 v1.4.0</span>
+          <span class="ver-tag tool-est">設定判別 v1.6.0</span>
+          <span class="ver-tag tool-log">実戦収支 v1.4.0</span>
+        </div>
+        <ul class="ver-list">
+          <li><strong>[設定判別・Aタイプ]</strong> <strong>片手小役カウンターモード</strong>（誤タップ修正 <code>-1</code> 切替付き）、前任者チェリー目押し補正付きブドウ逆算、撤退ライン（見切りG数）算出、残りG数シミュレーター（混合正規近似）を追加。</li>
+          <li><strong>[狙い台予測・Aタイプ]</strong> 機種単位の<strong>ベース設定（全台総合算）</strong>算出、および <strong>REG先行・差枚マイナス（不発高設定台）</strong>の自動抽出・バッジ表示を追加。</li>
+          <li><strong>[実戦収支・Aタイプ]</strong> 自力BIG/REG入力欄を追加し、理論回数に対する<strong>BIG / REG ヒキ乖離（運の分解）レポート</strong>を実装（CSV出力にも反映）。</li>
+        </ul>
+      </div>
+
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag">狙い台予測 v1.3.0</span>
+          <span class="ver-tag tool-est">設定判別 v1.5.0</span>
+          <span class="ver-tag tool-log">実戦収支 v1.3.0</span>
+          <span class="ver-tag">ガイド v1.1</span>
+        </div>
+        <ul class="ver-list">
+          <li><strong>[共通・PWA]</strong> ホーム画面アプリ化とオフライン動作に対応。</li>
+          <li><strong>[設定判別]</strong> 現行ジャグラー全10機種＋主力スマスロAT機5機種を追加し<strong>計21機種プリセット</strong>へ拡充。カスタム機種ビルダー、<code>-1</code> ボタン、換金ギャップ考慮ブロックを追加。</li>
+          <li><strong>[狙い台予測]</strong> 店舗全体（全機種横断）集計、個別削除、CSVエクスポート、データ容量表示を追加。</li>
+          <li><strong>[実戦収支]</strong> 実時給・理論期待時給、最大ドローダウン、5スロ対応＆レートフィルタ、現金換算、CSVエクスポートを追加。</li>
+        </ul>
+      </div>
+
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag">狙い台予測 v1.2.0</span>
+          <span class="ver-tag tool-est">設定判別 v1.3.0</span>
+          <span class="ver-tag tool-log">実戦収支 v1.2.1</span>
+          <span class="ver-tag">ガイド v1.0</span>
+        </div>
+        <ul class="ver-list">
+          <li>簡易マニュアル＆バージョン履歴ページを新規追加。島区切り設定、入力値自動一時保存、月間収支カレンダー、店舗別・機種別成績集計、バックアップアラートを実装。</li>
+        </ul>
+      </div>
+
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag">狙い台予測 v1.1.4</span>
+          <span class="ver-tag tool-est">設定判別 v1.2.1</span>
+          <span class="ver-tag tool-log">実戦収支 v1.1.2</span>
+        </div>
+        <ul class="ver-list">
+          <li>全ページのヘッダーデザイン統一、閉店データ照合（答え合わせ）、チルト分析、共有用スコアカード（PNG出力）を実装。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</div>
+
+<footer>
+  パチスロ分析ツール群 使い方ガイド＆更新履歴 v2.0.0
+</footer>
 
 <script>
 const IS_TEST_ENV = /\/test(\/|$)/i.test(window.location.pathname);
@@ -358,17 +614,31 @@ function applyTestEnvUI() {
   }
 }
 
-// シングルオープン・アコーディオン
-document.querySelectorAll('details.acc').forEach(det => {
-  det.addEventListener('toggle', () => {
-    if (!det.open) return;
-    document.querySelectorAll('details.acc').forEach(other => {
-      if (other !== det) other.open = false;
+function switchTab(tabId) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + tabId));
+}
+
+function initExclusiveAccordion() {
+  const items = document.querySelectorAll('#panel-manual details');
+  items.forEach(target => {
+    target.addEventListener('toggle', () => {
+      if (!target.open) return;
+      items.forEach(other => {
+        if (other !== target && other.open) {
+          other.removeAttribute('open');
+        }
+      });
+      const rect = target.getBoundingClientRect();
+      if (rect.top < 96) {
+        window.scrollBy({ top: rect.top - 96, behavior: 'smooth' });
+      }
     });
   });
-});
+}
 
 applyTestEnvUI();
+initExclusiveAccordion();
 
 if ('serviceWorker' in navigator && !IS_TEST_ENV) {
   window.addEventListener('load', () => {
