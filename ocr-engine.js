@@ -123,7 +123,7 @@
     return { sx, sy, sWidth: ex - sx, sHeight: ey - sy };
   }
 
-  function normalizeRoiRect(roi, imgW, imgH) {
+function normalizeRoiRect(roi, imgW, imgH) {
     if (!roi || typeof roi !== 'object') return null;
     const x1 = Math.max(0, Math.min(imgW, Math.min(roi.x1, roi.x2)));
     const y1 = Math.max(0, Math.min(imgH, Math.min(roi.y1, roi.y2)));
