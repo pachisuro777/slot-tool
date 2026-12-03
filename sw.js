@@ -1,4 +1,4 @@
-const CACHE_NAME = 'slot-tools-v2.4.0';
+const CACHE_NAME = 'slot-tools-v2.4.1';
 const NETWORK_TIMEOUT_MS = 2500;
 
 const CORE_ASSETS = [
