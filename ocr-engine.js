@@ -124,14 +124,28 @@
   }
 
 function normalizeRoiRect(roi, imgW, imgH) {
-    if (!roi || typeof roi !== 'object') return null;
-    const x1 = Math.max(0, Math.min(imgW, Math.min(roi.x1, roi.x2)));
-    const y1 = Math.max(0, Math.min(imgH, Math.min(roi.y1, roi.y2)));
-    const x2 = Math.max(0, Math.min(imgW, Math.max(roi.x1, roi.x2)));
-    const y2 = Math.max(0, Math.min(imgH, Math.max(roi.y1, roi.y2)));
+    if (!roi || typeof roi !== 'object' || !imgW || !imgH) return null;
+    let rx1, ry1, rx2, ry2;
+    if (isFinite(roi.x) && isFinite(roi.y) && isFinite(roi.w) && isFinite(roi.h)) {
+      rx1 = Number(roi.x);
+      ry1 = Number(roi.y);
+      rx2 = rx1 + Number(roi.w);
+      ry2 = ry1 + Number(roi.h);
+    } else if (isFinite(roi.x1) && isFinite(roi.y1) && isFinite(roi.x2) && isFinite(roi.y2)) {
+      rx1 = Number(roi.x1);
+      ry1 = Number(roi.y1);
+      rx2 = Number(roi.x2);
+      ry2 = Number(roi.y2);
+    } else {
+      return null;
+    }
+    const x1 = Math.max(0, Math.min(imgW, Math.min(rx1, rx2)));
+    const y1 = Math.max(0, Math.min(imgH, Math.min(ry1, ry2)));
+    const x2 = Math.max(0, Math.min(imgW, Math.max(rx1, rx2)));
+    const y2 = Math.max(0, Math.min(imgH, Math.max(ry1, ry2)));
     const w = Math.round(x2 - x1);
     const h = Math.round(y2 - y1);
-    if (w < 16 || h < 12) return null;
+    if (!isFinite(w) || !isFinite(h) || w < 16 || h < 12) return null;
     return { x: Math.round(x1), y: Math.round(y1), w, h };
   }
 
