@@ -575,7 +575,7 @@
   .ocr-preset-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; }
   .ocr-canvas-wrap {
     margin-top: 8px; background: #020617; border: 1px solid var(--border);
-    border-radius: 8px; padding: 6px; text-align: center; max-height: 260px; overflow: auto;
+    border-radius: 8px; padding: 6px; text-align: center;
   }
   .ocr-canvas-wrap canvas { max-width: 100%; height: auto; display: inline-block; }
   .ocr-roi-bar {
@@ -1051,7 +1051,7 @@
   </div>
 </div>
 
-<!-- スナップ設定判別（Snap Judge）モーダル（データ非保存・指ドラッグROI対応） -->
+<!-- スナップ設定判別（Snap Judge）モーダル（データ非保存・指ドラッグROI・白黒プレビュー対応） -->
 <div id="ocrEstModal" class="modal-backdrop" onclick="if(event.target===this)closeOcrEstModal()">
   <div class="modal">
     <h2>
@@ -1059,7 +1059,7 @@
       <button type="button" class="small" onclick="closeOcrEstModal()">閉じる</button>
     </h2>
     <div class="alert info" style="margin-bottom:8px;">
-      <strong>データ非保存モード:</strong> 画像上の指ドラッグで数値部分を囲むと読取精度が上がります。<code>Slot A〜C</code> や保存データには一切反映されません。
+      <strong>データ非保存モード:</strong> 画像上の指ドラッグで数値部分を囲むと読取精度が上がります（範囲未指定のままでも全体を読み取れます）。<code>Slot A〜C</code> や保存データには一切反映されません。
     </div>
 
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
@@ -1194,7 +1194,7 @@ let renderedRecentKeys = [];
 let mcDebounceTimer = null;
 let cmImportCandidates = [];
 
-// OCR簡易判定モーダル用（メモリ上のみ・非保存・ROI対応）
+// OCR簡易判定モーダル用（メモリ上のみ・非保存・ROI＋白黒プレビュー対応）
 let ocrEstImg = null;
 let ocrEstPreset = 'light';
 let ocrEstTempInputs = {};
@@ -1845,7 +1845,6 @@ const MACHINES = {
     note: '※AT初当たり・機械割・天破の刻突入率（伝承非滞在・天破中G除く）・ハズレでの天撃成功率は公表・解析値（なな徹・DMMぱちタウン参照）。'
   }
 };
-
 let currentMachineKey = 'myjuggler6';
 let currentSlotIdx = 0;
 let currentPreset = 'strict';
@@ -3876,9 +3875,15 @@ function renderOneHandCounterBody() {
   }).join('');
 }
 
-// === スナップ設定判別（Snap Judge・データ非保存・指ドラッグROI対応） ===
+// === スナップ設定判別（Snap Judge・データ非保存・指ドラッグROI＋白黒プレビュー即時反映） ===
 function getOcrEstFields(m) {
   return m.primary.filter(f => f.id !== 'diff');
+}
+
+function getOcrEstFilterOpts() {
+  const base = window.SlotOCR.getPresetOptions(ocrEstPreset);
+  const th = Number(document.getElementById('ocrEstThresh').value) || base.thresh;
+  return { ...base, thresh: th };
 }
 
 function updateOcrEstRoiLabel(rect) {
@@ -3897,7 +3902,8 @@ function ensureOcrEstRoiController() {
   ocrEstRoiCtrl = window.SlotOCR.attachRoiController(
     canvas,
     () => ocrEstImg,
-    (rect) => updateOcrEstRoiLabel(rect)
+    (rect) => updateOcrEstRoiLabel(rect),
+    () => getOcrEstFilterOpts()
   );
 }
 
@@ -3963,11 +3969,13 @@ function setOcrEstPreset(preset) {
   document.getElementById('ocrEstPreDark').classList.toggle('active', preset === 'dark');
   document.getElementById('ocrEstThresh').value = base.thresh;
   document.getElementById('ocrEstLblTh').textContent = String(base.thresh);
+  if (ocrEstRoiCtrl) ocrEstRoiCtrl.redraw();
 }
 
 function onOcrEstThreshChange() {
   const th = Number(document.getElementById('ocrEstThresh').value) || 145;
   document.getElementById('ocrEstLblTh').textContent = String(th);
+  if (ocrEstRoiCtrl) ocrEstRoiCtrl.redraw();
 }
 
 async function onOcrEstFileSelected(e) {
@@ -3979,9 +3987,7 @@ async function onOcrEstFileSelected(e) {
     document.getElementById('ocrEstCanvasWrap').style.display = 'block';
     document.getElementById('ocrEstRunBtn').disabled = false;
     ensureOcrEstRoiController();
-    const canvas = document.getElementById('ocrEstCanvas');
-    window.SlotOCR.renderRoiOverlay(ocrEstImg, canvas, null);
-    updateOcrEstRoiLabel(null);
+    if (ocrEstRoiCtrl) ocrEstRoiCtrl.resetRoi();
   } catch (err) {
     alert(err.message);
   }
@@ -4002,14 +4008,10 @@ async function runOcrEst() {
   pFill.style.width = '0%';
 
   try {
-    const base = window.SlotOCR.getPresetOptions(ocrEstPreset);
-    const th = Number(document.getElementById('ocrEstThresh').value) || base.thresh;
+    const filterOpts = getOcrEstFilterOpts();
     const roi = ocrEstRoiCtrl ? ocrEstRoiCtrl.getRoi() : null;
     const workCanvas = document.createElement('canvas');
-    window.SlotOCR.renderRoiOcrCanvas(ocrEstImg, workCanvas, roi, {
-      ...base,
-      thresh: th
-    });
+    window.SlotOCR.renderRoiOcrCanvas(ocrEstImg, workCanvas, roi, filterOpts);
 
     const res = await window.SlotOCR.recognizeCanvas(workCanvas, {
       whitelistMode: 'num',

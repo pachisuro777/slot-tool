@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>狙い台予測分析ツール v2.3.0</title>
+<title>狙い台予測分析ツール v2.4.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -403,7 +403,7 @@
   .preset-btn.active { background: var(--accent-dark); color: #fff; border-color: var(--accent); }
   .ocr-canvas-wrap {
     margin-top: 8px; background: #020617; border: 1px solid var(--border);
-    border-radius: 8px; padding: 6px; text-align: center; max-height: 260px; overflow: auto;
+    border-radius: 8px; padding: 6px; text-align: center;
   }
   .ocr-canvas-wrap canvas { max-width: 100%; height: auto; display: inline-block; }
   .ocr-roi-bar {
@@ -444,7 +444,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析ツール</h1>
-      <span class="ver-badge">v2.3.0</span>
+      <span class="ver-badge">v2.4.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="loadSampleData()">サンプル</button>
@@ -927,7 +927,7 @@
 </div>
 
 <footer>
-  狙い台予測分析ツール v2.3.0 ｜ データは端末ブラウザ内（localStorage）に保存されます
+  狙い台予測分析ツール v2.4.0 ｜ データは端末ブラウザ内（localStorage）に保存されます
 </footer>
 
 <!-- 用語解説ポップアップモーダル -->
@@ -1114,7 +1114,7 @@
   </div>
 </div>
 
-<!-- 画像から一括テキスト抽出モーダル（指ドラッグROI対応） -->
+<!-- 画像から一括テキスト抽出モーダル（指ドラッグROI・白黒プレビュー対応） -->
 <div id="ocrBulkModal" class="modal-backdrop" onclick="if(event.target===this)closeOcrBulkModal()">
   <div class="modal">
     <h2>
@@ -1122,7 +1122,7 @@
       <button type="button" class="small" onclick="closeOcrBulkModal()">閉じる</button>
     </h2>
     <div class="alert info" style="margin-bottom:8px;">
-      画像上の指ドラッグで数値部分を囲むと読取精度が上がります。スマート一括取込の貼り付け欄へ流し込みます（直接保存はされません）。
+      画像上の指ドラッグで数値部分を囲むと読取精度が上がります（範囲未指定のままでも全体を読み取れます）。スマート一括取込の貼り付け欄へ流し込みます。
     </div>
 
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -1245,7 +1245,7 @@ let pendingFullBundle = null;
 let customImportCandidates = [];
 let storeImportCandidates = [];
 
-// OCR一括抽出モーダル用（ROI対応）
+// OCR一括抽出モーダル用（ROI＋白黒プレビュー対応）
 let ocrBulkImg = null;
 let ocrBulkPreset = 'light';
 let ocrBulkRoiCtrl = null;
@@ -1788,7 +1788,13 @@ function syncParseOrderForContext() {
   }
 }
 
-// === 画像から一括テキスト抽出モーダル（指ドラッグROI対応） ===
+// === 画像から一括テキスト抽出モーダル（指ドラッグROI＋白黒プレビュー即時反映） ===
+function getOcrBulkFilterOpts() {
+  const base = window.SlotOCR.getPresetOptions(ocrBulkPreset);
+  const th = Number(document.getElementById('ocrBulkThresh').value) || base.thresh;
+  return { ...base, thresh: th };
+}
+
 function updateOcrBulkRoiLabel(rect) {
   const el = document.getElementById('ocrBulkRoiInfo');
   if (!el) return;
@@ -1797,12 +1803,6 @@ function updateOcrBulkRoiLabel(rect) {
   } else {
     el.textContent = '読取範囲: 画像全体（ドラッグで範囲指定）';
   }
-}
-
-function getOcrBulkFilterOpts() {
-  const base = window.SlotOCR.getPresetOptions(ocrBulkPreset);
-  const th = Number(document.getElementById('ocrBulkThresh').value) || base.thresh;
-  return { ...base, thresh: th };
 }
 
 function ensureOcrBulkRoiController() {
@@ -1814,6 +1814,37 @@ function ensureOcrBulkRoiController() {
     (rect) => updateOcrBulkRoiLabel(rect),
     () => getOcrBulkFilterOpts()
   );
+}
+
+function resetOcrBulkRoi() {
+  if (ocrBulkRoiCtrl) ocrBulkRoiCtrl.resetRoi();
+}
+
+function openOcrBulkModal() {
+  if (!window.SlotOCR) {
+    alert('ocr-engine.js が読み込まれていません。');
+    return;
+  }
+  ocrBulkImg = null;
+  ocrBulkPreset = 'light';
+  document.getElementById('ocrBulkPreLight').classList.add('active');
+  document.getElementById('ocrBulkPreDark').classList.remove('active');
+  document.getElementById('ocrBulkThresh').value = 145;
+  document.getElementById('ocrBulkLblTh').textContent = '145';
+  document.getElementById('ocrBulkCanvasWrap').style.display = 'none';
+  document.getElementById('ocrBulkProgress').style.display = 'none';
+  document.getElementById('ocrBulkRunBtn').disabled = true;
+  document.getElementById('ocrBulkMeta').textContent = '';
+  document.getElementById('ocrBulkResultText').value = '';
+  updateOcrBulkRoiLabel(null);
+  ensureOcrBulkRoiController();
+  document.getElementById('ocrBulkModal').classList.add('open');
+}
+
+function closeOcrBulkModal() {
+  ocrBulkImg = null;
+  if (ocrBulkRoiCtrl) ocrBulkRoiCtrl.resetRoi();
+  document.getElementById('ocrBulkModal').classList.remove('open');
 }
 
 function setOcrBulkPreset(preset) {
@@ -1862,14 +1893,10 @@ async function runOcrBulk() {
   pFill.style.width = '0%';
 
   try {
-    const base = window.SlotOCR.getPresetOptions(ocrBulkPreset);
-    const th = Number(document.getElementById('ocrBulkThresh').value) || base.thresh;
+    const filterOpts = getOcrBulkFilterOpts();
     const roi = ocrBulkRoiCtrl ? ocrBulkRoiCtrl.getRoi() : null;
     const workCanvas = document.createElement('canvas');
-    window.SlotOCR.renderRoiOcrCanvas(ocrBulkImg, workCanvas, roi, {
-      ...base,
-      thresh: th
-    });
+    window.SlotOCR.renderRoiOcrCanvas(ocrBulkImg, workCanvas, roi, filterOpts);
 
     const res = await window.SlotOCR.recognizeCanvas(workCanvas, {
       whitelistMode: 'bulk',

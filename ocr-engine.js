@@ -123,7 +123,7 @@
     return { sx, sy, sWidth: ex - sx, sHeight: ey - sy };
   }
 
-function normalizeRoiRect(roi, imgW, imgH) {
+  function normalizeRoiRect(roi, imgW, imgH) {
     if (!roi || typeof roi !== 'object' || !imgW || !imgH) return null;
     let rx1, ry1, rx2, ry2;
     if (isFinite(roi.x) && isFinite(roi.y) && isFinite(roi.w) && isFinite(roi.h)) {
@@ -154,7 +154,7 @@ function normalizeRoiRect(roi, imgW, imgH) {
     const invert = !!o.invert;
     const thresh = Math.max(30, Math.min(230, Number(o.thresh) || 140));
     const contrast = Math.max(0.8, Math.min(2.2, Number(o.contrast) || 1.25));
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
     const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const data = imgData.data;
 
@@ -188,7 +188,7 @@ function normalizeRoiRect(roi, imgW, imgH) {
 
     canvas.width = dw;
     canvas.height = dh;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, sx, sy, sWidth, sHeight, 0, 0, dw, dh);
@@ -197,12 +197,12 @@ function normalizeRoiRect(roi, imgW, imgH) {
     return canvas;
   }
 
-  // ROI選択（元画像ベース）を描画
-  function renderRoiOverlay(img, canvas, roi) {
+  // 二値化プレビュー＋ROI選択枠を描画
+  function renderRoiOverlay(img, canvas, roi, opts) {
     if (!img || !canvas) return;
     const sw = img.naturalWidth || img.width;
     const sh = img.naturalHeight || img.height;
-    const maxDim = 1400;
+    const maxDim = 1200;
     let dw = sw, dh = sh;
     if (Math.max(dw, dh) > maxDim) {
       const sc = maxDim / Math.max(dw, dh);
@@ -212,9 +212,14 @@ function normalizeRoiRect(roi, imgW, imgH) {
 
     canvas.width = dw;
     canvas.height = dh;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
     ctx.clearRect(0, 0, dw, dh);
     ctx.drawImage(img, 0, 0, dw, dh);
+
+    // 白背景・黒背景・しきい値をプレビューにも即時反映
+    if (opts) {
+      applyBinaryFilterToCanvas(canvas, opts);
+    }
 
     const rect = normalizeRoiRect(roi, sw, sh);
     if (!rect) return;
@@ -224,19 +229,18 @@ function normalizeRoiRect(roi, imgW, imgH) {
     const rw = (rect.w / sw) * dw;
     const rh = (rect.h / sh) * dh;
 
-    // 選択枠の外側を軽く暗転させて対象領域を際立たせる
     ctx.save();
-    ctx.fillStyle = 'rgba(2, 6, 23, 0.52)';
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.45)';
     ctx.beginPath();
     ctx.rect(0, 0, dw, dh);
     ctx.rect(sx, sy, rw, rh);
     ctx.fill('evenodd');
 
     ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = Math.max(2, Math.round(dw / 240));
+    ctx.lineWidth = Math.max(2, Math.round(dw / 220));
     ctx.strokeRect(sx, sy, rw, rh);
 
-    ctx.fillStyle = 'rgba(2, 132, 199, 0.88)';
+    ctx.fillStyle = 'rgba(2, 132, 199, 0.9)';
     const tagH = Math.max(18, Math.round(dh / 28));
     const tagW = Math.min(rw, Math.max(76, Math.round(dw * 0.16)));
     ctx.fillRect(sx, Math.max(0, sy - tagH), tagW, tagH);
@@ -246,7 +250,7 @@ function normalizeRoiRect(roi, imgW, imgH) {
     ctx.restore();
   }
 
-  // ROI範囲を切り出して二値化OCR用Canvasを生成
+  // ROI範囲（未指定なら画像全体）を切り出して二値化OCR用Canvasを生成
   function renderRoiOcrCanvas(img, workCanvas, roi, opts) {
     const o = opts || {};
     const sw = img.naturalWidth || img.width;
@@ -269,7 +273,7 @@ function normalizeRoiRect(roi, imgW, imgH) {
 
     workCanvas.width = dw;
     workCanvas.height = dh;
-    const ctx = workCanvas.getContext('2d');
+    const ctx = workCanvas.getContext('2d', { willReadFrequently: true });
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, sx, sy, sWidth, sHeight, 0, 0, dw, dh);
@@ -278,14 +282,16 @@ function normalizeRoiRect(roi, imgW, imgH) {
     return workCanvas;
   }
 
-  // 指・マウスドラッグによるROI選択コントローラー
-  function attachRoiController(canvas, getImg, onChange) {
-    if (!canvas) return { getRoi: () => null, resetRoi: () => {} };
+  // 指・マウスドラッグによるROI選択コントローラー（getOpts で白黒プレビュー連動）
+  function attachRoiController(canvas, getImg, onChange, getOpts) {
+    if (!canvas) return { getRoi: () => null, resetRoi: () => {}, redraw: () => {} };
     canvas.style.touchAction = 'none';
     canvas.style.cursor = 'crosshair';
 
     let roi = null;
     let dragging = false;
+
+    const currentOpts = () => (typeof getOpts === 'function' ? getOpts() : null);
 
     const clientToImg = (clientX, clientY) => {
       const img = getImg();
@@ -308,7 +314,7 @@ function normalizeRoiRect(roi, imgW, imgH) {
       if (!pt) return;
       dragging = true;
       roi = { x1: pt.x, y1: pt.y, x2: pt.x, y2: pt.y };
-      renderRoiOverlay(img, canvas, roi);
+      renderRoiOverlay(img, canvas, roi, currentOpts());
     });
 
     canvas.addEventListener('pointermove', (e) => {
@@ -320,7 +326,7 @@ function normalizeRoiRect(roi, imgW, imgH) {
       if (!pt || !roi) return;
       roi.x2 = pt.x;
       roi.y2 = pt.y;
-      renderRoiOverlay(img, canvas, roi);
+      renderRoiOverlay(img, canvas, roi, currentOpts());
     });
 
     const finishDrag = (e) => {
@@ -333,7 +339,7 @@ function normalizeRoiRect(roi, imgW, imgH) {
       const sh = img.naturalHeight || img.height;
       const norm = normalizeRoiRect(roi, sw, sh);
       roi = norm ? { x1: norm.x, y1: norm.y, x2: norm.x + norm.w, y2: norm.y + norm.h } : null;
-      renderRoiOverlay(img, canvas, roi);
+      renderRoiOverlay(img, canvas, roi, currentOpts());
       if (onChange) onChange(norm);
     };
 
@@ -350,8 +356,12 @@ function normalizeRoiRect(roi, imgW, imgH) {
         roi = null;
         dragging = false;
         const img = getImg();
-        if (img) renderRoiOverlay(img, canvas, null);
+        if (img) renderRoiOverlay(img, canvas, null, currentOpts());
         if (onChange) onChange(null);
+      },
+      redraw: () => {
+        const img = getImg();
+        if (img) renderRoiOverlay(img, canvas, roi, currentOpts());
       }
     };
   }
@@ -362,9 +372,10 @@ function normalizeRoiRect(roi, imgW, imgH) {
     const t0 = Date.now();
     const worker = await ensureWorker(o.onProgress);
 
+    // engモデル用に英数字・記号のみに統一
     const whitelist = whitelistMode === 'bulk'
-      ? '0123456789+-.,/GBgRr枚回番台 %'
-      : '0123456789+-.,/G ';
+      ? '0123456789+-.,/:GBgRr %'
+      : '0123456789+-.,/:G ';
 
     await worker.setParameters({
       tessedit_char_whitelist: whitelist,
