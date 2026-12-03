@@ -1,217 +1,409 @@
-/**
- * SLOT TOOLS 共通OCRエンジン (v2.0.0)
- * Tesseract.js v5 (CDNオンデマンド読込・クライアント完結)
- */
 (function (global) {
   'use strict';
 
-  const TESSERACT_CDN = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
-  const MAX_CANVAS_DIM = 2200;
+  const TESSERACT_CDN_URLS = [
+    'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js',
+    'https://unpkg.com/tesseract.js@5/dist/tesseract.min.js'
+  ];
+
   let scriptLoadPromise = null;
+  let workerInstance = null;
+  let workerInitPromise = null;
 
-  function loadTesseractScript() {
-    if (global.Tesseract) return Promise.resolve();
-    if (scriptLoadPromise) return scriptLoadPromise;
-
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      return Promise.reject(new Error('オフライン状態のためOCRエンジンを読み込めません。オンライン環境で実行してください。'));
-    }
-
-    scriptLoadPromise = new Promise((resolve, reject) => {
-      const s = document.createElement('script');
-      s.src = TESSERACT_CDN;
-      s.async = true;
-      s.onload = () => {
+  function loadScriptOnce(url) {
+    return new Promise((resolve, reject) => {
+      const existing = document.querySelector(`script[src="${url}"]`);
+      if (existing) {
         if (global.Tesseract) {
           resolve();
-        } else {
-          scriptLoadPromise = null;
-          reject(new Error('OCRエンジンの初期化に失敗しました。'));
+          return;
         }
-      };
-      s.onerror = () => {
-        scriptLoadPromise = null;
-        reject(new Error('OCRエンジンの読み込みに失敗しました（通信環境を確認してください）。'));
-      };
+        existing.addEventListener('load', () => resolve(), { once: true });
+        existing.addEventListener('error', () => reject(new Error(`読込失敗: ${url}`)), { once: true });
+        return;
+      }
+      const s = document.createElement('script');
+      s.src = url;
+      s.async = true;
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error(`読込失敗: ${url}`));
       document.head.appendChild(s);
     });
+  }
+
+  async function ensureTesseractScript() {
+    if (global.Tesseract) return;
+    if (!scriptLoadPromise) {
+      scriptLoadPromise = (async () => {
+        if (!navigator.onLine) {
+          throw new Error('オフライン環境のためOCRエンジンを読み込めません。電波の良い場所で再度お試しください。');
+        }
+        let lastErr = null;
+        for (const url of TESSERACT_CDN_URLS) {
+          try {
+            await loadScriptOnce(url);
+            if (global.Tesseract) return;
+          } catch (e) {
+            lastErr = e;
+          }
+        }
+        scriptLoadPromise = null;
+        throw lastErr || new Error('Tesseract.js の読み込みに失敗しました');
+      })();
+    }
     return scriptLoadPromise;
+  }
+
+  async function ensureWorker(onProgress) {
+    await ensureTesseractScript();
+    if (workerInstance) return workerInstance;
+    if (!workerInitPromise) {
+      workerInitPromise = (async () => {
+        const worker = await global.Tesseract.createWorker('eng', 1, {
+          logger: (m) => {
+            if (!onProgress || !m) return;
+            const pct = typeof m.progress === 'number' ? Math.max(0, Math.min(100, Math.round(m.progress * 100))) : 0;
+            let status = '解析中...';
+            if (m.status === 'loading tesseract core') status = 'コア読込中...';
+            else if (m.status === 'initializing tesseract') status = '初期化中...';
+            else if (m.status === 'loading language traineddata') status = '学習データ読込中(初回約7MB)...';
+            else if (m.status === 'initializing api') status = 'API準備中...';
+            else if (m.status === 'recognizing text') status = '文字認識中...';
+            onProgress({ status, progress: pct });
+          }
+        });
+        workerInstance = worker;
+        return worker;
+      })().catch((err) => {
+        workerInitPromise = null;
+        throw err;
+      });
+    }
+    return workerInitPromise;
   }
 
   function loadImageFile(file) {
     return new Promise((resolve, reject) => {
       if (!file || !file.type || !file.type.startsWith('image/')) {
-        reject(new Error('画像ファイルを選択してください。'));
+        reject(new Error('画像ファイルを選択してください'));
         return;
       }
-      const url = URL.createObjectURL(file);
-      const img = new Image();
-      img.onload = () => {
-        URL.revokeObjectURL(url);
-        resolve(img);
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('画像の読み込みに失敗しました'));
+        img.src = reader.result;
       };
-      img.onerror = () => {
-        URL.revokeObjectURL(url);
-        reject(new Error('画像の読み込みに失敗しました。'));
-      };
-      img.src = url;
+      reader.onerror = () => reject(new Error('ファイルの読み込みに失敗しました'));
+      reader.readAsDataURL(file);
     });
   }
 
-  function getPresetOptions(presetName) {
-    if (presetName === 'dark') {
-      return {
-        cropT: 0, cropB: 0, cropL: 0, cropR: 0,
-        scale: 1.5,
-        binMode: 'manual',
-        thresh: 140,
-        invert: true,
-        gray: true
-      };
+  function getPresetOptions(preset) {
+    if (preset === 'dark') {
+      return { invert: true, thresh: 135, contrast: 1.35 };
     }
-    return {
-      cropT: 0, cropB: 0, cropL: 0, cropR: 0,
-      scale: 1.5,
-      binMode: 'manual',
-      thresh: 140,
-      invert: false,
-      gray: true
-    };
+    return { invert: false, thresh: 145, contrast: 1.25 };
+  }
+
+  function computeSourceRect(img, opts) {
+    const o = opts || {};
+    const sw = img.naturalWidth || img.width;
+    const sh = img.naturalHeight || img.height;
+    const topPct = Math.max(0, Math.min(45, Number(o.cropT) || 0)) / 100;
+    const botPct = Math.max(0, Math.min(45, Number(o.cropB) || 0)) / 100;
+    const leftPct = Math.max(0, Math.min(45, Number(o.cropL) || 0)) / 100;
+    const rightPct = Math.max(0, Math.min(45, Number(o.cropR) || 0)) / 100;
+
+    const sx = Math.max(0, Math.min(sw - 10, Math.floor(sw * leftPct)));
+    const sy = Math.max(0, Math.min(sh - 10, Math.floor(sh * topPct)));
+    const ex = Math.max(sx + 10, Math.min(sw, Math.floor(sw * (1 - rightPct))));
+    const ey = Math.max(sy + 10, Math.min(sh, Math.floor(sh * (1 - botPct))));
+    return { sx, sy, sWidth: ex - sx, sHeight: ey - sy };
+  }
+
+  function normalizeRoiRect(roi, imgW, imgH) {
+    if (!roi || typeof roi !== 'object') return null;
+    const x1 = Math.max(0, Math.min(imgW, Math.min(roi.x1, roi.x2)));
+    const y1 = Math.max(0, Math.min(imgH, Math.min(roi.y1, roi.y2)));
+    const x2 = Math.max(0, Math.min(imgW, Math.max(roi.x1, roi.x2)));
+    const y2 = Math.max(0, Math.min(imgH, Math.max(roi.y1, roi.y2)));
+    const w = Math.round(x2 - x1);
+    const h = Math.round(y2 - y1);
+    if (w < 16 || h < 12) return null;
+    return { x: Math.round(x1), y: Math.round(y1), w, h };
+  }
+
+  function applyBinaryFilterToCanvas(canvas, opts) {
+    const o = opts || {};
+    const invert = !!o.invert;
+    const thresh = Math.max(30, Math.min(230, Number(o.thresh) || 140));
+    const contrast = Math.max(0.8, Math.min(2.2, Number(o.contrast) || 1.25));
+    const ctx = canvas.getContext('2d');
+    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const data = imgData.data;
+
+    for (let i = 0; i < data.length; i += 4) {
+      let lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+      if (invert) lum = 255 - lum;
+      lum = (lum - 128) * contrast + 128;
+      if (lum < 0) lum = 0;
+      if (lum > 255) lum = 255;
+      const bin = lum >= thresh ? 255 : 0;
+      data[i] = bin;
+      data[i + 1] = bin;
+      data[i + 2] = bin;
+    }
+    ctx.putImageData(imgData, 0, 0);
   }
 
   function renderPreprocessed(img, canvas, opts) {
-    if (!img || !canvas) return;
-    const o = Object.assign(getPresetOptions('light'), opts || {});
-    const cT = Math.max(0, Math.min(45, Number(o.cropT) || 0));
-    const cB = Math.max(0, Math.min(45, Number(o.cropB) || 0));
-    const cL = Math.max(0, Math.min(45, Number(o.cropL) || 0));
-    const cR = Math.max(0, Math.min(45, Number(o.cropR) || 0));
-    const scale = Math.max(0.5, Math.min(3, Number(o.scale) || 1.5));
-    const thresh = Math.max(20, Math.min(240, Number(o.thresh) || 140));
+    const o = opts || {};
+    const maxDim = Number(o.maxDim) || 1600;
+    const { sx, sy, sWidth, sHeight } = computeSourceRect(img, o);
 
-    const sx = Math.floor(img.width * (cL / 100));
-    const sy = Math.floor(img.height * (cT / 100));
-    const sw = Math.max(10, Math.floor(img.width * (1 - (cL + cR) / 100)));
-    const sh = Math.max(10, Math.floor(img.height * (1 - (cT + cB) / 100)));
-
-    let dw = Math.round(sw * scale);
-    let dh = Math.round(sh * scale);
-    if (Math.max(dw, dh) > MAX_CANVAS_DIM) {
-      const ratio = MAX_CANVAS_DIM / Math.max(dw, dh);
-      dw = Math.round(dw * ratio);
-      dh = Math.round(dh * ratio);
+    let dw = sWidth;
+    let dh = sHeight;
+    const longest = Math.max(dw, dh);
+    if (longest > maxDim) {
+      const scale = maxDim / longest;
+      dw = Math.max(1, Math.round(dw * scale));
+      dh = Math.max(1, Math.round(dh * scale));
     }
 
     canvas.width = dw;
     canvas.height = dh;
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, dw, dh);
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, sx, sy, sWidth, sHeight, 0, 0, dw, dh);
 
-    const doGray = !!o.gray;
-    const doInvert = !!o.invert;
-    const doBin = o.binMode === 'manual';
+    applyBinaryFilterToCanvas(canvas, o);
+    return canvas;
+  }
 
-    if (doGray || doInvert || doBin) {
-      const imgData = ctx.getImageData(0, 0, dw, dh);
-      const d = imgData.data;
-      for (let i = 0; i < d.length; i += 4) {
-        let r = d[i], g = d[i + 1], b = d[i + 2];
-        if (doInvert) {
-          r = 255 - r;
-          g = 255 - g;
-          b = 255 - b;
-        }
-        const v = (doGray || doBin) ? (0.299 * r + 0.587 * g + 0.114 * b) : r;
-        if (doBin) {
-          const bv = v >= thresh ? 255 : 0;
-          d[i] = d[i + 1] = d[i + 2] = bv;
-        } else if (doGray) {
-          d[i] = d[i + 1] = d[i + 2] = v;
-        } else {
-          d[i] = r; d[i + 1] = g; d[i + 2] = b;
-        }
-      }
-      ctx.putImageData(imgData, 0, 0);
+  // ROI選択（元画像ベース）を描画
+  function renderRoiOverlay(img, canvas, roi) {
+    if (!img || !canvas) return;
+    const sw = img.naturalWidth || img.width;
+    const sh = img.naturalHeight || img.height;
+    const maxDim = 1400;
+    let dw = sw, dh = sh;
+    if (Math.max(dw, dh) > maxDim) {
+      const sc = maxDim / Math.max(dw, dh);
+      dw = Math.max(1, Math.round(dw * sc));
+      dh = Math.max(1, Math.round(dh * sc));
     }
+
+    canvas.width = dw;
+    canvas.height = dh;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, dw, dh);
+    ctx.drawImage(img, 0, 0, dw, dh);
+
+    const rect = normalizeRoiRect(roi, sw, sh);
+    if (!rect) return;
+
+    const sx = (rect.x / sw) * dw;
+    const sy = (rect.y / sh) * dh;
+    const rw = (rect.w / sw) * dw;
+    const rh = (rect.h / sh) * dh;
+
+    // 選択枠の外側を軽く暗転させて対象領域を際立たせる
+    ctx.save();
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.52)';
+    ctx.beginPath();
+    ctx.rect(0, 0, dw, dh);
+    ctx.rect(sx, sy, rw, rh);
+    ctx.fill('evenodd');
+
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = Math.max(2, Math.round(dw / 240));
+    ctx.strokeRect(sx, sy, rw, rh);
+
+    ctx.fillStyle = 'rgba(2, 132, 199, 0.88)';
+    const tagH = Math.max(18, Math.round(dh / 28));
+    const tagW = Math.min(rw, Math.max(76, Math.round(dw * 0.16)));
+    ctx.fillRect(sx, Math.max(0, sy - tagH), tagW, tagH);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `bold ${Math.max(11, Math.round(tagH * 0.65))}px sans-serif`;
+    ctx.fillText('読取範囲', sx + 6, Math.max(0, sy - tagH) + Math.round(tagH * 0.72));
+    ctx.restore();
+  }
+
+  // ROI範囲を切り出して二値化OCR用Canvasを生成
+  function renderRoiOcrCanvas(img, workCanvas, roi, opts) {
+    const o = opts || {};
+    const sw = img.naturalWidth || img.width;
+    const sh = img.naturalHeight || img.height;
+    const rect = normalizeRoiRect(roi, sw, sh);
+
+    const sx = rect ? rect.x : 0;
+    const sy = rect ? rect.y : 0;
+    const sWidth = rect ? rect.w : sw;
+    const sHeight = rect ? rect.h : sh;
+
+    const maxDim = Number(o.maxDim) || 1600;
+    let dw = sWidth;
+    let dh = sHeight;
+    if (Math.max(dw, dh) > maxDim) {
+      const sc = maxDim / Math.max(dw, dh);
+      dw = Math.max(1, Math.round(dw * sc));
+      dh = Math.max(1, Math.round(dh * sc));
+    }
+
+    workCanvas.width = dw;
+    workCanvas.height = dh;
+    const ctx = workCanvas.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, sx, sy, sWidth, sHeight, 0, 0, dw, dh);
+
+    applyBinaryFilterToCanvas(workCanvas, o);
+    return workCanvas;
+  }
+
+  // 指・マウスドラッグによるROI選択コントローラー
+  function attachRoiController(canvas, getImg, onChange) {
+    if (!canvas) return { getRoi: () => null, resetRoi: () => {} };
+    canvas.style.touchAction = 'none';
+    canvas.style.cursor = 'crosshair';
+
+    let roi = null;
+    let dragging = false;
+
+    const clientToImg = (clientX, clientY) => {
+      const img = getImg();
+      if (!img) return null;
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      const sw = img.naturalWidth || img.width;
+      const sh = img.naturalHeight || img.height;
+      const px = Math.max(0, Math.min(sw, ((clientX - rect.left) / rect.width) * sw));
+      const py = Math.max(0, Math.min(sh, ((clientY - rect.top) / rect.height) * sh));
+      return { x: px, y: py };
+    };
+
+    canvas.addEventListener('pointerdown', (e) => {
+      const img = getImg();
+      if (!img) return;
+      e.preventDefault();
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+      const pt = clientToImg(e.clientX, e.clientY);
+      if (!pt) return;
+      dragging = true;
+      roi = { x1: pt.x, y1: pt.y, x2: pt.x, y2: pt.y };
+      renderRoiOverlay(img, canvas, roi);
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const img = getImg();
+      if (!img) return;
+      e.preventDefault();
+      const pt = clientToImg(e.clientX, e.clientY);
+      if (!pt || !roi) return;
+      roi.x2 = pt.x;
+      roi.y2 = pt.y;
+      renderRoiOverlay(img, canvas, roi);
+    });
+
+    const finishDrag = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
+      const img = getImg();
+      if (!img) return;
+      const sw = img.naturalWidth || img.width;
+      const sh = img.naturalHeight || img.height;
+      const norm = normalizeRoiRect(roi, sw, sh);
+      roi = norm ? { x1: norm.x, y1: norm.y, x2: norm.x + norm.w, y2: norm.y + norm.h } : null;
+      renderRoiOverlay(img, canvas, roi);
+      if (onChange) onChange(norm);
+    };
+
+    canvas.addEventListener('pointerup', finishDrag);
+    canvas.addEventListener('pointercancel', finishDrag);
+
+    return {
+      getRoi: () => {
+        const img = getImg();
+        if (!img || !roi) return null;
+        return normalizeRoiRect(roi, img.naturalWidth || img.width, img.naturalHeight || img.height);
+      },
+      resetRoi: () => {
+        roi = null;
+        dragging = false;
+        const img = getImg();
+        if (img) renderRoiOverlay(img, canvas, null);
+        if (onChange) onChange(null);
+      }
+    };
   }
 
   async function recognizeCanvas(canvas, opts) {
-    if (!canvas || canvas.width === 0 || canvas.height === 0) {
-      throw new Error('解析対象の画像がありません。');
-    }
     const o = opts || {};
-    const onProgress = typeof o.onProgress === 'function' ? o.onProgress : null;
     const whitelistMode = o.whitelistMode || 'num';
+    const t0 = Date.now();
+    const worker = await ensureWorker(o.onProgress);
 
-    const t0 = performance.now();
-    if (onProgress) onProgress({ status: 'エンジン読込中...', progress: 0 });
-    await loadTesseractScript();
+    const whitelist = whitelistMode === 'bulk'
+      ? '0123456789+-.,/GBgRr枚回番台 %'
+      : '0123456789+-.,/G ';
 
-    let worker = null;
-    try {
-      worker = await global.Tesseract.createWorker('eng', 1, {
-        logger: (m) => {
-          if (onProgress) {
-            onProgress({
-              status: m.status || '処理中...',
-              progress: typeof m.progress === 'number' ? Math.round(m.progress * 100) : 0
-            });
-          }
-        }
-      });
-
-      if (whitelistMode === 'num') {
-        await worker.setParameters({
-          tessedit_char_whitelist: '0123456789+-.,/: '
-        });
-      }
-
-      const { data } = await worker.recognize(canvas);
-      const elapsedSec = Number(((performance.now() - t0) / 1000).toFixed(2));
-      const confidence = typeof data.confidence === 'number' ? Number(data.confidence.toFixed(1)) : null;
-
-      return {
-        text: data.text || '',
-        confidence,
-        elapsedSec
-      };
-    } finally {
-      if (worker) {
-        try { await worker.terminate(); } catch (e) {}
-      }
-    }
-  }
-
-  function normalizeHalfWidth(str) {
-    return String(str || '').replace(/[０-９＋－\u2212ー]/g, (s) => {
-      if (s === '＋') return '+';
-      if (s === '－' || s === '\u2212' || s === 'ー') return '-';
-      return String.fromCharCode(s.charCodeAt(0) - 0xFEE0);
+    await worker.setParameters({
+      tessedit_char_whitelist: whitelist,
+      preserve_interword_spaces: '1'
     });
+
+    const ret = await worker.recognize(canvas);
+    const elapsedSec = ((Date.now() - t0) / 1000).toFixed(1);
+    const data = (ret && ret.data) || {};
+    return {
+      text: String(data.text || '').trim(),
+      confidence: typeof data.confidence === 'number' ? Math.round(data.confidence) : null,
+      elapsedSec
+    };
   }
 
   function extractNumbers(rawText) {
-    let cleaned = normalizeHalfWidth(rawText);
-    // 確率表記 (1/123.4 等) を除外
-    cleaned = cleaned.replace(/1\s*\/\s*\d+(?:\.\d+)?/g, ' ');
-    // 桁区切りカンマを除去
-    cleaned = cleaned.replace(/(\d),(\d{3})/g, '$1$2');
-    const matches = cleaned.match(/[+-]?\d+/g) || [];
-    return matches.map(Number).filter((n) => isFinite(n));
+    if (!rawText) return [];
+    const normalized = String(rawText)
+      .replace(/[０-９＋－\u2212ー]/g, (s) => {
+        if (s === '＋') return '+';
+        if (s === '－' || s === '\u2212' || s === 'ー') return '-';
+        return String.fromCharCode(s.charCodeAt(0) - 0xFEE0);
+      })
+      .replace(/1\s*\/\s*\d+(?:\.\d+)?/g, ' ')
+      .replace(/(\d),(\d{3})/g, '$1$2');
+
+    const matches = normalized.match(/[+-]?\d+/g);
+    if (!matches) return [];
+    return matches.map((m) => Number(m)).filter((n) => isFinite(n));
   }
 
   function cleanTextForBulk(rawText) {
-    const lines = normalizeHalfWidth(rawText)
+    if (!rawText) return '';
+    return String(rawText)
+      .replace(/[０-９＋－\u2212ー]/g, (s) => {
+        if (s === '＋') return '+';
+        if (s === '－' || s === '\u2212' || s === 'ー') return '-';
+        return String.fromCharCode(s.charCodeAt(0) - 0xFEE0);
+      })
       .split(/\r?\n/)
-      .map((l) => l.trim())
-      .filter((l) => l.length > 0);
-    return lines.join('\n');
+      .map((line) => line.trim())
+      .filter((line) => /[+-]?\d/.test(line))
+      .join('\n');
   }
 
   global.SlotOCR = {
     loadImageFile,
     getPresetOptions,
     renderPreprocessed,
+    renderRoiOverlay,
+    renderRoiOcrCanvas,
+    attachRoiController,
     recognizeCanvas,
     extractNumbers,
     cleanTextForBulk

@@ -1,5 +1,6 @@
-const CACHE_NAME = 'slot-tools-v2.0.4';
+const CACHE_NAME = 'slot-tools-v2.4.0';
 const NETWORK_TIMEOUT_MS = 2500;
+
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -7,6 +8,7 @@ const CORE_ASSETS = [
   './log.html',
   './help.html',
   './ocr-engine.js',
+  './qr-engine.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
@@ -14,28 +16,40 @@ const CORE_ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(CORE_ASSETS))
-      .then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS))
   );
+  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
+    )
   );
+  self.clients.claim();
 });
 
-async function fetchWithTimeout(req, timeoutMs) {
-  const controller = new AbortController();
-  const timerId = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    return await fetch(req, { signal: controller.signal });
-  } finally {
-    clearTimeout(timerId);
-  }
+function normalizeCacheKey(request) {
+  const url = new URL(request.url);
+  url.search = '';
+  url.hash = '';
+  return new Request(url.toString(), { method: 'GET' });
+}
+
+function fetchWithTimeout(request, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Network timeout')), timeoutMs);
+    fetch(request)
+      .then((res) => {
+        clearTimeout(timer);
+        resolve(res);
+      })
+      .catch((err) => {
+        clearTimeout(timer);
+        reject(err);
+      });
+  });
 }
 
 self.addEventListener('fetch', (event) => {
@@ -43,27 +57,25 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  // 同一オリジン以外（OCR用CDN等）、または /test/ 環境はキャッシュ制御から除外
-  if (url.origin !== self.location.origin || /\/test(\/|$)/i.test(url.pathname)) {
-    return;
-  }
+  if (url.origin !== self.location.origin) return;
 
-  // クエリ文字列を除去した正規化URLをキャッシュキーとして使用（重複蓄積の防止）
-  const normalizedUrl = url.origin + url.pathname;
+  const cacheKey = normalizeCacheKey(req);
 
   event.respondWith(
     fetchWithTimeout(req, NETWORK_TIMEOUT_MS)
-      .then((res) => {
-        if (res && res.status === 200 && res.type === 'basic') {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(normalizedUrl, clone));
+      .then((networkRes) => {
+        if (networkRes && networkRes.status === 200 && networkRes.type === 'basic') {
+          const clone = networkRes.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(cacheKey, clone));
         }
-        return res;
+        return networkRes;
       })
-      .catch(async () => {
-        const cached = await caches.match(normalizedUrl);
-        if (cached) return cached;
-        return caches.match(req, { ignoreSearch: true });
-      })
+      .catch(() =>
+        caches.match(cacheKey).then((cached) => {
+          if (cached) return cached;
+          if (req.mode === 'navigate') return caches.match('./index.html');
+          return new Response('', { status: 504, statusText: 'Offline' });
+        })
+      )
   );
 });

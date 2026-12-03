@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>設定期待度計算ツール v2.0.0</title>
+<title>設定期待度計算ツール v2.4.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -85,6 +85,66 @@
     border-color: #7dd3fc;
     box-shadow: 0 3px 12px rgba(14, 165, 233, 0.45);
   }
+
+  /* かんたん / 詳細モード切替バー・用語解説(?)・ひとこと判定 */
+  body.simple-mode .adv-only { display: none !important; }
+  body:not(.simple-mode) .simple-only { display: none !important; }
+
+  .mode-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 7px 10px; margin-bottom: 10px;
+  }
+  .mode-bar-lbl { font-size: 11px; color: var(--muted); font-weight: 700; }
+  .mode-seg {
+    display: inline-flex; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 2px; gap: 2px;
+  }
+  .mode-seg-btn {
+    padding: 4px 11px; font-size: 11px; font-weight: 700; border: none;
+    border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer;
+  }
+  .mode-seg-btn.active {
+    background: var(--accent-dark); color: #fff;
+  }
+  .q-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 17px; height: 17px; padding: 0; margin-left: 4px;
+    border-radius: 50%; font-size: 10px; font-weight: 800; line-height: 1;
+    background: rgba(56, 189, 248, 0.16); color: var(--accent);
+    border: 1px solid rgba(56, 189, 248, 0.5); vertical-align: middle;
+  }
+  .req-badge {
+    font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 4px;
+    background: rgba(239, 68, 68, 0.2); color: #fca5a5;
+    border: 1px solid rgba(239, 68, 68, 0.45); margin-left: 4px;
+  }
+  .spec-1line {
+    font-size: 11px; color: #bae6fd; background: rgba(56, 189, 248, 0.1);
+    border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 7px;
+    padding: 6px 9px; margin-bottom: 10px; font-weight: 600;
+  }
+  .info-search-btn {
+    padding: 3px 8px; font-size: 11px; font-weight: 700; border-radius: 6px;
+    background: rgba(34, 197, 94, 0.14); border: 1px solid rgba(34, 197, 94, 0.45);
+    color: #4ade80; text-decoration: none; display: inline-flex; align-items: center; gap: 3px;
+  }
+  .info-search-btn:active { opacity: 0.75; }
+
+  .verdict-box {
+    border-radius: 9px; padding: 10px 12px; margin-bottom: 12px;
+    border: 1px solid var(--border); background: var(--bg);
+  }
+  .verdict-box.good { background: var(--green-bg); border-color: rgba(34, 197, 94, 0.55); }
+  .verdict-box.warn { background: var(--amber-bg); border-color: rgba(245, 158, 11, 0.55); }
+  .verdict-box.danger { background: var(--red-bg); border-color: rgba(239, 68, 68, 0.55); }
+  .verdict-box.info { background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.45); }
+  .verdict-title { font-size: 14px; font-weight: 800; margin-bottom: 2px; }
+  .verdict-box.good .verdict-title { color: #4ade80; }
+  .verdict-box.warn .verdict-title { color: #fbbf24; }
+  .verdict-box.danger .verdict-title { color: #f87171; }
+  .verdict-box.info .verdict-title { color: #38bdf8; }
+  .verdict-desc { font-size: 12px; color: var(--text); line-height: 1.45; }
 
   /* スナップ設定判別（Snap Judge）起動ボタン */
   .ocr-hero-btn {
@@ -175,6 +235,12 @@
   .quick-chip.active {
     background: rgba(56, 189, 248, 0.16); color: var(--accent); border-color: var(--accent);
   }
+  .custom-import-box {
+    display: none; background: rgba(56, 189, 248, 0.08);
+    border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 8px;
+    padding: 8px 10px; margin-bottom: 10px;
+  }
+  .custom-import-box.show { display: block; }
 
   .preset-row {
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px;
@@ -193,9 +259,18 @@
     margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
   }
   .slot-head {
-    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
     margin-bottom: 6px; font-size: 11px; color: var(--muted);
   }
+  .slot-head-right {
+    display: flex; align-items: center; gap: 6px;
+  }
+  .stale-slot-bar {
+    display: none; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    background: var(--amber-bg); border: 1px solid rgba(245, 158, 11, 0.45);
+    color: #fde68a; border-radius: 8px; padding: 7px 9px; margin-bottom: 7px; font-size: 11px;
+  }
+  .stale-slot-bar.show { display: flex; }
   .slot-tabs {
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
   }
@@ -210,6 +285,11 @@
   }
   .slot-tab-name { font-size: 12px; font-weight: 700; line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .slot-tab-sub { font-size: 10px; font-weight: 700; }
+  .slot-date-tag {
+    display: inline-block; font-size: 9px; font-weight: 700; padding: 0 4px;
+    border-radius: 4px; background: var(--amber-bg); color: #fbbf24;
+    border: 1px solid rgba(245, 158, 11, 0.45); margin-top: 1px;
+  }
   .slot-label-row {
     display: flex; align-items: center; gap: 6px; margin-top: 7px; flex-wrap: wrap;
   }
@@ -495,19 +575,44 @@
   .ocr-preset-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; }
   .ocr-canvas-wrap {
     margin-top: 8px; background: #020617; border: 1px solid var(--border);
-    border-radius: 8px; padding: 6px; text-align: center; max-height: 240px; overflow: auto;
+    border-radius: 8px; padding: 6px; text-align: center; max-height: 260px; overflow: auto;
   }
   .ocr-canvas-wrap canvas { max-width: 100%; height: auto; display: inline-block; }
+  .ocr-roi-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    margin-top: 6px; font-size: 11px; color: var(--muted);
+  }
   .ocr-progress {
     display: none; margin-top: 8px; background: var(--bg);
     border: 1px solid var(--border); border-radius: 8px; padding: 8px; font-size: 12px;
   }
   .ocr-p-track { height: 7px; background: var(--card-alt); border-radius: 999px; overflow: hidden; margin-top: 5px; }
   .ocr-p-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.15s; }
-  details.ocr-adv { margin-top: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
-  details.ocr-adv summary { font-size: 12px; color: var(--muted); cursor: pointer; font-weight: 700; }
-  .ocr-adv-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; font-size: 11px; }
-  .ocr-adv-grid input[type="range"] { width: 100%; accent-color: var(--accent); padding: 0; }
+  .ocr-thresh-box {
+    margin-top: 8px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px; font-size: 11px; color: var(--muted);
+  }
+  .ocr-thresh-box input[type="range"] { width: 100%; accent-color: var(--accent); padding: 0; margin-top: 4px; }
+
+  /* v2.4.0 自状況シェアモーダル用 */
+  .share-card-wrap {
+    background: #020617; border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px; text-align: center; margin-bottom: 10px;
+  }
+  .share-card-wrap canvas {
+    width: 100%; height: auto; border-radius: 6px; display: block; margin: 0 auto;
+  }
+  .qr-box {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px; text-align: center; margin-bottom: 10px;
+  }
+  .qr-canvas-holder {
+    display: inline-block; background: #ffffff; padding: 8px;
+    border-radius: 8px; margin: 6px 0;
+  }
+  .qr-canvas-holder canvas {
+    display: block; width: 180px; height: 180px; image-rendering: pixelated;
+  }
 
   .toast {
     position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
@@ -522,6 +627,7 @@
   }
 </style>
 <script src="ocr-engine.js"></script>
+<script src="qr-engine.js"></script>
 </head>
 <body>
 
@@ -529,7 +635,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>設定期待度計算</h1>
-      <span class="ver-badge">v2.0.0</span>
+      <span class="ver-badge">v2.4.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="openCustomModal()">＋機種管理</button>
@@ -554,23 +660,41 @@
     <div class="s-val" id="sumHigh56">-</div>
   </div>
   <div class="sum-item">
-    <div class="s-lbl">期待機械割</div>
+    <div class="s-lbl">期待機械割<button type="button" class="q-btn" onclick="openGlossary('payout')">?</button></div>
     <div class="s-val" id="sumPayout">-</div>
   </div>
 </div>
 
 <div class="container">
+  <!-- かんたん / 詳細モード切替バー -->
+  <div class="mode-bar">
+    <span class="mode-bar-lbl">表示モード（3ツール共通）</span>
+    <div class="mode-seg">
+      <button type="button" class="mode-seg-btn" id="modeBtnSimple" onclick="setUiMode('simple')">かんたん</button>
+      <button type="button" class="mode-seg-btn active" id="modeBtnDetail" onclick="setUiMode('detail')">詳細</button>
+    </div>
+  </div>
+
   <div id="handoffBanner"></div>
 
   <!-- 機種＆直近2機種チップ＆ホール配分＆Snap Judge＆3台比較スロット -->
   <div class="card">
     <div class="field">
-      <label><span>対象機種を選択</span><span id="machineTypeTag" style="color:var(--accent);font-weight:700;"></span></label>
+      <label>
+        <span>対象機種を選択</span>
+        <span style="display:flex;align-items:center;gap:6px;">
+          <span id="machineTypeTag" style="color:var(--accent);font-weight:700;"></span>
+          <a href="#" id="machineInfoSearchLink" class="info-search-btn" target="_blank" rel="noopener noreferrer" onclick="openMachineInfoSearch(event)">台情報を調べる ↗</a>
+        </span>
+      </label>
       <select id="machineSelect" onchange="onMachineChange()"></select>
       <div class="quick-chip-row" id="recentMachineChips" style="display:none;"></div>
     </div>
     <div class="field" style="margin-top:10px;">
-      <label><span>ホール配分モデル（事前確率・3台共通）</span><span id="priorHint" style="font-size:11px;color:var(--muted);"></span></label>
+      <label>
+        <span>ホール配分モデル<button type="button" class="q-btn" onclick="openGlossary('prior')">?</button></span>
+        <span id="priorHint" style="font-size:11px;color:var(--muted);"></span>
+      </label>
       <div class="preset-row">
         <button class="preset-btn active" data-preset="strict" onclick="setPreset('strict')">通常日・シビア</button>
         <button class="preset-btn" data-preset="event" onclick="setPreset('event')">特定日・還元</button>
@@ -590,12 +714,16 @@
       </button>
     </div>
 
-    <!-- 同一機種内 3台比較スロット -->
-    <div class="slot-section">
+    <!-- 同一機種内 3台比較スロット（詳細モード専用） -->
+    <div class="slot-section adv-only">
       <div class="slot-head">
         <span>複数台比較スロット（最大3台を同時保持）</span>
-        <span id="activeSlotHint" style="color:var(--accent);font-weight:700;">Slot A を編集中</span>
+        <div class="slot-head-right">
+          <span id="activeSlotHint" style="color:var(--accent);font-weight:700;">Slot A を編集中</span>
+          <button type="button" class="small danger" style="padding:2px 6px;" onclick="clearAllSlots(false)">全クリア</button>
+        </div>
       </div>
+      <div id="staleSlotBanner" class="stale-slot-bar"></div>
       <div class="slot-tabs" id="slotTabs"></div>
       <div class="slot-label-row">
         <input type="text" id="slotLabelInput" placeholder="台番・メモ（例: 101 / 101番台 / 角台 101）" oninput="onSlotLabelInput(this.value)">
@@ -607,7 +735,7 @@
       <div class="compare-box" id="slotCompareBox" style="display:none;"></div>
     </div>
 
-    <div class="counter-launch-bar" id="counterLaunchBar">
+    <div class="counter-launch-bar adv-only" id="counterLaunchBar">
       <button type="button" class="counter-launch-btn" onclick="openOneHandCounter()">片手小役カウンターを開く（稼働中タップ用）</button>
     </div>
   </div>
@@ -616,11 +744,13 @@
   <div class="card">
     <h2>
       <span>1. 空き台・データカウンター値</span>
-      <span id="primarySlotTag" style="font-size:11px;color:var(--accent);font-weight:700;"></span>
+      <span id="primarySlotTag" class="adv-only" style="font-size:11px;color:var(--accent);font-weight:700;"></span>
     </h2>
+    <!-- かんたんモード用 設定1〜6基準値1行表示 -->
+    <div id="simpleSpecHint" class="spec-1line simple-only"></div>
     <div id="primaryFields"></div>
-    <!-- ジャグラー限定：前任者チェリー目押し補正 -->
-    <div class="field" id="cherryAccWrap" style="display:none; margin-top:10px; padding-top:8px; border-top:1px solid var(--border);">
+    <!-- ジャグラー限定：前任者チェリー目押し補正（詳細モード専用） -->
+    <div class="field adv-only" id="cherryAccWrap" style="display:none; margin-top:10px; padding-top:8px; border-top:1px solid var(--border);">
       <label><span>前任者のチェリー目押し精度（差枚ブドウ逆算の補正）</span></label>
       <select id="cherryAccSelect" onchange="onCherryAccChange()">
         <option value="1.0">完全奪取（100%・標準）</option>
@@ -630,8 +760,8 @@
     </div>
   </div>
 
-  <!-- 2. 自力カウント・詳細要素 -->
-  <details id="detailSection">
+  <!-- 2. 自力カウント・詳細要素（詳細モード専用） -->
+  <details id="detailSection" class="adv-only">
     <summary>2. 自力カウント・詳細要素（タップで開閉）</summary>
     <div style="margin-top:10px;" id="detailFields"></div>
   </details>
@@ -644,8 +774,8 @@
       <select id="confirmSelect" onchange="onConfirmChange()"></select>
     </div>
 
-    <!-- AT機限定：終了画面・示唆演出の偶奇・高低カウンター -->
-    <details id="hintCounterDetails" style="margin-top:12px; margin-bottom:0; background:var(--bg); padding:10px 12px;">
+    <!-- AT機限定：終了画面・示唆演出の偶奇・高低カウンター（詳細モード専用） -->
+    <details id="hintCounterDetails" class="adv-only" style="margin-top:12px; margin-bottom:0; background:var(--bg); padding:10px 12px;">
       <summary style="font-size:13px;">終了画面・示唆演出カウンター（偶奇・高低の参考集計）</summary>
       <div class="hint-summary" id="hintSummary"></div>
       <div class="hint-list" id="hintList"></div>
@@ -658,13 +788,15 @@
 
   <!-- 判定結果 -->
   <div class="card">
-    <h2>設定別 事後確率（ベイズ推定）</h2>
+    <h2><span>設定別 事後確率（ベイズ推定）<button type="button" class="q-btn" onclick="openGlossary('bayes')">?</button></span></h2>
+    <!-- ひとこと判定カード -->
+    <div id="verdictBox" class="verdict-box info"></div>
     <div id="resultBars"></div>
 
-    <!-- 換金ギャップ考慮ブロック -->
-    <div class="gap-box">
+    <!-- 換金ギャップ考慮ブロック（詳細モード専用） -->
+    <div class="gap-box adv-only">
       <div class="gap-head">
-        <span style="font-size:12px;font-weight:700;color:var(--accent);">換金ギャップ考慮（残り3,000G目安）</span>
+        <span style="font-size:12px;font-weight:700;color:var(--accent);">換金ギャップ考慮（残り3,000G目安）<button type="button" class="q-btn" onclick="openGlossary('gap')">?</button></span>
         <select id="gapRateSelect" onchange="recalc(false)">
           <option value="46_46">等価 (46貸/46換)</option>
           <option value="50_50">等価 (50貸/50換)</option>
@@ -679,10 +811,10 @@
       <div class="gap-note" id="gapNote"></div>
     </div>
 
-    <!-- Aタイプ限定：撤退ライン（見切りG数）自動算出 -->
-    <div class="gap-box" id="retreatBox" style="display:none;">
+    <!-- Aタイプ限定：撤退ライン（見切りG数）自動算出（詳細モード専用） -->
+    <div class="gap-box adv-only" id="retreatBox" style="display:none;">
       <div class="gap-head" style="margin-bottom:6px;">
-        <span style="font-size:12px;font-weight:700;color:var(--amber);">撤退ライン（見切りG数目安・Aタイプ限定）</span>
+        <span style="font-size:12px;font-weight:700;color:var(--amber);">撤退ライン（見切りG数目安・Aタイプ限定）<button type="button" class="q-btn" onclick="openGlossary('retreat')">?</button></span>
       </div>
       <div class="retreat-row">
         <div>
@@ -694,8 +826,8 @@
       <div class="gap-note">※現在の換金ギャップ実質ボーダー（等価時は100.0%）を基準に、現在の小役評価を維持したままBIG・REGなしが続いた場合の到達G数を逆算しています。</div>
     </div>
 
-    <!-- Aタイプ限定：残りG数ベース 期待収支・勝率シミュレーター -->
-    <div class="gap-box" id="simBox" style="display:none;">
+    <!-- Aタイプ限定：残りG数ベース 期待収支・勝率シミュレーター（詳細モード専用） -->
+    <div class="gap-box adv-only" id="simBox" style="display:none;">
       <div class="gap-head">
         <span style="font-size:12px;font-weight:700;color:#4ade80;">残りG数シミュレーター（Aタイプ限定）</span>
         <div style="display:flex;align-items:center;gap:4px;">
@@ -708,8 +840,8 @@
       <div class="gap-note" id="simNote">※現在の設定別事後確率とAタイプ理論分散（完全確率・混合正規近似）から算出。持ちメダル基準の目安値です。</div>
     </div>
 
-    <!-- AT機限定：天井・次当たり特化シミュレーター（カスタムAT機対応） -->
-    <div class="gap-box" id="atCeilingBox" style="display:none;">
+    <!-- AT機限定：天井・次当たり特化シミュレーター（詳細モード専用） -->
+    <div class="gap-box adv-only" id="atCeilingBox" style="display:none;">
       <div class="gap-head" style="margin-bottom:6px;">
         <span style="font-size:12px;font-weight:700;color:var(--amber);">天井・次当たり特化シミュレーター（AT機・カスタム対応）</span>
       </div>
@@ -735,10 +867,10 @@
       <div class="gap-note" id="atCeilingNote"></div>
     </div>
 
-    <!-- AT機限定：残りG数 モンテカルロ・シミュレーター（カスタムAT機対応） -->
-    <div class="gap-box" id="atMcBox" style="display:none;">
+    <!-- AT機限定：残りG数 モンテカルロ・シミュレーター（詳細モード専用） -->
+    <div class="gap-box adv-only" id="atMcBox" style="display:none;">
       <div class="gap-head">
-        <span style="font-size:12px;font-weight:700;color:#4ade80;">残りG数 モンテカルロ試算（2,000回・AT機）</span>
+        <span style="font-size:12px;font-weight:700;color:#4ade80;">残りG数 モンテカルロ試算（2,000回・AT機）<button type="button" class="q-btn" onclick="openGlossary('mc')">?</button></span>
         <button type="button" class="small primary" onclick="runAtMonteCarlo()">再シミュレート</button>
       </div>
       <div class="at-param-grid" style="grid-template-columns: repeat(2, 1fr);">
@@ -760,7 +892,8 @@
     </div>
 
     <div class="result-actions">
-      <button type="button" class="primary full-span" onclick="copyResult()">判定結果をコピー</button>
+      <button type="button" class="primary" onclick="copyResult()">テキストコピー</button>
+      <button type="button" class="primary" onclick="openShareStatusModal()">画像・QRで共有</button>
       <button type="button" class="success" onclick="sendToLog()">収支記録へ →</button>
       <button type="button" class="primary" onclick="sendToPredictor()">狙い台予測へ →</button>
     </div>
@@ -769,8 +902,19 @@
 </div>
 
 <footer>
-  多機種対応・設定期待度計算ツール v2.0.0 ｜ 入力値（最大3台分）・カスタム機種は端末内へ自動保存されます
+  多機種対応・設定期待度計算ツール v2.4.0 ｜ 入力値（最大3台分）・カスタム機種は端末内へ自動保存されます
 </footer>
+
+<!-- 用語解説ポップアップモーダル -->
+<div id="glossaryModal" class="modal-backdrop" onclick="if(event.target===this)closeGlossary()">
+  <div class="modal" style="max-width:400px;">
+    <h2>
+      <span id="glossTitle">用語解説</span>
+      <button type="button" class="small" onclick="closeGlossary()">閉じる</button>
+    </h2>
+    <p id="glossBody" style="margin:0;font-size:13px;line-height:1.65;color:var(--text);"></p>
+  </div>
+</div>
 
 <!-- 片手小役カウンター モーダル -->
 <div id="oneHandModal" class="modal-backdrop" onclick="if(event.target===this)closeOneHandCounter()">
@@ -821,6 +965,12 @@
     <div class="field" style="margin-bottom:10px;">
       <label>操作モード</label>
       <select id="cmSelect" onchange="onCustomSelectChange()"></select>
+    </div>
+
+    <!-- 狙い台予測・実戦収支からの未作成新台1タップ取込（新規作成モード時） -->
+    <div id="cmImportWrap" class="custom-import-box">
+      <div style="font-size:11px;font-weight:700;color:var(--accent);">狙い台予測・実戦収支から1タップ取込（名称・A/ATを同期）</div>
+      <div class="quick-chip-row" id="cmImportChips" style="margin-top:5px;"></div>
     </div>
 
     <div class="field" style="margin-bottom:10px;">
@@ -901,7 +1051,7 @@
   </div>
 </div>
 
-<!-- スナップ設定判別（Snap Judge）モーダル（データ非保存） -->
+<!-- スナップ設定判別（Snap Judge）モーダル（データ非保存・指ドラッグROI対応） -->
 <div id="ocrEstModal" class="modal-backdrop" onclick="if(event.target===this)closeOcrEstModal()">
   <div class="modal">
     <h2>
@@ -909,7 +1059,7 @@
       <button type="button" class="small" onclick="closeOcrEstModal()">閉じる</button>
     </h2>
     <div class="alert info" style="margin-bottom:8px;">
-      <strong>データ非保存モード:</strong> 選択中の機種・ホール配分でその場限りの簡易判定を行います。<code>Slot A〜C</code> や保存データには一切反映されません。
+      <strong>データ非保存モード:</strong> 画像上の指ドラッグで数値部分を囲むと読取精度が上がります。<code>Slot A〜C</code> や保存データには一切反映されません。
     </div>
 
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
@@ -925,19 +1075,20 @@
       <button type="button" class="preset-btn" id="ocrEstPreDark" onclick="setOcrEstPreset('dark')">黒背景・ダーク反転</button>
     </div>
 
-    <details class="ocr-adv">
-      <summary>詳細調整（トリミング・しきい値）</summary>
-      <div class="ocr-adv-grid">
-        <div>上カット <span id="ocrEstLblT">0%</span><input type="range" id="ocrEstCropT" min="0" max="45" value="0" oninput="updateOcrEstPreview()"></div>
-        <div>下カット <span id="ocrEstLblB">0%</span><input type="range" id="ocrEstCropB" min="0" max="45" value="0" oninput="updateOcrEstPreview()"></div>
-        <div>左カット <span id="ocrEstLblL">0%</span><input type="range" id="ocrEstCropL" min="0" max="45" value="0" oninput="updateOcrEstPreview()"></div>
-        <div>右カット <span id="ocrEstLblR">0%</span><input type="range" id="ocrEstCropR" min="0" max="45" value="0" oninput="updateOcrEstPreview()"></div>
-        <div style="grid-column:1/-1;">二値化しきい値 <span id="ocrEstLblTh">140</span><input type="range" id="ocrEstThresh" min="50" max="210" value="140" oninput="updateOcrEstPreview()"></div>
-      </div>
-    </details>
-
     <div class="ocr-canvas-wrap" id="ocrEstCanvasWrap" style="display:none;">
       <canvas id="ocrEstCanvas"></canvas>
+      <div class="ocr-roi-bar">
+        <span id="ocrEstRoiInfo">読取範囲: 画像全体（ドラッグで範囲指定）</span>
+        <button type="button" class="small" id="ocrEstResetRoiBtn" onclick="resetOcrEstRoi()">範囲リセット</button>
+      </div>
+    </div>
+
+    <div class="ocr-thresh-box">
+      <div style="display:flex;justify-content:space-between;">
+        <span>二値化しきい値</span>
+        <strong id="ocrEstLblTh" style="color:var(--accent);">145</strong>
+      </div>
+      <input type="range" id="ocrEstThresh" min="50" max="210" value="145" oninput="onOcrEstThreshChange()">
     </div>
 
     <div class="ocr-progress" id="ocrEstProgress">
@@ -966,14 +1117,74 @@
   </div>
 </div>
 
+<!-- 自状況シェアモーダル（v2.4.0：PNG出力・オフラインQR・Web Share API） -->
+<div id="shareStatusModal" class="modal-backdrop" onclick="if(event.target===this)closeShareStatusModal()">
+  <div class="modal">
+    <h2>
+      <span>判別状況の共有（画像・QR）</span>
+      <button type="button" class="small" onclick="closeShareStatusModal()">閉じる</button>
+    </h2>
+    <div class="share-card-wrap">
+      <canvas id="statusShareCanvas" width="800" height="460"></canvas>
+    </div>
+
+    <div class="qr-box" id="shareQrBox">
+      <div style="font-size:12px;font-weight:700;color:var(--accent);">再現用QRコード（オフライン生成）</div>
+      <div class="qr-canvas-holder" id="shareQrHolder">
+        <canvas id="shareQrCanvas" width="180" height="180"></canvas>
+      </div>
+      <div style="font-size:11px;color:var(--muted);" id="shareQrDesc">
+        カメラで読み取ると、相手の端末で同じ機種・数値が自動セットされます。
+      </div>
+    </div>
+
+    <div class="btn-row" style="margin-top:8px;">
+      <button type="button" class="success" onclick="shareStatusImage()">LINE等で画像共有</button>
+      <button type="button" class="primary" onclick="downloadStatusImage()">PNG保存</button>
+      <button type="button" id="shareUrlCopyBtn" onclick="copyShareUrl()">共有URLコピー</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast"></div>
 <script>
 const IS_TEST_ENV = /\/test(\/|$)/i.test(window.location.pathname);
 const EST_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_estimator_draft_v1';
 const CUSTOM_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_estimator_custom_machines_v1';
+const SHARED_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_predictor_v1_data';
+const LOG_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_personal_log_v1_data';
+const UI_MODE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_ui_mode_v1';
 const SLOT_COUNT = 3;
 const SLOT_NAMES = ['Slot A', 'Slot B', 'Slot C'];
 
+const GLOSSARY = {
+  payout: {
+    title: '期待機械割（％）とは',
+    body: '現在の推測結果をもとに、このまま打ち続けた場合の理論上の出玉率です。100%を超えると理論上プラス、100%未満だとマイナスになります（非等価交換で現金投資する場合は、100%より少し高い数値が必要です）。'
+  },
+  prior: {
+    title: 'ホール配分モデル（事前確率）とは',
+    body: '「お店が普段どれくらい高設定を使っているか」の前提条件です。通常日は設定1・2が多く、特定日は高設定が多めという現実を反映させることで、序盤のヒキによる誤判定を防ぎます。'
+  },
+  bayes: {
+    title: 'ベイズ推定（事後確率）とは',
+    body: 'ホール配分（事前確率）と、入力した実戦データ（当たり回数など）を掛け合わせて「今この台が各設定である確率」を統計的に算出する手法です。回転数が増えるほど精度が上がります。'
+  },
+  gap: {
+    title: '換金ギャップ考慮とは',
+    body: '等価交換以外のお店（例：46枚貸し・52枚交換）では、現金投資すると借りる時と換金する時の差額で損が発生します。その差額を差し引いてもプラスになるかを計算する機能です。'
+  },
+  retreat: {
+    title: '撤退ライン（見切りG数）とは',
+    body: '現在の良好なデータから「あと何ゲーム連続で当たりが引けなくなったら期待値マイナスに落ちるか」を逆算したヤメ時の目安です。'
+  },
+  mc: {
+    title: 'モンテカルロ試算とは',
+    body: 'コンピューター上で乱数を使って「残りゲーム数を2,000回シミュレーション」し、プラスで終わる確率や大勝ち・大負けする確率の目安を調べる計算方法です。'
+  }
+};
+
+let currentUiMode = 'detail';
 let customMachines = {};
 let ocMinusMode = false;
 let ocRegLinkMode = true;
@@ -981,11 +1192,16 @@ let diffHelperOpen = false;
 let lastPostCache = null;
 let renderedRecentKeys = [];
 let mcDebounceTimer = null;
+let cmImportCandidates = [];
 
-// OCR簡易判定モーダル用（メモリ上のみ・非保存）
+// OCR簡易判定モーダル用（メモリ上のみ・非保存・ROI対応）
 let ocrEstImg = null;
 let ocrEstPreset = 'light';
 let ocrEstTempInputs = {};
+let ocrEstRoiCtrl = null;
+
+// v2.4.0: 自状況シェア用
+let lastShareUrl = '';
 
 const HINT_ITEMS = [
   { id: 'def', label: 'デフォルト' },
@@ -994,6 +1210,69 @@ const HINT_ITEMS = [
   { id: 'highW', label: '高設定示唆 (弱)' },
   { id: 'highS', label: '高設定示唆 (強)' }
 ];
+
+function loadUiMode() {
+  try {
+    const saved = localStorage.getItem(UI_MODE_KEY);
+    currentUiMode = saved === 'simple' ? 'simple' : 'detail';
+  } catch (e) {
+    currentUiMode = 'detail';
+  }
+  applyUiMode();
+}
+
+function setUiMode(mode) {
+  currentUiMode = mode === 'simple' ? 'simple' : 'detail';
+  try { localStorage.setItem(UI_MODE_KEY, currentUiMode); } catch (e) {}
+  applyUiMode();
+  recalc(false);
+}
+
+function applyUiMode() {
+  const isSimple = currentUiMode === 'simple';
+  document.body.classList.toggle('simple-mode', isSimple);
+  const bS = document.getElementById('modeBtnSimple');
+  const bD = document.getElementById('modeBtnDetail');
+  if (bS) bS.classList.toggle('active', isSimple);
+  if (bD) bD.classList.toggle('active', !isSimple);
+}
+
+function openGlossary(key) {
+  const item = GLOSSARY[key];
+  if (!item) return;
+  document.getElementById('glossTitle').textContent = item.title;
+  document.getElementById('glossBody').textContent = item.body;
+  document.getElementById('glossaryModal').classList.add('open');
+}
+
+function closeGlossary() {
+  document.getElementById('glossaryModal').classList.remove('open');
+}
+
+function openMachineInfoSearch(e) {
+  const m = getMachine(currentMachineKey);
+  const url = 'https://www.google.com/search?q=' + encodeURIComponent(m.name + ' スロット 解析 打ち方');
+  const link = document.getElementById('machineInfoSearchLink');
+  if (link) link.href = url;
+  if (e) {
+    e.preventDefault();
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+}
+
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function readLocalJsonSafe(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
 
 function syncHeaderHeight() {
   const hdr = document.getElementById('appHeader');
@@ -1101,7 +1380,6 @@ function makeJugglerSpec(cfg) {
 }
 
 const MACHINES = {
-  // === ジャグラーシリーズ（10機種） ===
   myjuggler6: makeJugglerSpec({
     name: 'マイジャグラーⅥ',
     payout: [97.0, 98.0, 99.9, 102.8, 105.3, 109.4],
@@ -1212,8 +1490,6 @@ const MACHINES = {
     bigMedals: 240, cherryPay: 2, cherryDenom: 35.0,
     note: '※BIG/REG・機械割は北電子公表値、ブドウ・単独REG・チェリー重複REGは解析推定値（DMMぱちタウン等参照）。BIG確率の設定差が大きい機種です。差枚逆算はBIG240枚・REG96枚・ブドウ8枚基準（重み0.6）。'
   }),
-
-  // === スマスロ・AT機（11機種） ===
   hokuto_l: {
     name: 'スマスロ北斗の拳',
     group: 'at',
@@ -1245,7 +1521,6 @@ const MACHINES = {
     ],
     note: '※AT初当たり確率・機械割はサミー公表値（パチ&スロ必勝本・DMMぱちタウン参照）。スイカ合算・中段チェリー合算は解析値。設定3は非搭載（設定Lは除外）。'
   },
-
   tokyoghoul_l: {
     name: 'L 東京喰種（スマスロ東京グール）',
     group: 'at',
@@ -1282,7 +1557,6 @@ const MACHINES = {
     ],
     note: '※AT初当たり・CZ合算・機械割・エピボ・AT直撃・上位CZ・下段リプレイ確率は公表・解析値（一撃・ななプレス・DMMぱちタウン参照）。AT初当たりとCZ合算は相関が高いため、両方入力時は二重計上を抑える相関補正を適用しています。'
   },
-
   kabaneri_unato: {
     name: 'スマスロ 甲鉄城のカバネリ 海門決戦',
     group: 'at',
@@ -1315,7 +1589,6 @@ const MACHINES = {
     ],
     note: '※ボーナス初当たり・ST確率・機械割・下段ベル確率は公表・解析値（ななプレス・一撃・DMMぱちタウン参照）。ボーナス回数とST回数を両方入力した場合は条件付き確率で計算し二重計上を防止します。'
   },
-
   kabaneri_65: {
     name: 'パチスロ甲鉄城のカバネリ（6.5号機）',
     group: 'at',
@@ -1348,7 +1621,6 @@ const MACHINES = {
     ],
     note: '※ボーナス合算・ST合算・機械割・共通6枚ベルは公表・解析値（DMMぱちタウン・777パチガブ参照）。ボーナス回数とST回数を両方入力した場合は条件付き確率で計算し二重計上を防止します。'
   },
-
   otome5: {
     name: 'L戦国乙女5 業火を穿つ宿焔の双刃',
     group: 'at',
@@ -1383,8 +1655,7 @@ const MACHINES = {
       { label: '設定6濃厚（極スタンプ / 666枚OVER / 隠れ凪:金）', allowed: [6] }
     ],
     note: '※AT初当たり確率・機械割・戦国乙女ボーナス確率・巫女pt0pt時乙女アタック当選率は公表・解析値（DMMぱちタウン・ななプレス・P-WORLD・一撃参照）。巫女ptの乙女アタック当選は乙女ストラップ「カンスケ」滞在時およびリールロック2段階契機を除外してカウントしてください。'
-  },
-
+  }),
   nangoku_sp: {
     name: 'L南国育ち SPECIAL',
     group: 'at',
@@ -1414,7 +1685,6 @@ const MACHINES = {
     ],
     note: '※ボーナス初当たり確率・機械割・規定外スイカ当選率・終了時ボイスは公表・解析値（P-WORLD・DMMぱちタウン・ちょんぼりすた等参照）。設定3は非搭載（設定Lは除外）。'
   },
-
   monkeyturn5: {
     name: 'スマスロモンキーターンV',
     group: 'at',
@@ -1445,7 +1715,6 @@ const MACHINES = {
     ],
     note: '※AT初当たり確率・機械割・即優出突入率は公表・解析値（なな徹・777パチガブ・DMMぱちタウン参照）。設定3は非搭載。実戦では5枚役確率やライバルモード移行率も併せて参照してください。'
   },
-
   vvv2: {
     name: 'Lパチスロ 革命機ヴァルヴレイヴ2',
     group: 'at',
@@ -1472,7 +1741,6 @@ const MACHINES = {
     ],
     note: '※初当たり合算確率・機械割・終了画面示唆は公表・解析値（なな徹・DMMぱちタウン参照）。本機は初当たり確率の設定差が非常に小さいため、終了画面・ラウンド開始画面の確定系を重視してください。設定3は非搭載。'
   },
-
   lycoris_recoil: {
     name: 'スマスロ リコリス・リコイル',
     group: 'at',
@@ -1508,7 +1776,6 @@ const MACHINES = {
     ],
     note: '※AT初当たり・機械割・共通ベル・AT直撃・ファーストリコリス・400G到達時CZ当選率は公表・解析値（P-WORLD・なな徹・DMMぱちタウン参照）。天井到達時のATは直撃から除外してください。'
   },
-
   sao2: {
     name: 'スロット ソードアート・オンラインⅡ',
     group: 'at',
@@ -1544,7 +1811,6 @@ const MACHINES = {
     ],
     note: '※AT初当たり・機械割・強チャンス目B・詩乃モードAT直撃・確定CZ・通常時スイカSC当選率は公表・解析値（なな徹・一撃・DMMぱちタウン参照）。偶数設定ほど初当たりが軽い傾向があります。'
   },
-
   hokuto_tensei2: {
     name: 'スマスロ 北斗の拳 転生の章2',
     group: 'at',
@@ -1604,6 +1870,7 @@ function makeEmptySlot() {
     label: '',
     store: '',
     startGames: '',
+    updatedDate: '',
     inputs: {},
     confirm: '0',
     hints: { def: 0, odd: 0, even: 0, highW: 0, highS: 0 },
@@ -1642,6 +1909,7 @@ function ensureMachineSlots(key) {
     if (s.label === undefined) s.label = '';
     if (s.store === undefined) s.store = '';
     if (s.startGames === undefined) s.startGames = '';
+    if (s.updatedDate === undefined) s.updatedDate = '';
   });
   return draftStore.slotsByMachine[key];
 }
@@ -1667,6 +1935,20 @@ function hasSlotData(m, slotObj) {
 function isSlotEmpty(m, slotObj) {
   const lbl = (slotObj && slotObj.label || '').trim();
   return !lbl && !hasSlotData(m, slotObj);
+}
+
+function isSlotStale(m, slotObj) {
+  if (isSlotEmpty(m, slotObj)) return false;
+  return slotObj.updatedDate !== todayStr();
+}
+
+function markActiveSlotTouched() {
+  const m = getMachine(currentMachineKey);
+  const slot = getActiveSlot();
+  slot.inputs = { ...inputs };
+  if (!isSlotEmpty(m, slot)) {
+    slot.updatedDate = todayStr();
+  }
 }
 
 function applyTestEnvUI() {
@@ -1771,9 +2053,63 @@ function saveDraft() {
   } catch (e) {}
 }
 
-// === index.html からの遷移受け取り（機種選択＋店舗名リレー保持＋空きスロット探索） ===
 function checkIncomingHandoff() {
   const params = new URLSearchParams(window.location.search);
+
+  // v2.4.0: QR・共有URLからの復元 (?share=1&m=...)
+  if (params.get('share') === '1') {
+    const mKey = params.get('m');
+    const bannerEl = document.getElementById('handoffBanner');
+    if (mKey && MACHINES[mKey]) {
+      currentMachineKey = mKey;
+      recordRecentMachine(currentMachineKey);
+      const pr = params.get('p');
+      if (['strict', 'event', 'flat'].includes(pr)) {
+        currentPreset = pr;
+        draftStore.presets[currentMachineKey] = pr;
+      }
+      const m = getMachine(currentMachineKey);
+      const slots = ensureMachineSlots(currentMachineKey);
+
+      let targetIdx = slots.findIndex(s => isSlotEmpty(m, s));
+      if (targetIdx < 0) {
+        const staleIdx = slots.findIndex(s => isSlotStale(m, s));
+        if (staleIdx >= 0 && confirm(`空きスロットがありません。\n過去日データの「${slotDisplayName(staleIdx, slots[staleIdx])}」をクリアして共有データを読み込みますか？`)) {
+          slots[staleIdx] = makeEmptySlot();
+          targetIdx = staleIdx;
+        }
+      }
+
+      if (targetIdx >= 0) {
+        currentSlotIdx = targetIdx;
+        const sl = slots[targetIdx];
+        sl.inputs = {};
+        const mapKeys = [
+          ['g', 'games'], ['b', 'big'], ['r', 'reg'], ['d', 'diff'],
+          ['a', 'atHit'], ['z', 'czHit'], ['bn', 'bonus'], ['st', 'stHit'], ['mg', 'myGames']
+        ];
+        mapKeys.forEach(([q, id]) => {
+          const v = params.get(q);
+          if (v !== null && v !== '' && !isNaN(Number(v))) sl.inputs[id] = String(Number(v));
+        });
+        const cf = params.get('c');
+        if (cf !== null && !isNaN(Number(cf))) sl.confirm = String(Number(cf));
+        sl.label = '共有データ';
+        sl.updatedDate = todayStr();
+        inputs = { ...sl.inputs };
+        bannerEl.innerHTML = `<div class="alert good"><strong>共有QR・URLから復元しました:</strong> ${escapeHtml(m.name)} を「${SLOT_NAMES[targetIdx]}」へセットしました。</div>`;
+      } else {
+        bannerEl.innerHTML = `<div class="alert warn"><strong>空きスロットなし:</strong> 既存データ保護のため共有データの自動セットを中止しました。不要なスロットをクリアして再度読み込んでください。</div>`;
+      }
+    } else {
+      bannerEl.innerHTML = `<div class="alert warn"><strong>共有データ復元不可:</strong> 対応する機種が見つかりませんでした。</div>`;
+    }
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+    return;
+  }
+
   const machName = params.get('machine');
   const unitParam = params.get('unit');
   const storeParam = (params.get('store') || '').trim();
@@ -1801,6 +2137,7 @@ function checkIncomingHandoff() {
       if (sameIdx >= 0) {
         currentSlotIdx = sameIdx;
         if (storeParam) slots[sameIdx].store = storeParam;
+        slots[sameIdx].updatedDate = todayStr();
         bannerEl.innerHTML = `<div class="alert good"><strong>狙い台予測から引き継ぎ:</strong> ${escapeHtml(m.name)}（既存の「${escapeHtml(slotDisplayName(sameIdx, slots[sameIdx]))}」を選択${storeSuffix}）</div>`;
       } else {
         const emptyIdx = slots.findIndex(s => isSlotEmpty(m, s));
@@ -1808,9 +2145,26 @@ function checkIncomingHandoff() {
           currentSlotIdx = emptyIdx;
           slots[emptyIdx].label = `${cleanUnit}番台`;
           if (storeParam) slots[emptyIdx].store = storeParam;
+          slots[emptyIdx].updatedDate = todayStr();
           bannerEl.innerHTML = `<div class="alert good"><strong>狙い台予測から引き継ぎ:</strong> ${escapeHtml(m.name)} ／ 空きスロット「${SLOT_NAMES[emptyIdx]}」に <strong>${escapeHtml(cleanUnit)}番台</strong> をセットしました${storeSuffix}。</div>`;
         } else {
-          bannerEl.innerHTML = `<div class="alert warn"><strong>空きスロットなし:</strong> ${escapeHtml(m.name)} の3スロット（Slot A～C）がすべて使用中のため、既存データ保護のため自動上書きを中止しました。空けたいスロットを選んでリセット後に「${escapeHtml(cleanUnit)}番台」を入力してください。</div>`;
+          const staleIdx = slots.findIndex(s => isSlotStale(m, s));
+          if (staleIdx >= 0) {
+            const oldName = slotDisplayName(staleIdx, slots[staleIdx]);
+            const oldDate = slots[staleIdx].updatedDate ? slots[staleIdx].updatedDate.slice(5).replace('-', '/') : '過去日';
+            if (confirm(`空きスロットがありません。\n過去日データ（${oldDate}）が入っている「${oldName}」をクリアして、今回の「${cleanUnit}番台」をセットしますか？`)) {
+              slots[staleIdx] = makeEmptySlot();
+              slots[staleIdx].label = `${cleanUnit}番台`;
+              if (storeParam) slots[staleIdx].store = storeParam;
+              slots[staleIdx].updatedDate = todayStr();
+              currentSlotIdx = staleIdx;
+              bannerEl.innerHTML = `<div class="alert good"><strong>狙い台予測から引き継ぎ:</strong> 過去日スロット「${SLOT_NAMES[staleIdx]}」をクリアし、<strong>${escapeHtml(cleanUnit)}番台</strong> をセットしました${storeSuffix}。</div>`;
+            } else {
+              bannerEl.innerHTML = `<div class="alert warn"><strong>自動セットをキャンセル:</strong> 既存スロットを保護しました。不要なスロットをクリアしてから「${escapeHtml(cleanUnit)}番台」を入力してください。</div>`;
+            }
+          } else {
+            bannerEl.innerHTML = `<div class="alert warn"><strong>空きスロットなし:</strong> ${escapeHtml(m.name)} の3スロット（Slot A～C）がすべて本日のデータで使用中のため、自動上書きを中止しました。空けたいスロットを選んでリセット後に「${escapeHtml(cleanUnit)}番台」を入力してください。</div>`;
+          }
         }
       }
     } else {
@@ -1825,7 +2179,6 @@ function checkIncomingHandoff() {
   }
 }
 
-// === 3台比較スロット操作 ===
 function switchSlot(idx) {
   if (idx < 0 || idx >= SLOT_COUNT || idx === currentSlotIdx) return;
   saveDraft();
@@ -1839,9 +2192,43 @@ function switchSlot(idx) {
   saveDraft();
 }
 
+function clearAllSlots(staleOnly) {
+  const m = getMachine(currentMachineKey);
+  const slots = ensureMachineSlots(currentMachineKey);
+  if (staleOnly) {
+    let cleared = 0;
+    for (let i = 0; i < SLOT_COUNT; i++) {
+      if (isSlotStale(m, slots[i])) {
+        slots[i] = makeEmptySlot();
+        cleared++;
+      }
+    }
+    if (cleared === 0) return;
+    inputs = { ...getActiveSlot().inputs };
+    diffHelperOpen = false;
+    renderMachineUI();
+    syncAtSimInputsFromState();
+    recalc(true);
+    saveDraft();
+    showToast(`過去日のスロット ${cleared}件 をクリアしました`);
+  } else {
+    if (!confirm(`「${m.name}」の Slot A〜C（全3台分）をすべてクリアしますか？`)) return;
+    draftStore.slotsByMachine[currentMachineKey] = [makeEmptySlot(), makeEmptySlot(), makeEmptySlot()];
+    currentSlotIdx = 0;
+    inputs = {};
+    diffHelperOpen = false;
+    renderMachineUI();
+    syncAtSimInputsFromState();
+    recalc(true);
+    saveDraft();
+    showToast(`${m.name} の全スロット（Slot A〜C）をクリアしました`);
+  }
+}
+
 function onSlotLabelInput(val) {
   const slot = getActiveSlot();
   slot.label = val;
+  markActiveSlotTouched();
   saveDraft();
   renderSlotTabsAndCompare();
 }
@@ -1878,10 +2265,30 @@ function renderSlotTabsAndCompare() {
   const curDisp = slotDisplayName(currentSlotIdx, curSlot);
   document.getElementById('activeSlotHint').textContent = `${curDisp} を編集中`;
   document.getElementById('primarySlotTag').textContent = curDisp;
-  document.getElementById('sumLblHigh4').textContent = `設定4以上 (${curDisp})`;
+  document.getElementById('sumLblHigh4').textContent = currentUiMode === 'simple'
+    ? '設定4以上'
+    : `設定4以上 (${curDisp})`;
+
+  const staleSlots = slots.map((s, idx) => ({ idx, s })).filter(x => isSlotStale(m, x.s));
+  const staleBar = document.getElementById('staleSlotBanner');
+  if (staleBar) {
+    if (staleSlots.length > 0) {
+      const dateLabels = [...new Set(staleSlots.map(x => x.s.updatedDate ? x.s.updatedDate.slice(5).replace('-', '/') : '日付不明'))];
+      staleBar.classList.add('show');
+      staleBar.innerHTML = `
+        <span>過去日（${dateLabels.join('・')}）のスロットが ${staleSlots.length}件 残っています</span>
+        <button type="button" class="small danger" onclick="clearAllSlots(true)">過去日分を一括クリア</button>
+      `;
+    } else {
+      staleBar.classList.remove('show');
+      staleBar.innerHTML = '';
+    }
+  }
 
   const summaries = slots.map((s, idx) => {
     const activeData = hasSlotData(m, s);
+    const stale = isSlotStale(m, s);
+    const shortDate = stale ? (s.updatedDate ? s.updatedDate.slice(5).replace('-', '/') : '過去') : '';
     let allowed = m.settings;
     if (m.confirms && m.confirms.length > 0) {
       const cIdx = Number(s.confirm) || 0;
@@ -1894,6 +2301,8 @@ function renderSlotTabsAndCompare() {
       slot: s,
       name: slotDisplayName(idx, s),
       hasData: activeData,
+      stale,
+      shortDate,
       games: Number(s.inputs.games) || 0,
       p4plus: res.p4plus,
       p56: res.p56,
@@ -1907,10 +2316,12 @@ function renderSlotTabsAndCompare() {
       ? `${sm.expPayout.toFixed(1)}% / 4+ ${(sm.p4plus * 100).toFixed(0)}%`
       : '未入力';
     const subCls = !sm.hasData ? '' : (sm.expPayout >= 100 ? 'num-pos' : 'num-neg');
+    const dateBadge = sm.stale ? `<span class="slot-date-tag">${sm.shortDate}</span>` : '';
     return `
       <button type="button" class="slot-tab ${isAct ? 'active' : ''}" onclick="switchSlot(${sm.idx})">
         <span class="slot-tab-name">${escapeHtml(sm.name)}</span>
         <span class="slot-tab-sub ${subCls}">${subTxt}</span>
+        ${dateBadge}
       </button>
     `;
   }).join('');
@@ -1938,8 +2349,9 @@ function renderSlotTabsAndCompare() {
           ${filled.map(sm => {
             const isBest = Math.abs(sm.expPayout - bestPayout) < 0.001;
             const payCls = sm.expPayout >= 100 ? 'num-pos' : 'num-neg';
+            const dTag = sm.stale ? ` <span class="slot-date-tag">${sm.shortDate}</span>` : '';
             return `<tr class="cmp-row ${sm.idx === currentSlotIdx ? 'is-active' : ''}" onclick="switchSlot(${sm.idx})">
-              <td><strong>${escapeHtml(sm.name)}</strong>${isBest ? '<span class="best-pill">最有力</span>' : ''}</td>
+              <td><strong>${escapeHtml(sm.name)}</strong>${dTag}${isBest ? '<span class="best-pill">最有力</span>' : ''}</td>
               <td>${sm.games.toLocaleString()}G</td>
               <td>${(sm.p4plus * 100).toFixed(1)}%</td>
               <td>${(sm.p56 * 100).toFixed(1)}%</td>
@@ -1954,10 +2366,10 @@ function renderSlotTabsAndCompare() {
   }
 }
 
-// === 打ち始めGからの差分反映＆朝一0Gワンタップ同期（明示操作のみ） ===
 function onStartGamesInput(val) {
   const slot = getActiveSlot();
   slot.startGames = val;
+  markActiveSlotTouched();
   updateStartGamesHelper();
   saveDraft();
 }
@@ -1971,6 +2383,7 @@ function applyMorningZeroSync() {
   const slot = getActiveSlot();
   slot.startGames = '0';
   inputs.myGames = String(Math.round(totG));
+  markActiveSlotTouched();
   const sEl = document.getElementById('in_startGames');
   if (sEl) sEl.value = '0';
   const mEl = document.getElementById('in_myGames');
@@ -2031,6 +2444,7 @@ function applyStartGamesDiff() {
   const info = getStartGamesDiffInfo();
   if (!info.valid) return;
   inputs.myGames = String(info.diff);
+  markActiveSlotTouched();
   const el = document.getElementById('in_myGames');
   if (el) el.value = info.diff;
   const ocMyEl = document.getElementById('ocMyGamesInput');
@@ -2039,7 +2453,6 @@ function applyStartGamesDiff() {
   showToast(`自力G数を ${info.diff.toLocaleString()}G に反映しました`);
 }
 
-// === 差枚計算補助（ジャグラー用） ===
 function toggleDiffHelper() {
   diffHelperOpen = !diffHelperOpen;
   const box = document.getElementById('diffHelperBox');
@@ -2092,6 +2505,7 @@ function applyDiffHelper() {
   const outM = Math.max(0, Math.round(Number(document.getElementById('dhOutMedals')?.value) || 0));
   const diff = outM - inM;
   inputs.diff = String(diff);
+  markActiveSlotTouched();
   const diffEl = document.getElementById('in_diff');
   if (diffEl) diffEl.value = diff;
   diffHelperOpen = false;
@@ -2101,7 +2515,6 @@ function applyDiffHelper() {
   showToast(`差枚数 ${diff > 0 ? '+' : ''}${diff.toLocaleString()}枚 を反映しました`);
 }
 
-// === 終了画面・示唆演出カウンター ===
 function getHintCounts() {
   const slot = getActiveSlot();
   if (!slot.hints) slot.hints = { def: 0, odd: 0, even: 0, highW: 0, highS: 0 };
@@ -2111,6 +2524,7 @@ function getHintCounts() {
 function stepHint(id, delta) {
   const hc = getHintCounts();
   hc[id] = Math.max(0, (Number(hc[id]) || 0) + delta);
+  markActiveSlotTouched();
   saveDraft();
   renderHintCounter();
 }
@@ -2317,13 +2731,7 @@ function resetInputs() {
   const slot = getActiveSlot();
   const disp = slotDisplayName(currentSlotIdx, slot);
   inputs = {};
-  slot.inputs = {};
-  slot.startGames = '';
-  slot.confirm = '0';
-  slot.hints = { def: 0, odd: 0, even: 0, highW: 0, highS: 0 };
-  slot.label = '';
-  slot.store = '';
-  if (slot.atSim) slot.atSim.curGames = '';
+  draftStore.slotsByMachine[currentMachineKey][currentSlotIdx] = makeEmptySlot();
   diffHelperOpen = false;
   renderMachineUI();
   syncAtSimInputsFromState();
@@ -2335,6 +2743,7 @@ function resetInputs() {
 function onConfirmChange() {
   const slot = getActiveSlot();
   slot.confirm = document.getElementById('confirmSelect').value;
+  markActiveSlotTouched();
   recalc(true);
 }
 
@@ -2344,10 +2753,38 @@ function onCherryAccChange() {
   recalc(false);
 }
 
+function renderSimpleSpecHint(m) {
+  const el = document.getElementById('simpleSpecHint');
+  if (!el) return;
+  const lastIdx = m.settings.length - 1;
+  if (m.mode === 'juggler' || m.mode === 'custom_a') {
+    const b = m.primary.find(f => f.id === 'big')?.denom;
+    const r = m.primary.find(f => f.id === 'reg')?.denom;
+    if (b && r) {
+      const c1 = 1 / (1 / b[0] + 1 / r[0]);
+      const c6 = 1 / (1 / b[lastIdx] + 1 / r[lastIdx]);
+      el.textContent = `目安：設定1 合算 1/${c1.toFixed(1)}（REG 1/${r[0].toFixed(0)}） ～ 設定${m.settings[lastIdx]} 合算 1/${c6.toFixed(1)}（REG 1/${r[lastIdx].toFixed(0)}）`;
+      return;
+    }
+  } else {
+    const f = m.primary.find(x => x.denom && x.denom.length === m.settings.length);
+    if (f) {
+      el.textContent = `目安：設定1 初当り 1/${f.denom[0].toFixed(1)} ～ 設定${m.settings[lastIdx]} 初当り 1/${f.denom[lastIdx].toFixed(1)}`;
+      return;
+    }
+  }
+  el.textContent = '';
+}
+
 function renderMachineUI() {
   const m = getMachine(currentMachineKey);
   const slot = getActiveSlot();
   document.getElementById('machineTypeTag').textContent = m.category;
+  const infoLink = document.getElementById('machineInfoSearchLink');
+  if (infoLink) {
+    infoLink.href = 'https://www.google.com/search?q=' + encodeURIComponent(m.name + ' スロット 解析 打ち方');
+  }
+  renderSimpleSpecHint(m);
 
   const isAType = (m.mode === 'juggler' || m.mode === 'custom_a');
   const hasCountable = isAType || (m.details || []).some(f => !f.isTrial);
@@ -2365,11 +2802,13 @@ function renderMachineUI() {
   const pArea = document.getElementById('primaryFields');
   let pHtml = `<div class="form-grid">` + m.primary.map((f, idx) => {
     const full = (idx === 0 && m.primary.length % 2 === 1) ? 'style="grid-column: 1 / -1;"' : '';
+    const isReq = ['games', 'big', 'reg', 'atHit', 'bonus'].includes(f.id);
+    const reqBadge = isReq ? '<span class="req-badge simple-only">必須</span>' : '';
     const extraBtn = (f.id === 'diff' && m.mode === 'juggler')
-      ? `<button type="button" class="diff-helper-btn" onclick="toggleDiffHelper()">計算補助</button>`
+      ? `<button type="button" class="diff-helper-btn adv-only" onclick="toggleDiffHelper()">計算補助</button>`
       : '';
     return `<div class="field" ${full}>
-      <label><span>${f.label}</span><span style="display:flex;align-items:center;gap:5px;"><span class="prob-hint" id="hint_${f.id}"></span>${extraBtn}</span></label>
+      <label><span>${f.label}${reqBadge}</span><span style="display:flex;align-items:center;gap:5px;"><span class="prob-hint" id="hint_${f.id}"></span>${extraBtn}</span></label>
       <input type="number" id="in_${f.id}" inputmode="numeric" placeholder="${f.placeholder || '0'}" value="${inputs[f.id] ?? ''}" oninput="onInput('${f.id}', this.value)">
     </div>`;
   }).join('');
@@ -2377,7 +2816,7 @@ function renderMachineUI() {
   if (m.mode === 'juggler') {
     const lend = getCurrentLendRate();
     pHtml += `
-      <div class="diff-helper-box ${diffHelperOpen ? 'open' : ''}" id="diffHelperBox">
+      <div class="diff-helper-box adv-only ${diffHelperOpen ? 'open' : ''}" id="diffHelperBox">
         <div style="font-size:11px;font-weight:700;color:var(--accent);">差枚計算補助（朝一0Gからの自力稼働専用）</div>
         <div class="diff-helper-grid">
           <div class="diff-helper-cell">
@@ -2462,6 +2901,7 @@ function renderMachineUI() {
 
 function onInput(id, val) {
   inputs[id] = val;
+  markActiveSlotTouched();
   recalc(false);
 }
 
@@ -2469,6 +2909,7 @@ function stepInput(id, delta) {
   const cur = Number(inputs[id]) || 0;
   const next = Math.max(0, cur + delta);
   inputs[id] = String(next);
+  markActiveSlotTouched();
   const el = document.getElementById('in_' + id);
   if (el) el.value = next;
   recalc(false);
@@ -2675,6 +3116,46 @@ function computePosterior(m, priorArr, allowedSettings, addNoBonusGames) {
   return computePosteriorFor(m, priorArr, allowedSettings, addNoBonusGames, inputs, getCherryAccuracy());
 }
 
+function renderVerdictBox(games, myGames, hasRateInput, contradictions, p4plus, expPayout, allowedSettings) {
+  const box = document.getElementById('verdictBox');
+  if (!box) return;
+  const isConfirmHigh4 = allowedSettings.every(s => s >= 4);
+
+  let cls = 'info', title = '', desc = '';
+  if (contradictions.length > 0) {
+    cls = 'danger';
+    title = '入力エラーあり';
+    desc = '上の赤いアラートを確認して数値を修正してください。';
+  } else if (games <= 0 && myGames <= 0 && !hasRateInput) {
+    cls = 'info';
+    title = 'データ入力待ち';
+    desc = '上の「必須」項目（総回転数・当たり回数）を入力すると、ここに分かりやすい判定結果が表示されます。';
+  } else if (isConfirmHigh4) {
+    cls = 'good';
+    title = '続行目安（高設定確定演出あり）';
+    desc = `設定4以上が確定しています（期待機械割 ${expPayout.toFixed(1)}%）。時間と資金が許す限り続行が合理的です。`;
+  } else if (games > 0 && games < 2000) {
+    cls = 'warn';
+    title = '様子見（回転数不足・判断保留）';
+    desc = `まだ ${games.toLocaleString()}G のため運のブレが大きい段階です（現在 設定4以上 ${(p4plus * 100).toFixed(1)}%）。2,000G以上回ってから再度判断してください。`;
+  } else if (p4plus >= 0.6 && expPayout >= 100) {
+    cls = 'good';
+    title = '続行目安（高設定の期待度 高め）';
+    desc = `設定4以上の可能性が ${(p4plus * 100).toFixed(1)}%、期待機械割も ${expPayout.toFixed(1)}% とプラス圏です。続行をおすすめします。`;
+  } else if (expPayout >= 100) {
+    cls = 'info';
+    title = '様子見・続行検討（期待値プラス圏）';
+    desc = `期待機械割は ${expPayout.toFixed(1)}% ですが、まだ高設定と言い切れる段階ではありません。周囲の状況や根拠と合わせて判断してください。`;
+  } else {
+    cls = 'danger';
+    title = '見切り検討（期待値マイナス圏）';
+    desc = `期待機械割が ${expPayout.toFixed(1)}% と100%を下回っています。強い根拠がなければヤメを検討する水準です。`;
+  }
+
+  box.className = 'verdict-box ' + cls;
+  box.innerHTML = `<div class="verdict-title">${title}</div><div class="verdict-desc">${desc}</div>`;
+}
+
 function renderGapBox(expPayout) {
   const val = document.getElementById('gapRateSelect').value || '46_52';
   const [lend, exch] = val.split('_').map(Number);
@@ -2811,7 +3292,6 @@ function renderATypeTools(m, priorArr, allowedSettings, probs, expPayout, border
   `;
 }
 
-// === AT機限定：天井・次当たり特化シミュレーター＆モンテカルロ ===
 function getAtPrimaryDenoms(m) {
   const f = m.primary.find(x => x.denom && x.denom.length === m.settings.length);
   return f ? f.denom : m.settings.map(() => 330);
@@ -3138,21 +3618,25 @@ function recalc(shouldRunMc) {
   let alerts = contradictions.map(msg => `<div class="alert danger"><strong>入力矛盾:</strong> ${escapeHtml(msg)}</div>`);
   alerts.push(...extremeWarns.map(msg => `<div class="alert warn"><strong>桁ミス注意:</strong> ${escapeHtml(msg)}</div>`));
 
-  if (games <= 0 && myGames <= 0 && !hasRateInput) {
-    if (alerts.length === 0) {
-      alerts.push('<div class="alert info">総回転数と当たり回数を入力すると、自動で設定期待度を算出します。</div>');
-    }
-  } else {
-    if (games > 0 && games < 2000) {
-      alerts.push('<div class="alert warn"><strong>試行回数不足（2,000G未満）:</strong> 確率のブレが非常に大きい段階です。事前確率（ホール配分）の影響が強く出ます。</div>');
-    }
-    if (expPayout < 100) {
-      alerts.push(`<div class="alert danger"><strong>期待機械割100%未満 (${expPayout.toFixed(1)}%):</strong> 現時点のデータとホール配分前提では期待値マイナスです。根拠がなければ見切りを推奨します。</div>`);
-    } else if (p4plus >= 0.6) {
-      alerts.push(`<div class="alert good"><strong>高設定期待度高 (設定4以上 ${(p4plus * 100).toFixed(1)}%):</strong> 期待機械割も ${expPayout.toFixed(1)}% あり、続行に合理性があります。</div>`);
+  if (currentUiMode !== 'simple') {
+    if (games <= 0 && myGames <= 0 && !hasRateInput) {
+      if (alerts.length === 0) {
+        alerts.push('<div class="alert info">総回転数と当たり回数を入力すると、自動で設定期待度を算出します。</div>');
+      }
+    } else {
+      if (games > 0 && games < 2000) {
+        alerts.push('<div class="alert warn"><strong>試行回数不足（2,000G未満）:</strong> 確率のブレが非常に大きい段階です。事前確率（ホール配分）の影響が強く出ます。</div>');
+      }
+      if (expPayout < 100) {
+        alerts.push(`<div class="alert danger"><strong>期待機械割100%未満 (${expPayout.toFixed(1)}%):</strong> 現時点のデータとホール配分前提では期待値マイナスです。根拠がなければ見切りを推奨します。</div>`);
+      } else if (p4plus >= 0.6) {
+        alerts.push(`<div class="alert good"><strong>高設定期待度高 (設定4以上 ${(p4plus * 100).toFixed(1)}%):</strong> 期待機械割も ${expPayout.toFixed(1)}% あり、続行に合理性があります。</div>`);
+      }
     }
   }
   document.getElementById('alertArea').innerHTML = alerts.join('');
+
+  renderVerdictBox(games, myGames, hasRateInput, contradictions, p4plus, expPayout, allowedSettings);
 
   const barColors = { 1: '#64748b', 2: '#64748b', 3: '#0ea5e9', 4: '#f59e0b', 5: '#f97316', 6: '#22c55e' };
   const barsHtml = m.settings.map((s, i) => {
@@ -3196,7 +3680,6 @@ function recalc(shouldRunMc) {
   saveDraft();
 }
 
-// === 片手小役カウンター ===
 function openOneHandCounter() {
   ocMinusMode = false;
   updateOcMinusUI();
@@ -3243,6 +3726,7 @@ function updateOcMinusUI() {
 
 function onOcTotalGamesInput(val) {
   inputs.games = val;
+  markActiveSlotTouched();
   const mainEl = document.getElementById('in_games');
   if (mainEl) mainEl.value = val;
   recalc(false);
@@ -3252,6 +3736,7 @@ function addOcTotalGames(delta) {
   const cur = Number(inputs.games) || 0;
   const next = Math.max(0, cur + delta);
   inputs.games = String(next);
+  markActiveSlotTouched();
   const mainEl = document.getElementById('in_games');
   if (mainEl) mainEl.value = next;
   const ocEl = document.getElementById('ocTotalGamesInput');
@@ -3261,6 +3746,7 @@ function addOcTotalGames(delta) {
 
 function onOcMyGamesInput(val) {
   inputs.myGames = val;
+  markActiveSlotTouched();
   const mainEl = document.getElementById('in_myGames');
   if (mainEl) mainEl.value = val;
   recalc(false);
@@ -3270,6 +3756,7 @@ function addOcMyGames(delta) {
   const cur = Number(inputs.myGames) || 0;
   const next = Math.max(0, cur + delta);
   inputs.myGames = String(next);
+  markActiveSlotTouched();
   const mainEl = document.getElementById('in_myGames');
   if (mainEl) mainEl.value = next;
   const ocEl = document.getElementById('ocMyGamesInput');
@@ -3298,6 +3785,7 @@ function tapOcPad(id) {
     if (regEl) regEl.value = nextReg;
   }
 
+  markActiveSlotTouched();
   recalc(false);
   if (navigator.vibrate) {
     try { navigator.vibrate(15); } catch (e) {}
@@ -3388,9 +3876,33 @@ function renderOneHandCounterBody() {
   }).join('');
 }
 
-// === v2.0.0：スナップ設定判別（Snap Judge・データ非保存） ===
+// === スナップ設定判別（Snap Judge・データ非保存・指ドラッグROI対応） ===
 function getOcrEstFields(m) {
   return m.primary.filter(f => f.id !== 'diff');
+}
+
+function updateOcrEstRoiLabel(rect) {
+  const el = document.getElementById('ocrEstRoiInfo');
+  if (!el) return;
+  if (rect) {
+    el.textContent = `読取範囲: ${rect.w}×${rect.h}px（指定範囲のみ読取）`;
+  } else {
+    el.textContent = '読取範囲: 画像全体（ドラッグで範囲指定）';
+  }
+}
+
+function ensureOcrEstRoiController() {
+  if (ocrEstRoiCtrl || !window.SlotOCR || !window.SlotOCR.attachRoiController) return;
+  const canvas = document.getElementById('ocrEstCanvas');
+  ocrEstRoiCtrl = window.SlotOCR.attachRoiController(
+    canvas,
+    () => ocrEstImg,
+    (rect) => updateOcrEstRoiLabel(rect)
+  );
+}
+
+function resetOcrEstRoi() {
+  if (ocrEstRoiCtrl) ocrEstRoiCtrl.resetRoi();
 }
 
 function openOcrEstModal() {
@@ -3406,16 +3918,15 @@ function openOcrEstModal() {
   document.getElementById('ocrEstTitle').textContent = `Snap Judge｜${m.name}`;
   document.getElementById('ocrEstPreLight').classList.add('active');
   document.getElementById('ocrEstPreDark').classList.remove('active');
-  document.getElementById('ocrEstCropT').value = 0;
-  document.getElementById('ocrEstCropB').value = 0;
-  document.getElementById('ocrEstCropL').value = 0;
-  document.getElementById('ocrEstCropR').value = 0;
-  document.getElementById('ocrEstThresh').value = 140;
+  document.getElementById('ocrEstThresh').value = 145;
+  document.getElementById('ocrEstLblTh').textContent = '145';
   document.getElementById('ocrEstCanvasWrap').style.display = 'none';
   document.getElementById('ocrEstProgress').style.display = 'none';
   document.getElementById('ocrEstRunBtn').disabled = true;
   document.getElementById('ocrEstMeta').textContent = '';
+  updateOcrEstRoiLabel(null);
 
+  ensureOcrEstRoiController();
   renderOcrEstInputFields(m);
   recalcOcrEst();
   document.getElementById('ocrEstModal').classList.add('open');
@@ -3424,6 +3935,7 @@ function openOcrEstModal() {
 function closeOcrEstModal() {
   ocrEstImg = null;
   ocrEstTempInputs = {};
+  if (ocrEstRoiCtrl) ocrEstRoiCtrl.resetRoi();
   document.getElementById('ocrEstModal').classList.remove('open');
 }
 
@@ -3446,9 +3958,16 @@ function onOcrEstInput(id, val) {
 
 function setOcrEstPreset(preset) {
   ocrEstPreset = preset;
+  const base = window.SlotOCR.getPresetOptions(preset);
   document.getElementById('ocrEstPreLight').classList.toggle('active', preset === 'light');
   document.getElementById('ocrEstPreDark').classList.toggle('active', preset === 'dark');
-  updateOcrEstPreview();
+  document.getElementById('ocrEstThresh').value = base.thresh;
+  document.getElementById('ocrEstLblTh').textContent = String(base.thresh);
+}
+
+function onOcrEstThreshChange() {
+  const th = Number(document.getElementById('ocrEstThresh').value) || 145;
+  document.getElementById('ocrEstLblTh').textContent = String(th);
 }
 
 async function onOcrEstFileSelected(e) {
@@ -3459,31 +3978,13 @@ async function onOcrEstFileSelected(e) {
     ocrEstImg = await window.SlotOCR.loadImageFile(file);
     document.getElementById('ocrEstCanvasWrap').style.display = 'block';
     document.getElementById('ocrEstRunBtn').disabled = false;
-    updateOcrEstPreview();
+    ensureOcrEstRoiController();
+    const canvas = document.getElementById('ocrEstCanvas');
+    window.SlotOCR.renderRoiOverlay(ocrEstImg, canvas, null);
+    updateOcrEstRoiLabel(null);
   } catch (err) {
     alert(err.message);
   }
-}
-
-function updateOcrEstPreview() {
-  const cT = Number(document.getElementById('ocrEstCropT').value) || 0;
-  const cB = Number(document.getElementById('ocrEstCropB').value) || 0;
-  const cL = Number(document.getElementById('ocrEstCropL').value) || 0;
-  const cR = Number(document.getElementById('ocrEstCropR').value) || 0;
-  const th = Number(document.getElementById('ocrEstThresh').value) || 140;
-  document.getElementById('ocrEstLblT').textContent = cT + '%';
-  document.getElementById('ocrEstLblB').textContent = cB + '%';
-  document.getElementById('ocrEstLblL').textContent = cL + '%';
-  document.getElementById('ocrEstLblR').textContent = cR + '%';
-  document.getElementById('ocrEstLblTh').textContent = th;
-
-  if (!ocrEstImg) return;
-  const canvas = document.getElementById('ocrEstCanvas');
-  const base = window.SlotOCR.getPresetOptions(ocrEstPreset);
-  window.SlotOCR.renderPreprocessed(ocrEstImg, canvas, {
-    ...base,
-    cropT: cT, cropB: cB, cropL: cL, cropR: cR, thresh: th
-  });
 }
 
 async function runOcrEst() {
@@ -3501,8 +4002,16 @@ async function runOcrEst() {
   pFill.style.width = '0%';
 
   try {
-    const canvas = document.getElementById('ocrEstCanvas');
-    const res = await window.SlotOCR.recognizeCanvas(canvas, {
+    const base = window.SlotOCR.getPresetOptions(ocrEstPreset);
+    const th = Number(document.getElementById('ocrEstThresh').value) || base.thresh;
+    const roi = ocrEstRoiCtrl ? ocrEstRoiCtrl.getRoi() : null;
+    const workCanvas = document.createElement('canvas');
+    window.SlotOCR.renderRoiOcrCanvas(ocrEstImg, workCanvas, roi, {
+      ...base,
+      thresh: th
+    });
+
+    const res = await window.SlotOCR.recognizeCanvas(workCanvas, {
       whitelistMode: 'num',
       onProgress: (p) => {
         pSt.textContent = p.status;
@@ -3592,6 +4101,233 @@ function recalcOcrEst() {
       <div class="bar-pct">${pct.toFixed(1)}%</div>
     </div>`;
   }).join('');
+}
+
+// === v2.4.0: 自状況シェア（PNGカード・オフラインQR・Web Share API） ===
+function buildStatusShareUrl() {
+  if (!MACHINES[currentMachineKey]) return '';
+  const baseUrl = window.location.origin + window.location.pathname;
+  const params = new URLSearchParams();
+  params.set('share', '1');
+  params.set('m', currentMachineKey);
+  params.set('p', currentPreset);
+
+  const mapKeys = [
+    ['games', 'g'], ['big', 'b'], ['reg', 'r'], ['diff', 'd'],
+    ['atHit', 'a'], ['czHit', 'z'], ['bonus', 'bn'], ['stHit', 'st'], ['myGames', 'mg']
+  ];
+  mapKeys.forEach(([id, q]) => {
+    const v = getNum(id);
+    if (v !== null) params.set(q, String(Math.round(v)));
+  });
+
+  const cSel = document.getElementById('confirmSelect');
+  if (cSel && cSel.value && cSel.value !== '0') {
+    params.set('c', cSel.value);
+  }
+  return baseUrl + '?' + params.toString();
+}
+
+function drawStatusRoundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function renderStatusShareCanvas() {
+  const s = window._lastSummary;
+  if (!s) return;
+  const m = getMachine(currentMachineKey);
+  const canvas = document.getElementById('statusShareCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+
+  const grad = ctx.createLinearGradient(0, 0, W, H);
+  grad.addColorStop(0, '#0b1120');
+  grad.addColorStop(1, '#1e293b');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  drawStatusRoundRect(ctx, 16, 16, W - 32, H - 32, 16);
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = '#38bdf8';
+  ctx.font = 'bold 22px -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif';
+  ctx.fillText(s.machine, 38, 56);
+
+  const presetLabel = currentPreset === 'event' ? '特定日・還元' : (currentPreset === 'flat' ? 'フラット' : '通常日・シビア');
+  const subParts = [`総回転: ${s.games.toLocaleString()}G`];
+  if (m.mode === 'juggler' || m.mode === 'custom_a') {
+    const b = getNum('big'), r = getNum('reg');
+    if (b !== null) subParts.push(`BIG: ${b}`);
+    if (r !== null) subParts.push(`REG: ${r}`);
+  } else if (m.mode === 'kabaneri') {
+    const bn = getNum('bonus'), st = getNum('stHit');
+    if (bn !== null) subParts.push(`ボーナス: ${bn}`);
+    if (st !== null) subParts.push(`ST: ${st}`);
+  } else {
+    const at = getNum('atHit');
+    if (at !== null) subParts.push(`初当り: ${at}`);
+  }
+  subParts.push(`配分: ${presetLabel}`);
+
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '14px -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif';
+  ctx.fillText(subParts.join(' ｜ '), 38, 82);
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#64748b';
+  ctx.font = '12px -apple-system, sans-serif';
+  ctx.fillText(`${todayStr()}（店舗名非表示）`, W - 38, 56);
+  ctx.textAlign = 'left';
+
+  const boxes = [
+    { lbl: '設定4以上', val: (s.p4plus * 100).toFixed(1) + '%', color: s.p4plus >= 0.5 ? '#4ade80' : '#38bdf8' },
+    { lbl: '設定5・6', val: (s.p56 * 100).toFixed(1) + '%', color: s.p56 >= 0.3 ? '#4ade80' : '#f59e0b' },
+    { lbl: '期待機械割', val: s.expPayout.toFixed(1) + '%', color: s.expPayout >= 100 ? '#4ade80' : '#f87171' }
+  ];
+  boxes.forEach((b, i) => {
+    const bx = 38 + i * 246;
+    const by = 102;
+    drawStatusRoundRect(ctx, bx, by, 232, 76, 10);
+    ctx.fillStyle = '#0f172a';
+    ctx.fill();
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = 'bold 12px -apple-system, sans-serif';
+    ctx.fillText(b.lbl, bx + 16, by + 24);
+
+    ctx.fillStyle = b.color;
+    ctx.font = 'bold 28px -apple-system, sans-serif';
+    ctx.fillText(b.val, bx + 16, by + 60);
+  });
+
+  const barColors = { 1: '#64748b', 2: '#64748b', 3: '#0ea5e9', 4: '#f59e0b', 5: '#f97316', 6: '#22c55e' };
+  const startY = 204;
+  const rowH = s.settings.length === 5 ? 42 : 36;
+  s.settings.forEach((st, i) => {
+    const y = startY + i * rowH;
+    const pct = s.probs[i] * 100;
+
+    ctx.fillStyle = '#f1f5f9';
+    ctx.font = 'bold 15px -apple-system, sans-serif';
+    ctx.fillText(`設定${st}`, 38, y + 16);
+
+    const trackX = 104, trackW = 580, trackH = 18;
+    drawStatusRoundRect(ctx, trackX, y + 2, trackW, trackH, 5);
+    ctx.fillStyle = '#0f172a';
+    ctx.fill();
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    const fillW = Math.max(2, (trackW * Math.min(100, pct)) / 100);
+    drawStatusRoundRect(ctx, trackX, y + 2, fillW, trackH, 5);
+    ctx.fillStyle = barColors[st] || '#38bdf8';
+    ctx.fill();
+
+    ctx.fillStyle = '#f1f5f9';
+    ctx.font = 'bold 15px -apple-system, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(`${pct.toFixed(1)}%`, W - 38, y + 16);
+    ctx.textAlign = 'left';
+  });
+
+  ctx.fillStyle = '#64748b';
+  ctx.font = '11px -apple-system, sans-serif';
+  ctx.fillText('SLOT ANALYTICS v2.4.0 ｜ ベイズ推定による設定期待度', 38, H - 28);
+}
+
+function openShareStatusModal() {
+  const s = window._lastSummary;
+  if (!s) return;
+  const m = getMachine(currentMachineKey);
+  if (!checkBeforeSend(m)) return;
+
+  renderStatusShareCanvas();
+
+  lastShareUrl = buildStatusShareUrl();
+  const qrHolder = document.getElementById('shareQrHolder');
+  const qrDesc = document.getElementById('shareQrDesc');
+  const urlBtn = document.getElementById('shareUrlCopyBtn');
+
+  if (!lastShareUrl) {
+    qrHolder.style.display = 'none';
+    qrDesc.textContent = '※カスタム機種は相手端末にスペック定義がないためQR再現非対応です（PNG画像共有をご利用ください）。';
+    urlBtn.disabled = true;
+  } else if (window.SlotQR && window.SlotQR.drawToCanvas) {
+    try {
+      qrHolder.style.display = 'inline-block';
+      window.SlotQR.drawToCanvas(document.getElementById('shareQrCanvas'), lastShareUrl, { size: 220 });
+      qrDesc.textContent = 'カメラで読み取ると、相手の端末で同じ機種・数値が自動セットされます。';
+      urlBtn.disabled = false;
+    } catch (e) {
+      qrHolder.style.display = 'none';
+      qrDesc.textContent = 'QRコード生成エラー: ' + e.message;
+      urlBtn.disabled = false;
+    }
+  } else {
+    qrHolder.style.display = 'none';
+    qrDesc.textContent = 'qr-engine.js が読み込まれていません。';
+    urlBtn.disabled = false;
+  }
+
+  document.getElementById('shareStatusModal').classList.add('open');
+}
+
+function closeShareStatusModal() {
+  document.getElementById('shareStatusModal').classList.remove('open');
+}
+
+function downloadStatusImage() {
+  const canvas = document.getElementById('statusShareCanvas');
+  const a = document.createElement('a');
+  a.href = canvas.toDataURL('image/png');
+  a.download = `estimate_status_${todayStr()}.png`;
+  a.click();
+  showToast('判別状況PNGを保存しました');
+}
+
+async function shareStatusImage() {
+  const canvas = document.getElementById('statusShareCanvas');
+  const s = window._lastSummary;
+  const text = s ? `【${s.machine}】${s.games}G / 設定4以上:${(s.p4plus * 100).toFixed(1)}% / 期待割:${s.expPayout.toFixed(1)}%` : '';
+
+  if (navigator.share && canvas.toBlob) {
+    try {
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+      const file = new File([blob], `estimate_status_${todayStr()}.png`, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ title: '設定判別状況', text, files: [file] });
+        return;
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  downloadStatusImage();
+}
+
+function copyShareUrl() {
+  if (!lastShareUrl) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(lastShareUrl).then(() => showToast('共有URLをコピーしました')).catch(() => fallbackCopy(lastShareUrl));
+  } else {
+    fallbackCopy(lastShareUrl);
+  }
 }
 
 function copyResult() {
@@ -3687,10 +4423,68 @@ function fallbackCopy(text) {
   ta.select();
   document.execCommand('copy');
   document.body.removeChild(ta);
-  showToast('判定結果をコピーしました');
+  showToast('コピーしました');
 }
 
-// === カスタム機種ビルダー ===
+function renderCustomImportCandidates() {
+  const wrap = document.getElementById('cmImportWrap');
+  const chipsEl = document.getElementById('cmImportChips');
+  if (!wrap || !chipsEl) return;
+
+  const existingNorms = new Set([
+    ...Object.values(MACHINES).map(m => normMachineName(m.name)),
+    ...Object.values(customMachines).map(m => normMachineName(m.name))
+  ]);
+  const seen = new Set();
+  const list = [];
+
+  const predData = readLocalJsonSafe(SHARED_STORAGE_KEY);
+  if (predData && Array.isArray(predData.machines)) {
+    predData.machines.forEach(pm => {
+      if (!pm || !pm.name) return;
+      const clean = String(pm.name).trim();
+      const n = normMachineName(clean);
+      if (!n || existingNorms.has(n) || seen.has(n)) return;
+      seen.add(n);
+      list.push({ name: clean, type: pm.ruleType === 'comb' ? 'a' : 'at', tag: pm.ruleType === 'comb' ? '予測A' : '予測AT' });
+    });
+  }
+
+  const logData = readLocalJsonSafe(LOG_STORAGE_KEY);
+  if (logData && Array.isArray(logData.logs)) {
+    logData.logs.forEach(l => {
+      if (!l || !l.machine) return;
+      const clean = String(l.machine).trim();
+      const n = normMachineName(clean);
+      if (!n || existingNorms.has(n) || seen.has(n)) return;
+      seen.add(n);
+      const isA = /ジャグラー|ハナハナ|新ハナビ|バーサス|ディスクアップ|クランキー/.test(clean) ||
+        (l.myBig !== null && l.myBig !== undefined) || (l.myReg !== null && l.myReg !== undefined);
+      list.push({ name: clean, type: isA ? 'a' : 'at', tag: isA ? '収支A' : '収支AT' });
+    });
+  }
+
+  cmImportCandidates = list;
+  if (list.length === 0) {
+    wrap.classList.remove('show');
+    chipsEl.innerHTML = '';
+    return;
+  }
+  wrap.classList.add('show');
+  chipsEl.innerHTML = list.map((it, idx) =>
+    `<button type="button" class="quick-chip active" onclick="applyCustomImportCandidate(${idx})">[${it.tag}] ${escapeHtml(it.name)}</button>`
+  ).join('');
+}
+
+function applyCustomImportCandidate(idx) {
+  const item = cmImportCandidates[idx];
+  if (!item) return;
+  document.getElementById('cmName').value = item.name;
+  document.getElementById('cmType').value = item.type;
+  renderCustomSpecInputs(null);
+  showToast(`「${item.name}」の名称とタイプをセットしました`);
+}
+
 function openCustomModal() {
   const sel = document.getElementById('cmSelect');
   const keys = Object.keys(customMachines);
@@ -3711,6 +4505,8 @@ function onCustomSelectChange() {
   document.getElementById('cmDeleteBtn').style.display = isEdit ? 'inline-flex' : 'none';
 
   if (isEdit) {
+    const wrap = document.getElementById('cmImportWrap');
+    if (wrap) wrap.classList.remove('show');
     const m = customMachines[key];
     document.getElementById('cmName').value = m.name;
     document.getElementById('cmType').value = m.mode === 'custom_a' ? 'a' : 'at';
@@ -3723,6 +4519,7 @@ function onCustomSelectChange() {
     document.getElementById('cmKoyakuName').value = kField ? kField.label.replace(/回数$/, '') : '';
     renderCustomSpecInputs(m);
   } else {
+    renderCustomImportCandidates();
     document.getElementById('cmName').value = '';
     document.getElementById('cmType').value = 'at';
     document.getElementById('cmStages').value = '6';
@@ -3809,6 +4606,20 @@ function saveCustomMachine() {
   const name = document.getElementById('cmName').value.trim();
   if (!name) { alert('機種名を入力してください'); return; }
 
+  const selVal = document.getElementById('cmSelect').value;
+  const editKey = (selVal !== '__new__' && customMachines[selVal]) ? selVal : null;
+  const targetNorm = normMachineName(name);
+  const dupPreset = Object.values(MACHINES).find(m => normMachineName(m.name) === targetNorm);
+  if (dupPreset) {
+    alert(`標準プリセットに同名機種「${dupPreset.name}」がすでに存在します（二重登録防止）。`);
+    return;
+  }
+  const dupCustKey = Object.keys(customMachines).find(k => k !== editKey && normMachineName(customMachines[k].name) === targetNorm);
+  if (dupCustKey) {
+    alert(`同じカスタム機種名「${customMachines[dupCustKey].name}」がすでに登録されています（二重登録防止）。`);
+    return;
+  }
+
   const type = document.getElementById('cmType').value;
   const newMode = type === 'a' ? 'custom_a' : 'at_simple';
   const stages = Number(document.getElementById('cmStages').value) === 5 ? [1, 2, 4, 5, 6] : [1, 2, 3, 4, 5, 6];
@@ -3866,8 +4677,7 @@ function saveCustomMachine() {
     vol: document.getElementById('cmAtVol').value || 'standard'
   } : undefined;
 
-  const selVal = document.getElementById('cmSelect').value;
-  const id = (selVal !== '__new__' && customMachines[selVal]) ? selVal : ('custom_' + Date.now());
+  const id = editKey || ('custom_' + Date.now());
   const prevMachine = customMachines[id];
   const structureChanged = prevMachine && (
     prevMachine.mode !== newMode ||
@@ -3950,7 +4760,7 @@ function exportCustomJSON() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `${IS_TEST_ENV ? 'test_' : ''}custom_machines_${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `${IS_TEST_ENV ? 'test_' : ''}custom_machines_${todayStr()}.json`;
   a.click();
   URL.revokeObjectURL(url);
   showToast(`カスタム機種 ${count}件を書き出しました`);
@@ -3989,6 +4799,7 @@ function importCustomJSON(e) {
 }
 
 applyTestEnvUI();
+loadUiMode();
 syncHeaderHeight();
 window.addEventListener('resize', syncHeaderHeight);
 window.addEventListener('load', syncHeaderHeight);

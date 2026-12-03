@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>狙い台予測分析ツール v2.0.0</title>
+<title>狙い台予測分析ツール v2.3.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -85,6 +85,52 @@
     box-shadow: 0 3px 12px rgba(14, 165, 233, 0.45);
   }
 
+  /* かんたん / 詳細モード切替・用語解説(?)・ひとこと要約 */
+  body.simple-mode .adv-only { display: none !important; }
+  body:not(.simple-mode) .simple-only { display: none !important; }
+
+  .mode-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 7px 10px; margin-bottom: 10px;
+  }
+  .mode-bar-lbl { font-size: 11px; color: var(--muted); font-weight: 700; }
+  .mode-seg {
+    display: inline-flex; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 2px; gap: 2px;
+  }
+  .mode-seg-btn {
+    padding: 4px 11px; font-size: 11px; font-weight: 700; border: none;
+    border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer;
+  }
+  .mode-seg-btn.active {
+    background: var(--accent-dark); color: #fff;
+  }
+  .q-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 17px; height: 17px; padding: 0; margin-left: 4px;
+    border-radius: 50%; font-size: 10px; font-weight: 800; line-height: 1;
+    background: rgba(56, 189, 248, 0.16); color: var(--accent);
+    border: 1px solid rgba(56, 189, 248, 0.5); vertical-align: middle;
+  }
+  .info-search-btn {
+    padding: 2px 7px; font-size: 10px; font-weight: 700; border-radius: 6px;
+    background: rgba(34, 197, 94, 0.14); border: 1px solid rgba(34, 197, 94, 0.45);
+    color: #4ade80; text-decoration: none; display: inline-flex; align-items: center; gap: 2px;
+  }
+  .info-search-btn:active { opacity: 0.75; }
+  .verdict-box {
+    border-radius: 9px; padding: 10px 12px; margin-bottom: 12px;
+    border: 1px solid rgba(56, 189, 248, 0.45); background: rgba(56, 189, 248, 0.1);
+  }
+  .verdict-box.good { background: var(--green-bg); border-color: rgba(34, 197, 94, 0.55); }
+  .verdict-box.warn { background: var(--amber-bg); border-color: rgba(245, 158, 11, 0.55); }
+  .verdict-title { font-size: 13px; font-weight: 800; color: var(--accent); margin-bottom: 4px; }
+  .verdict-box.good .verdict-title { color: #4ade80; }
+  .verdict-box.warn .verdict-title { color: #fbbf24; }
+  .verdict-list { margin: 0; padding-left: 18px; font-size: 12px; color: var(--text); }
+  .verdict-list li { margin-bottom: 3px; }
+
   button, .file-btn {
     font-family: inherit; font-size: 12px; font-weight: 600;
     border: 1px solid var(--border); border-radius: 8px;
@@ -116,7 +162,7 @@
   @media (max-width: 520px) { .context-bar { grid-template-columns: 1fr; } }
   .ctx-group { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .ctx-label { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 4px; }
-  .ctx-btns { display: flex; gap: 4px; }
+  .ctx-btns { display: flex; gap: 4px; align-items: center; }
   .ctx-sub { font-size: 10px; color: var(--accent); min-height: 14px; }
 
   select, input, textarea {
@@ -357,19 +403,24 @@
   .preset-btn.active { background: var(--accent-dark); color: #fff; border-color: var(--accent); }
   .ocr-canvas-wrap {
     margin-top: 8px; background: #020617; border: 1px solid var(--border);
-    border-radius: 8px; padding: 6px; text-align: center; max-height: 240px; overflow: auto;
+    border-radius: 8px; padding: 6px; text-align: center; max-height: 260px; overflow: auto;
   }
   .ocr-canvas-wrap canvas { max-width: 100%; height: auto; display: inline-block; }
+  .ocr-roi-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    margin-top: 6px; font-size: 11px; color: var(--muted);
+  }
   .ocr-progress {
     display: none; margin-top: 8px; background: var(--bg);
     border: 1px solid var(--border); border-radius: 8px; padding: 8px; font-size: 12px;
   }
   .ocr-p-track { height: 7px; background: var(--card-alt); border-radius: 999px; overflow: hidden; margin-top: 5px; }
   .ocr-p-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.15s; }
-  details.ocr-adv { margin-top: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
-  details.ocr-adv summary { font-size: 12px; color: var(--muted); cursor: pointer; font-weight: 700; }
-  .ocr-adv-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; font-size: 11px; }
-  .ocr-adv-grid input[type="range"] { width: 100%; accent-color: var(--accent); padding: 0; }
+  .ocr-thresh-box {
+    margin-top: 8px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px; font-size: 11px; color: var(--muted);
+  }
+  .ocr-thresh-box input[type="range"] { width: 100%; accent-color: var(--accent); padding: 0; margin-top: 4px; }
 
   .toast {
     position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
@@ -393,7 +444,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析ツール</h1>
-      <span class="ver-badge">v2.0.0</span>
+      <span class="ver-badge">v2.3.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="loadSampleData()">サンプル</button>
@@ -409,6 +460,15 @@
 </header>
 
 <div class="container">
+  <!-- かんたん / 詳細モード切替バー -->
+  <div class="mode-bar">
+    <span class="mode-bar-lbl">表示モード（3ツール共通）</span>
+    <div class="mode-seg">
+      <button type="button" class="mode-seg-btn" id="modeBtnSimple" onclick="setUiMode('simple')">かんたん</button>
+      <button type="button" class="mode-seg-btn active" id="modeBtnDetail" onclick="setUiMode('detail')">詳細</button>
+    </div>
+  </div>
+
   <div id="backupAlertArea"></div>
   <div id="handoffBanner"></div>
 
@@ -418,7 +478,7 @@
       <div class="ctx-label">
         <span>対象店舗</span>
         <div class="ctx-btns">
-          <button type="button" class="small" style="padding:2px 6px;" onclick="addStorePrompt()">＋追加</button>
+          <button type="button" class="small" style="padding:2px 6px;" onclick="openStoreAddModal()">＋追加</button>
           <button type="button" class="small primary" style="padding:2px 6px;" onclick="openStoreRuleModal()">特定日</button>
           <button type="button" class="small danger" style="padding:2px 6px;" onclick="deleteCurrentStore()">削除</button>
         </div>
@@ -428,8 +488,11 @@
     </div>
     <div class="ctx-group">
       <div class="ctx-label">
-        <span>対象機種（高設定挙動の判定基準）</span>
-        <button type="button" class="small" style="padding:2px 6px;" onclick="openMachineModal()">＋追加 / 設定</button>
+        <span>対象機種<button type="button" class="q-btn" onclick="openGlossary('high')">?</button></span>
+        <div class="ctx-btns">
+          <a href="#" id="machineInfoSearchLink" class="info-search-btn" target="_blank" rel="noopener noreferrer" onclick="openMachineInfoSearch(event)">台情報 ↗</a>
+          <button type="button" class="small" style="padding:2px 6px;" onclick="openMachineModal()">＋追加 / 設定</button>
+        </div>
       </div>
       <select id="machineSelect" onchange="onContextChange()"></select>
       <div class="ctx-sub" id="criteriaSummary" style="color:var(--muted);"></div>
@@ -444,8 +507,8 @@
     <button class="tab-btn" data-tab="predict" onclick="switchTab('predict')">4. 狙い台予測</button>
   </div>
 
-  <!-- 集計期間フィルタバー（分析系3タブで表示） -->
-  <div id="periodFilterBar" class="period-bar">
+  <!-- 集計期間フィルタバー（詳細モード専用） -->
+  <div id="periodFilterBar" class="period-bar adv-only">
     <div class="period-left">
       <span class="period-lbl">集計期間:</span>
       <div class="sub-tabs">
@@ -514,7 +577,7 @@
         <button class="success" onclick="saveRecord(false)">この台を保存</button>
       </div>
 
-      <!-- スマートパーサー（画像OCR支援付き） -->
+      <!-- スマートパーサー（画像OCR支援・指ドラッグROI対応） -->
       <details id="smartParserDetails">
         <summary>スマート一括取込（サイト画面コピー自動整形 / 画像OCR支援）</summary>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0;">
@@ -597,7 +660,7 @@
     <div class="card">
       <h2>
         <span>日区分別 店舗ベース集計</span>
-        <div class="sub-tabs">
+        <div class="sub-tabs adv-only">
           <button type="button" class="sub-tab active" id="baseScopeMachine" onclick="setBaseScope('machine')">選択機種のみ</button>
           <button type="button" class="sub-tab" id="baseScopeAll" onclick="setBaseScope('all')">店舗全体(全機種)</button>
         </div>
@@ -646,7 +709,7 @@
     </div>
 
     <!-- Aタイプ限定：機種単位のベース設定（総合算） -->
-    <div class="card" id="jugglerBaseCard" style="display:none;">
+    <div class="card adv-only" id="jugglerBaseCard" style="display:none;">
       <h2>機種ベース設定（全台合算・Aタイプ限定）</h2>
       <p style="font-size:11px;color:var(--muted);margin-top:0;">
         対象機種の全登録台を合算した「総合算・総REG確率」から、ホールのベース設定（推定平均設定）を算出します。
@@ -672,8 +735,8 @@
     </div>
 
     <!-- AT機限定：差枚中央値（メディアン）＆ プラス台比率 -->
-    <div class="card" id="atBaseCard" style="display:none;">
-      <h2>差枚分布サマリー（中央値・勝率・AT機限定）</h2>
+    <div class="card adv-only" id="atBaseCard" style="display:none;">
+      <h2><span>差枚分布サマリー（中央値・勝率・AT機限定）<button type="button" class="q-btn" onclick="openGlossary('median')">?</button></span></h2>
       <p style="font-size:11px;color:var(--muted);margin-top:0;">
         スマスロは1台の万枚等で平均差枚が大きく跳ね上がるため、中央値とプラス台比率でホールの実態（全体還元か一部爆出しのみか）を判定します。
       </p>
@@ -700,7 +763,7 @@
   <section id="panel-trend" class="panel">
     <div id="trendAlert"></div>
     <div class="card">
-      <h2>前日挙動 → 翌日遷移分析（上げ・据え置き傾向）</h2>
+      <h2><span>前日挙動 → 翌日遷移分析（上げ・据え置き傾向）<button type="button" class="q-btn" onclick="openGlossary('transition')">?</button></span></h2>
       <p style="font-size:12px;color:var(--muted);margin-top:0;">
         同一台で連続した稼働日データがある組み合わせから、翌日に高設定挙動へ遷移した割合を集計します。
       </p>
@@ -740,7 +803,7 @@
       </div>
     </div>
 
-    <div class="card">
+    <div class="card adv-only">
       <h2>
         <span>配置別分析（角台・角2・中台）＆島区切り設定</span>
         <button type="button" class="small" onclick="editIslandConfig()">島配置を設定</button>
@@ -769,7 +832,7 @@
       <div id="tailHeatmap" class="heatmap-grid"></div>
     </div>
 
-    <div class="card">
+    <div class="card adv-only">
       <h2>直近推移マップ（最大10日分）</h2>
       <p style="font-size:11px;color:var(--muted);margin-top:0;">
         <span class="matrix-cell mc-high">高</span> 高設定挙動 /
@@ -780,8 +843,8 @@
     </div>
 
     <!-- Aタイプ限定：REG先行・差枚マイナス（不発高設定）抽出 -->
-    <div class="card" id="jugglerUnluckyCard" style="display:none;">
-      <h2>REG先行・差枚マイナス（不発高設定台・Aタイプ限定）</h2>
+    <div class="card adv-only" id="jugglerUnluckyCard" style="display:none;">
+      <h2><span>REG先行・差枚マイナス（不発高設定台・Aタイプ限定）<button type="button" class="q-btn" onclick="openGlossary('unlucky')">?</button></span></h2>
       <p style="font-size:11px;color:var(--muted);margin-top:0;" id="jugglerUnluckyDesc"></p>
       <div class="table-wrap">
         <table>
@@ -802,8 +865,8 @@
     </div>
 
     <!-- AT機限定：初当たり良好・差枚マイナス（AT不発台）抽出 -->
-    <div class="card" id="atUnluckyCard" style="display:none;">
-      <h2>初当たり良好・差枚マイナス（AT不発台・AT機限定）</h2>
+    <div class="card adv-only" id="atUnluckyCard" style="display:none;">
+      <h2><span>初当たり良好・差枚マイナス（AT不発台・AT機限定）<button type="button" class="q-btn" onclick="openGlossary('unlucky')">?</button></span></h2>
       <p style="font-size:11px;color:var(--muted);margin-top:0;" id="atUnluckyDesc"></p>
       <div class="table-wrap">
         <table>
@@ -848,6 +911,9 @@
       </p>
     </div>
 
+    <!-- おすすめTOP3 ひとこと要約 -->
+    <div id="predictSummaryBox" class="verdict-box" style="display:none;"></div>
+
     <div id="predictAlert"></div>
 
     <div class="card">
@@ -861,8 +927,41 @@
 </div>
 
 <footer>
-  狙い台予測分析ツール v2.0.0 ｜ データは端末ブラウザ内（localStorage）に保存されます
+  狙い台予測分析ツール v2.3.0 ｜ データは端末ブラウザ内（localStorage）に保存されます
 </footer>
+
+<!-- 用語解説ポップアップモーダル -->
+<div id="glossaryModal" class="modal-backdrop" onclick="if(event.target===this)closeGlossary()">
+  <div class="modal" style="max-width:400px;">
+    <h2>
+      <span id="glossTitle">用語解説</span>
+      <button type="button" class="small" onclick="closeGlossary()">閉じる</button>
+    </h2>
+    <p id="glossBody" style="margin:0;font-size:13px;line-height:1.65;color:var(--text);"></p>
+  </div>
+</div>
+
+<!-- 店舗追加モーダル -->
+<div id="storeAddModal" class="modal-backdrop" onclick="if(event.target===this)closeStoreAddModal()">
+  <div class="modal">
+    <h2>店舗の追加</h2>
+    <div id="saImportWrap" class="custom-import-box">
+      <div style="font-size:11px;font-weight:700;color:var(--accent);">実戦収支（貯メダル台帳・ログ）から1タップ取込</div>
+      <div class="quick-chip-row" id="saImportChips" style="margin-top:5px;"></div>
+    </div>
+    <div class="field" style="margin-bottom:10px;">
+      <label>店舗名 ※必須</label>
+      <input type="text" id="saName" placeholder="例: マイホールB">
+    </div>
+    <p style="font-size:11px;color:var(--muted);margin:0;">
+      ※特定日ルールは追加後に「特定日」ボタンから設定できます。既存店舗と同名（全角/半角・空白違い含む）は重複登録を防止します。
+    </p>
+    <div class="btn-row">
+      <button type="button" onclick="closeStoreAddModal()">閉じる</button>
+      <button type="button" class="primary" onclick="saveStoreAddModal()">追加する</button>
+    </div>
+  </div>
+</div>
 
 <!-- 店舗・特定日ルール設定モーダル -->
 <div id="storeRuleModal" class="modal-backdrop" onclick="if(event.target===this)closeStoreRuleModal()">
@@ -913,9 +1012,9 @@
       </select>
     </div>
 
-    <!-- 設定判別カスタム機種からの1タップ取込（新規追加モード時） -->
+    <!-- 設定判別カスタム機種・実戦収支からの1タップ取込（新規追加モード時） -->
     <div id="mCustomImportWrap" class="custom-import-box">
-      <div style="font-size:11px;font-weight:700;color:var(--accent);">設定判別のカスタム機種から1タップ取込（名称・A/ATを同期）</div>
+      <div style="font-size:11px;font-weight:700;color:var(--accent);">設定判別カスタム機種・実戦収支から1タップ取込（名称・A/ATを同期）</div>
       <div class="quick-chip-row" id="mCustomImportChips" style="margin-top:5px;"></div>
     </div>
 
@@ -1015,7 +1114,7 @@
   </div>
 </div>
 
-<!-- 画像から一括テキスト抽出モーダル（v2.0.0） -->
+<!-- 画像から一括テキスト抽出モーダル（指ドラッグROI対応） -->
 <div id="ocrBulkModal" class="modal-backdrop" onclick="if(event.target===this)closeOcrBulkModal()">
   <div class="modal">
     <h2>
@@ -1023,7 +1122,7 @@
       <button type="button" class="small" onclick="closeOcrBulkModal()">閉じる</button>
     </h2>
     <div class="alert info" style="margin-bottom:8px;">
-      データサイトのスクショ等からテキストを抽出し、スマート一括取込の貼り付け欄へ流し込みます（直接保存はされません）。
+      画像上の指ドラッグで数値部分を囲むと読取精度が上がります。スマート一括取込の貼り付け欄へ流し込みます（直接保存はされません）。
     </div>
 
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -1037,19 +1136,20 @@
       <button type="button" class="preset-btn" id="ocrBulkPreDark" onclick="setOcrBulkPreset('dark')">黒背景・ダーク反転</button>
     </div>
 
-    <details class="ocr-adv">
-      <summary>詳細調整（トリミング・しきい値）</summary>
-      <div class="ocr-adv-grid">
-        <div>上カット <span id="ocrBulkLblT">0%</span><input type="range" id="ocrBulkCropT" min="0" max="45" value="0" oninput="updateOcrBulkPreview()"></div>
-        <div>下カット <span id="ocrBulkLblB">0%</span><input type="range" id="ocrBulkCropB" min="0" max="45" value="0" oninput="updateOcrBulkPreview()"></div>
-        <div>左カット <span id="ocrBulkLblL">0%</span><input type="range" id="ocrBulkCropL" min="0" max="45" value="0" oninput="updateOcrBulkPreview()"></div>
-        <div>右カット <span id="ocrBulkLblR">0%</span><input type="range" id="ocrBulkCropR" min="0" max="45" value="0" oninput="updateOcrBulkPreview()"></div>
-        <div style="grid-column:1/-1;">二値化しきい値 <span id="ocrBulkLblTh">140</span><input type="range" id="ocrBulkThresh" min="50" max="210" value="140" oninput="updateOcrBulkPreview()"></div>
-      </div>
-    </details>
-
     <div class="ocr-canvas-wrap" id="ocrBulkCanvasWrap" style="display:none;">
       <canvas id="ocrBulkCanvas"></canvas>
+      <div class="ocr-roi-bar">
+        <span id="ocrBulkRoiInfo">読取範囲: 画像全体（ドラッグで範囲指定）</span>
+        <button type="button" class="small" id="ocrBulkResetRoiBtn" onclick="resetOcrBulkRoi()">範囲リセット</button>
+      </div>
+    </div>
+
+    <div class="ocr-thresh-box">
+      <div style="display:flex;justify-content:space-between;">
+        <span>二値化しきい値</span>
+        <strong id="ocrBulkLblTh" style="color:var(--accent);">145</strong>
+      </div>
+      <input type="range" id="ocrBulkThresh" min="50" max="210" value="145" oninput="onOcrBulkThreshChange()">
     </div>
 
     <div class="ocr-progress" id="ocrBulkProgress">
@@ -1080,7 +1180,27 @@ const IS_TEST_ENV = /\/test(\/|$)/i.test(window.location.pathname);
 const STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_predictor_v1_data';
 const LOG_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_personal_log_v1_data';
 const CUSTOM_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_estimator_custom_machines_v1';
+const UI_MODE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_ui_mode_v1';
 const FULL_BUNDLE_TYPE = 'slot_tools_full_backup_v1';
+
+const GLOSSARY = {
+  high: {
+    title: '高挙動（高設定挙動）とは',
+    body: 'この機種で設定した基準（Aタイプなら合算・REG確率、AT機なら差枚数）と最低回転数をクリアした「高設定らしい結果が出た台」を指します。回転数が足りない台は「回転不足」として集計から除外します。'
+  },
+  median: {
+    title: '差枚中央値（メディアン）とは',
+    body: '全台の差枚数を小さい順に並べたときの「ど真ん中の値」です。スマスロは1台の万枚で平均値が大きく跳ね上がるため、中央値を見ることで「お店全体が出ているか、1台だけ出たのか」を正確に見抜けます。'
+  },
+  transition: {
+    title: '上げ狙い・据え置きとは',
+    body: '「上げ狙い」は前日出ていない台（低設定挙動）に翌日高設定が入る傾向、「据え置き」は前日出た高設定台が翌日もそのまま残る傾向を指します。お店のクセを把握するのに使います。'
+  },
+  unlucky: {
+    title: '不発REG・不発AT（不発高設定台）とは',
+    body: 'REG確率やAT初当たりは高設定並みに良いのに、引き負け等で差枚がマイナスに終わった台のことです。見た目上出ていないため、翌日の「据え置き狙い」の穴場になりやすい台を自動抽出しています。'
+  }
+};
 
 const DAY_TYPES = {
   normal: '通常日',
@@ -1114,6 +1234,7 @@ const DEFAULT_MACHINES_LIST = [
   { id: 'm21', name: 'スマスロ 北斗の拳 転生の章2', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, firstHitThreshold: 300, minGames: 3000 }
 ];
 
+let currentUiMode = 'detail';
 let importMode = 'merge';
 let parsedDraft = [];
 let baseScope = 'machine';
@@ -1122,10 +1243,12 @@ let srDraftTails = new Set();
 let activeHandoff = null;
 let pendingFullBundle = null;
 let customImportCandidates = [];
+let storeImportCandidates = [];
 
-// v2.0.0 OCR一括抽出モーダル用
+// OCR一括抽出モーダル用（ROI対応）
 let ocrBulkImg = null;
 let ocrBulkPreset = 'light';
+let ocrBulkRoiCtrl = null;
 
 let state = {
   stores: [{ id: 's1', name: 'マイホールA', eventRule: { tails: [], days: [], zoromeDay: false, zoromeMonthDay: false } }],
@@ -1137,6 +1260,55 @@ let state = {
   parseOrderConfigs: {},
   backupMeta: { lastExportAt: null, changes: 0 }
 };
+
+function loadUiMode() {
+  try {
+    const saved = localStorage.getItem(UI_MODE_KEY);
+    currentUiMode = saved === 'simple' ? 'simple' : 'detail';
+  } catch (e) {
+    currentUiMode = 'detail';
+  }
+  applyUiMode();
+}
+
+function setUiMode(mode) {
+  currentUiMode = mode === 'simple' ? 'simple' : 'detail';
+  try { localStorage.setItem(UI_MODE_KEY, currentUiMode); } catch (e) {}
+  applyUiMode();
+  refreshAllViews(false);
+}
+
+function applyUiMode() {
+  const isSimple = currentUiMode === 'simple';
+  document.body.classList.toggle('simple-mode', isSimple);
+  const bS = document.getElementById('modeBtnSimple');
+  const bD = document.getElementById('modeBtnDetail');
+  if (bS) bS.classList.toggle('active', isSimple);
+  if (bD) bD.classList.toggle('active', !isSimple);
+}
+
+function openGlossary(key) {
+  const item = GLOSSARY[key];
+  if (!item) return;
+  document.getElementById('glossTitle').textContent = item.title;
+  document.getElementById('glossBody').textContent = item.body;
+  document.getElementById('glossaryModal').classList.add('open');
+}
+
+function closeGlossary() {
+  document.getElementById('glossaryModal').classList.remove('open');
+}
+
+function openMachineInfoSearch(e) {
+  const m = getCurrentMachine();
+  const url = 'https://www.google.com/search?q=' + encodeURIComponent(m.name + ' スロット 解析 打ち方');
+  const link = document.getElementById('machineInfoSearchLink');
+  if (link) link.href = url;
+  if (e) {
+    e.preventDefault();
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+}
 
 function applyTestEnvUI() {
   if (!IS_TEST_ENV) return;
@@ -1362,7 +1534,6 @@ function getStoreRecords() {
   return state.records.filter(r => r.storeId === state.currentStoreId);
 }
 
-// === 集計期間フィルタ（対象データの最新登録日を起点） ===
 function applyPeriodFilter(recs, period) {
   const arr = recs || [];
   if (arr.length === 0) return { filtered: [], total: 0, startDate: '', endDate: '' };
@@ -1472,7 +1643,6 @@ function escapeHtml(str) {
   }[s]));
 }
 
-// === 設定判別ツールからのデータ受け取り（仮セット＆店舗確認バナー・店舗切替ボタン対応） ===
 function findMachineByName(name) {
   if (!name) return null;
   const target = normMachineName(name);
@@ -1487,8 +1657,8 @@ function findMachineByName(name) {
 
 function findStoreByName(name) {
   if (!name) return null;
-  const target = String(name).trim().toLowerCase();
-  return state.stores.find(s => String(s.name).trim().toLowerCase() === target) || null;
+  const target = normMachineName(name);
+  return state.stores.find(s => normMachineName(s.name) === target) || null;
 }
 
 function switchStoreToHandoff() {
@@ -1588,7 +1758,6 @@ function checkIncomingHandoff() {
   }
 }
 
-// === 狙い台ランキング → 設定判別ツールへ遷移（店舗名もリレー連携） ===
 function openInEstimator(unitNum) {
   const m = getCurrentMachine();
   const s = getCurrentStore();
@@ -1601,7 +1770,6 @@ function openInEstimator(unitNum) {
   window.location.href = 'estimator.html?' + params.toString();
 }
 
-// === スマート一括取込：店舗×機種別の前回列順記憶 ===
 function getContextKey() {
   return `${state.currentStoreId}_${state.currentMachineId}`;
 }
@@ -1620,7 +1788,31 @@ function syncParseOrderForContext() {
   }
 }
 
-// === v2.0.0：画像から一括テキスト抽出モーダル ===
+// === 画像から一括テキスト抽出モーダル（指ドラッグROI対応） ===
+function updateOcrBulkRoiLabel(rect) {
+  const el = document.getElementById('ocrBulkRoiInfo');
+  if (!el) return;
+  if (rect) {
+    el.textContent = `読取範囲: ${rect.w}×${rect.h}px（指定範囲のみ読取）`;
+  } else {
+    el.textContent = '読取範囲: 画像全体（ドラッグで範囲指定）';
+  }
+}
+
+function ensureOcrBulkRoiController() {
+  if (ocrBulkRoiCtrl || !window.SlotOCR || !window.SlotOCR.attachRoiController) return;
+  const canvas = document.getElementById('ocrBulkCanvas');
+  ocrBulkRoiCtrl = window.SlotOCR.attachRoiController(
+    canvas,
+    () => ocrBulkImg,
+    (rect) => updateOcrBulkRoiLabel(rect)
+  );
+}
+
+function resetOcrBulkRoi() {
+  if (ocrBulkRoiCtrl) ocrBulkRoiCtrl.resetRoi();
+}
+
 function openOcrBulkModal() {
   if (!window.SlotOCR) {
     alert('ocr-engine.js が読み込まれていません。');
@@ -1630,29 +1822,36 @@ function openOcrBulkModal() {
   ocrBulkPreset = 'light';
   document.getElementById('ocrBulkPreLight').classList.add('active');
   document.getElementById('ocrBulkPreDark').classList.remove('active');
-  document.getElementById('ocrBulkCropT').value = 0;
-  document.getElementById('ocrBulkCropB').value = 0;
-  document.getElementById('ocrBulkCropL').value = 0;
-  document.getElementById('ocrBulkCropR').value = 0;
-  document.getElementById('ocrBulkThresh').value = 140;
+  document.getElementById('ocrBulkThresh').value = 145;
+  document.getElementById('ocrBulkLblTh').textContent = '145';
   document.getElementById('ocrBulkCanvasWrap').style.display = 'none';
   document.getElementById('ocrBulkProgress').style.display = 'none';
   document.getElementById('ocrBulkRunBtn').disabled = true;
   document.getElementById('ocrBulkMeta').textContent = '';
   document.getElementById('ocrBulkResultText').value = '';
+  updateOcrBulkRoiLabel(null);
+  ensureOcrBulkRoiController();
   document.getElementById('ocrBulkModal').classList.add('open');
 }
 
 function closeOcrBulkModal() {
   ocrBulkImg = null;
+  if (ocrBulkRoiCtrl) ocrBulkRoiCtrl.resetRoi();
   document.getElementById('ocrBulkModal').classList.remove('open');
 }
 
 function setOcrBulkPreset(preset) {
   ocrBulkPreset = preset;
+  const base = window.SlotOCR.getPresetOptions(preset);
   document.getElementById('ocrBulkPreLight').classList.toggle('active', preset === 'light');
   document.getElementById('ocrBulkPreDark').classList.toggle('active', preset === 'dark');
-  updateOcrBulkPreview();
+  document.getElementById('ocrBulkThresh').value = base.thresh;
+  document.getElementById('ocrBulkLblTh').textContent = String(base.thresh);
+}
+
+function onOcrBulkThreshChange() {
+  const th = Number(document.getElementById('ocrBulkThresh').value) || 145;
+  document.getElementById('ocrBulkLblTh').textContent = String(th);
 }
 
 async function onOcrBulkFileSelected(e) {
@@ -1663,31 +1862,13 @@ async function onOcrBulkFileSelected(e) {
     ocrBulkImg = await window.SlotOCR.loadImageFile(file);
     document.getElementById('ocrBulkCanvasWrap').style.display = 'block';
     document.getElementById('ocrBulkRunBtn').disabled = false;
-    updateOcrBulkPreview();
+    ensureOcrBulkRoiController();
+    const canvas = document.getElementById('ocrBulkCanvas');
+    window.SlotOCR.renderRoiOverlay(ocrBulkImg, canvas, null);
+    updateOcrBulkRoiLabel(null);
   } catch (err) {
     alert(err.message);
   }
-}
-
-function updateOcrBulkPreview() {
-  const cT = Number(document.getElementById('ocrBulkCropT').value) || 0;
-  const cB = Number(document.getElementById('ocrBulkCropB').value) || 0;
-  const cL = Number(document.getElementById('ocrBulkCropL').value) || 0;
-  const cR = Number(document.getElementById('ocrBulkCropR').value) || 0;
-  const th = Number(document.getElementById('ocrBulkThresh').value) || 140;
-  document.getElementById('ocrBulkLblT').textContent = cT + '%';
-  document.getElementById('ocrBulkLblB').textContent = cB + '%';
-  document.getElementById('ocrBulkLblL').textContent = cL + '%';
-  document.getElementById('ocrBulkLblR').textContent = cR + '%';
-  document.getElementById('ocrBulkLblTh').textContent = th;
-
-  if (!ocrBulkImg) return;
-  const canvas = document.getElementById('ocrBulkCanvas');
-  const base = window.SlotOCR.getPresetOptions(ocrBulkPreset);
-  window.SlotOCR.renderPreprocessed(ocrBulkImg, canvas, {
-    ...base,
-    cropT: cT, cropB: cB, cropL: cL, cropR: cR, thresh: th
-  });
 }
 
 async function runOcrBulk() {
@@ -1705,9 +1886,17 @@ async function runOcrBulk() {
   pFill.style.width = '0%';
 
   try {
-    const canvas = document.getElementById('ocrBulkCanvas');
-    const res = await window.SlotOCR.recognizeCanvas(canvas, {
-      whitelistMode: 'num',
+    const base = window.SlotOCR.getPresetOptions(ocrBulkPreset);
+    const th = Number(document.getElementById('ocrBulkThresh').value) || base.thresh;
+    const roi = ocrBulkRoiCtrl ? ocrBulkRoiCtrl.getRoi() : null;
+    const workCanvas = document.createElement('canvas');
+    window.SlotOCR.renderRoiOcrCanvas(ocrBulkImg, workCanvas, roi, {
+      ...base,
+      thresh: th
+    });
+
+    const res = await window.SlotOCR.recognizeCanvas(workCanvas, {
+      whitelistMode: 'bulk',
       onProgress: (p) => {
         pSt.textContent = p.status;
         pPct.textContent = p.progress + '%';
@@ -1779,6 +1968,10 @@ function renderSelectors() {
   mSel.innerHTML = state.machines.map(m => `<option value="${m.id}" ${m.id === state.currentMachineId ? 'selected' : ''}>${escapeHtml(m.name)}</option>`).join('');
 
   const m = getCurrentMachine();
+  const infoLink = document.getElementById('machineInfoSearchLink');
+  if (infoLink && m) {
+    infoLink.href = 'https://www.google.com/search?q=' + encodeURIComponent(m.name + ' スロット 解析 打ち方');
+  }
   const sumEl = document.getElementById('criteriaSummary');
   if (m.ruleType === 'comb') {
     const regTxt = (Number(m.regThreshold) || 0) > 0 ? ` かつ REG1/${m.regThreshold}以下` : '';
@@ -1889,19 +2082,79 @@ function onContextChange() {
   refreshAllViews(prevStore !== state.currentStoreId);
 }
 
-function addStorePrompt() {
-  const name = prompt('追加する店舗名を入力してください:');
-  if (!name || !name.trim()) return;
+function openStoreAddModal() {
+  const logData = readLocalJsonSafe(LOG_STORAGE_KEY);
+  const existingNorms = new Set(state.stores.map(s => normMachineName(s.name)));
+  const seen = new Set();
+  const list = [];
+
+  const addCand = (name, tag) => {
+    const clean = String(name || '').trim();
+    if (!clean || clean === '未設定ホール' || clean === 'サンプルホール（検証用）') return;
+    const n = normMachineName(clean);
+    if (!n || existingNorms.has(n) || seen.has(n)) return;
+    seen.add(n);
+    list.push({ name: clean, tag });
+  };
+
+  if (logData && typeof logData === 'object') {
+    if (logData.medalBank && typeof logData.medalBank === 'object') {
+      Object.keys(logData.medalBank).forEach(k => addCand(k, '台帳'));
+    }
+    if (Array.isArray(logData.logs)) {
+      logData.logs.forEach(l => addCand(l.store, 'ログ'));
+    }
+  }
+
+  storeImportCandidates = list;
+  const wrap = document.getElementById('saImportWrap');
+  const chips = document.getElementById('saImportChips');
+  if (list.length > 0) {
+    wrap.classList.add('show');
+    chips.innerHTML = list.map((it, idx) =>
+      `<button type="button" class="quick-chip active" onclick="applyStoreImport(${idx})">[${it.tag}] ${escapeHtml(it.name)}</button>`
+    ).join('');
+  } else {
+    wrap.classList.remove('show');
+    chips.innerHTML = '';
+  }
+
+  document.getElementById('saName').value = '';
+  document.getElementById('storeAddModal').classList.add('open');
+}
+
+function closeStoreAddModal() {
+  document.getElementById('storeAddModal').classList.remove('open');
+}
+
+function applyStoreImport(idx) {
+  const item = storeImportCandidates[idx];
+  if (!item) return;
+  document.getElementById('saName').value = item.name;
+}
+
+function saveStoreAddModal() {
+  const name = document.getElementById('saName').value.trim();
+  if (!name) {
+    alert('店舗名を入力してください');
+    return;
+  }
+  const dup = state.stores.find(s => normMachineName(s.name) === normMachineName(name));
+  if (dup) {
+    alert(`同じ店舗名「${dup.name}」がすでに登録されています（二重登録防止）。`);
+    return;
+  }
   const id = 's' + Date.now();
-  state.stores.push({ id, name: name.trim(), eventRule: { tails: [], days: [], zoromeDay: false, zoromeMonthDay: false } });
+  state.stores.push({ id, name, eventRule: { tails: [], days: [], zoromeDay: false, zoromeMonthDay: false } });
   state.currentStoreId = id;
   saveState();
+  closeStoreAddModal();
   renderSelectors();
   syncParseOrderForContext();
   applyAutoDayTypeToInput();
   renderHandoffBanner();
   refreshAllViews(true);
-  showToast(`店舗「${name.trim()}」を追加しました`);
+  showToast(`店舗「${name}」を追加しました`);
 }
 
 function deleteCurrentStore() {
@@ -1926,7 +2179,6 @@ function deleteCurrentStore() {
   showToast(`店舗「${cur.name}」を削除しました`);
 }
 
-// === 店舗・特定日ルール設定モーダル ===
 function openStoreRuleModal() {
   const store = getCurrentStore();
   if (!store) return;
@@ -1964,6 +2216,12 @@ function saveStoreRuleModal() {
   const name = document.getElementById('srName').value.trim();
   if (!name) { alert('店舗名を入力してください'); return; }
 
+  const dup = state.stores.find(s => s.id !== store.id && normMachineName(s.name) === normMachineName(name));
+  if (dup) {
+    alert(`同じ店舗名「${dup.name}」がすでに登録されています（二重登録防止）。`);
+    return;
+  }
+
   const rawDays = normalizeText(document.getElementById('srFixedDays').value);
   const days = rawDays
     .split(/[,、\s]+/)
@@ -1988,23 +2246,39 @@ function saveStoreRuleModal() {
   showToast(`「${name}」の特定日ルールを保存しました`);
 }
 
-// === 機種追加・基準設定モーダル（設定判別カスタム機種の1タップ取込対応） ===
 function renderCustomMachineImportChips() {
   const wrap = document.getElementById('mCustomImportWrap');
   const chipsEl = document.getElementById('mCustomImportChips');
   if (!wrap || !chipsEl) return;
 
-  const raw = readLocalJsonSafe(CUSTOM_MACHINES_KEY);
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    wrap.classList.remove('show');
-    customImportCandidates = [];
-    return;
+  const existingNorms = new Set(state.machines.map(ex => normMachineName(ex.name)));
+  const seen = new Set();
+  const list = [];
+
+  const rawCust = readLocalJsonSafe(CUSTOM_MACHINES_KEY);
+  if (rawCust && typeof rawCust === 'object' && !Array.isArray(rawCust)) {
+    Object.values(rawCust).forEach(cm => {
+      if (!cm || !cm.name) return;
+      const n = normMachineName(cm.name);
+      if (!n || existingNorms.has(n) || seen.has(n)) return;
+      seen.add(n);
+      list.push({ source: 'custom', name: cm.name, cm });
+    });
   }
 
-  const list = Object.values(raw).filter(m => m && m.name).filter(cm => {
-    const norm = normMachineName(cm.name);
-    return !state.machines.some(ex => normMachineName(ex.name) === norm);
-  });
+  const logData = readLocalJsonSafe(LOG_STORAGE_KEY);
+  if (logData && Array.isArray(logData.logs)) {
+    logData.logs.forEach(l => {
+      if (!l || !l.machine) return;
+      const clean = String(l.machine).trim();
+      const n = normMachineName(clean);
+      if (!n || existingNorms.has(n) || seen.has(n)) return;
+      seen.add(n);
+      const isA = /ジャグラー|ハナハナ|新ハナビ|バーサス|ディスクアップ|クランキー/.test(clean) ||
+        (l.myBig !== null && l.myBig !== undefined) || (l.myReg !== null && l.myReg !== undefined);
+      list.push({ source: 'log', name: clean, isA });
+    });
+  }
 
   customImportCandidates = list;
   if (list.length === 0) {
@@ -2014,36 +2288,41 @@ function renderCustomMachineImportChips() {
   }
 
   wrap.classList.add('show');
-  chipsEl.innerHTML = list.map((cm, idx) => {
-    const typeTag = cm.mode === 'custom_a' ? '[A]' : '[AT]';
-    return `<button type="button" class="quick-chip active" onclick="applyCustomMachineImport(${idx})">${typeTag} ${escapeHtml(cm.name)}</button>`;
+  chipsEl.innerHTML = list.map((item, idx) => {
+    const tag = item.source === 'custom'
+      ? (item.cm.mode === 'custom_a' ? '[判別A]' : '[判別AT]')
+      : (item.isA ? '[収支A]' : '[収支AT]');
+    return `<button type="button" class="quick-chip active" onclick="applyCustomMachineImport(${idx})">${tag} ${escapeHtml(item.name)}</button>`;
   }).join('');
 }
 
 function applyCustomMachineImport(idx) {
-  const cm = customImportCandidates[idx];
-  if (!cm) return;
-  document.getElementById('mName').value = cm.name;
-  const isA = cm.mode === 'custom_a';
+  const item = customImportCandidates[idx];
+  if (!item) return;
+  document.getElementById('mName').value = item.name;
+  const isA = item.source === 'custom' ? (item.cm.mode === 'custom_a') : item.isA;
   document.getElementById('mRuleType').value = isA ? 'comb' : 'diff';
   toggleRuleInputs();
 
-  const idx4 = Array.isArray(cm.settings) ? cm.settings.indexOf(4) : -1;
-  if (isA && idx4 >= 0 && Array.isArray(cm.primary)) {
-    const bigF = cm.primary.find(f => f.id === 'big');
-    const regF = cm.primary.find(f => f.id === 'reg');
-    if (bigF && regF && bigF.denom && regF.denom && bigF.denom[idx4] > 0 && regF.denom[idx4] > 0) {
-      const comb4 = 1 / (1 / bigF.denom[idx4] + 1 / regF.denom[idx4]);
-      document.getElementById('mComb').value = Math.round(comb4);
-      document.getElementById('mReg').value = Math.round(regF.denom[idx4]);
-    }
-  } else if (!isA && idx4 >= 0 && Array.isArray(cm.primary)) {
-    const atF = cm.primary.find(f => f.denom && f.denom[idx4] > 0);
-    if (atF) {
-      document.getElementById('mFirstHit').value = Math.round(atF.denom[idx4]);
+  if (item.source === 'custom') {
+    const cm = item.cm;
+    const idx4 = Array.isArray(cm.settings) ? cm.settings.indexOf(4) : -1;
+    if (isA && idx4 >= 0 && Array.isArray(cm.primary)) {
+      const bigF = cm.primary.find(f => f.id === 'big');
+      const regF = cm.primary.find(f => f.id === 'reg');
+      if (bigF && regF && bigF.denom && regF.denom && bigF.denom[idx4] > 0 && regF.denom[idx4] > 0) {
+        const comb4 = 1 / (1 / bigF.denom[idx4] + 1 / regF.denom[idx4]);
+        document.getElementById('mComb').value = Math.round(comb4);
+        document.getElementById('mReg').value = Math.round(regF.denom[idx4]);
+      }
+    } else if (!isA && idx4 >= 0 && Array.isArray(cm.primary)) {
+      const atF = cm.primary.find(f => f.denom && f.denom[idx4] > 0);
+      if (atF) {
+        document.getElementById('mFirstHit').value = Math.round(atF.denom[idx4]);
+      }
     }
   }
-  showToast(`「${cm.name}」の名称とタイプをセットしました`);
+  showToast(`「${item.name}」の名称とタイプをセットしました`);
 }
 
 function openMachineModal() {
@@ -2089,6 +2368,14 @@ function saveMachineModal() {
   const mode = document.getElementById('mMode').value;
   const name = document.getElementById('mName').value.trim();
   if (!name) { alert('機種名を入力してください'); return; }
+
+  const curId = mode === 'edit' ? getCurrentMachine().id : null;
+  const dup = state.machines.find(x => x.id !== curId && normMachineName(x.name) === normMachineName(name));
+  if (dup) {
+    alert(`同じ機種名「${dup.name}」がすでに登録されています（二重登録防止）。`);
+    return;
+  }
+
   const ruleType = document.getElementById('mRuleType').value;
   const combThreshold = Number(document.getElementById('mComb').value) || 135;
   const regThreshold = Number(document.getElementById('mReg').value) || 0;
@@ -2254,7 +2541,6 @@ function saveRecord(nextUnit) {
   }
 }
 
-// === スマートパーサー ===
 function normalizeText(str) {
   return String(str || '').replace(/[０-９＋－\u2212ー]/g, s => {
     if (s === '＋') return '+';
@@ -2493,7 +2779,6 @@ function renderDayRecords() {
   }).join('');
 }
 
-// === 2. 店舗ベース（単一機種 / 店舗全体切替・期間フィルタ対応） ===
 function calcDateTailStats(recs, fixedMachine) {
   const tails = Array.from({ length: 10 }, (_, d) => ({ digit: d, valid: 0, high: 0, diffSum: 0, diffCnt: 0 }));
   recs.forEach(r => {
@@ -2636,7 +2921,6 @@ function renderBaseStats() {
   renderAtBaseCard();
 }
 
-// === 3. 傾向分析（島配置・角台・並び・期間フィルタ対応） ===
 function getIslandKey() {
   return `${state.currentStoreId}_${state.currentMachineId}`;
 }
@@ -2927,7 +3211,6 @@ function renderTrendStats() {
   renderAtUnluckyCard();
 }
 
-// === 4. 狙い台予測（期間フィルタ対応） ===
 function populatePredDates(forceAutoType) {
   const recs = getAnalysisRecords();
   const dates = [...new Set(recs.map(r => r.date))].sort().reverse();
@@ -2956,10 +3239,12 @@ function renderPrediction() {
   const targetDayType = document.getElementById('predDayType').value;
   const alertEl = document.getElementById('predictAlert');
   const listEl = document.getElementById('rankingList');
+  const sumBox = document.getElementById('predictSummaryBox');
 
   if (!baseDate || recs.length === 0) {
     alertEl.innerHTML = '<div class="alert info">予測に必要なデータがありません。</div>';
     listEl.innerHTML = '';
+    if (sumBox) sumBox.style.display = 'none';
     return;
   }
 
@@ -3067,6 +3352,23 @@ function renderPrediction() {
     return { unit, score, reasons };
   }).sort((a, b) => b.score - a.score);
 
+  if (sumBox) {
+    const top3 = scored.slice(0, 3);
+    if (top3.length > 0) {
+      const boxCls = recs.length < 20 ? 'warn' : 'good';
+      sumBox.className = 'verdict-box ' + boxCls;
+      sumBox.style.display = 'block';
+      sumBox.innerHTML = `
+        <div class="verdict-title">${nextDateStr}（${DAY_TYPES[targetDayType]}）のおすすめ候補 TOP${top3.length}</div>
+        <ol class="verdict-list">
+          ${top3.map(it => `<li><strong>${it.unit}番台</strong>（スコア ${it.score}）：${escapeHtml(it.reasons.slice(0, 2).join('・') || '過去データから選出')}</li>`).join('')}
+        </ol>
+      `;
+    } else {
+      sumBox.style.display = 'none';
+    }
+  }
+
   listEl.innerHTML = scored.map((item, idx) => {
     const topClass = idx === 0 ? 'top1' : (idx === 1 ? 'top2' : (idx === 2 ? 'top3' : ''));
     return `<div class="rank-item">
@@ -3088,7 +3390,6 @@ function renderPrediction() {
   }).join('');
 }
 
-// === Aタイプ限定：機種ベース設定（総合算）＆ REG先行不発台抽出 ===
 const JUGGLER_BASE_SPECS = {
   'マイジャグラーⅥ':           { comb: [163.8, 159.1, 148.6, 135.4, 126.8, 114.6], reg: [409.6, 385.5, 336.1, 290.0, 268.6, 229.1] },
   'マイジャグラーV':            { comb: [163.8, 159.1, 148.6, 135.4, 126.8, 114.6], reg: [409.6, 385.5, 336.1, 290.0, 268.6, 229.1] },
@@ -3254,7 +3555,6 @@ function renderJugglerUnluckyCard() {
   }).join('');
 }
 
-// === AT機限定：差枚中央値・プラス台比率 ＆ 初当たり良好・差枚マイナス（AT不発台）抽出 ===
 function renderAtBaseCard() {
   const card = document.getElementById('atBaseCard');
   if (!card) return;
@@ -3379,7 +3679,6 @@ function refreshAllViews(forceAutoPredType) {
   renderPrediction();
 }
 
-// === データ管理（単体JSON/CSV ＋ 全ツール一括バックアップ＆選択復元） ===
 function readLocalJsonSafe(key) {
   try {
     const raw = localStorage.getItem(key);
@@ -3493,7 +3792,7 @@ function handleImportJSON(e) {
         const storeIdMap = {};
         parsed.stores.forEach(s => {
           const incomingRule = normalizeEventRule(s.eventRule);
-          const existing = state.stores.find(x => x.id === s.id || x.name === s.name);
+          const existing = state.stores.find(x => x.id === s.id || normMachineName(x.name) === normMachineName(s.name));
           if (existing) {
             if (!hasAnyEventRule(existing.eventRule) && hasAnyEventRule(incomingRule)) {
               existing.eventRule = incomingRule;
@@ -3558,7 +3857,6 @@ function handleImportJSON(e) {
   e.target.value = '';
 }
 
-// === 全ツール一括バックアップ＆選択復元 ===
 function exportFullBundle() {
   const now = Date.now();
   state.backupMeta = { lastExportAt: now, changes: 0 };
@@ -3860,6 +4158,7 @@ function loadSampleData() {
 }
 
 applyTestEnvUI();
+loadUiMode();
 loadState();
 document.getElementById('inDate').value = todayStr();
 checkIncomingHandoff();

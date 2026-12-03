@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>実戦収支＆期待値検証ログ v2.0.0</title>
+<title>実戦収支＆期待値検証ログ v2.4.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -85,6 +85,52 @@
     box-shadow: 0 3px 12px rgba(14, 165, 233, 0.45);
   }
 
+  /* かんたん / 詳細モード切替・用語解説(?)・ひとこと要約 */
+  body.simple-mode .adv-only { display: none !important; }
+  body:not(.simple-mode) .simple-only { display: none !important; }
+  body.simple-mode .tabs { grid-template-columns: repeat(3, 1fr); }
+  body.simple-mode .live-preview { grid-template-columns: repeat(2, 1fr); }
+
+  .mode-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 7px 10px; margin-bottom: 10px;
+  }
+  .mode-bar-lbl { font-size: 11px; color: var(--muted); font-weight: 700; }
+  .mode-seg {
+    display: inline-flex; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 2px; gap: 2px;
+  }
+  .mode-seg-btn {
+    padding: 4px 11px; font-size: 11px; font-weight: 700; border: none;
+    border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer;
+  }
+  .mode-seg-btn.active {
+    background: var(--accent-dark); color: #fff;
+  }
+  .q-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 17px; height: 17px; padding: 0; margin-left: 4px;
+    border-radius: 50%; font-size: 10px; font-weight: 800; line-height: 1;
+    background: rgba(56, 189, 248, 0.16); color: var(--accent);
+    border: 1px solid rgba(56, 189, 248, 0.5); vertical-align: middle;
+  }
+  .req-badge {
+    font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 4px;
+    background: rgba(239, 68, 68, 0.2); color: #fca5a5;
+    border: 1px solid rgba(239, 68, 68, 0.45); margin-left: 4px;
+  }
+  .verdict-box {
+    border-radius: 9px; padding: 10px 12px; margin-bottom: 12px;
+    border: 1px solid rgba(56, 189, 248, 0.45); background: rgba(56, 189, 248, 0.1);
+  }
+  .verdict-box.good { background: var(--green-bg); border-color: rgba(34, 197, 94, 0.55); }
+  .verdict-box.danger { background: var(--red-bg); border-color: rgba(239, 68, 68, 0.55); }
+  .verdict-title { font-size: 14px; font-weight: 800; color: var(--accent); margin-bottom: 2px; }
+  .verdict-box.good .verdict-title { color: #4ade80; }
+  .verdict-box.danger .verdict-title { color: #f87171; }
+  .verdict-desc { font-size: 12px; color: var(--text); line-height: 1.45; }
+
   button {
     font-family: inherit; font-size: 12px; font-weight: 600;
     border: 1px solid var(--border); border-radius: 8px;
@@ -157,7 +203,17 @@
     border: 1px solid var(--border); border-radius: 999px;
     max-width: 165px; overflow: hidden; text-overflow: ellipsis;
   }
+  .quick-chip.active {
+    background: rgba(56, 189, 248, 0.16); color: var(--accent); border-color: var(--accent);
+  }
   .quick-chip:active { border-color: var(--accent); color: var(--accent); }
+
+  .bank-import-box {
+    display: none; background: rgba(56, 189, 248, 0.08);
+    border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 8px;
+    padding: 8px 10px; margin-bottom: 10px;
+  }
+  .bank-import-box.show { display: block; }
 
   .inline-act-btn {
     padding: 2px 7px; font-size: 10px; font-weight: 700;
@@ -380,7 +436,7 @@
     border-radius: var(--radius); width: 100%; max-width: 460px;
     padding: 16px; max-height: 90vh; overflow-y: auto;
   }
-  .modal h2 { margin: 0 0 12px 0; font-size: 16px; }
+  .modal h2 { margin: 0 0 12px 0; font-size: 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 
   .toast {
     position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
@@ -402,7 +458,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>実戦収支ログ</h1>
-      <span class="ver-badge">v2.0.0</span>
+      <span class="ver-badge">v2.4.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="loadSampleLogs()">サンプル</button>
@@ -418,6 +474,15 @@
 </header>
 
 <div class="container">
+  <!-- かんたん / 詳細モード切替バー -->
+  <div class="mode-bar">
+    <span class="mode-bar-lbl">表示モード（3ツール共通）</span>
+    <div class="mode-seg">
+      <button type="button" class="mode-seg-btn" id="modeBtnSimple" onclick="setUiMode('simple')">かんたん</button>
+      <button type="button" class="mode-seg-btn active" id="modeBtnDetail" onclick="setUiMode('detail')">詳細</button>
+    </div>
+  </div>
+
   <div id="backupAlertArea"></div>
   <div id="handoffBanner"></div>
 
@@ -425,7 +490,7 @@
     <button class="tab-btn active" data-tab="input" onclick="switchTab('input')">1. 実戦登録</button>
     <button class="tab-btn" data-tab="history" onclick="switchTab('history')">2. 履歴・照合</button>
     <button class="tab-btn" data-tab="stats" onclick="switchTab('stats')">3. 収支・期待値</button>
-    <button class="tab-btn" data-tab="extra" onclick="switchTab('extra')">4. チルト・共有</button>
+    <button class="tab-btn adv-only" data-tab="extra" onclick="switchTab('extra')">4. チルト・共有</button>
   </div>
 
   <!-- 1. 実戦登録 -->
@@ -439,7 +504,7 @@
 
       <div class="form-grid">
         <div class="field">
-          <label>稼働日</label>
+          <label><span>稼働日<span class="req-badge simple-only">必須</span></span></label>
           <input type="date" id="inDate" onchange="updateLivePreview()">
         </div>
         <div class="field">
@@ -452,12 +517,12 @@
 
       <div class="form-grid" style="margin-top:10px;">
         <div class="field">
-          <label>機種名</label>
+          <label><span>機種名<span class="req-badge simple-only">必須</span></span></label>
           <input type="text" id="inMachine" list="machineList" placeholder="例: マイジャグラーⅥ" oninput="updateLivePreview()">
           <datalist id="machineList"></datalist>
         </div>
         <div class="field">
-          <label>台番号 (照合用)</label>
+          <label>台番号 (照合用・任意)</label>
           <input type="number" id="inUnit" inputmode="numeric" placeholder="例: 101">
         </div>
       </div>
@@ -513,11 +578,11 @@
             <input type="number" step="0.5" id="inCashK" inputmode="decimal" placeholder="例: 10 → 460枚" oninput="onCashKInput()">
           </div>
           <div class="field">
-            <label><span>総投資枚数 (枚)</span><span id="cashHint" style="color:var(--accent);font-size:10px;"></span></label>
+            <label><span>総投資枚数<span class="req-badge simple-only">必須</span></span><span id="cashHint" style="color:var(--accent);font-size:10px;"></span></label>
             <input type="number" id="inMedalsIn" inputmode="numeric" placeholder="例: 460" oninput="onMedalsInManualInput()">
           </div>
           <div class="field">
-            <label><span>回収枚数 (枚)</span><span id="outHint" style="color:var(--accent);font-size:10px;"></span></label>
+            <label><span>回収枚数<span class="req-badge simple-only">必須</span></span><span id="outHint" style="color:var(--accent);font-size:10px;"></span></label>
             <input type="number" id="inMedalsOut" inputmode="numeric" placeholder="例: 1250" oninput="updateLivePreview()">
           </div>
         </div>
@@ -525,10 +590,10 @@
         <div id="replayWarnBar" class="bank-warn-bar" style="display:none;"></div>
       </div>
 
-      <!-- 期待値検証＆稼働時間 -->
-      <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
+      <!-- 期待値検証＆稼働時間（詳細モード専用） -->
+      <div class="adv-only" style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
         <div style="font-size:12px; color:var(--accent); font-weight:700; margin-bottom:6px;">
-          期待値検証＆稼働時間（設定判別ツール連携・任意）
+          期待値検証＆稼働時間（設定判別ツール連携・任意）<button type="button" class="q-btn" onclick="openGlossary('expected')">?</button>
         </div>
         <div class="form-grid">
           <div class="field">
@@ -578,11 +643,11 @@
           <div class="lp-lbl">現金収支</div>
           <div class="lp-val" id="lpYen">-</div>
         </div>
-        <div class="lp-item">
+        <div class="lp-item adv-only">
           <div class="lp-lbl">理論期待差枚</div>
           <div class="lp-val" id="lpExpDiff">-</div>
         </div>
-        <div class="lp-item">
+        <div class="lp-item adv-only">
           <div class="lp-lbl">ヒキ乖離 (運)</div>
           <div class="lp-val" id="lpLuck">-</div>
         </div>
@@ -638,6 +703,9 @@
 
   <!-- 3. 収支・期待値分析 -->
   <section id="panel-stats" class="panel">
+    <!-- 今月の収支ひとこと要約 -->
+    <div id="logVerdictBox" class="verdict-box" style="display:none;"></div>
+
     <div id="statsAlert"></div>
 
     <div class="card">
@@ -652,11 +720,11 @@
       <div class="stat-boxes" id="summaryBoxes"></div>
     </div>
 
-    <!-- 店舗別 貯メダル残高（台帳） -->
-    <div class="card">
+    <!-- 店舗別 貯メダル残高（台帳・詳細モード専用） -->
+    <div class="card adv-only">
       <h2>
         <span>店舗別 貯メダル残高（台帳）</span>
-        <button type="button" class="small primary" onclick="addOrEditBankPrompt('')">＋残高を手動登録</button>
+        <button type="button" class="small primary" onclick="openBankModal('')">＋残高を手動登録</button>
       </h2>
       <p style="font-size:11px;color:var(--muted);margin-top:0;">
         実戦登録の「再プレイ／貯メダルする」に連動して自動増減します。「換金」は残高からの精算のみを行い、実戦収支へ二重計上しません。
@@ -689,8 +757,8 @@
       <div id="calDetailArea"></div>
     </div>
 
-    <!-- 月別収支サマリー（月次推移） -->
-    <div class="card">
+    <!-- 月別収支サマリー（詳細モード専用） -->
+    <div class="card adv-only">
       <h2>月別収支サマリー（月次推移）</h2>
       <p style="font-size:11px;color:var(--muted);margin-top:0;">
         上部のレートフィルタに連動した月ごとの成績推移です。実時給は稼働時間が入力された実戦から算出します。
@@ -737,8 +805,8 @@
       </div>
     </div>
 
-    <div class="card">
-      <h2>累計 実差枚 vs 理論期待差枚 グラフ</h2>
+    <div class="card adv-only">
+      <h2><span>累計 実差枚 vs 理論期待差枚 グラフ<button type="button" class="q-btn" onclick="openGlossary('expected')">?</button></span></h2>
       <p style="font-size:11px; color:var(--muted); margin-top:0;">
         自力回転数と期待機械割が入力された実戦のみを時系列で集計しています。緑線（理論）が右肩上がりなら立ち回りは合理的です。
       </p>
@@ -749,16 +817,16 @@
       <div class="chart-wrap" id="dualChartWrap"></div>
     </div>
 
-    <div class="card">
-      <h2>立ち回り4象限分析（期待値 × 実戦結果）</h2>
+    <div class="card adv-only">
+      <h2><span>立ち回り4象限分析（期待値 × 実戦結果）<button type="button" class="q-btn" onclick="openGlossary('quad')">?</button></span></h2>
       <p style="font-size:11px; color:var(--muted); margin-top:0;">
         ※事後データから算出した期待機械割には「出た台ほど高く判定される事後バイアス」が含まれる点に留意してください。
       </p>
       <div class="quad-grid" id="quadrantGrid"></div>
     </div>
 
-    <!-- ジャグラー限定：BIG / REG ヒキ乖離（運の分解） -->
-    <div class="card" id="jugglerLuckCard" style="display:none;">
+    <!-- ジャグラー限定：BIG / REG ヒキ乖離（運の分解・詳細モード専用） -->
+    <div class="card adv-only" id="jugglerLuckCard" style="display:none;">
       <h2>BIG / REG ヒキ乖離（運の分解・ジャグラー対応機種）</h2>
       <p style="font-size:11px; color:var(--muted); margin-top:0;">
         自力G数・期待機械割・自力BIG/REGが入力されたジャグラー系実戦から、推定設定の理論回数に対するヒキの偏りを枚数換算します。
@@ -783,9 +851,9 @@
       <p id="jugglerLuckSkipNote" style="font-size:11px; color:var(--muted); margin:6px 0 0 0; display:none;"></p>
     </div>
 
-    <!-- AT機限定：荒波度・資金管理レポート -->
-    <div class="card" id="atVolatilityCard" style="display:none;">
-      <h2>荒波度・資金管理レポート（AT機限定）</h2>
+    <!-- AT機限定：荒波度・資金管理レポート（詳細モード専用） -->
+    <div class="card adv-only" id="atVolatilityCard" style="display:none;">
+      <h2><span>荒波度・資金管理レポート（AT機限定）<button type="button" class="q-btn" onclick="openGlossary('sd')">?</button></span></h2>
       <p style="font-size:11px; color:var(--muted); margin-top:0;">
         AT機実戦の投資額と収支の標準偏差（1σ＝ブレ幅の目安）を集計し、必要軍資金の把握に役立てます。
       </p>
@@ -807,7 +875,7 @@
       </div>
     </div>
 
-    <div class="card">
+    <div class="card adv-only">
       <h2>着席理由タグ別 成績集計</h2>
       <div class="table-wrap">
         <table>
@@ -827,8 +895,8 @@
     </div>
   </section>
 
-  <!-- 4. チルト分析・閉店答え合わせ・スコアカード -->
-  <section id="panel-extra" class="panel">
+  <!-- 4. チルト分析・閉店答え合わせ・スコアカード（詳細モード専用） -->
+  <section id="panel-extra" class="panel adv-only">
     <div class="card">
       <h2>閉店データ照合（答え合わせサマリー）</h2>
       <p style="font-size:11px; color:var(--muted); margin-top:0;">
@@ -838,7 +906,7 @@
     </div>
 
     <div class="card">
-      <h2>チルト（メンタル・乱れ打ち）分析</h2>
+      <h2><span>チルト（メンタル・乱れ打ち）分析<button type="button" class="q-btn" onclick="openGlossary('tilt')">?</button></span></h2>
       <p style="font-size:11px; color:var(--muted); margin-top:0;">
         大敗直後の稼働や、同日に負けた後の2台目以降で期待値マイナス稼働が増えていないかを検証します。
       </p>
@@ -875,16 +943,67 @@
         <canvas id="scoreCardCanvas" width="800" height="500"></canvas>
       </div>
       <div class="btn-row">
-        <button class="primary" onclick="downloadScoreCard()">PNG画像として保存</button>
-        <button class="success" onclick="copyScoreCardText()">テキスト要約をコピー</button>
+        <button type="button" class="success" onclick="shareScoreCard()">LINE等で画像共有</button>
+        <button type="button" class="primary" onclick="downloadScoreCard()">PNG画像として保存</button>
+        <button type="button" onclick="copyScoreCardText()">テキスト要約をコピー</button>
       </div>
     </div>
   </section>
 </div>
 
 <footer>
-  実戦収支＆期待値検証ログ v2.0.0 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
+  実戦収支＆期待値検証ログ v2.4.0 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
 </footer>
+
+<!-- 用語解説ポップアップモーダル -->
+<div id="glossaryModal" class="modal-backdrop" onclick="if(event.target===this)closeGlossary()">
+  <div class="modal" style="max-width:400px;">
+    <h2>
+      <span id="glossTitle">用語解説</span>
+      <button type="button" class="small" onclick="closeGlossary()">閉じる</button>
+    </h2>
+    <p id="glossBody" style="margin:0;font-size:13px;line-height:1.65;color:var(--text);"></p>
+  </div>
+</div>
+
+<!-- 貯メダル台帳 登録・修正モーダル -->
+<div id="bankModal" class="modal-backdrop" onclick="if(event.target===this)closeBankModal()">
+  <div class="modal">
+    <h2 id="bmTitle">貯メダル台帳の登録・修正</h2>
+    <div id="bmStorePickWrap" class="bank-import-box">
+      <div style="font-size:11px;font-weight:700;color:var(--accent);">登録済み店舗から1タップ選択（狙い台予測・実戦ログ共通）</div>
+      <div class="quick-chip-row" id="bmStorePickChips" style="margin-top:5px;"></div>
+    </div>
+    <div class="field" style="margin-bottom:10px;">
+      <label><span>店舗名 ※必須</span><span id="bmExistHint" style="font-size:10px;color:var(--accent);font-weight:700;"></span></label>
+      <input type="text" id="bmStore" list="storeList" placeholder="例: マイホールA" oninput="onBankModalStoreInput()">
+    </div>
+    <div class="form-grid" style="margin-bottom:10px;">
+      <div class="field">
+        <label>現在の貯メダル残高 (枚)</label>
+        <input type="number" id="bmBalance" inputmode="numeric" placeholder="0">
+      </div>
+      <div class="field">
+        <label>1日再プレイ上限 (0で無制限)</label>
+        <input type="number" id="bmReplayLimit" inputmode="numeric" placeholder="0">
+      </div>
+    </div>
+    <div class="form-grid" style="margin-bottom:10px;">
+      <div class="field">
+        <label>標準貸出率 (枚/千円)</label>
+        <input type="number" step="0.1" id="bmLendRate" inputmode="decimal" value="46">
+      </div>
+      <div class="field">
+        <label>交換率 (枚/千円)</label>
+        <input type="number" step="0.1" id="bmExchangeRate" inputmode="decimal" value="52">
+      </div>
+    </div>
+    <div class="btn-row">
+      <button type="button" onclick="closeBankModal()">閉じる</button>
+      <button type="button" class="primary" onclick="saveBankModal()">保存する</button>
+    </div>
+  </div>
+</div>
 
 <!-- データ管理モーダル -->
 <div id="dataModal" class="modal-backdrop" onclick="if(event.target===this)closeDataModal()">
@@ -896,7 +1015,7 @@
       <button class="primary" onclick="exportJSON()">収支JSONを書き出し（バックアップ用）</button>
       <button onclick="exportCSV()">収支CSVを書き出し（Excel/表計算用）</button>
       <button class="success" onclick="triggerImport('merge')">収支JSONをマージ読み込み</button>
-      <button onclick="triggerImport('replace')">収支JSONを上書き復元</button>
+      <button class="success" onclick="triggerImport('replace')">収支JSONを上書き復元</button>
       <input type="file" id="importFile" accept=".json,application/json" style="display:none;" onchange="handleImportJSON(event)">
       <button onclick="deleteSampleLogs()">検証用サンプルログのみ削除</button>
       <button class="danger" onclick="clearAllLogs()">個人収支データを全削除</button>
@@ -947,8 +1066,28 @@ const IS_TEST_ENV = /\/test(\/|$)/i.test(window.location.pathname);
 const LOG_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_personal_log_v1_data';
 const SHARED_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_predictor_v1_data';
 const CUSTOM_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_estimator_custom_machines_v1';
+const UI_MODE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_ui_mode_v1';
 const FULL_BUNDLE_TYPE = 'slot_tools_full_backup_v1';
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
+
+const GLOSSARY = {
+  expected: {
+    title: '理論期待差枚・ヒキ乖離（運）とは',
+    body: '「理論期待差枚」は、打った台の期待機械割と自分が回したゲーム数から計算した「運が平均通りだった場合の収支目安」です。実際の結果との差が「ヒキ乖離（運）」で、プラスなら引き勝ち、マイナスなら引き負けを意味します。'
+  },
+  quad: {
+    title: '立ち回り4象限分析とは',
+    body: '実戦を「期待値プラス／マイナス」と「勝ち／負け」の4つに分類します。「期待値プラス×負け（下振れ）」は立ち回り自体は正解、「期待値マイナス×勝ち（ヒキ勝ち）」は運に助けられた状態として振り返りに使います。'
+  },
+  sd: {
+    title: '標準偏差（1σ）とは',
+    body: '1回あたりの収支がどれくらい上下にブレやすいかを示す「荒波度」の数値です。数値が大きい機種ほど大勝ち・大負けの幅が広いため、より多くの軍資金が必要になります。'
+  },
+  tilt: {
+    title: 'チルト（メンタル・乱れ打ち）分析とは',
+    body: '大負けした翌日や、同日に1台目で負けた後の2台目以降に「取り戻そうとして根拠の薄い台を打っていないか」をデータで検証する機能です。'
+  }
+};
 
 const REASON_TAGS = [
   '特定日・根拠あり',
@@ -984,6 +1123,7 @@ const DEFAULT_MACHINES = [
   'スマスロ 北斗の拳 転生の章2'
 ];
 
+let currentUiMode = 'detail';
 let logState = {
   lastRates: { lend: 46, exchange: 52, investType: 'cash', outType: 'cash' },
   logs: [],
@@ -997,6 +1137,7 @@ let sharedCache = null;
 let renderedBankStores = [];
 let recentStoreList = [];
 let recentMachineList = [];
+let bankModalStoreCandidates = [];
 let currentReplayRemFill = 0;
 let pendingFullBundle = null;
 
@@ -1006,6 +1147,48 @@ let calMonth = _now.getMonth() + 1;
 let calSelectedDate = '';
 let rankMode = 'store';
 let rateFilter = 'all';
+
+function loadUiMode() {
+  try {
+    const saved = localStorage.getItem(UI_MODE_KEY);
+    currentUiMode = saved === 'simple' ? 'simple' : 'detail';
+  } catch (e) {
+    currentUiMode = 'detail';
+  }
+  applyUiMode();
+}
+
+function setUiMode(mode) {
+  currentUiMode = mode === 'simple' ? 'simple' : 'detail';
+  try { localStorage.setItem(UI_MODE_KEY, currentUiMode); } catch (e) {}
+  applyUiMode();
+  if (currentUiMode === 'simple') {
+    const act = document.querySelector('.tab-btn.active');
+    if (act && act.dataset.tab === 'extra') switchTab('stats');
+  }
+  refreshViews();
+}
+
+function applyUiMode() {
+  const isSimple = currentUiMode === 'simple';
+  document.body.classList.toggle('simple-mode', isSimple);
+  const bS = document.getElementById('modeBtnSimple');
+  const bD = document.getElementById('modeBtnDetail');
+  if (bS) bS.classList.toggle('active', isSimple);
+  if (bD) bD.classList.toggle('active', !isSimple);
+}
+
+function openGlossary(key) {
+  const item = GLOSSARY[key];
+  if (!item) return;
+  document.getElementById('glossTitle').textContent = item.title;
+  document.getElementById('glossBody').textContent = item.body;
+  document.getElementById('glossaryModal').classList.add('open');
+}
+
+function closeGlossary() {
+  document.getElementById('glossaryModal').classList.remove('open');
+}
 
 function applyTestEnvUI() {
   if (!IS_TEST_ENV) return;
@@ -1193,7 +1376,11 @@ function evalSharedRecord(rec, machine) {
 }
 
 function normStr(s) {
-  return String(s || '').replace(/[\s （）()]/g, '').toLowerCase();
+  return String(s || '')
+    .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/Ⅵ/g, '6').replace(/Ⅴ/g, '5').replace(/Ⅳ/g, '4').replace(/Ⅲ/g, '3').replace(/Ⅱ/g, '2').replace(/Ⅰ/g, '1')
+    .replace(/[\s （）()・\-]/g, '')
+    .toLowerCase();
 }
 
 function findClosingMatch(log) {
@@ -1311,42 +1498,153 @@ function getEffectiveBankLend(entry) {
   return 46;
 }
 
-function addOrEditBankPrompt(targetStore) {
-  const storeName = targetStore || prompt('貯メダルを登録する店舗名を入力してください:', document.getElementById('inStore').value.trim() || '');
-  if (!storeName || !storeName.trim()) return;
-  const s = storeName.trim();
-  if (!logState.medalBank) logState.medalBank = {};
-  const cur = logState.medalBank[s] || {
-    balance: 0,
-    lendRate: logState.lastRates.lend || 46,
-    exchangeRate: logState.lastRates.exchange || 52,
-    replayLimit: 0
+function findBankKeyByName(name) {
+  if (!name || !logState.medalBank) return null;
+  const trimmed = name.trim();
+  if (logState.medalBank[trimmed]) return trimmed;
+  const target = normStr(trimmed);
+  if (!target) return null;
+  return Object.keys(logState.medalBank).find(k => normStr(k) === target) || null;
+}
+
+function openBankModal(targetStore) {
+  loadSharedData();
+  const seen = new Set();
+  const list = [];
+  const addCandidate = (name, sourceTag) => {
+    const clean = String(name || '').trim();
+    if (!clean || clean === '未設定ホール') return;
+    const key = normStr(clean);
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    list.push({ name: clean, sourceTag });
   };
 
-  const balStr = prompt(`「${s}」の現在の貯メダル残高（枚）を入力してください:`, String(cur.balance));
-  if (balStr === null) return;
-  const bal = Math.max(0, Math.round(Number(balStr) || 0));
+  if (sharedCache && Array.isArray(sharedCache.stores)) {
+    sharedCache.stores.forEach(s => {
+      if (s && s.id !== 's_sample' && s.name) addCandidate(s.name, '予測');
+    });
+  }
+  Object.keys(logState.medalBank || {}).forEach(k => addCandidate(k, '台帳'));
+  logState.logs.forEach(l => addCandidate(l.store, 'ログ'));
 
-  const lendDef = getEffectiveBankLend(cur);
-  const lendStr = prompt(`「${s}」の標準貸出率（枚/千円）を入力してください:`, String(lendDef));
-  if (lendStr === null) return;
-  const lend = Number(lendStr) > 0 ? Number(lendStr) : lendDef;
+  bankModalStoreCandidates = list;
+  const pickWrap = document.getElementById('bmStorePickWrap');
+  const pickChips = document.getElementById('bmStorePickChips');
+  if (list.length > 0) {
+    pickWrap.classList.add('show');
+    pickChips.innerHTML = list.map((item, idx) =>
+      `<button type="button" class="quick-chip" onclick="selectBankModalStore(${idx})">[${item.sourceTag}] ${escapeHtml(item.name)}</button>`
+    ).join('');
+  } else {
+    pickWrap.classList.remove('show');
+    pickChips.innerHTML = '';
+  }
 
-  const rateStr = prompt(`「${s}」の交換率（枚/千円）を入力してください:`, String(cur.exchangeRate || 52));
-  if (rateStr === null) return;
-  const rate = Number(rateStr) > 0 ? Number(rateStr) : (cur.exchangeRate || 52);
+  const initStore = targetStore || document.getElementById('inStore').value.trim() || '';
+  document.getElementById('bmStore').value = initStore;
+  applyBankModalValuesForStore(initStore);
+  document.getElementById('bankModal').classList.add('open');
+}
 
-  const limStr = prompt(`「${s}」の1日再プレイ上限（枚）を入力してください（0 で無制限）:`, String(cur.replayLimit || 0));
-  if (limStr === null) return;
-  const lim = !isNaN(Number(limStr)) ? Math.max(0, Math.round(Number(limStr))) : (cur.replayLimit || 0);
+function closeBankModal() {
+  document.getElementById('bankModal').classList.remove('open');
+}
 
-  logState.medalBank[s] = { balance: bal, lendRate: lend, exchangeRate: rate, replayLimit: lim, updatedAt: todayStr() };
+function selectBankModalStore(idx) {
+  const item = bankModalStoreCandidates[idx];
+  if (!item) return;
+  const existingKey = findBankKeyByName(item.name);
+  const useName = existingKey || item.name;
+  document.getElementById('bmStore').value = useName;
+  applyBankModalValuesForStore(useName);
+}
+
+function applyBankModalValuesForStore(storeName) {
+  const existingKey = findBankKeyByName(storeName);
+  const hintEl = document.getElementById('bmExistHint');
+  const titleEl = document.getElementById('bmTitle');
+  if (existingKey && logState.medalBank[existingKey]) {
+    const cur = logState.medalBank[existingKey];
+    titleEl.textContent = '貯メダル台帳の修正';
+    hintEl.textContent = existingKey === storeName.trim()
+      ? '既存台帳あり（修正）'
+      : `既存「${existingKey}」を更新`;
+    document.getElementById('bmBalance').value = Number(cur.balance) || 0;
+    document.getElementById('bmLendRate').value = getEffectiveBankLend(cur);
+    document.getElementById('bmExchangeRate').value = Number(cur.exchangeRate) || 52;
+    document.getElementById('bmReplayLimit').value = Number(cur.replayLimit) || 0;
+  } else {
+    titleEl.textContent = '貯メダル台帳の新規登録';
+    hintEl.textContent = storeName.trim() ? '新規登録' : '';
+    document.getElementById('bmBalance').value = '';
+    document.getElementById('bmLendRate').value = logState.lastRates.lend || 46;
+    document.getElementById('bmExchangeRate').value = logState.lastRates.exchange || 52;
+    document.getElementById('bmReplayLimit').value = 0;
+  }
+}
+
+function onBankModalStoreInput() {
+  const name = document.getElementById('bmStore').value;
+  const existingKey = findBankKeyByName(name);
+  const hintEl = document.getElementById('bmExistHint');
+  const titleEl = document.getElementById('bmTitle');
+  if (existingKey) {
+    titleEl.textContent = '貯メダル台帳の修正';
+    hintEl.textContent = existingKey === name.trim()
+      ? '既存台帳あり（修正）'
+      : `既存「${existingKey}」を更新`;
+  } else {
+    titleEl.textContent = '貯メダル台帳の新規登録';
+    hintEl.textContent = name.trim() ? '新規登録' : '';
+  }
+}
+
+function saveBankModal() {
+  const rawName = document.getElementById('bmStore').value.trim();
+  if (!rawName) {
+    alert('店舗名を入力してください');
+    return;
+  }
+  const balVal = document.getElementById('bmBalance').value.trim();
+  const bal = balVal === '' ? 0 : Math.round(Number(balVal));
+  const lend = Number(document.getElementById('bmLendRate').value);
+  const rate = Number(document.getElementById('bmExchangeRate').value);
+  const limVal = document.getElementById('bmReplayLimit').value.trim();
+  const lim = limVal === '' ? 0 : Math.round(Number(limVal));
+
+  if (!isFinite(bal) || bal < 0) {
+    alert('現在の貯メダル残高は0以上の整数で入力してください');
+    return;
+  }
+  if (!isFinite(lend) || lend <= 0 || !isFinite(rate) || rate <= 0) {
+    alert('貸出率・交換率は正の数値で入力してください');
+    return;
+  }
+  if (!isFinite(lim) || lim < 0) {
+    alert('1日再プレイ上限は0以上の整数で入力してください');
+    return;
+  }
+
+  if (!logState.medalBank) logState.medalBank = {};
+  const existingKey = findBankKeyByName(rawName);
+  const finalKey = existingKey || rawName;
+
+  logState.medalBank[finalKey] = {
+    balance: bal,
+    lendRate: lend,
+    exchangeRate: rate,
+    replayLimit: lim,
+    updatedAt: todayStr()
+  };
+
   saveLogState();
   populateDatalists();
   updateLivePreview();
   refreshViews();
+  closeBankModal();
   const limTxt = lim > 0 ? `／上限 ${lim}枚` : '／無制限';
-  showToast(`「${s}」を ${bal.toLocaleString()}枚 (${lend}/${rate}${limTxt}) に設定しました`);
+  showToast(`「${finalKey}」を ${bal.toLocaleString()}枚 (${lend}/${rate}${limTxt}) に保存しました`);
 }
 
 function cashoutBankEntry(storeName) {
@@ -1395,7 +1693,7 @@ function cashoutBankEntryByIdx(idx) {
 }
 function editBankEntryByIdx(idx) {
   const s = renderedBankStores[idx];
-  if (s) addOrEditBankPrompt(s);
+  if (s) openBankModal(s);
 }
 function deleteBankEntryByIdx(idx) {
   const s = renderedBankStores[idx];
@@ -2280,6 +2578,32 @@ function renderHistory() {
 }
 
 // === 3. 収支・期待値分析 ===
+function renderLogVerdictBox(logs) {
+  const box = document.getElementById('logVerdictBox');
+  if (!box) return;
+  if (!logs || logs.length === 0) {
+    box.style.display = 'none';
+    return;
+  }
+  const now = new Date();
+  const curYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const mLogs = logs.filter(l => l.date.startsWith(curYm));
+  const target = mLogs.length > 0 ? mLogs : logs;
+  const label = mLogs.length > 0 ? `今月 (${now.getMonth() + 1}月)` : '全期間';
+
+  const totYen = target.reduce((s, l) => s + l.yen, 0);
+  const totDiff = target.reduce((s, l) => s + l.actualDiff, 0);
+  const wins = target.filter(l => l.actualDiff > 0).length;
+  const wr = (wins / target.length * 100).toFixed(0);
+
+  box.style.display = 'block';
+  box.className = 'verdict-box ' + (totYen >= 0 ? 'good' : 'danger');
+  box.innerHTML = `
+    <div class="verdict-title">${label}の収支：${fmtSign(totYen, '円')}（${fmtSign(totDiff, '枚')}）</div>
+    <div class="verdict-desc">${target.length}戦 ${wins}勝${target.length - wins}敗（勝率 ${wr}%）です。下のカレンダーや店舗・機種別表で勝ちやすい条件を確認できます。</div>
+  `;
+}
+
 function renderMonthlyStats(logs) {
   const tbody = document.getElementById('monthlyStatsBody');
   if (!tbody) return;
@@ -2329,6 +2653,7 @@ function renderStats() {
   const logs = filterByRate([...logState.logs]).sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
   const alertEl = document.getElementById('statsAlert');
 
+  renderLogVerdictBox(logs);
   renderMedalBankCard();
 
   if (logs.length === 0) {
@@ -2393,7 +2718,7 @@ function renderStats() {
   const gPerHour = totalHours > 0 && gamesWithHours > 0 ? Math.round(gamesWithHours / totalHours) : null;
 
   let alerts = [];
-  if (expCount >= 3) {
+  if (expCount >= 3 && currentUiMode !== 'simple') {
     if (totalExpDiff > 0 && totalLuckDiff < -1500) {
       alerts.push(`<div class="alert info"><strong>下振れ傾向:</strong> 理論期待差枚は <strong>${fmtSign(totalExpDiff, '枚')}</strong> とプラスですが、ヒキ乖離が <strong>${fmtSign(totalLuckDiff, '枚')}</strong> です。立ち回り自体は合理的である可能性が高い状態です。</div>`);
     } else if (totalExpDiff < 0 && totalDiff > 0) {
@@ -2405,13 +2730,13 @@ function renderStats() {
   document.getElementById('summaryBoxes').innerHTML = `
     <div class="stat-box"><div class="val ${signClass(totalYen)}">${fmtSign(totalYen, '円')}</div><div class="lbl">総現金収支 (${logs.length}戦)</div></div>
     <div class="stat-box"><div class="val ${signClass(totalDiff)}">${fmtSign(totalDiff, '枚')}</div><div class="lbl">総実差枚 (勝率 ${winRate}%)</div></div>
-    <div class="stat-box"><div class="val ${signClass(expCount > 0 ? totalExpDiff : null)}">${expCount > 0 ? fmtSign(totalExpDiff, '枚') : '-'}</div><div class="lbl">理論期待差枚 (${expCount}戦)</div></div>
-    <div class="stat-box"><div class="val ${signClass(expCount > 0 ? totalLuckDiff : null)}">${expCount > 0 ? fmtSign(totalLuckDiff, '枚') : '-'}</div><div class="lbl">総ヒキ乖離 (運)</div></div>
-    <div class="stat-box"><div class="val ${signClass(actualHourly)}">${actualHourly !== null ? fmtSign(actualHourly, '円/h') : '-'}</div><div class="lbl">実時給 (${totalHours > 0 ? totalHours.toFixed(1) + 'h' : '時間未入力'})</div></div>
-    <div class="stat-box"><div class="val ${signClass(expHourly)}">${expHourly !== null ? fmtSign(expHourly, '円/h') : '-'}</div><div class="lbl">理論期待時給${gPerHour ? ` (${gPerHour}G/h)` : ''}</div></div>
-    <div class="stat-box"><div class="val ${maxDdDiff < 0 ? 'num-neg' : 'num-zero'}">${maxDdDiff < 0 ? fmtSign(maxDdDiff, '枚') : '0枚'}</div><div class="lbl">最大ドローダウン (差枚)</div></div>
-    <div class="stat-box"><div class="val ${maxDdYen < 0 ? 'num-neg' : 'num-zero'}">${maxDdYen < 0 ? fmtSign(maxDdYen, '円') : '0円'}</div><div class="lbl">最大ドローダウン (円)</div></div>
-    <div class="stat-box"><div class="val" style="color:var(--accent);">${totalGames > 0 ? (100 + (totalDiff / (totalGames * 3)) * 100).toFixed(1) + '%' : '-'}</div><div class="lbl">実機械割 (${totalGames.toLocaleString()}G)</div></div>
+    <div class="stat-box adv-only"><div class="val ${signClass(expCount > 0 ? totalExpDiff : null)}">${expCount > 0 ? fmtSign(totalExpDiff, '枚') : '-'}</div><div class="lbl">理論期待差枚 (${expCount}戦)</div></div>
+    <div class="stat-box adv-only"><div class="val ${signClass(expCount > 0 ? totalLuckDiff : null)}">${expCount > 0 ? fmtSign(totalLuckDiff, '枚') : '-'}</div><div class="lbl">総ヒキ乖離 (運)</div></div>
+    <div class="stat-box adv-only"><div class="val ${signClass(actualHourly)}">${actualHourly !== null ? fmtSign(actualHourly, '円/h') : '-'}</div><div class="lbl">実時給 (${totalHours > 0 ? totalHours.toFixed(1) + 'h' : '時間未入力'})</div></div>
+    <div class="stat-box adv-only"><div class="val ${signClass(expHourly)}">${expHourly !== null ? fmtSign(expHourly, '円/h') : '-'}</div><div class="lbl">理論期待時給${gPerHour ? ` (${gPerHour}G/h)` : ''}</div></div>
+    <div class="stat-box adv-only"><div class="val ${maxDdDiff < 0 ? 'num-neg' : 'num-zero'}">${maxDdDiff < 0 ? fmtSign(maxDdDiff, '枚') : '0枚'}</div><div class="lbl">最大ドローダウン (差枚)</div></div>
+    <div class="stat-box adv-only"><div class="val ${maxDdYen < 0 ? 'num-neg' : 'num-zero'}">${maxDdYen < 0 ? fmtSign(maxDdYen, '円') : '0円'}</div><div class="lbl">最大ドローダウン (円)</div></div>
+    <div class="stat-box adv-only"><div class="val" style="color:var(--accent);">${totalGames > 0 ? (100 + (totalDiff / (totalGames * 3)) * 100).toFixed(1) + '%' : '-'}</div><div class="lbl">実機械割 (${totalGames.toLocaleString()}G)</div></div>
   `;
 
   renderCalendar(logs);
@@ -3111,6 +3436,28 @@ function downloadScoreCard() {
   showToast('スコアカード画像を保存しました');
 }
 
+async function shareScoreCard() {
+  const canvas = document.getElementById('scoreCardCanvas');
+  const s = window._scoreCardSummary;
+  const text = s
+    ? `【実戦スコアカード (${s.periodLabel})】${s.count}戦 / 実差枚:${fmtSign(s.totalDiff, '枚')} / 勝率:${s.winRate}`
+    : '実戦スコアカード';
+
+  if (navigator.share && canvas.toBlob) {
+    try {
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+      const file = new File([blob], `play_scorecard_${todayStr()}.png`, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ title: '実戦スコアカード', text, files: [file] });
+        return;
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  downloadScoreCard();
+}
+
 function copyScoreCardText() {
   const s = window._scoreCardSummary;
   if (!s) return;
@@ -3553,6 +3900,7 @@ function clearAllLogs() {
 }
 
 applyTestEnvUI();
+loadUiMode();
 loadSharedData();
 loadLogState();
 populateDatalists();
