@@ -1799,45 +1799,21 @@ function updateOcrBulkRoiLabel(rect) {
   }
 }
 
+function getOcrBulkFilterOpts() {
+  const base = window.SlotOCR.getPresetOptions(ocrBulkPreset);
+  const th = Number(document.getElementById('ocrBulkThresh').value) || base.thresh;
+  return { ...base, thresh: th };
+}
+
 function ensureOcrBulkRoiController() {
   if (ocrBulkRoiCtrl || !window.SlotOCR || !window.SlotOCR.attachRoiController) return;
   const canvas = document.getElementById('ocrBulkCanvas');
   ocrBulkRoiCtrl = window.SlotOCR.attachRoiController(
     canvas,
     () => ocrBulkImg,
-    (rect) => updateOcrBulkRoiLabel(rect)
+    (rect) => updateOcrBulkRoiLabel(rect),
+    () => getOcrBulkFilterOpts()
   );
-}
-
-function resetOcrBulkRoi() {
-  if (ocrBulkRoiCtrl) ocrBulkRoiCtrl.resetRoi();
-}
-
-function openOcrBulkModal() {
-  if (!window.SlotOCR) {
-    alert('ocr-engine.js が読み込まれていません。');
-    return;
-  }
-  ocrBulkImg = null;
-  ocrBulkPreset = 'light';
-  document.getElementById('ocrBulkPreLight').classList.add('active');
-  document.getElementById('ocrBulkPreDark').classList.remove('active');
-  document.getElementById('ocrBulkThresh').value = 145;
-  document.getElementById('ocrBulkLblTh').textContent = '145';
-  document.getElementById('ocrBulkCanvasWrap').style.display = 'none';
-  document.getElementById('ocrBulkProgress').style.display = 'none';
-  document.getElementById('ocrBulkRunBtn').disabled = true;
-  document.getElementById('ocrBulkMeta').textContent = '';
-  document.getElementById('ocrBulkResultText').value = '';
-  updateOcrBulkRoiLabel(null);
-  ensureOcrBulkRoiController();
-  document.getElementById('ocrBulkModal').classList.add('open');
-}
-
-function closeOcrBulkModal() {
-  ocrBulkImg = null;
-  if (ocrBulkRoiCtrl) ocrBulkRoiCtrl.resetRoi();
-  document.getElementById('ocrBulkModal').classList.remove('open');
 }
 
 function setOcrBulkPreset(preset) {
@@ -1847,11 +1823,13 @@ function setOcrBulkPreset(preset) {
   document.getElementById('ocrBulkPreDark').classList.toggle('active', preset === 'dark');
   document.getElementById('ocrBulkThresh').value = base.thresh;
   document.getElementById('ocrBulkLblTh').textContent = String(base.thresh);
+  if (ocrBulkRoiCtrl) ocrBulkRoiCtrl.redraw();
 }
 
 function onOcrBulkThreshChange() {
   const th = Number(document.getElementById('ocrBulkThresh').value) || 145;
   document.getElementById('ocrBulkLblTh').textContent = String(th);
+  if (ocrBulkRoiCtrl) ocrBulkRoiCtrl.redraw();
 }
 
 async function onOcrBulkFileSelected(e) {
@@ -1863,9 +1841,7 @@ async function onOcrBulkFileSelected(e) {
     document.getElementById('ocrBulkCanvasWrap').style.display = 'block';
     document.getElementById('ocrBulkRunBtn').disabled = false;
     ensureOcrBulkRoiController();
-    const canvas = document.getElementById('ocrBulkCanvas');
-    window.SlotOCR.renderRoiOverlay(ocrBulkImg, canvas, null);
-    updateOcrBulkRoiLabel(null);
+    if (ocrBulkRoiCtrl) ocrBulkRoiCtrl.resetRoi();
   } catch (err) {
     alert(err.message);
   }
