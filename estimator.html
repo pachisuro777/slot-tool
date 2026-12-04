@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>設定期待度計算ツール v2.6.1</title>
+<title>設定期待度計算ツール v2.7.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -130,6 +130,71 @@
     color: #4ade80; text-decoration: none; display: inline-flex; align-items: center; gap: 3px;
   }
   .info-search-btn:active { opacity: 0.75; }
+
+  /* 機種ピッカートリガーボタン＆モーダル（v2.7.0） */
+  .picker-trigger {
+    width: 100%; justify-content: space-between; gap: 8px;
+    background: var(--bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 9px 10px; font-size: 15px; font-weight: 700; text-align: left;
+  }
+  .picker-trigger:focus { outline: none; border-color: var(--accent); }
+  .picker-trigger-left {
+    display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden;
+  }
+  .picker-trigger-name {
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .picker-trigger-arrow {
+    font-size: 11px; color: var(--accent); font-weight: 800; flex-shrink: 0;
+  }
+  .mp-search-row { display: flex; gap: 6px; margin-bottom: 8px; }
+  .mp-search-row input { flex: 1; font-size: 14px; padding: 7px 10px; }
+  .mp-tabs {
+    display: flex; gap: 5px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 8px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .mp-tab {
+    padding: 5px 10px; font-size: 11px; font-weight: 700; border-radius: 999px;
+    background: var(--bg); border: 1px solid var(--border); color: var(--muted); flex-shrink: 0;
+  }
+  .mp-tab.active {
+    background: var(--accent-dark); border-color: var(--accent); color: #fff;
+  }
+  .mp-list {
+    max-height: 52vh; overflow-y: auto; display: flex; flex-direction: column; gap: 5px;
+  }
+  .mp-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; cursor: pointer;
+  }
+  .mp-item.active {
+    border-color: var(--accent); background: rgba(56, 189, 248, 0.14);
+  }
+  .mp-item-main { flex: 1; min-width: 0; }
+  .mp-item-name {
+    font-size: 13px; font-weight: 700; color: var(--text);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .mp-item-meta {
+    font-size: 10px; color: var(--muted); margin-top: 2px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+  }
+  .mp-tag {
+    display: inline-block; font-size: 10px; font-weight: 700; padding: 1px 6px;
+    border-radius: 999px; background: rgba(148, 163, 184, 0.16); color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .mp-tag.custom {
+    background: rgba(56, 189, 248, 0.14); color: var(--accent); border-color: rgba(56, 189, 248, 0.45);
+  }
+  .mp-fav-btn {
+    background: transparent; border: 1px solid var(--border); border-radius: 6px;
+    padding: 4px 8px; font-size: 14px; line-height: 1; color: var(--muted); flex-shrink: 0;
+  }
+  .mp-fav-btn.on {
+    color: #fbbf24; border-color: rgba(245, 158, 11, 0.6); background: var(--amber-bg);
+  }
 
   /* 判定カード内3列サマリー（シンプル・詳細共通） */
   .summary-grid {
@@ -664,7 +729,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>設定期待度計算</h1>
-      <span class="ver-badge">v2.6.1</span>
+      <span class="ver-badge">v2.7.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small adv-only" onclick="openCustomModal()">＋機種管理</button>
@@ -690,6 +755,7 @@
   </div>
 
   <div id="handoffBanner"></div>
+  <div id="machineStatusBanner"></div>
 
   <!-- 機種＆直近2機種チップ＆ホール配分＆Snap Judge＆3台比較スロット -->
   <div class="card">
@@ -701,7 +767,12 @@
           <a href="#" id="machineInfoSearchLink" class="info-search-btn" target="_blank" rel="noopener noreferrer" onclick="openMachineInfoSearch(event)">台情報を調べる ↗</a>
         </span>
       </label>
-      <select id="machineSelect" onchange="onMachineChange()"></select>
+      <button type="button" class="picker-trigger" id="machinePickerTrigger" onclick="openMachinePicker()">
+        <span class="picker-trigger-left">
+          <span class="picker-trigger-name" id="machineTriggerName">機種を選択...</span>
+        </span>
+        <span class="picker-trigger-arrow">検索・切替 ▼</span>
+      </button>
       <div class="quick-chip-row" id="recentMachineChips" style="display:none;"></div>
     </div>
     <div class="field" style="margin-top:10px;">
@@ -937,8 +1008,32 @@
 </div>
 
 <footer>
-  多機種対応・設定期待度計算ツール v2.6.1 ｜ 入力値・カスタム機種は端末内へ自動保存されます
+  多機種対応・設定期待度計算ツール v2.7.0 ｜ 入力値・カスタム機種は端末内へ自動保存されます
 </footer>
+
+<!-- 機種ピッカーモーダル（検索・カテゴリ・★お気に入り） -->
+<div id="machinePickerModal" class="modal-backdrop" onclick="if(event.target===this)closeMachinePicker()">
+  <div class="modal">
+    <h2>
+      <span>対象機種を選択</span>
+      <button type="button" class="small" onclick="closeMachinePicker()">閉じる</button>
+    </h2>
+    <div class="mp-search-row">
+      <input type="search" id="mpSearchInput" placeholder="機種名で絞り込み（例: ほくと / まいじゃぐ / 6）" oninput="renderMachinePickerList()">
+      <button type="button" class="small" onclick="clearMachinePickerSearch()">クリア</button>
+    </div>
+    <div class="mp-tabs" id="mpTabs">
+      <button type="button" class="mp-tab" data-cat="fav" onclick="setMpCategory('fav')">★お気に入り</button>
+      <button type="button" class="mp-tab active" data-cat="all" onclick="setMpCategory('all')">すべて</button>
+      <button type="button" class="mp-tab" data-cat="juggler" onclick="setMpCategory('juggler')">ジャグラー</button>
+      <button type="button" class="mp-tab" id="mpTabAOther" data-cat="a_other" onclick="setMpCategory('a_other')" style="display:none;">Aタイプ(その他)</button>
+      <button type="button" class="mp-tab" data-cat="at" onclick="setMpCategory('at')">スマスロ・AT</button>
+      <button type="button" class="mp-tab adv-only" id="mpTabCustom" data-cat="custom" onclick="setMpCategory('custom')">カスタム</button>
+    </div>
+    <div id="mpCountInfo" style="font-size:11px;color:var(--muted);margin-bottom:6px;"></div>
+    <div class="mp-list" id="mpList"></div>
+  </div>
+</div>
 
 <!-- 用語解説ポップアップモーダル -->
 <div id="glossaryModal" class="modal-backdrop" onclick="if(event.target===this)closeGlossary()">
@@ -1216,6 +1311,7 @@ const CUSTOM_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_estimator_c
 const SHARED_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_predictor_v1_data';
 const LOG_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_personal_log_v1_data';
 const UI_MODE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_ui_mode_v1';
+const FAV_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_fav_machines_v1';
 const SLOT_COUNT = 3;
 const SLOT_NAMES = ['Slot A', 'Slot B', 'Slot C'];
 const REQUIRED_PRIMARY_IDS = ['games', 'big', 'reg', 'atHit', 'bonus'];
@@ -1260,6 +1356,10 @@ let lastPostCache = null;
 let renderedRecentKeys = [];
 let mcDebounceTimer = null;
 let cmImportCandidates = [];
+
+// 機種ピッカー＆共通お気に入り（index.html と共有）
+let mpCategory = 'all';
+let favMachineNorms = new Set();
 
 // OCR簡易判定モーダル用（詳細モード専用・メモリ上のみ・非保存・1タップ転記対応）
 let ocrEstImg = null;
@@ -1341,6 +1441,7 @@ function setUiMode(mode) {
     }
   }
   applyUiMode();
+  renderMachineStatusBanner();
   recalc(currentUiMode === 'detail');
 }
 
@@ -1402,11 +1503,42 @@ function escapeHtml(str) {
 }
 
 function normMachineName(s) {
+  if (window.SlotMachinesData && window.SlotMachinesData.normalizeSearchText) {
+    return window.SlotMachinesData.normalizeSearchText(s);
+  }
   return String(s || '')
-    .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/[０-９Ａ-Ｚａ-ｚ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60))
     .replace(/Ⅵ/g, '6').replace(/Ⅴ/g, '5').replace(/Ⅳ/g, '4').replace(/Ⅲ/g, '3').replace(/Ⅱ/g, '2').replace(/Ⅰ/g, '1')
-    .replace(/[\s （）()・\-]/g, '')
+    .replace(/[\s （）()・\-_]/g, '')
     .toLowerCase();
+}
+
+// === 共通お気に入り管理（index.html と共有） ===
+function loadFavMachines() {
+  const arr = readLocalJsonSafe(FAV_MACHINES_KEY);
+  favMachineNorms = new Set(Array.isArray(arr) ? arr.map(x => normMachineName(x)).filter(Boolean) : []);
+}
+
+function saveFavMachines() {
+  try {
+    localStorage.setItem(FAV_MACHINES_KEY, JSON.stringify([...favMachineNorms]));
+  } catch (e) {}
+}
+
+function isFavMachine(name) {
+  return favMachineNorms.has(normMachineName(name));
+}
+
+function toggleFavMachine(name, e) {
+  if (e) e.stopPropagation();
+  const key = normMachineName(name);
+  if (!key) return;
+  if (favMachineNorms.has(key)) favMachineNorms.delete(key);
+  else favMachineNorms.add(key);
+  saveFavMachines();
+  updateMachineTriggerUI();
+  renderMachinePickerList();
 }
 
 function extractStrictUnitNumber(labelStr) {
@@ -1434,8 +1566,14 @@ function saveCustomMachines() {
   } catch (e) { showToast('保存エラー: ブラウザ容量を確認してください'); }
 }
 
+function getDefaultActiveMachineKey() {
+  if (MACHINES.myjuggler6 && !MACHINES.myjuggler6.archived) return 'myjuggler6';
+  const activeKey = Object.keys(MACHINES).find(k => !MACHINES[k].archived);
+  return activeKey || Object.keys(MACHINES)[0] || 'myjuggler6';
+}
+
 function getMachine(key) {
-  return MACHINES[key] || customMachines[key] || MACHINES.myjuggler6 || Object.values(MACHINES)[0];
+  return MACHINES[key] || customMachines[key] || MACHINES[getDefaultActiveMachineKey()] || Object.values(MACHINES)[0];
 }
 
 function findMachineKeyByName(name) {
@@ -1554,14 +1692,23 @@ function applyTestEnvUI() {
 
 function recordRecentMachine(key) {
   if (!MACHINES[key] && !customMachines[key]) return;
+  if (MACHINES[key] && MACHINES[key].archived) return;
   if (!Array.isArray(draftStore.recentMachines)) draftStore.recentMachines = [];
-  draftStore.recentMachines = [key, ...draftStore.recentMachines.filter(k => k !== key && (MACHINES[k] || customMachines[k]))].slice(0, 2);
+  draftStore.recentMachines = [
+    key,
+    ...draftStore.recentMachines.filter(k => k !== key && ((MACHINES[k] && !MACHINES[k].archived) || customMachines[k]))
+  ].slice(0, 2);
 }
 
 function renderRecentMachineChips() {
   const wrap = document.getElementById('recentMachineChips');
   if (!wrap) return;
-  const valid = (draftStore.recentMachines || []).filter(k => MACHINES[k] || customMachines[k]).slice(0, 2);
+  const valid = (draftStore.recentMachines || [])
+    .filter(k => {
+      if (currentUiMode === 'simple' && customMachines[k]) return false;
+      return (MACHINES[k] && !MACHINES[k].archived) || customMachines[k];
+    })
+    .slice(0, 2);
   renderedRecentKeys = valid;
   if (valid.length <= 1) {
     wrap.style.display = 'none';
@@ -1577,18 +1724,201 @@ function renderRecentMachineChips() {
 function selectRecentMachineByIdx(idx) {
   const key = renderedRecentKeys[idx];
   if (!key || key === currentMachineKey) return;
-  document.getElementById('machineSelect').value = key;
-  onMachineChange();
+  selectMachineByKey(key);
+}
+
+// === 機種ピッカーモーダル・アーカイブ保護・カスタム重複通知（v2.7.0） ===
+function updateMachineTriggerUI() {
+  const m = getMachine(currentMachineKey);
+  const el = document.getElementById('machineTriggerName');
+  if (el && m) {
+    const star = isFavMachine(m.name) ? '★ ' : '';
+    const arch = m.archived ? '[旧] ' : '';
+    el.textContent = `${star}${arch}${m.name}`;
+  }
+  renderRecentMachineChips();
+  renderMachineStatusBanner();
+}
+
+function renderMachineStatusBanner() {
+  const el = document.getElementById('machineStatusBanner');
+  if (!el) return;
+  const m = getMachine(currentMachineKey);
+  const msgs = [];
+
+  if (m && m.archived) {
+    msgs.push(`<div class="alert warn"><strong>撤去・アーカイブ済機種:</strong> 「${escapeHtml(m.name)}」は通常の機種一覧から非表示になっています（過去データ・共有URL復元用として表示中）。</div>`);
+  }
+
+  if (customMachines[currentMachineKey] && currentUiMode !== 'simple') {
+    const n = normMachineName(m.name);
+    const stdHit = Object.entries(MACHINES).find(([k, sm]) => !sm.archived && normMachineName(sm.name) === n);
+    if (stdHit) {
+      msgs.push(`<div class="alert info"><strong>標準マスターに同名機種あり:</strong> 「${escapeHtml(stdHit[1].name)}」が標準収録されています。<button type="button" class="small primary" style="margin-left:6px;" onclick="selectMachineByKey('${stdHit[0]}')">標準版へ切替</button>（不要なカスタム機種は「＋機種管理」から削除できます）</div>`);
+    }
+  }
+
+  el.innerHTML = msgs.join('');
+}
+
+function openMachinePicker() {
+  loadFavMachines();
+  document.getElementById('mpSearchInput').value = '';
+  const hasAOther = Object.values(MACHINES).some(m => !m.archived && m.group === 'a_other');
+  const tabAOther = document.getElementById('mpTabAOther');
+  if (tabAOther) tabAOther.style.display = hasAOther ? 'inline-flex' : 'none';
+  if (currentUiMode === 'simple' && mpCategory === 'custom') {
+    mpCategory = 'all';
+  }
+  if (!hasAOther && mpCategory === 'a_other') {
+    mpCategory = 'all';
+  }
+  document.querySelectorAll('#mpTabs .mp-tab').forEach(b => b.classList.toggle('active', b.dataset.cat === mpCategory));
+  renderMachinePickerList();
+  document.getElementById('machinePickerModal').classList.add('open');
+}
+
+function closeMachinePicker() {
+  document.getElementById('machinePickerModal').classList.remove('open');
+}
+
+function clearMachinePickerSearch() {
+  const el = document.getElementById('mpSearchInput');
+  el.value = '';
+  el.focus();
+  renderMachinePickerList();
+}
+
+function setMpCategory(cat) {
+  mpCategory = cat;
+  document.querySelectorAll('#mpTabs .mp-tab').forEach(b => b.classList.toggle('active', b.dataset.cat === cat));
+  renderMachinePickerList();
+}
+
+function renderMachinePickerList() {
+  const isSimple = currentUiMode === 'simple';
+  const qNorm = normMachineName(document.getElementById('mpSearchInput').value || '');
+
+  const allEntries = [];
+  Object.keys(MACHINES).forEach((k, idx) => {
+    const m = MACHINES[k];
+    if (m.archived) return;
+    allEntries.push({
+      key: k,
+      m,
+      idx,
+      isCustom: false,
+      group: m.group || (m.mode === 'juggler' ? 'juggler' : 'at'),
+      fav: isFavMachine(m.name)
+    });
+  });
+  if (!isSimple) {
+    Object.keys(customMachines).forEach((k, idx) => {
+      const m = customMachines[k];
+      allEntries.push({
+        key: k,
+        m,
+        idx: 10000 + idx,
+        isCustom: true,
+        group: 'custom',
+        fav: isFavMachine(m.name)
+      });
+    });
+  }
+
+  let list = allEntries;
+  if (qNorm) {
+    list = list.filter(x => normMachineName(x.m.name).includes(qNorm));
+  } else if (mpCategory === 'fav') {
+    list = list.filter(x => x.fav);
+  } else if (mpCategory === 'juggler') {
+    list = list.filter(x => !x.isCustom && x.group === 'juggler');
+  } else if (mpCategory === 'a_other') {
+    list = list.filter(x => !x.isCustom && x.group === 'a_other');
+  } else if (mpCategory === 'at') {
+    list = list.filter(x => !x.isCustom && x.group !== 'juggler' && x.group !== 'a_other');
+  } else if (mpCategory === 'custom') {
+    list = list.filter(x => x.isCustom);
+  }
+
+  list.sort((a, b) => {
+    if (a.fav !== b.fav) return b.fav - a.fav;
+    return a.idx - b.idx;
+  });
+
+  const infoEl = document.getElementById('mpCountInfo');
+  infoEl.textContent = qNorm
+    ? `検索結果: ${list.length}機種（全カテゴリ横断）`
+    : `表示中: ${list.length}機種 / 収録計 ${allEntries.length}機種`;
+
+  const container = document.getElementById('mpList');
+  if (list.length === 0) {
+    const emptyMsg = mpCategory === 'fav'
+      ? 'お気に入り機種がありません。右端の☆をタップして登録してください。'
+      : (mpCategory === 'custom' ? 'カスタム機種はまだ作成されていません。' : '該当する機種が見つかりません。');
+    container.innerHTML = `<div style="text-align:center;color:var(--muted);padding:18px;font-size:12px;">${emptyMsg}</div>`;
+    return;
+  }
+
+  container.innerHTML = list.map(x => {
+    const isAct = x.key === currentMachineKey;
+    const escName = escapeHtml(x.m.name).replace(/'/g, "\\'");
+    const tagCls = x.isCustom ? 'mp-tag custom' : 'mp-tag';
+    return `
+      <div class="mp-item ${isAct ? 'active' : ''}" onclick="selectMachineFromPicker('${escapeHtml(x.key)}')">
+        <div class="mp-item-main">
+          <div class="mp-item-name">${escapeHtml(x.m.name)}</div>
+          <div class="mp-item-meta">
+            <span class="${tagCls}">${escapeHtml(x.m.category || (x.isCustom ? 'カスタム' : ''))}</span>
+          </div>
+        </div>
+        <button type="button" class="mp-fav-btn ${x.fav ? 'on' : ''}" title="お気に入り切替" onclick="toggleFavMachine('${escName}', event)">${x.fav ? '★' : '☆'}</button>
+      </div>
+    `;
+  }).join('');
+}
+
+function selectMachineFromPicker(key) {
+  closeMachinePicker();
+  selectMachineByKey(key);
+}
+
+function selectMachineByKey(key) {
+  if (!MACHINES[key] && !customMachines[key]) return;
+  if (key === currentMachineKey) {
+    updateMachineTriggerUI();
+    return;
+  }
+  saveDraft();
+  currentMachineKey = key;
+  recordRecentMachine(currentMachineKey);
+  currentPreset = draftStore.presets[currentMachineKey] || 'strict';
+  if (currentUiMode === 'simple' && currentPreset === 'flat') {
+    currentPreset = 'strict';
+    draftStore.presets[currentMachineKey] = 'strict';
+  }
+  currentSlotIdx = currentUiMode === 'simple' ? 0 : (Number(draftStore.activeSlotByMachine && draftStore.activeSlotByMachine[currentMachineKey]) || 0);
+  if (currentSlotIdx < 0 || currentSlotIdx >= SLOT_COUNT) currentSlotIdx = 0;
+  const slot = getActiveSlot();
+  inputs = { ...slot.inputs };
+  diffHelperOpen = false;
+  document.querySelectorAll('.preset-btn[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === currentPreset));
+  updateMachineTriggerUI();
+  renderMachineUI();
+  syncAtSimInputsFromState();
+  recalc(currentUiMode === 'detail');
+  saveDraft();
 }
 
 function loadDraft() {
+  const defKey = getDefaultActiveMachineKey();
   try {
     const raw = localStorage.getItem(EST_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === 'object') {
         draftStore = {
-          lastMachine: parsed.lastMachine && (MACHINES[parsed.lastMachine] || customMachines[parsed.lastMachine]) ? parsed.lastMachine : 'myjuggler6',
+          lastMachine: parsed.lastMachine && (MACHINES[parsed.lastMachine] || customMachines[parsed.lastMachine]) ? parsed.lastMachine : defKey,
           recentMachines: Array.isArray(parsed.recentMachines) ? parsed.recentMachines : [],
           presets: parsed.presets || {},
           activeSlotByMachine: parsed.activeSlotByMachine || {},
@@ -2339,49 +2669,6 @@ function showToast(msg) {
   el.textContent = msg;
   el.classList.add('show');
   setTimeout(() => el.classList.remove('show'), 2300);
-}
-
-function initMachineSelect() {
-  const sel = document.getElementById('machineSelect');
-  const juggKeys = Object.keys(MACHINES).filter(k => MACHINES[k].group === 'juggler');
-  const atKeys = Object.keys(MACHINES).filter(k => MACHINES[k].group !== 'juggler');
-  const custKeys = Object.keys(customMachines);
-
-  const mkOpts = (keys, src) => keys.map(k => `<option value="${k}">${escapeHtml(src[k].name)}</option>`).join('');
-  let html =
-    `<optgroup label="ジャグラーシリーズ (${juggKeys.length}機種)">${mkOpts(juggKeys, MACHINES)}</optgroup>` +
-    `<optgroup label="スマスロ・AT機 (${atKeys.length}機種)">${mkOpts(atKeys, MACHINES)}</optgroup>`;
-  if (custKeys.length > 0) {
-    html += `<optgroup label="カスタム機種 (${custKeys.length}機種)">${mkOpts(custKeys, customMachines)}</optgroup>`;
-  }
-  sel.innerHTML = html;
-  if (!MACHINES[currentMachineKey] && !customMachines[currentMachineKey]) {
-    currentMachineKey = 'myjuggler6';
-  }
-  sel.value = currentMachineKey;
-  renderRecentMachineChips();
-}
-
-function onMachineChange() {
-  saveDraft();
-  currentMachineKey = document.getElementById('machineSelect').value;
-  recordRecentMachine(currentMachineKey);
-  currentPreset = draftStore.presets[currentMachineKey] || 'strict';
-  if (currentUiMode === 'simple' && currentPreset === 'flat') {
-    currentPreset = 'strict';
-    draftStore.presets[currentMachineKey] = 'strict';
-  }
-  currentSlotIdx = currentUiMode === 'simple' ? 0 : (Number(draftStore.activeSlotByMachine && draftStore.activeSlotByMachine[currentMachineKey]) || 0);
-  if (currentSlotIdx < 0 || currentSlotIdx >= SLOT_COUNT) currentSlotIdx = 0;
-  const slot = getActiveSlot();
-  inputs = { ...slot.inputs };
-  diffHelperOpen = false;
-  document.querySelectorAll('.preset-btn[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === currentPreset));
-  renderRecentMachineChips();
-  renderMachineUI();
-  syncAtSimInputsFromState();
-  recalc(currentUiMode === 'detail');
-  saveDraft();
 }
 
 function setPreset(p) {
@@ -4244,7 +4531,7 @@ function renderStatusShareCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v2.6.1 ｜ ベイズ推定による設定期待度', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v2.7.0 ｜ ベイズ推定による設定期待度', 38, H - 28);
 }
 
 function openShareStatusModal() {
@@ -4693,7 +4980,7 @@ function saveCustomMachine() {
   recordRecentMachine(id);
   currentSlotIdx = 0;
   inputs = { ...getActiveSlot().inputs };
-  initMachineSelect();
+  updateMachineTriggerUI();
   renderMachineUI();
   syncAtSimInputsFromState();
   recalc(true);
@@ -4716,12 +5003,12 @@ function deleteCustomMachine() {
   if (draftStore.activeSlotByMachine && draftStore.activeSlotByMachine[key] !== undefined) delete draftStore.activeSlotByMachine[key];
   saveCustomMachines();
   if (currentMachineKey === key) {
-    currentMachineKey = 'myjuggler6';
+    currentMachineKey = getDefaultActiveMachineKey();
     recordRecentMachine(currentMachineKey);
     currentSlotIdx = 0;
   }
   inputs = { ...getActiveSlot().inputs };
-  initMachineSelect();
+  updateMachineTriggerUI();
   renderMachineUI();
   syncAtSimInputsFromState();
   recalc(true);
@@ -4764,7 +5051,7 @@ function importCustomJSON(e) {
       });
       if (added === 0) throw new Error('有効なカスタム機種が見つかりません（機械割50〜200%・確率分母1.01以上が必要）');
       saveCustomMachines();
-      initMachineSelect();
+      updateMachineTriggerUI();
       onCustomSelectChange();
       showToast(skipped > 0 ? `${added}件取込（不正スペック ${skipped}件スキップ）` : `カスタム機種 ${added}件を取り込みました`);
     } catch (err) {
@@ -4781,10 +5068,11 @@ if (!Object.keys(MACHINES).length) {
 
 applyTestEnvUI();
 loadUiMode();
+loadFavMachines();
 loadCustomMachines();
 loadDraft();
 checkIncomingHandoff();
-initMachineSelect();
+updateMachineTriggerUI();
 document.querySelectorAll('.preset-btn[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === currentPreset));
 renderMachineUI();
 syncAtSimInputsFromState();

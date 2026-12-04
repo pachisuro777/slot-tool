@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>狙い台予測分析ツール v2.6.0</title>
+<title>狙い台予測分析ツール v2.7.0</title>
 <script>
 (function(){
   try {
@@ -159,11 +159,71 @@
   }
   .sel-group { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .sel-head {
-    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
     font-size: 11px; color: var(--muted); font-weight: 700;
   }
+  .sel-actions { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
   .sel-row { display: flex; gap: 5px; align-items: center; }
   .sel-row select { flex: 1; min-width: 0; }
+
+  /* 機種ピッカートリガーボタン */
+  .picker-trigger {
+    width: 100%; justify-content: space-between; gap: 8px;
+    background: var(--bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; font-size: 14px; font-weight: 700; text-align: left;
+  }
+  .picker-trigger:focus { outline: none; border-color: var(--accent); }
+  .picker-trigger-left {
+    display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden;
+  }
+  .picker-trigger-name {
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .picker-trigger-arrow {
+    font-size: 11px; color: var(--accent); font-weight: 800; flex-shrink: 0;
+  }
+
+  /* 機種ピッカーモーダル */
+  .mp-search-row { display: flex; gap: 6px; margin-bottom: 8px; }
+  .mp-search-row input { flex: 1; font-size: 14px; padding: 7px 10px; }
+  .mp-tabs {
+    display: flex; gap: 5px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 8px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .mp-tab {
+    padding: 5px 10px; font-size: 11px; font-weight: 700; border-radius: 999px;
+    background: var(--bg); border: 1px solid var(--border); color: var(--muted); flex-shrink: 0;
+  }
+  .mp-tab.active {
+    background: var(--accent-dark); border-color: var(--accent); color: #fff;
+  }
+  .mp-list {
+    max-height: 52vh; overflow-y: auto; display: flex; flex-direction: column; gap: 5px;
+  }
+  .mp-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; cursor: pointer;
+  }
+  .mp-item.active {
+    border-color: var(--accent); background: rgba(56, 189, 248, 0.14);
+  }
+  .mp-item-main { flex: 1; min-width: 0; }
+  .mp-item-name {
+    font-size: 13px; font-weight: 700; color: var(--text);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .mp-item-meta {
+    font-size: 10px; color: var(--muted); margin-top: 2px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+  }
+  .mp-fav-btn {
+    background: transparent; border: 1px solid var(--border); border-radius: 6px;
+    padding: 4px 8px; font-size: 14px; line-height: 1; color: var(--muted); flex-shrink: 0;
+  }
+  .mp-fav-btn.on {
+    color: #fbbf24; border-color: rgba(245, 158, 11, 0.6); background: var(--amber-bg);
+  }
 
   .tabs {
     display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
@@ -330,6 +390,10 @@
     padding: 8px 10px; margin-bottom: 10px;
   }
   .import-suggest-box.show { display: block; }
+  .radio-row {
+    display: flex; align-items: center; gap: 6px; font-size: 12px; padding: 4px 0;
+  }
+  .radio-row input[type="radio"] { width: auto; }
 
   /* OCRモーダル */
   .ocr-preset-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; }
@@ -395,7 +459,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析</h1>
-      <span class="ver-badge">v2.6.0</span>
+      <span class="ver-badge">v2.7.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="loadSampleData()">サンプル</button>
@@ -428,7 +492,7 @@
     <div class="sel-group">
       <div class="sel-head">
         <span>対象店舗</span>
-        <span style="display:flex;gap:4px;">
+        <span class="sel-actions">
           <button type="button" class="small" onclick="openSpecialRuleModal()">特定日</button>
           <button type="button" class="small" onclick="openAddStoreModal()">＋追加</button>
           <button type="button" class="small danger" onclick="deleteCurrentStore()">削除</button>
@@ -441,15 +505,21 @@
     <div class="sel-group">
       <div class="sel-head">
         <span>対象機種</span>
-        <span style="display:flex;gap:4px;align-items:center;">
+        <span class="sel-actions">
           <a href="#" id="machineInfoSearchLink" class="info-search-btn" target="_blank" rel="noopener noreferrer" onclick="openMachineInfoSearch(event)">台情報 ↗</a>
           <button type="button" class="small" onclick="openIslandModal()">島配置</button>
+          <button type="button" class="small" onclick="openMergeMachineModal()">統合</button>
           <button type="button" class="small" onclick="openAddMachineModal()">＋追加</button>
           <button type="button" class="small danger" onclick="deleteCurrentMachine()">削除</button>
         </span>
       </div>
       <div class="sel-row">
-        <select id="machineSelect" onchange="onStoreOrMachineChange()"></select>
+        <button type="button" class="picker-trigger" id="machinePickerTrigger" onclick="openMachinePicker()">
+          <span class="picker-trigger-left">
+            <span class="picker-trigger-name" id="machineTriggerName">機種を選択...</span>
+          </span>
+          <span class="picker-trigger-arrow">検索・切替 ▼</span>
+        </button>
       </div>
     </div>
   </div>
@@ -475,7 +545,7 @@
     <span class="period-info" id="periodInfoText"></span>
   </div>
 
-<!-- タブ1：データ入力 -->
+  <!-- タブ1：データ入力 -->
   <section id="panel-input" class="panel active">
     <div class="card">
       <h2>稼働日・日区分</h2>
@@ -707,8 +777,59 @@
 </div>
 
 <footer>
-  狙い台予測分析ツール v2.6.0 ｜ データは端末ブラウザ内（localStorage）に保存されます
+  狙い台予測分析ツール v2.7.0 ｜ データは端末ブラウザ内（localStorage）に保存されます
 </footer>
+
+<!-- 機種ピッカーモーダル（検索・カテゴリ・★お気に入り・データ登録済優先） -->
+<div id="machinePickerModal" class="modal-backdrop" onclick="if(event.target===this)closeMachinePicker()">
+  <div class="modal">
+    <h2><span>対象機種を選択</span><button type="button" class="small" onclick="closeMachinePicker()">閉じる</button></h2>
+    <div class="mp-search-row">
+      <input type="search" id="mpSearchInput" placeholder="機種名で絞り込み（例: ほくと / まいじゃぐ / 6）" oninput="renderMachinePickerList()">
+      <button type="button" class="small" onclick="clearMachinePickerSearch()">クリア</button>
+    </div>
+    <div class="mp-tabs" id="mpTabs">
+      <button type="button" class="mp-tab" data-cat="hasdata" onclick="setMpCategory('hasdata')">データあり</button>
+      <button type="button" class="mp-tab" data-cat="fav" onclick="setMpCategory('fav')">★お気に入り</button>
+      <button type="button" class="mp-tab active" data-cat="all" onclick="setMpCategory('all')">すべて</button>
+      <button type="button" class="mp-tab" data-cat="comb" onclick="setMpCategory('comb')">Aタイプ</button>
+      <button type="button" class="mp-tab" data-cat="diff" onclick="setMpCategory('diff')">AT機</button>
+    </div>
+    <div id="mpCountInfo" style="font-size:11px;color:var(--muted);margin-bottom:6px;"></div>
+    <div class="mp-list" id="mpList"></div>
+  </div>
+</div>
+
+<!-- 機種データ統合モーダル（重複機種の安全移管） -->
+<div id="mergeMachineModal" class="modal-backdrop" onclick="if(event.target===this)closeMergeMachineModal()">
+  <div class="modal" style="max-width:460px;">
+    <h2><span>機種データの統合（移管）</span><button type="button" class="small" onclick="closeMergeMachineModal()">閉じる</button></h2>
+    <div class="alert info">
+      手動追加した新台と標準マスター収録機種がダブった場合、過去データを消さずに1つへ統合できます。
+    </div>
+    <div class="field" style="margin-bottom:8px;">
+      <label>統合元（データを移して削除する側）</label>
+      <select id="mergeSrcSelect" onchange="updateMergePreview()"></select>
+    </div>
+    <div class="field" style="margin-bottom:8px;">
+      <label>統合先（データを残す側）</label>
+      <select id="mergeDstSelect" onchange="updateMergePreview()"></select>
+    </div>
+    <div id="mergePreviewArea" style="margin-bottom:8px;"></div>
+    <div id="mergeConflictWrap" style="display:none;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-bottom:8px;">
+      <div style="font-size:11px;font-weight:700;color:#fbbf24;margin-bottom:4px;">同一店舗・同一日・同一台番の衝突時の扱い</div>
+      <label class="radio-row"><input type="radio" name="mergeConflict" value="dst" checked> 統合先（既存データ）を優先し、重複分はスキップ（推奨）</label>
+      <label class="radio-row"><input type="radio" name="mergeConflict" value="src"> 統合元のデータで統合先を上書きする</label>
+    </div>
+    <div style="font-size:11px;color:var(--muted);">
+      ※島配置・一括取込列順は、統合先が未設定の場合のみ自動引き継ぎされます。<br>
+      ※実戦収支ログ（log.html）内の旧機種名文字列は自動変更されません。
+    </div>
+    <div class="btn-row">
+      <button type="button" class="primary" id="mergeExecBtn" onclick="executeMachineMerge()">データ統合を実行</button>
+    </div>
+  </div>
+</div>
 
 <!-- 用語解説モーダル -->
 <div id="glossaryModal" class="modal-backdrop" onclick="if(event.target===this)closeGlossary()">
@@ -736,10 +857,14 @@
   </div>
 </div>
 
-<!-- 機種追加モーダル -->
+<!-- 機種追加モーダル（非表示・アーカイブ標準機種の復帰UI付き） -->
 <div id="addMachineModal" class="modal-backdrop" onclick="if(event.target===this)closeAddMachineModal()">
   <div class="modal" style="max-width:440px;">
     <h2><span>機種を追加</span><button type="button" class="small" onclick="closeAddMachineModal()">閉じる</button></h2>
+    <div id="restoreHiddenMachBox" class="import-suggest-box" style="border-color:rgba(34,197,94,0.45);background:rgba(34,197,94,0.08);">
+      <div style="font-size:11px;font-weight:700;color:#4ade80;">非表示・アーカイブ済の標準機種を1タップで再表示</div>
+      <div class="quick-chip-row" id="restoreHiddenMachChips"></div>
+    </div>
     <div id="machImportBox" class="import-suggest-box">
       <div style="font-size:11px;font-weight:700;color:var(--accent);">設定判別カスタム機種・実戦収支から1タップ取込</div>
       <div class="quick-chip-row" id="machImportChips"></div>
@@ -848,9 +973,7 @@
     </div>
     <div class="field">
       <label>データ貼り付け（1行1台・空白/タブ/カンマ区切り）</label>
-      <textarea id="bulkTextarea" rows="5" placeholder="例:
-101 7200 32 28 2100
-102 6800 22 18 -850" oninput="previewBulkText()"></textarea>
+      <textarea id="bulkTextarea" rows="5" placeholder="例:&#10;101 7200 32 28 2100&#10;102 6800 22 18 -850" oninput="previewBulkText()"></textarea>
     </div>
     <div id="bulkPreviewArea" style="margin-top:8px;"></div>
     <div class="btn-row">
@@ -859,7 +982,7 @@
   </div>
 </div>
 
-<!-- 画像からテキスト抽出 (β) モーダル（指ドラッグROI・自動折りたたみ対応） -->
+<!-- 画像からテキスト抽出 (β) モーダル -->
 <div id="ocrBulkModal" class="modal-backdrop">
   <div class="modal">
     <h2><span>画像からテキスト抽出 (β)</span><button type="button" class="small" onclick="closeOcrBulkModal()">閉じる</button></h2>
@@ -915,7 +1038,7 @@
   </div>
 </div>
 
-<!-- データ管理モーダル（単体JSON/CSV ＋ 全ツール一括バックアップ＆選択復元） -->
+<!-- データ管理モーダル -->
 <div id="dataModal" class="modal-backdrop" onclick="if(event.target===this)closeDataModal()">
   <div class="modal">
     <h2><span>データ管理・バックアップ</span><button type="button" class="small" onclick="closeDataModal()">閉じる</button></h2>
@@ -968,6 +1091,7 @@ const STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_predictor_v1_data';
 const LOG_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_personal_log_v1_data';
 const CUSTOM_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_estimator_custom_machines_v1';
 const UI_MODE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_ui_mode_v1';
+const FAV_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_fav_machines_v1';
 const FULL_BUNDLE_TYPE = 'slot_tools_full_backup_v1';
 
 const DEFAULT_MACHINES_LIST = (window.SlotMachinesData && window.SlotMachinesData.PREDICTOR_DEFAULTS) || [];
@@ -998,6 +1122,7 @@ const GLOSSARY = {
 let state = {
   stores: [{ id: 's1', name: 'マイホール1' }],
   machines: [],
+  hiddenDefaultMachineIds: [],
   records: [],
   islands: {},
   specialRules: {},
@@ -1017,6 +1142,11 @@ let importMode = 'merge';
 let pendingFullBundle = null;
 let storeImportCandidates = [];
 let machImportCandidates = [];
+let hiddenRestoreCandidates = [];
+
+// 機種ピッカー＆共通お気に入り
+let mpCategory = 'all';
+let favMachineNorms = new Set();
 
 // OCR一括抽出用
 let ocrBulkImg = null;
@@ -1047,10 +1177,14 @@ function escapeHtml(str) {
 }
 
 function normStr(s) {
+  if (window.SlotMachinesData && window.SlotMachinesData.normalizeSearchText) {
+    return window.SlotMachinesData.normalizeSearchText(s);
+  }
   return String(s || '')
-    .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/[０-９Ａ-Ｚａ-ｚ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60))
     .replace(/Ⅵ/g, '6').replace(/Ⅴ/g, '5').replace(/Ⅳ/g, '4').replace(/Ⅲ/g, '3').replace(/Ⅱ/g, '2').replace(/Ⅰ/g, '1')
-    .replace(/[\s （）()・\-]/g, '')
+    .replace(/[\s （）()・\-_]/g, '')
     .toLowerCase();
 }
 
@@ -1092,7 +1226,33 @@ function readLocalJsonSafe(key) {
   }
 }
 
-// クエリ付きURLでシンプルモードのまま開かれた場合、詳細モードへ強制統一して矛盾を防止
+// === 共通お気に入り管理（estimator.html と共有） ===
+function loadFavMachines() {
+  const arr = readLocalJsonSafe(FAV_MACHINES_KEY);
+  favMachineNorms = new Set(Array.isArray(arr) ? arr.map(x => normStr(x)).filter(Boolean) : []);
+}
+
+function saveFavMachines() {
+  try {
+    localStorage.setItem(FAV_MACHINES_KEY, JSON.stringify([...favMachineNorms]));
+  } catch (e) {}
+}
+
+function isFavMachine(name) {
+  return favMachineNorms.has(normStr(name));
+}
+
+function toggleFavMachine(name, e) {
+  if (e) e.stopPropagation();
+  const key = normStr(name);
+  if (!key) return;
+  if (favMachineNorms.has(key)) favMachineNorms.delete(key);
+  else favMachineNorms.add(key);
+  saveFavMachines();
+  updateMachineTriggerUI();
+  renderMachinePickerList();
+}
+
 function loadUiMode() {
   try {
     if (localStorage.getItem(UI_MODE_KEY) === 'simple') {
@@ -1136,7 +1296,8 @@ function openMachineInfoSearch(e) {
 }
 
 function cloneDefaultMachines() {
-  return DEFAULT_MACHINES_LIST.map(m => ({ ...m }));
+  const active = DEFAULT_MACHINES_LIST.filter(m => !m.archived).map(m => ({ ...m }));
+  return active.length > 0 ? active : DEFAULT_MACHINES_LIST.map(m => ({ ...m }));
 }
 
 function sanitizeRecord(r) {
@@ -1165,9 +1326,11 @@ function sanitizeRecord(r) {
   };
 }
 
-function mergeDefaultMachinesIntoState(loadedMachines) {
+function mergeDefaultMachinesIntoState(loadedMachines, hiddenIds) {
   const list = Array.isArray(loadedMachines) ? loadedMachines.map(m => ({ ...m })) : [];
+  const hiddenSet = new Set(Array.isArray(hiddenIds) ? hiddenIds : []);
   DEFAULT_MACHINES_LIST.forEach(def => {
+    if (def.archived || hiddenSet.has(def.id)) return;
     const exists = list.some(x => x.id === def.id || normStr(x.name) === normStr(def.name));
     if (!exists) list.push({ ...def });
   });
@@ -1178,11 +1341,13 @@ function loadState() {
   const parsed = readLocalJsonSafe(STORAGE_KEY);
   if (parsed && typeof parsed === 'object') {
     const stores = Array.isArray(parsed.stores) && parsed.stores.length > 0 ? parsed.stores : [{ id: 's1', name: 'マイホール1' }];
-    const machines = mergeDefaultMachinesIntoState(parsed.machines);
+    const hiddenIds = Array.isArray(parsed.hiddenDefaultMachineIds) ? [...new Set(parsed.hiddenDefaultMachineIds.map(String))] : [];
+    const machines = mergeDefaultMachinesIntoState(parsed.machines, hiddenIds);
     const records = Array.isArray(parsed.records) ? parsed.records.map(sanitizeRecord).filter(Boolean) : [];
     state = {
       stores,
       machines,
+      hiddenDefaultMachineIds: hiddenIds,
       records,
       islands: (parsed.islands && typeof parsed.islands === 'object') ? parsed.islands : {},
       specialRules: (parsed.specialRules && typeof parsed.specialRules === 'object') ? parsed.specialRules : {},
@@ -1193,6 +1358,7 @@ function loadState() {
     };
   } else {
     state.machines = cloneDefaultMachines();
+    state.hiddenDefaultMachineIds = [];
     state.lastMachineId = state.machines[0] ? state.machines[0].id : 'm1';
   }
 }
@@ -1228,8 +1394,8 @@ function getCurrentStoreId() {
 }
 
 function getCurrentMachineId() {
-  const el = document.getElementById('machineSelect');
-  return (el && el.value) || state.lastMachineId || (state.machines[0] && state.machines[0].id);
+  if (state.machines.some(m => m.id === state.lastMachineId)) return state.lastMachineId;
+  return state.machines[0] ? state.machines[0].id : 'm1';
 }
 
 function getCurrentStore() {
@@ -1242,14 +1408,25 @@ function getCurrentMachine() {
   return state.machines.find(m => m.id === mid) || state.machines[0];
 }
 
+function updateMachineTriggerUI() {
+  const m = getCurrentMachine();
+  const el = document.getElementById('machineTriggerName');
+  if (el && m) {
+    const star = isFavMachine(m.name) ? '★ ' : '';
+    const cnt = state.records.filter(r => r.storeId === getCurrentStoreId() && r.machineId === m.id).length;
+    el.textContent = `${star}${m.name}${cnt > 0 ? ` (${cnt}件)` : ''}`;
+  }
+  updateMachineInfoLink();
+}
+
 function populateSelectors() {
   const sSel = document.getElementById('storeSelect');
-  const mSel = document.getElementById('machineSelect');
   sSel.innerHTML = state.stores.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`).join('');
-  mSel.innerHTML = state.machines.map(m => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.name)}</option>`).join('');
   if (state.stores.some(s => s.id === state.lastStoreId)) sSel.value = state.lastStoreId;
-  if (state.machines.some(m => m.id === state.lastMachineId)) mSel.value = state.lastMachineId;
-  updateMachineInfoLink();
+  if (!state.machines.some(m => m.id === state.lastMachineId) && state.machines[0]) {
+    state.lastMachineId = state.machines[0].id;
+  }
+  updateMachineTriggerUI();
 }
 
 function updateMachineInfoLink() {
@@ -1264,13 +1441,267 @@ function onStoreOrMachineChange() {
   state.lastStoreId = getCurrentStoreId();
   state.lastMachineId = getCurrentMachineId();
   saveState(false);
-  updateMachineInfoLink();
+  updateMachineTriggerUI();
   applyAutoDayType('inDate', 'inDayType', 'autoDayTypeHint');
   applyAutoDayType('predDate', 'predDayType', 'predAutoHint');
   refreshAllViews();
 }
 
-// === 店舗・機種管理＆相互1タップ取込 ===
+// === 機種ピッカーモーダル（検索・カテゴリ・★お気に入り・データあり優先） ===
+function openMachinePicker() {
+  loadFavMachines();
+  document.getElementById('mpSearchInput').value = '';
+  renderMachinePickerList();
+  document.getElementById('machinePickerModal').classList.add('open');
+}
+
+function closeMachinePicker() {
+  document.getElementById('machinePickerModal').classList.remove('open');
+}
+
+function clearMachinePickerSearch() {
+  const el = document.getElementById('mpSearchInput');
+  el.value = '';
+  el.focus();
+  renderMachinePickerList();
+}
+
+function setMpCategory(cat) {
+  mpCategory = cat;
+  document.querySelectorAll('#mpTabs .mp-tab').forEach(b => b.classList.toggle('active', b.dataset.cat === cat));
+  renderMachinePickerList();
+}
+
+function renderMachinePickerList() {
+  const sid = getCurrentStoreId();
+  const curMid = getCurrentMachineId();
+  const qNorm = normStr(document.getElementById('mpSearchInput').value || '');
+
+  const storeCntMap = {};
+  const allCntMap = {};
+  state.records.forEach(r => {
+    allCntMap[r.machineId] = (allCntMap[r.machineId] || 0) + 1;
+    if (r.storeId === sid) storeCntMap[r.machineId] = (storeCntMap[r.machineId] || 0) + 1;
+  });
+
+  let list = state.machines.map((m, idx) => {
+    const def = DEFAULT_MACHINES_LIST.find(d => d.id === m.id);
+    return {
+      m,
+      idx,
+      fav: isFavMachine(m.name),
+      storeCnt: storeCntMap[m.id] || 0,
+      allCnt: allCntMap[m.id] || 0,
+      archived: !!(def && def.archived)
+    };
+  });
+
+  if (qNorm) {
+    list = list.filter(x => normStr(x.m.name).includes(qNorm));
+  } else if (mpCategory === 'hasdata') {
+    list = list.filter(x => x.allCnt > 0);
+  } else if (mpCategory === 'fav') {
+    list = list.filter(x => x.fav);
+  } else if (mpCategory === 'comb') {
+    list = list.filter(x => x.m.ruleType === 'comb');
+  } else if (mpCategory === 'diff') {
+    list = list.filter(x => x.m.ruleType === 'diff');
+  }
+
+  list.sort((a, b) => {
+    if (mpCategory === 'hasdata') {
+      return (b.storeCnt - a.storeCnt) || (b.allCnt - a.allCnt) || (b.fav - a.fav) || (a.idx - b.idx);
+    }
+    if (a.fav !== b.fav) return b.fav - a.fav;
+    if ((b.storeCnt > 0) !== (a.storeCnt > 0)) return (b.storeCnt > 0 ? 1 : 0) - (a.storeCnt > 0 ? 1 : 0);
+    return a.idx - b.idx;
+  });
+
+  const infoEl = document.getElementById('mpCountInfo');
+  infoEl.textContent = qNorm
+    ? `検索結果: ${list.length}機種（全カテゴリ横断）`
+    : `表示中: ${list.length}機種 / 登録計 ${state.machines.length}機種`;
+
+  const container = document.getElementById('mpList');
+  if (list.length === 0) {
+    const emptyMsg = mpCategory === 'fav'
+      ? 'お気に入り機種がありません。右端の☆をタップして登録してください。'
+      : (mpCategory === 'hasdata' ? 'まだ稼働データが登録された機種がありません。' : '該当する機種が見つかりません。');
+    container.innerHTML = `<div style="text-align:center;color:var(--muted);padding:18px;font-size:12px;">${emptyMsg}</div>`;
+    return;
+  }
+
+  container.innerHTML = list.map(x => {
+    const isAct = x.m.id === curMid;
+    const typeTag = x.m.ruleType === 'comb' ? 'Aタイプ' : 'AT機';
+    const cntTxt = x.storeCnt > 0
+      ? `当店舗 ${x.storeCnt}件` + (x.allCnt > x.storeCnt ? ` (計${x.allCnt}件)` : '')
+      : (x.allCnt > 0 ? `他店舗 ${x.allCnt}件` : 'データ未登録');
+    const archTag = x.archived ? '<span class="badge short">アーカイブ</span>' : '';
+    const escName = escapeHtml(x.m.name).replace(/'/g, "\\'");
+    return `
+      <div class="mp-item ${isAct ? 'active' : ''}" onclick="selectMachineFromPicker('${escapeHtml(x.m.id)}')">
+        <div class="mp-item-main">
+          <div class="mp-item-name">${escapeHtml(x.m.name)}</div>
+          <div class="mp-item-meta">
+            <span class="badge short">${typeTag}</span>
+            <span>${cntTxt}</span>
+            ${archTag}
+          </div>
+        </div>
+        <button type="button" class="mp-fav-btn ${x.fav ? 'on' : ''}" title="お気に入り切替" onclick="toggleFavMachine('${escName}', event)">${x.fav ? '★' : '☆'}</button>
+      </div>
+    `;
+  }).join('');
+}
+
+function selectMachineFromPicker(mid) {
+  state.lastMachineId = mid;
+  closeMachinePicker();
+  onStoreOrMachineChange();
+}
+
+// === 機種データ統合モーダル（重複機種の安全移管） ===
+function openMergeMachineModal() {
+  if (state.machines.length < 2) {
+    alert('統合するには2機種以上が登録されている必要があります。');
+    return;
+  }
+  const cntMap = {};
+  state.records.forEach(r => { cntMap[r.machineId] = (cntMap[r.machineId] || 0) + 1; });
+  const opts = state.machines.map(m => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.name)} (${cntMap[m.id] || 0}件)</option>`).join('');
+  const srcSel = document.getElementById('mergeSrcSelect');
+  const dstSel = document.getElementById('mergeDstSelect');
+  srcSel.innerHTML = opts;
+  dstSel.innerHTML = opts;
+  srcSel.value = getCurrentMachineId();
+  const other = state.machines.find(m => m.id !== srcSel.value);
+  if (other) dstSel.value = other.id;
+  updateMergePreview();
+  document.getElementById('mergeMachineModal').classList.add('open');
+}
+
+function closeMergeMachineModal() {
+  document.getElementById('mergeMachineModal').classList.remove('open');
+}
+
+function analyzeMachineMerge(srcId, dstId) {
+  const srcRecs = state.records.filter(r => r.machineId === srcId);
+  const dstKeys = new Set(
+    state.records.filter(r => r.machineId === dstId).map(r => `${r.storeId}_${r.date}_${r.unit}`)
+  );
+  let conflicts = 0;
+  srcRecs.forEach(r => {
+    if (dstKeys.has(`${r.storeId}_${r.date}_${r.unit}`)) conflicts++;
+  });
+  return { total: srcRecs.length, conflicts, cleanMove: srcRecs.length - conflicts };
+}
+
+function updateMergePreview() {
+  const srcId = document.getElementById('mergeSrcSelect').value;
+  const dstId = document.getElementById('mergeDstSelect').value;
+  const area = document.getElementById('mergePreviewArea');
+  const confWrap = document.getElementById('mergeConflictWrap');
+  const btn = document.getElementById('mergeExecBtn');
+
+  if (!srcId || !dstId || srcId === dstId) {
+    area.innerHTML = '<div class="alert warn">統合元と統合先には異なる機種を選択してください。</div>';
+    confWrap.style.display = 'none';
+    btn.disabled = true;
+    return;
+  }
+
+  const info = analyzeMachineMerge(srcId, dstId);
+  btn.disabled = false;
+  if (info.conflicts > 0) {
+    area.innerHTML = `<div class="alert warn">移管対象: <strong>${info.total}件</strong>（うち新規移管 ${info.cleanMove}件 ／ <strong>衝突 ${info.conflicts}件</strong>）</div>`;
+    confWrap.style.display = 'block';
+  } else {
+    area.innerHTML = `<div class="alert good">移管対象: <strong>${info.total}件</strong>（衝突なし・全件そのまま移管可能）</div>`;
+    confWrap.style.display = 'none';
+  }
+}
+
+function executeMachineMerge() {
+  const srcId = document.getElementById('mergeSrcSelect').value;
+  const dstId = document.getElementById('mergeDstSelect').value;
+  if (!srcId || !dstId || srcId === dstId) return;
+
+  const srcM = state.machines.find(m => m.id === srcId);
+  const dstM = state.machines.find(m => m.id === dstId);
+  if (!srcM || !dstM) return;
+
+  const info = analyzeMachineMerge(srcId, dstId);
+  const policyEl = document.querySelector('input[name="mergeConflict"]:checked');
+  const policy = policyEl ? policyEl.value : 'dst';
+
+  const msg = `「${srcM.name}」のデータ ${info.total}件 を「${dstM.name}」へ統合し、「${srcM.name}」を削除しますか？` +
+    (info.conflicts > 0 ? `\n（※衝突 ${info.conflicts}件 は「${policy === 'src' ? '統合元で上書き' : '統合先を優先してスキップ'}」で処理）` : '');
+  if (!confirm(msg)) return;
+
+  const dstKeyToIdx = {};
+  state.records.forEach((r, idx) => {
+    if (r.machineId === dstId) dstKeyToIdx[`${r.storeId}_${r.date}_${r.unit}`] = idx;
+  });
+
+  const nextRecords = [];
+  const replaceDstIndices = new Set();
+  const movedSrcRecords = [];
+
+  state.records.forEach((r, idx) => {
+    if (r.machineId !== srcId) return;
+    const k = `${r.storeId}_${r.date}_${r.unit}`;
+    if (Object.prototype.hasOwnProperty.call(dstKeyToIdx, k)) {
+      if (policy === 'src') {
+        replaceDstIndices.add(dstKeyToIdx[k]);
+        movedSrcRecords.push({ ...r, machineId: dstId });
+      }
+    } else {
+      movedSrcRecords.push({ ...r, machineId: dstId });
+    }
+  });
+
+  state.records.forEach((r, idx) => {
+    if (r.machineId === srcId) return;
+    if (replaceDstIndices.has(idx)) return;
+    nextRecords.push(r);
+  });
+  state.records = nextRecords.concat(movedSrcRecords);
+
+  // 島配置・一括取込列順の引き継ぎ（統合先が未設定の場合のみ）
+  const suffixSrc = '_' + srcId;
+  const suffixDst = '_' + dstId;
+  Object.keys(state.islands).forEach(k => {
+    if (k.endsWith(suffixSrc)) {
+      const dstKey = k.slice(0, -suffixSrc.length) + suffixDst;
+      if (!state.islands[dstKey]) state.islands[dstKey] = state.islands[k];
+      delete state.islands[k];
+    }
+  });
+  Object.keys(state.bulkFormatByKey).forEach(k => {
+    if (k.endsWith(suffixSrc)) {
+      const dstKey = k.slice(0, -suffixSrc.length) + suffixDst;
+      if (!state.bulkFormatByKey[dstKey]) state.bulkFormatByKey[dstKey] = state.bulkFormatByKey[k];
+      delete state.bulkFormatByKey[k];
+    }
+  });
+
+  // 統合元機種を削除（標準マスター由来なら復活防止リストへ追加）
+  state.machines = state.machines.filter(m => m.id !== srcId);
+  if (DEFAULT_MACHINES_LIST.some(d => d.id === srcId)) {
+    if (!Array.isArray(state.hiddenDefaultMachineIds)) state.hiddenDefaultMachineIds = [];
+    if (!state.hiddenDefaultMachineIds.includes(srcId)) state.hiddenDefaultMachineIds.push(srcId);
+  }
+
+  state.lastMachineId = dstId;
+  saveState(true);
+  closeMergeMachineModal();
+  populateSelectors();
+  refreshAllViews();
+  showToast(`「${srcM.name}」→「${dstM.name}」へ統合しました（収支ログの旧名称は必要に応じて手動修正してください）`);
+}
+
+// === 店舗・機種管理＆相互1タップ取込・非表示標準機種の復帰 ===
 function openAddStoreModal() {
   document.getElementById('newStoreName').value = '';
   const existingNorms = new Set(state.stores.map(s => normStr(s.name)));
@@ -1358,6 +1789,38 @@ function toggleNewMachRuleFields() {
   document.getElementById('newMachDiffFields').style.display = rule === 'diff' ? 'grid' : 'none';
 }
 
+function renderHiddenRestoreChips() {
+  const existingIds = new Set(state.machines.map(m => m.id));
+  const existingNorms = new Set(state.machines.map(m => normStr(m.name)));
+  hiddenRestoreCandidates = DEFAULT_MACHINES_LIST.filter(def =>
+    !existingIds.has(def.id) && !existingNorms.has(normStr(def.name))
+  );
+  const box = document.getElementById('restoreHiddenMachBox');
+  const chips = document.getElementById('restoreHiddenMachChips');
+  if (hiddenRestoreCandidates.length > 0) {
+    box.classList.add('show');
+    chips.innerHTML = hiddenRestoreCandidates.map((def, idx) =>
+      `<button type="button" class="quick-chip active" style="border-color:rgba(34,197,94,0.6);color:#4ade80;" onclick="restoreHiddenDefaultMachine(${idx})">${def.archived ? '[旧] ' : ''}${escapeHtml(def.name)}</button>`
+    ).join('');
+  } else {
+    box.classList.remove('show');
+    chips.innerHTML = '';
+  }
+}
+
+function restoreHiddenDefaultMachine(idx) {
+  const def = hiddenRestoreCandidates[idx];
+  if (!def) return;
+  state.machines.push({ ...def });
+  state.hiddenDefaultMachineIds = (state.hiddenDefaultMachineIds || []).filter(id => id !== def.id);
+  state.lastMachineId = def.id;
+  saveState(true);
+  populateSelectors();
+  closeAddMachineModal();
+  refreshAllViews();
+  showToast(`標準機種「${def.name}」を再表示しました`);
+}
+
 function openAddMachineModal() {
   document.getElementById('newMachName').value = '';
   document.getElementById('newMachRule').value = 'diff';
@@ -1367,6 +1830,7 @@ function openAddMachineModal() {
   document.getElementById('newMachDiff').value = '1500';
   document.getElementById('newMachFirst').value = '300';
   toggleNewMachRuleFields();
+  renderHiddenRestoreChips();
 
   const existingNorms = new Set(state.machines.map(m => normStr(m.name)));
   const seen = new Set();
@@ -1468,11 +1932,17 @@ function deleteCurrentMachine() {
   if (state.machines.length <= 1) { alert('最後の1機種は削除できません'); return; }
   const m = getCurrentMachine();
   const cnt = state.records.filter(r => r.machineId === m.id).length;
-  if (!confirm(`機種「${m.name}」（登録データ ${cnt}件）を削除しますか？`)) return;
+  const isDef = DEFAULT_MACHINES_LIST.some(d => d.id === m.id);
+  const extraMsg = isDef ? '\n※標準機種は非表示になり、次回起動時に自動復活しません（＋追加モーダルから再表示可能）。' : '';
+  if (!confirm(`機種「${m.name}」（登録データ ${cnt}件）を削除しますか？${extraMsg}`)) return;
   state.machines = state.machines.filter(x => x.id !== m.id);
   state.records = state.records.filter(r => r.machineId !== m.id);
   Object.keys(state.islands).forEach(k => { if (k.endsWith('_' + m.id)) delete state.islands[k]; });
   Object.keys(state.bulkFormatByKey).forEach(k => { if (k.endsWith('_' + m.id)) delete state.bulkFormatByKey[k]; });
+  if (isDef) {
+    if (!Array.isArray(state.hiddenDefaultMachineIds)) state.hiddenDefaultMachineIds = [];
+    if (!state.hiddenDefaultMachineIds.includes(m.id)) state.hiddenDefaultMachineIds.push(m.id);
+  }
   state.lastMachineId = state.machines[0].id;
   saveState(true);
   populateSelectors();
@@ -1808,6 +2278,7 @@ function saveManualRecord() {
   document.getElementById('inReg').value = '';
   document.getElementById('inDiff').value = '';
   saveState(true);
+  updateMachineTriggerUI();
   refreshAllViews();
 }
 
@@ -1844,6 +2315,7 @@ function deleteRecord(id) {
   state.records = state.records.filter(x => x.id !== id);
   if (editingRecordId === id) cancelEditRecord();
   saveState(true);
+  updateMachineTriggerUI();
   refreshAllViews();
   showToast(`#${r.unit} を削除しました`);
 }
@@ -1858,6 +2330,7 @@ function deleteDayRecords() {
   state.records = state.records.filter(r => !(r.storeId === sid && r.machineId === mid && r.date === date));
   cancelEditRecord();
   saveState(true);
+  updateMachineTriggerUI();
   refreshAllViews();
   showToast(`${date} の ${cnt}台分を削除しました`);
 }
@@ -2026,6 +2499,7 @@ function commitBulkRecords() {
 
   saveState(true);
   closeBulkModal();
+  updateMachineTriggerUI();
   refreshAllViews();
   showToast(`${bulkParsedRows.length}台を一括登録しました`);
 }
@@ -2540,7 +3014,6 @@ function renderPredictTab() {
     return;
   }
 
-  // 予測日の日区分におけるホール還元度アラート（全期間または期間内）
   const sameDtRecs = recs.filter(r => r.dayType === predDayType);
   let alerts = [];
   if (recs.length < 20) {
@@ -2556,7 +3029,6 @@ function renderPredictTab() {
   }
   alertEl.innerHTML = alerts.join('');
 
-  // 末尾・位置・前日傾向のベース集計
   const tailHighRate = {};
   for (let i = 0; i <= 9; i++) {
     const tRecs = recs.filter(r => Math.abs(r.unit) % 10 === i);
@@ -2576,13 +3048,11 @@ function renderPredictTab() {
     posHighRate[pos] = v.length >= 2 ? v.filter(r => evalRecord(r, m).status === 'high').length / v.length : 0;
   });
 
-  // 前日データ照合用
   const prevDate = addDays(predDate, -1);
   const allMachineRecs = getFilteredRecords(sid, mid, true);
   const byKey = {};
   allMachineRecs.forEach(r => { byKey[`${r.date}_${r.unit}`] = r; });
 
-  // ホールの据え置き率・上げ率
   let sueN = 0, sueH = 0, ageN = 0, ageH = 0;
   recs.forEach(r => {
     const pr = byKey[`${addDays(r.date, -1)}_${r.unit}`];
@@ -2671,7 +3141,7 @@ function renderPredictTab() {
   `).join('');
 }
 
-// === 設定判別からの閉店データ受け取り（店舗確認＆1タップ切替付き） ===
+// === 設定判別からの閉店データ受け取り（店舗確認＆1タップ切替・非表示機種自動復帰付き） ===
 function switchStoreFromHandoff(storeId) {
   state.lastStoreId = storeId;
   saveState(false);
@@ -2694,11 +3164,22 @@ function checkIncomingHandoff() {
   const reg = params.get('reg');
   const diff = params.get('diff');
 
+  let restoredMachNote = '';
   if (machName) {
-    const hitM = state.machines.find(m => normStr(m.name) === normStr(machName));
+    let hitM = state.machines.find(m => normStr(m.name) === normStr(machName));
+    if (!hitM) {
+      const defHit = DEFAULT_MACHINES_LIST.find(d => normStr(d.name) === normStr(machName));
+      if (defHit) {
+        state.machines.push({ ...defHit });
+        state.hiddenDefaultMachineIds = (state.hiddenDefaultMachineIds || []).filter(id => id !== defHit.id);
+        hitM = defHit;
+        saveState(false);
+        restoredMachNote = `<br>※非表示／アーカイブ済の「${escapeHtml(defHit.name)}」を再表示して選択しました。`;
+      }
+    }
     if (hitM) {
       state.lastMachineId = hitM.id;
-      document.getElementById('machineSelect').value = hitM.id;
+      updateMachineTriggerUI();
     }
   }
 
@@ -2719,7 +3200,7 @@ function checkIncomingHandoff() {
 
   document.getElementById('handoffBanner').innerHTML = `
     <div class="alert good">
-      <strong>設定判別からデータを仮セットしました:</strong> 対象店舗（現在: <strong>${escapeHtml(getCurrentStore().name)}</strong>）と稼働日を確認してから「この台を登録 / 更新」を押してください。${storeSwitchHtml}
+      <strong>設定判別からデータを仮セットしました:</strong> 対象店舗（現在: <strong>${escapeHtml(getCurrentStore().name)}</strong>）と稼働日を確認してから「この台を登録 / 更新」を押してください。${restoredMachNote}${storeSwitchHtml}
     </div>
   `;
 
@@ -2845,8 +3326,9 @@ function handleImportJSON(e) {
           if (hit) {
             machIdMap[pm.id] = hit.id;
           } else {
-            const nid = 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+            const nid = DEFAULT_MACHINES_LIST.some(d => d.id === pm.id) ? pm.id : ('m_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5));
             state.machines.push({ ...pm, id: nid });
+            state.hiddenDefaultMachineIds = (state.hiddenDefaultMachineIds || []).filter(id => id !== nid);
             machIdMap[pm.id] = nid;
           }
         });
@@ -3078,6 +3560,7 @@ function clearAllData() {
   state = {
     stores: [{ id: 's1', name: 'マイホール1' }],
     machines: cloneDefaultMachines(),
+    hiddenDefaultMachineIds: [],
     records: [],
     islands: {},
     specialRules: {},
@@ -3095,6 +3578,7 @@ function clearAllData() {
 
 function refreshAllViews() {
   renderBackupAlert();
+  updateMachineTriggerUI();
   updateInputLabels();
   updatePeriodInfoBar();
   renderRecentDateChips();
@@ -3110,6 +3594,7 @@ if (!DEFAULT_MACHINES_LIST.length) {
 
 applyTestEnvUI();
 loadUiMode();
+loadFavMachines();
 loadState();
 populateSelectors();
 document.getElementById('inDate').value = todayStr();
