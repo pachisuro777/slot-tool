@@ -475,13 +475,10 @@
     <span class="period-info" id="periodInfoText"></span>
   </div>
 
-  <!-- タブ1：データ入力 -->
+<!-- タブ1：データ入力 -->
   <section id="panel-input" class="panel active">
     <div class="card">
-      <h2>
-        <span>稼働日・日区分</span>
-        <button type="button" class="small primary" onclick="openBulkModal()">スマート一括取込 / OCR</button>
-      </h2>
+      <h2>稼働日・日区分</h2>
       <div class="form-grid">
         <div class="field">
           <label>稼働日</label>
@@ -498,6 +495,9 @@
         </div>
       </div>
       <div class="quick-chip-row" id="recentDateChips"></div>
+      <div class="btn-row">
+        <button type="button" class="primary" onclick="openBulkModal()">スマート一括取込 / 画像OCR</button>
+      </div>
     </div>
 
     <div class="card">
