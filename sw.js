@@ -1,12 +1,11 @@
-const CACHE_NAME = 'slot-tools-v2.4.2';
-const NETWORK_TIMEOUT_MS = 2500;
-
-const CORE_ASSETS = [
+const CACHE_NAME = 'slot-tools-v2.6.0';
+const PRECACHE_URLS = [
   './',
   './index.html',
   './estimator.html',
   './log.html',
   './help.html',
+  './machines-data.js',
   './ocr-engine.js',
   './qr-engine.js',
   './manifest.json',
@@ -14,68 +13,66 @@ const CORE_ASSETS = [
   './icon-512.png'
 ];
 
+function normalizedCacheKey(request) {
+  const url = new URL(request.url);
+  url.search = '';
+  return url.toString();
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS))
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(PRECACHE_URLS))
+      .then(() => self.skipWaiting())
   );
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
+    caches.keys()
+      .then((keys) => Promise.all(
+        keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
+      ))
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
-
-function normalizeCacheKey(request) {
-  const url = new URL(request.url);
-  url.search = '';
-  url.hash = '';
-  return new Request(url.toString(), { method: 'GET' });
-}
-
-function fetchWithTimeout(request, timeoutMs) {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('Network timeout')), timeoutMs);
-    fetch(request)
-      .then((res) => {
-        clearTimeout(timer);
-        resolve(res);
-      })
-      .catch((err) => {
-        clearTimeout(timer);
-        reject(err);
-      });
-  });
-}
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
+  // 外部オリジン（Tesseract CDN等）および /test/ テスト環境はキャッシュ対象外
+  if (url.origin !== self.location.origin || /\/test(\/|$)/i.test(url.pathname)) {
+    return;
+  }
 
-  const cacheKey = normalizeCacheKey(req);
+  const cacheKey = normalizedCacheKey(req);
+
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(cacheKey, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(cacheKey).then((hit) => hit || caches.match('./index.html')))
+    );
+    return;
+  }
 
   event.respondWith(
-    fetchWithTimeout(req, NETWORK_TIMEOUT_MS)
-      .then((networkRes) => {
-        if (networkRes && networkRes.status === 200 && networkRes.type === 'basic') {
-          const clone = networkRes.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(cacheKey, clone));
+    fetch(req)
+      .then((res) => {
+        if (res && res.status === 200) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(cacheKey, copy));
         }
-        return networkRes;
+        return res;
       })
-      .catch(() =>
-        caches.match(cacheKey).then((cached) => {
-          if (cached) return cached;
-          if (req.mode === 'navigate') return caches.match('./index.html');
-          return new Response('', { status: 504, statusText: 'Offline' });
-        })
-      )
+      .catch(() => caches.match(cacheKey))
   );
 });
