@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>設定期待度計算ツール v2.6.0</title>
+<title>設定期待度計算ツール v2.6.1</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -24,7 +24,6 @@
     --red: #ef4444;
     --red-bg: rgba(239, 68, 68, 0.16);
     --radius: 10px;
-    --header-h: 96px;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body {
@@ -132,6 +131,20 @@
   }
   .info-search-btn:active { opacity: 0.75; }
 
+  /* 判定カード内3列サマリー（シンプル・詳細共通） */
+  .summary-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    text-align: center; margin-bottom: 10px;
+  }
+  .sum-card {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 4px;
+  }
+  .sum-item .s-lbl { font-size: 10px; color: var(--muted); }
+  .sum-item .s-val { font-size: 16px; font-weight: 800; color: var(--accent); margin-top: 2px; }
+  .sum-item .s-val.pos { color: #4ade80; }
+  .sum-item .s-val.neg { color: #f87171; }
+
   .verdict-box {
     border-radius: 9px; padding: 10px 12px; margin-bottom: 12px;
     border: 1px solid var(--border); background: var(--bg);
@@ -186,20 +199,6 @@
     .gnav-item { padding: 10px 4px; font-size: 12px; }
     .mode-seg-btn { padding: 4px 7px; font-size: 10px; }
   }
-
-  .sticky-summary {
-    position: sticky; top: var(--header-h, 96px); z-index: 50;
-    background: rgba(15, 23, 42, 0.96);
-    backdrop-filter: blur(6px);
-    border-bottom: 1px solid var(--border);
-    padding: 8px 12px;
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
-    text-align: center;
-  }
-  .sum-item .s-lbl { font-size: 10px; color: var(--muted); }
-  .sum-item .s-val { font-size: 16px; font-weight: 800; color: var(--accent); }
-  .sum-item .s-val.pos { color: #4ade80; }
-  .sum-item .s-val.neg { color: #f87171; }
 
   .container { max-width: 720px; margin: 0 auto; padding: 12px; }
 
@@ -256,7 +255,7 @@
     background: var(--accent-dark); color: #fff; border-color: var(--accent);
   }
 
-  /* 3台比較スロット（詳細: Slot A〜C / シンプル: 候補1〜3） */
+  /* 3台比較スロット（詳細モード専用: Slot A〜C） */
   .slot-section {
     margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
   }
@@ -291,11 +290,6 @@
     display: inline-block; font-size: 9px; font-weight: 700; padding: 0 4px;
     border-radius: 4px; background: var(--amber-bg); color: #fbbf24;
     border: 1px solid rgba(245, 158, 11, 0.45); margin-top: 1px;
-  }
-  .slot-rec-tag {
-    display: inline-block; font-size: 9px; font-weight: 800; padding: 0 5px;
-    border-radius: 999px; background: var(--green-bg); color: #4ade80;
-    border: 1px solid rgba(34, 197, 94, 0.55); margin-top: 2px;
   }
   .slot-label-row {
     display: flex; align-items: center; gap: 6px; margin-top: 7px; flex-wrap: wrap;
@@ -666,11 +660,11 @@
 </head>
 <body>
 
-<header id="appHeader">
+<header>
   <div class="header-top">
     <div class="title-wrap">
       <h1>設定期待度計算</h1>
-      <span class="ver-badge">v2.6.0</span>
+      <span class="ver-badge">v2.6.1</span>
     </div>
     <div class="header-right">
       <button type="button" class="small adv-only" onclick="openCustomModal()">＋機種管理</button>
@@ -684,21 +678,6 @@
     <a class="gnav-item" href="log.html">実戦収支</a>
   </nav>
 </header>
-
-<div class="sticky-summary">
-  <div class="sum-item">
-    <div class="s-lbl" id="sumLblHigh4">設定4以上 (Slot A)</div>
-    <div class="s-val" id="sumHigh4">-</div>
-  </div>
-  <div class="sum-item">
-    <div class="s-lbl">設定5・6</div>
-    <div class="s-val" id="sumHigh56">-</div>
-  </div>
-  <div class="sum-item">
-    <div class="s-lbl">期待機械割<button type="button" class="q-btn" onclick="openGlossary('payout')">?</button></div>
-    <div class="s-val" id="sumPayout">-</div>
-  </div>
-</div>
 
 <div class="container">
   <!-- シンプル / 詳細モード切替バー -->
@@ -741,42 +720,37 @@
       </div>
     </div>
 
-    <!-- スナップ設定判別（Snap Judge）起動バナー -->
-    <div style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
+    <!-- スナップ設定判別（Snap Judge）起動バナー（詳細モード専用） -->
+    <div class="adv-only" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
       <button type="button" class="ocr-hero-btn" onclick="openOcrEstModal()">
         <div>
           <div class="ocr-hero-title">スナップ設定判別（Snap Judge）</div>
-          <div class="ocr-hero-sub adv-only">カメラ・画像から即座に簡易ベイズ推定（1タップ転記対応）</div>
-          <div class="ocr-hero-sub simple-only">データランプの写真から数値を自動読取して即判別</div>
-          <div class="ocr-hero-sub adv-only" style="color:#fde68a;margin-top:3px;">※上の「対象機種」「ホール配分モデル」を設定してから起動してください</div>
+          <div class="ocr-hero-sub">カメラ・画像から即座に簡易ベイズ推定（1タップ転記対応）</div>
+          <div class="ocr-hero-sub" style="color:#fde68a;margin-top:3px;">※上の「対象機種」「ホール配分モデル」を設定してから起動してください</div>
         </div>
         <span class="ocr-hero-badge">起動 →</span>
       </button>
     </div>
 
-    <!-- 同一機種内 3台比較スロット（詳細: Slot A〜C / シンプル: 候補1〜3） -->
-    <div class="slot-section">
-      <div class="slot-head adv-only">
+    <!-- 同一機種内 3台比較スロット（詳細モード専用: Slot A〜C） -->
+    <div class="slot-section adv-only">
+      <div class="slot-head">
         <span>複数台比較スロット（最大3台を同時保持）</span>
         <div class="slot-head-right">
           <span id="activeSlotHint" style="color:var(--accent);font-weight:700;">Slot A を編集中</span>
           <button type="button" class="small danger" style="padding:2px 6px;" onclick="clearAllSlots(false)">全クリア</button>
         </div>
       </div>
-      <div class="slot-head simple-only">
-        <span>空き台比較（最大3台・タップで切替）</span>
-        <span id="simpleSlotHint" style="color:var(--accent);font-weight:700;">候補1 を表示中</span>
-      </div>
-      <div id="staleSlotBanner" class="stale-slot-bar adv-only"></div>
+      <div id="staleSlotBanner" class="stale-slot-bar"></div>
       <div class="slot-tabs" id="slotTabs"></div>
-      <div class="slot-label-row adv-only">
+      <div class="slot-label-row">
         <input type="text" id="slotLabelInput" placeholder="台番・メモ（例: 101 / 101番台 / 角台 101）" oninput="onSlotLabelInput(this.value)">
         <span class="slot-store-pill" id="slotStorePill">
           <span id="slotStoreText"></span>
           <button type="button" class="slot-store-clear" title="連携店舗を解除" onclick="clearActiveSlotStore()">×</button>
         </span>
       </div>
-      <div class="compare-box adv-only" id="slotCompareBox" style="display:none;"></div>
+      <div class="compare-box" id="slotCompareBox" style="display:none;"></div>
     </div>
 
     <div class="counter-launch-bar adv-only" id="counterLaunchBar">
@@ -833,6 +807,23 @@
   <!-- 判定結果 -->
   <div class="card">
     <h2><span>設定別 事後確率（ベイズ推定）<button type="button" class="q-btn" onclick="openGlossary('bayes')">?</button></span></h2>
+
+    <!-- 設定判定サマリー（シンプル・詳細共通・カード内配置） -->
+    <div class="summary-grid">
+      <div class="sum-item sum-card">
+        <div class="s-lbl" id="sumLblHigh4">設定4以上 (Slot A)</div>
+        <div class="s-val" id="sumHigh4">-</div>
+      </div>
+      <div class="sum-item sum-card">
+        <div class="s-lbl">設定5・6</div>
+        <div class="s-val" id="sumHigh56">-</div>
+      </div>
+      <div class="sum-item sum-card">
+        <div class="s-lbl">期待機械割<button type="button" class="q-btn" onclick="openGlossary('payout')">?</button></div>
+        <div class="s-val" id="sumPayout">-</div>
+      </div>
+    </div>
+
     <!-- ひとこと判定カード（空き台選び＆実戦両用） -->
     <div id="verdictBox" class="verdict-box info"></div>
     <div id="resultBars"></div>
@@ -946,7 +937,7 @@
 </div>
 
 <footer>
-  多機種対応・設定期待度計算ツール v2.6.0 ｜ 入力値（最大3台分）・カスタム機種は端末内へ自動保存されます
+  多機種対応・設定期待度計算ツール v2.6.1 ｜ 入力値・カスタム機種は端末内へ自動保存されます
 </footer>
 
 <!-- 用語解説ポップアップモーダル -->
@@ -1094,7 +1085,7 @@
   </div>
 </div>
 
-<!-- スナップ設定判別（Snap Judge）モーダル（データ非保存・1タップ転記対応） -->
+<!-- スナップ設定判別（Snap Judge）モーダル（詳細モード専用・1タップ転記対応） -->
 <div id="ocrEstModal" class="modal-backdrop">
   <div class="modal">
     <h2>
@@ -1227,7 +1218,6 @@ const LOG_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_personal_log_v1
 const UI_MODE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_ui_mode_v1';
 const SLOT_COUNT = 3;
 const SLOT_NAMES = ['Slot A', 'Slot B', 'Slot C'];
-const SIMPLE_SLOT_NAMES = ['候補1', '候補2', '候補3'];
 const REQUIRED_PRIMARY_IDS = ['games', 'big', 'reg', 'atHit', 'bonus'];
 
 const MACHINES = (window.SlotMachinesData && window.SlotMachinesData.MACHINES) || {};
@@ -1271,7 +1261,7 @@ let renderedRecentKeys = [];
 let mcDebounceTimer = null;
 let cmImportCandidates = [];
 
-// OCR簡易判定モーダル用（メモリ上のみ・非保存・1タップ転記対応）
+// OCR簡易判定モーダル用（詳細モード専用・メモリ上のみ・非保存・1タップ転記対応）
 let ocrEstImg = null;
 let ocrEstPreset = 'light';
 let ocrEstTempInputs = {};
@@ -1331,12 +1321,24 @@ function loadUiMode() {
 }
 
 function setUiMode(mode) {
-  currentUiMode = mode === 'simple' ? 'simple' : 'detail';
+  const next = mode === 'simple' ? 'simple' : 'detail';
+  if (next === currentUiMode) return;
+  saveDraft();
+  currentUiMode = next;
   try { localStorage.setItem(UI_MODE_KEY, currentUiMode); } catch (e) {}
-  if (currentUiMode === 'simple' && currentPreset === 'flat') {
-    currentPreset = 'strict';
-    if (draftStore.presets) draftStore.presets[currentMachineKey] = 'strict';
-    document.querySelectorAll('.preset-btn[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === 'strict'));
+  if (currentUiMode === 'simple') {
+    if (currentPreset === 'flat') {
+      currentPreset = 'strict';
+      if (draftStore.presets) draftStore.presets[currentMachineKey] = 'strict';
+      document.querySelectorAll('.preset-btn[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === 'strict'));
+    }
+    if (currentSlotIdx !== 0) {
+      currentSlotIdx = 0;
+      inputs = { ...getActiveSlot().inputs };
+      diffHelperOpen = false;
+      renderMachineUI();
+      syncAtSimInputsFromState();
+    }
   }
   applyUiMode();
   recalc(currentUiMode === 'detail');
@@ -1349,7 +1351,6 @@ function applyUiMode() {
   const bD = document.getElementById('modeBtnDetail');
   if (bS) bS.classList.toggle('active', isSimple);
   if (bD) bD.classList.toggle('active', !isSimple);
-  syncHeaderHeight();
 }
 
 function openGlossary(key) {
@@ -1386,13 +1387,6 @@ function readLocalJsonSafe(key) {
     return raw ? JSON.parse(raw) : null;
   } catch (e) {
     return null;
-  }
-}
-
-function syncHeaderHeight() {
-  const hdr = document.getElementById('appHeader');
-  if (hdr) {
-    document.documentElement.style.setProperty('--header-h', hdr.offsetHeight + 'px');
   }
 }
 
@@ -1512,9 +1506,7 @@ function getActiveSlot() {
 }
 
 function slotDisplayName(idx, slotObj) {
-  if (currentUiMode === 'simple') {
-    return SIMPLE_SLOT_NAMES[idx] || `候補${idx + 1}`;
-  }
+  if (currentUiMode === 'simple') return '';
   const lbl = (slotObj && slotObj.label || '').trim();
   return lbl ? lbl : (SLOT_NAMES[idx] || `Slot ${idx + 1}`);
 }
@@ -1558,7 +1550,6 @@ function applyTestEnvUI() {
     badge.textContent = 'TEST';
     wrap.appendChild(badge);
   }
-  syncHeaderHeight();
 }
 
 function recordRecentMachine(key) {
@@ -1620,7 +1611,7 @@ function loadDraft() {
     currentPreset = 'strict';
     draftStore.presets[currentMachineKey] = 'strict';
   }
-  currentSlotIdx = Number(draftStore.activeSlotByMachine[currentMachineKey]) || 0;
+  currentSlotIdx = currentUiMode === 'simple' ? 0 : (Number(draftStore.activeSlotByMachine[currentMachineKey]) || 0);
   if (currentSlotIdx < 0 || currentSlotIdx >= SLOT_COUNT) currentSlotIdx = 0;
   const slot = getActiveSlot();
   inputs = { ...slot.inputs };
@@ -1682,12 +1673,20 @@ function checkIncomingHandoff() {
       const m = getMachine(currentMachineKey);
       const slots = ensureMachineSlots(currentMachineKey);
 
-      let targetIdx = slots.findIndex(s => isSlotEmpty(m, s));
-      if (targetIdx < 0) {
-        const staleIdx = slots.findIndex(s => isSlotStale(m, s));
-        if (staleIdx >= 0 && confirm(`空きスロットがありません。\n過去日データの「${slotDisplayName(staleIdx, slots[staleIdx])}」をクリアして共有データを読み込みますか？`)) {
-          slots[staleIdx] = makeEmptySlot();
-          targetIdx = staleIdx;
+      let targetIdx = -1;
+      if (currentUiMode === 'simple') {
+        if (!hasSlotData(m, slots[0], true) || confirm('現在の入力データを上書きして、共有データを読み込みますか？')) {
+          slots[0] = makeEmptySlot();
+          targetIdx = 0;
+        }
+      } else {
+        targetIdx = slots.findIndex(s => isSlotEmpty(m, s));
+        if (targetIdx < 0) {
+          const staleIdx = slots.findIndex(s => isSlotStale(m, s));
+          if (staleIdx >= 0 && confirm(`空きスロットがありません。\n過去日データの「${slotDisplayName(staleIdx, slots[staleIdx])}」をクリアして共有データを読み込みますか？`)) {
+            slots[staleIdx] = makeEmptySlot();
+            targetIdx = staleIdx;
+          }
         }
       }
 
@@ -1741,13 +1740,15 @@ function checkIncomingHandoff() {
 
         const needsDetail = hasAdvParam || restoredDetailCount > 0 || sl.cherryAcc !== '1.0';
         const switchedDetail = forceDetailModeForHandoffIfNeeded(needsDetail);
-        const slotLbl = currentUiMode === 'simple' ? SIMPLE_SLOT_NAMES[targetIdx] : SLOT_NAMES[targetIdx];
+        const slotTxt = currentUiMode === 'simple' ? '' : ` を「${SLOT_NAMES[targetIdx]}」へ`;
         const unitTxt = unitNum !== null ? `（${unitNum}番台）` : '';
         const modeNote = switchedDetail ? '（詳細要素を含むため詳細モードへ自動切替しました）' : '';
         const detailNote = restoredDetailCount > 0 ? `・詳細小役${restoredDetailCount}項目含む` : '';
-        bannerEl.innerHTML = `<div class="alert good"><strong>共有速報・QRから復元しました:</strong> ${escapeHtml(m.name)}${unitTxt} を「${slotLbl}」へセットしました${detailNote}${modeNote}。</div>`;
+        bannerEl.innerHTML = `<div class="alert good"><strong>共有速報・QRから復元しました:</strong> ${escapeHtml(m.name)}${unitTxt}${slotTxt}セットしました${detailNote}${modeNote}。</div>`;
       } else {
-        bannerEl.innerHTML = `<div class="alert warn"><strong>空きスロットなし:</strong> 既存データ保護のため共有データの自動セットを中止しました。不要なスロットをクリアして再度読み込んでください。</div>`;
+        bannerEl.innerHTML = currentUiMode === 'simple'
+          ? `<div class="alert warn"><strong>読み込みキャンセル:</strong> 現在の入力データを保護しました。</div>`
+          : `<div class="alert warn"><strong>空きスロットなし:</strong> 既存データ保護のため共有データの自動セットを中止しました。不要なスロットをクリアして再度読み込んでください。</div>`;
       }
     } else {
       bannerEl.innerHTML = `<div class="alert warn"><strong>共有データ復元不可:</strong> 対応する機種が見つかりませんでした。</div>`;
@@ -1894,10 +1895,16 @@ function clearActiveSlotStore() {
 }
 
 function renderSlotTabsAndCompare() {
+  const isSimple = currentUiMode === 'simple';
+  if (isSimple) {
+    document.getElementById('primarySlotTag').textContent = '';
+    document.getElementById('sumLblHigh4').textContent = '設定4以上';
+    return;
+  }
+
   const m = getMachine(currentMachineKey);
   const slots = ensureMachineSlots(currentMachineKey);
-  const isSimple = currentUiMode === 'simple';
-  const priorArr = m.priors[isSimple && currentPreset === 'flat' ? 'strict' : currentPreset];
+  const priorArr = m.priors[currentPreset];
   const curSlot = slots[currentSlotIdx];
 
   const lblIn = document.getElementById('slotLabelInput');
@@ -1918,15 +1925,13 @@ function renderSlotTabsAndCompare() {
   const curDisp = slotDisplayName(currentSlotIdx, curSlot);
   const actHint = document.getElementById('activeSlotHint');
   if (actHint) actHint.textContent = `${curDisp} を編集中`;
-  const simpHint = document.getElementById('simpleSlotHint');
-  if (simpHint) simpHint.textContent = `${curDisp} を表示中`;
   document.getElementById('primarySlotTag').textContent = curDisp;
   document.getElementById('sumLblHigh4').textContent = `設定4以上 (${curDisp})`;
 
   const staleSlots = slots.map((s, idx) => ({ idx, s })).filter(x => isSlotStale(m, x.s));
   const staleBar = document.getElementById('staleSlotBanner');
   if (staleBar) {
-    if (!isSimple && staleSlots.length > 0) {
+    if (staleSlots.length > 0) {
       const dateLabels = [...new Set(staleSlots.map(x => x.s.updatedDate ? x.s.updatedDate.slice(5).replace('-', '/') : '日付不明'))];
       staleBar.classList.add('show');
       staleBar.innerHTML = `
@@ -1940,8 +1945,8 @@ function renderSlotTabsAndCompare() {
   }
 
   const summaries = slots.map((s, idx) => {
-    const activeData = hasSlotData(m, s, isSimple);
-    const stale = !isSimple && isSlotStale(m, s);
+    const activeData = hasSlotData(m, s, false);
+    const stale = isSlotStale(m, s);
     const shortDate = stale ? (s.updatedDate ? s.updatedDate.slice(5).replace('-', '/') : '過去') : '';
     let allowed = m.settings;
     if (m.confirms && m.confirms.length > 0) {
@@ -1949,7 +1954,7 @@ function renderSlotTabsAndCompare() {
       if (m.confirms[cIdx] && m.confirms[cIdx].allowed) allowed = m.confirms[cIdx].allowed;
     }
     const chAcc = Number(s.cherryAcc) || 1.0;
-    const res = computePosteriorFor(m, priorArr, allowed, 0, s.inputs, chAcc, isSimple);
+    const res = computePosteriorFor(m, priorArr, allowed, 0, s.inputs, chAcc, false);
     return {
       idx,
       slot: s,
@@ -1969,26 +1974,22 @@ function renderSlotTabsAndCompare() {
 
   document.getElementById('slotTabs').innerHTML = summaries.map(sm => {
     const isAct = sm.idx === currentSlotIdx;
-    const isBest = bestPayout !== null && sm.hasData && Math.abs(sm.expPayout - bestPayout) < 0.001;
     const subTxt = !sm.hasData
       ? '未入力'
-      : (isSimple
-          ? `4以上 ${(sm.p4plus * 100).toFixed(0)}%`
-          : `${sm.expPayout.toFixed(1)}% / 4+ ${(sm.p4plus * 100).toFixed(0)}%`);
+      : `${sm.expPayout.toFixed(1)}% / 4+ ${(sm.p4plus * 100).toFixed(0)}%`;
     const subCls = !sm.hasData ? '' : (sm.expPayout >= 100 ? 'num-pos' : 'num-neg');
     const dateBadge = sm.stale ? `<span class="slot-date-tag">${sm.shortDate}</span>` : '';
-    const recBadge = (isSimple && isBest) ? `<span class="slot-rec-tag">おすすめ</span>` : '';
     return `
       <button type="button" class="slot-tab ${isAct ? 'active' : ''}" onclick="switchSlot(${sm.idx})">
         <span class="slot-tab-name">${escapeHtml(sm.name)}</span>
         <span class="slot-tab-sub ${subCls}">${subTxt}</span>
-        ${recBadge}${dateBadge}
+        ${dateBadge}
       </button>
     `;
   }).join('');
 
   const cmpBox = document.getElementById('slotCompareBox');
-  if (!isSimple && filled.length >= 2) {
+  if (filled.length >= 2) {
     cmpBox.style.display = 'block';
     cmpBox.innerHTML = `
       <div class="compare-title">
@@ -2370,7 +2371,7 @@ function onMachineChange() {
     currentPreset = 'strict';
     draftStore.presets[currentMachineKey] = 'strict';
   }
-  currentSlotIdx = Number(draftStore.activeSlotByMachine && draftStore.activeSlotByMachine[currentMachineKey]) || 0;
+  currentSlotIdx = currentUiMode === 'simple' ? 0 : (Number(draftStore.activeSlotByMachine && draftStore.activeSlotByMachine[currentMachineKey]) || 0);
   if (currentSlotIdx < 0 || currentSlotIdx >= SLOT_COUNT) currentSlotIdx = 0;
   const slot = getActiveSlot();
   inputs = { ...slot.inputs };
@@ -2401,7 +2402,7 @@ function resetInputs() {
   syncAtSimInputsFromState();
   recalc(currentUiMode === 'detail');
   saveDraft();
-  showToast(`${disp} の入力をリセットしました`);
+  showToast(disp ? `${disp} の入力をリセットしました` : '入力をリセットしました');
 }
 
 function onConfirmChange() {
@@ -3406,7 +3407,7 @@ function recalc(shouldRunMc) {
   saveDraft();
 }
 
-// === 片手小役カウンター（案B：Screen Wake Lock API 画面消灯防止対応） ===
+// === 片手小役カウンター（Screen Wake Lock API 画面消灯防止対応） ===
 function updateOcWakeUI() {
   const btn = document.getElementById('ocWakeToggle');
   if (!btn) return;
@@ -3663,9 +3664,9 @@ function renderOneHandCounterBody() {
   }).join('');
 }
 
-// === スナップ設定判別（Snap Judge・案A：現在のスロットへ1タップ転記対応） ===
+// === スナップ設定判別（Snap Judge・詳細モード専用・1タップ転記対応） ===
 function getOcrEstFields(m) {
-  return m.primary.filter(f => currentUiMode === 'simple' ? REQUIRED_PRIMARY_IDS.includes(f.id) : f.id !== 'diff');
+  return m.primary.filter(f => f.id !== 'diff');
 }
 
 function getOcrEstFilterOpts() {
@@ -3906,9 +3907,8 @@ function recalcOcrEst() {
     return;
   }
 
-  const effPreset = (currentUiMode === 'simple' && currentPreset === 'flat') ? 'strict' : currentPreset;
-  const priorArr = m.priors[effPreset];
-  const { probs, p4plus, p56, expPayout } = computePosteriorFor(m, priorArr, m.settings, 0, ocrEstTempInputs, 1.0, currentUiMode === 'simple');
+  const priorArr = m.priors[currentPreset];
+  const { probs, p4plus, p56, expPayout } = computePosteriorFor(m, priorArr, m.settings, 0, ocrEstTempInputs, 1.0, false);
 
   document.getElementById('ocrEstP4').textContent = (p4plus * 100).toFixed(1) + '%';
   document.getElementById('ocrEstP56').textContent = (p56 * 100).toFixed(1) + '%';
@@ -3957,7 +3957,7 @@ function transferOcrToSlot() {
   closeOcrEstModal();
   renderMachineUI();
   syncAtSimInputsFromState();
-  recalc(currentUiMode === 'detail');
+  recalc(true);
   saveDraft();
   showToast(`「${slotDisp}」へ数値を転記しました`);
 }
@@ -4244,7 +4244,7 @@ function renderStatusShareCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v2.6.0 ｜ ベイズ推定による設定期待度', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v2.6.1 ｜ ベイズ推定による設定期待度', 38, H - 28);
 }
 
 function openShareStatusModal() {
@@ -4781,9 +4781,6 @@ if (!Object.keys(MACHINES).length) {
 
 applyTestEnvUI();
 loadUiMode();
-syncHeaderHeight();
-window.addEventListener('resize', syncHeaderHeight);
-window.addEventListener('load', syncHeaderHeight);
 loadCustomMachines();
 loadDraft();
 checkIncomingHandoff();
