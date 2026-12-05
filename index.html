@@ -513,13 +513,6 @@
 </header>
 
 <div class="container">
-  <div class="mode-bar">
-    <span class="mode-bar-lbl">表示切替</span>
-    <div class="mode-seg">
-      <button type="button" class="mode-seg-btn" id="modeBtnSimple" onclick="setUiMode('simple')">シンプルモード</button>
-      <button type="button" class="mode-seg-btn active" id="modeBtnDetail" onclick="setUiMode('detail')">詳細モード</button>
-    </div>
-  </div>
 
   <div id="backupAlertArea"></div>
   <div id="handoffBanner"></div>
@@ -1276,7 +1269,6 @@ const IS_TEST_ENV = /\/test(\/|$)/i.test(window.location.pathname);
 const STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_predictor_v1_data';
 const LOG_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_personal_log_v1_data';
 const CUSTOM_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_estimator_custom_machines_v1';
-const UI_MODE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_ui_mode_v1';
 const FAV_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_fav_machines_v1';
 const FULL_BUNDLE_TYPE = 'slot_tools_full_backup_v1';
 const FULL_BUNDLE_TYPE_ALT = 'neraidai_slot_tools_full_bundle_v1';
@@ -1451,30 +1443,6 @@ function toggleFavMachine(name, e) {
   saveFavMachines();
   updateMachineTriggerUI();
   renderMachinePickerList();
-}
-
-function loadUiMode() {
-  let saved = 'detail';
-  try {
-    saved = localStorage.getItem(UI_MODE_KEY) === 'simple' ? 'simple' : 'detail';
-  } catch (e) {}
-  const bS = document.getElementById('modeBtnSimple');
-  const bD = document.getElementById('modeBtnDetail');
-  if (bS) bS.classList.toggle('active', saved === 'simple');
-  if (bD) bD.classList.toggle('active', saved !== 'simple');
-}
-
-function setUiMode(mode) {
-  const next = mode === 'simple' ? 'simple' : 'detail';
-  try { localStorage.setItem(UI_MODE_KEY, next); } catch (e) {}
-  if (next === 'simple') {
-    window.location.href = 'estimator.html';
-    return;
-  }
-  const bS = document.getElementById('modeBtnSimple');
-  const bD = document.getElementById('modeBtnDetail');
-  if (bS) bS.classList.remove('active');
-  if (bD) bD.classList.add('active');
 }
 
 function openGlossary(key) {
@@ -4433,7 +4401,6 @@ if (!DEFAULT_MACHINES_LIST.length) {
 }
 
 applyTestEnvUI();
-loadUiMode();
 loadFavMachines();
 loadState();
 populateSelectors();
