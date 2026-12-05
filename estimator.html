@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>設定期待度計算ツール v2.7.1</title>
+<title>設定期待度計算ツール v2.7.2</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -224,23 +224,6 @@
   .verdict-box.info .verdict-title { color: #38bdf8; }
   .verdict-desc { font-size: 12px; color: var(--text); line-height: 1.45; }
 
-  .ocr-hero-btn {
-    width: 100%; padding: 11px 13px;
-    border-radius: 10px;
-    background: linear-gradient(135deg, rgba(14, 165, 233, 0.22) 0%, rgba(34, 197, 94, 0.18) 100%);
-    border: 1px solid rgba(56, 189, 248, 0.65);
-    color: #f8fafc;
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    text-align: left;
-    box-shadow: 0 3px 10px rgba(2, 132, 199, 0.22);
-  }
-  .ocr-hero-title { font-size: 13px; font-weight: 800; color: #38bdf8; }
-  .ocr-hero-sub { font-size: 11px; color: #cbd5e1; font-weight: 500; margin-top: 2px; line-height: 1.35; }
-  .ocr-hero-badge {
-    font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
-    background: var(--accent-dark); color: #fff; white-space: nowrap; flex-shrink: 0;
-  }
-
   button, .file-btn {
     font-family: inherit; font-size: 12px; font-weight: 600;
     border: 1px solid var(--border); border-radius: 8px;
@@ -257,8 +240,12 @@
   button:disabled { opacity: 0.45; cursor: not-allowed; }
   input[type="file"] { display: none; }
   @media (max-width: 420px) {
-    h1 { font-size: 13px; }
-    .header-right button, .header-right .help-link { padding: 4px 6px; font-size: 11px; }
+    .header-top { gap: 4px; }
+    .title-wrap { gap: 4px; min-width: 0; }
+    h1 { font-size: 12px; }
+    .ver-badge, .test-badge { font-size: 9px; padding: 1px 5px; }
+    .header-right { gap: 3px; }
+    .header-right button, .header-right .help-link { padding: 4px 5px; font-size: 10px; }
     .gnav-item { padding: 10px 4px; font-size: 12px; }
     .mode-seg-btn { padding: 4px 7px; font-size: 10px; }
   }
@@ -565,6 +552,15 @@
     z-index: 120; align-items: center; justify-content: center; padding: 12px;
   }
   .modal-backdrop.open { display: flex; }
+  #machinePickerModal { z-index: 130; }
+  .ocr-setup-box {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px; margin-bottom: 10px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .ocr-setup-lbl { font-size: 11px; color: var(--muted); font-weight: 700; margin-bottom: 3px; }
+  .ocr-setup-box .picker-trigger { padding: 7px 10px; font-size: 13px; }
+  .ocr-setup-box .preset-row { margin-top: 0; grid-template-columns: repeat(3, 1fr) !important; }
   .modal {
     background: var(--card); border: 1px solid var(--border);
     border-radius: var(--radius); width: 100%; max-width: 480px;
@@ -720,9 +716,10 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>設定期待度計算</h1>
-      <span class="ver-badge">v2.7.1</span>
+      <span class="ver-badge">v2.7.2</span>
     </div>
     <div class="header-right">
+      <button type="button" class="small" onclick="openOcrEstModal()">📷Snap</button>
       <button type="button" class="small adv-only" onclick="openCustomModal()">＋機種管理</button>
       <button type="button" class="small" onclick="resetInputs()">リセット</button>
       <a class="help-link" href="help.html">ガイド</a>
@@ -778,17 +775,6 @@
         </button>
         <button class="preset-btn adv-only" data-preset="flat" onclick="setPreset('flat')">フラット(均等)</button>
       </div>
-    </div>
-
-    <div class="adv-only" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
-      <button type="button" class="ocr-hero-btn" onclick="openOcrEstModal()">
-        <div>
-          <div class="ocr-hero-title">スナップ設定判別（Snap Judge）</div>
-          <div class="ocr-hero-sub">カメラ・画像から即座に簡易ベイズ推定（1タップ転記対応）</div>
-          <div class="ocr-hero-sub" style="color:#fde68a;margin-top:3px;">※上の「対象機種」「ホール配分モデル」を設定してから起動してください</div>
-        </div>
-        <span class="ocr-hero-badge">起動 →</span>
-      </button>
     </div>
 
     <div class="slot-section adv-only">
@@ -987,7 +973,7 @@
 </div>
 
 <footer>
-  多機種対応・設定期待度計算ツール v2.7.1 ｜ 入力値・カスタム機種は端末内へ自動保存されます
+  多機種対応・設定期待度計算ツール v2.7.2 ｜ 入力値・カスタム機種は端末内へ自動保存されます
 </footer>
 
 <div id="machinePickerModal" class="modal-backdrop" onclick="if(event.target===this)closeMachinePicker()">
@@ -1158,11 +1144,32 @@
 <div id="ocrEstModal" class="modal-backdrop">
   <div class="modal">
     <h2>
-      <span id="ocrEstTitle">スナップ設定判別（Snap Judge）</span>
+      <span id="ocrEstTitle">Snap Judge（簡易設定判別）</span>
       <button type="button" class="small" onclick="closeOcrEstModal()">閉じる</button>
     </h2>
-    <div class="alert info" style="margin-bottom:8px;">
-      <strong>データ非保存モード:</strong> 画像上の指ドラッグで数値部分を囲むと読取精度が上がります。着席する場合は下のボタンで現在のスロットへ1タップ転記できます。
+
+    <div class="ocr-setup-box">
+      <div>
+        <div class="ocr-setup-lbl">① 対象機種（メイン画面と独立）</div>
+        <button type="button" class="picker-trigger" onclick="openMachinePicker('ocr')">
+          <span class="picker-trigger-left">
+            <span class="picker-trigger-name" id="ocrEstMachineName">機種を選択...</span>
+          </span>
+          <span class="picker-trigger-arrow">検索・切替 ▼</span>
+        </button>
+      </div>
+      <div>
+        <div class="ocr-setup-lbl">② ホール配分モデル</div>
+        <div class="preset-row">
+          <button type="button" class="preset-btn active" data-ocr-prior="strict" onclick="setOcrEstPrior('strict')">通常日・シビア</button>
+          <button type="button" class="preset-btn" data-ocr-prior="event" onclick="setOcrEstPrior('event')">特定日・還元</button>
+          <button type="button" class="preset-btn" data-ocr-prior="flat" onclick="setOcrEstPrior('flat')">フラット(均等)</button>
+        </div>
+      </div>
+    </div>
+
+    <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">
+      ③ データ非保存：画像上の指ドラッグで数値部分を囲むと精度が上がります。
     </div>
 
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
@@ -1220,10 +1227,6 @@
         <div class="sum-item"><div class="s-lbl">期待機械割</div><div class="s-val" id="ocrEstPay" style="font-size:15px;">-</div></div>
       </div>
       <div id="ocrEstBars" style="margin-top:6px;"></div>
-
-      <div class="btn-row" style="margin-top:10px;">
-        <button type="button" class="success" id="ocrEstTransferBtn" onclick="transferOcrToSlot()" disabled>現在のスロットへ1タップ転記</button>
-      </div>
     </div>
   </div>
 </div>
@@ -1330,10 +1333,13 @@ let mcDebounceTimer = null;
 let cmImportCandidates = [];
 
 let mpCategory = 'all';
+let mpTargetMode = 'main';
 let favMachineNorms = new Set();
 
 let ocrEstImg = null;
 let ocrEstPreset = 'light';
+let ocrEstMachineKey = 'myjuggler6';
+let ocrEstPrior = 'strict';
 let ocrEstTempInputs = {};
 let ocrEstRoiCtrl = null;
 
@@ -1760,7 +1766,8 @@ function renderMachineStatusBanner() {
   el.innerHTML = msgs.join('');
 }
 
-function openMachinePicker() {
+function openMachinePicker(target = 'main') {
+  mpTargetMode = target === 'ocr' ? 'ocr' : 'main';
   loadFavMachines();
   document.getElementById('mpSearchInput').value = '';
   const hasAOther = Object.values(MACHINES).some(m => !m.archived && m.group === 'a_other');
@@ -1859,8 +1866,9 @@ function renderMachinePickerList() {
     return;
   }
 
+  const activeKey = mpTargetMode === 'ocr' ? ocrEstMachineKey : currentMachineKey;
   container.innerHTML = list.map(x => {
-    const isAct = x.key === currentMachineKey;
+    const isAct = x.key === activeKey;
     const escName = escapeHtml(x.m.name).replace(/'/g, "\\'");
     const tagCls = x.isCustom ? 'mp-tag custom' : 'mp-tag';
     const predCnt = isSimple ? 0 : getPredictorRecordCountByMachineName(x.m.name);
@@ -1881,7 +1889,11 @@ function renderMachinePickerList() {
 }
 function selectMachineFromPicker(key) {
   closeMachinePicker();
-  selectMachineByKey(key);
+  if (mpTargetMode === 'ocr') {
+    onOcrEstMachineSelected(key);
+  } else {
+    selectMachineByKey(key);
+  }
 }
 
 function selectMachineByKey(key) {
@@ -4019,18 +4031,50 @@ function toggleOcrEstEditor() {
   setOcrEstEditorOpen(!isCurrentlyOpen);
 }
 
+function updateOcrEstMachineUI() {
+  const m = getMachine(ocrEstMachineKey);
+  const el = document.getElementById('ocrEstMachineName');
+  if (el && m) {
+    const star = isFavMachine(m.name) ? '★ ' : '';
+    el.textContent = `${star}${m.name}`;
+  }
+}
+
+function setOcrEstPrior(p) {
+  ocrEstPrior = ['strict', 'event', 'flat'].includes(p) ? p : 'strict';
+  document.querySelectorAll('#ocrEstModal [data-ocr-prior]').forEach(b => {
+    b.classList.toggle('active', b.dataset.ocrPrior === ocrEstPrior);
+  });
+  recalcOcrEst();
+}
+
+function onOcrEstMachineSelected(key) {
+  if (!MACHINES[key] && !customMachines[key]) return;
+  if (key === ocrEstMachineKey) return;
+  ocrEstMachineKey = key;
+  ocrEstTempInputs = {};
+  const m = getMachine(ocrEstMachineKey);
+  updateOcrEstMachineUI();
+  renderOcrEstInputFields(m);
+  recalcOcrEst();
+}
+
 function openOcrEstModal() {
   if (!window.SlotOCR) {
     alert('ocr-engine.js が読み込まれていません。');
     return;
   }
-  const m = getMachine(currentMachineKey);
-  const slotDisp = slotDisplayName(currentSlotIdx, getActiveSlot());
+  ocrEstMachineKey = currentMachineKey;
+  ocrEstPrior = currentPreset;
+  const m = getMachine(ocrEstMachineKey);
   ocrEstImg = null;
   ocrEstTempInputs = {};
   ocrEstPreset = 'light';
 
-  document.getElementById('ocrEstTitle').textContent = `Snap Judge｜${m.name}`;
+  updateOcrEstMachineUI();
+  document.querySelectorAll('#ocrEstModal [data-ocr-prior]').forEach(b => {
+    b.classList.toggle('active', b.dataset.ocrPrior === ocrEstPrior);
+  });
   document.getElementById('ocrEstPreLight').classList.add('active');
   document.getElementById('ocrEstPreDark').classList.remove('active');
   document.getElementById('ocrEstThresh').value = 145;
@@ -4039,11 +4083,6 @@ function openOcrEstModal() {
   document.getElementById('ocrEstProgress').style.display = 'none';
   document.getElementById('ocrEstRunBtn').disabled = true;
   document.getElementById('ocrEstMeta').textContent = '';
-  const trBtn = document.getElementById('ocrEstTransferBtn');
-  if (trBtn) {
-    trBtn.textContent = `「${slotDisp}」へ1タップ転記`;
-    trBtn.disabled = true;
-  }
   updateOcrEstRoiLabel(null);
   setOcrEstEditorOpen(true);
 
@@ -4142,7 +4181,7 @@ async function runOcrEst() {
     document.getElementById('ocrEstMeta').textContent = `${res.elapsedSec}秒 ${confTxt}`;
 
     const nums = window.SlotOCR.extractNumbers(res.text).filter(n => n >= 0);
-    const m = getMachine(currentMachineKey);
+    const m = getMachine(ocrEstMachineKey);
     const fields = getOcrEstFields(m);
     fields.forEach((f, idx) => {
       if (nums[idx] !== undefined) {
@@ -4165,10 +4204,9 @@ async function runOcrEst() {
 }
 
 function recalcOcrEst() {
-  const m = getMachine(currentMachineKey);
+  const m = getMachine(ocrEstMachineKey);
   const fields = getOcrEstFields(m);
   const errEl = document.getElementById('ocrEstErr');
-  const trBtn = document.getElementById('ocrEstTransferBtn');
   const games = getNumFrom(ocrEstTempInputs, 'games') || 0;
 
   let errMsg = '';
@@ -4196,7 +4234,6 @@ function recalcOcrEst() {
   }
 
   errEl.innerHTML = errMsg ? `<div class="alert danger">${escapeHtml(errMsg)}</div>` : '';
-  if (trBtn) trBtn.disabled = !!errMsg || games <= 0;
 
   if (errMsg || games <= 0) {
     document.getElementById('ocrEstP4').textContent = '-';
@@ -4207,7 +4244,7 @@ function recalcOcrEst() {
     return;
   }
 
-  const priorArr = m.priors[currentPreset];
+  const priorArr = m.priors[ocrEstPrior];
   const { probs, p4plus, p56, expPayout } = computePosteriorFor(m, priorArr, m.settings, 0, ocrEstTempInputs, 1.0, false);
 
   document.getElementById('ocrEstP4').textContent = (p4plus * 100).toFixed(1) + '%';
@@ -4225,41 +4262,6 @@ function recalcOcrEst() {
       <div class="bar-pct">${pct.toFixed(1)}%</div>
     </div>`;
   }).join('');
-}
-
-function transferOcrToSlot() {
-  const m = getMachine(currentMachineKey);
-  const fields = getOcrEstFields(m);
-  const games = getNumFrom(ocrEstTempInputs, 'games') || 0;
-  if (games <= 0) return;
-
-  const curSlot = getActiveSlot();
-  const slotDisp = slotDisplayName(currentSlotIdx, curSlot);
-  if (hasSlotData(m, curSlot, false)) {
-    if (!confirm(`「${slotDisp}」には既存データが入っています。\nSnap Judge の数値で上書き転記しますか？（詳細小役・示唆は初期化されます）`)) {
-      return;
-    }
-  }
-
-  const nextSlot = makeEmptySlot();
-  nextSlot.label = curSlot.label || '';
-  nextSlot.store = curSlot.store || '';
-  fields.forEach(f => {
-    const v = getNumFrom(ocrEstTempInputs, f.id);
-    if (v !== null) nextSlot.inputs[f.id] = String(Math.round(v));
-  });
-  nextSlot.updatedDate = todayStr();
-
-  draftStore.slotsByMachine[currentMachineKey][currentSlotIdx] = nextSlot;
-  inputs = { ...nextSlot.inputs };
-  diffHelperOpen = false;
-
-  closeOcrEstModal();
-  renderMachineUI();
-  syncAtSimInputsFromState();
-  recalc(true);
-  saveDraft();
-  showToast(`「${slotDisp}」へ数値を転記しました`);
 }
 
 function getShareUnitNumber() {
@@ -4543,7 +4545,7 @@ function renderStatusShareCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v2.7.1 ｜ ベイズ推定による設定期待度', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v2.7.2 ｜ ベイズ推定による設定期待度', 38, H - 28);
 }
 
 function openShareStatusModal() {
