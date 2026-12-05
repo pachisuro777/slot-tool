@@ -196,11 +196,17 @@
     font-size: 10px; color: var(--muted); font-weight: 700; margin-right: 2px;
     content: "直近店舗:";
   }
+  .machine-unit-grid {
+    display: grid; grid-template-columns: minmax(0, 1fr) 126px; gap: 8px;
+  }
+  @media (min-width: 560px) {
+    .machine-unit-grid { grid-template-columns: minmax(0, 1fr) 146px; gap: 10px; }
+  }
   .machine-hybrid-row {
-    display: flex; gap: 6px; align-items: stretch;
+    display: flex; gap: 5px; align-items: stretch;
   }
   .machine-hybrid-row input { flex: 1; min-width: 0; }
-  .machine-hybrid-row button { flex-shrink: 0; padding: 0 10px; font-size: 11px; }
+  .machine-hybrid-row button { flex-shrink: 0; padding: 0 8px; font-size: 11px; }
   .mp-search-row { display: flex; gap: 6px; margin-bottom: 8px; }
   .mp-search-row input { flex: 1; font-size: 14px; padding: 7px 10px; }
   .mp-tabs {
@@ -570,14 +576,13 @@
       </div>
       <div class="quick-chip-row" id="recentStoreChips" style="display:none;"></div>
 
-      <div class="form-grid" style="margin-top:10px;">
+      <div class="machine-unit-grid" style="margin-top:10px;">
         <div class="field">
           <label><span>機種名<span class="req-badge simple-only">必須</span></span></label>
           <div class="machine-hybrid-row">
-            <input type="text" id="inMachine" list="machineList" placeholder="自由入力または検索" oninput="updateLivePreview()">
+            <input type="text" id="inMachine" autocomplete="off" placeholder="自由入力または検索" oninput="updateLivePreview()">
             <button type="button" class="primary" onclick="openMachinePicker()">検索 ▼</button>
           </div>
-          <datalist id="machineList"></datalist>
         </div>
         <div class="field">
           <label>台番号 (照合用・任意)</label>
@@ -1226,6 +1231,7 @@ let renderedBankStores = [];
 let recentStoreList = [];
 let mpCategory = 'all';
 let favMachineNorms = new Set();
+let renderedPickerMachines = [];
 let bankModalStoreCandidates = [];
 let currentReplayRemFill = 0;
 let pendingFullBundle = null;
@@ -1869,22 +1875,16 @@ function renderBackupAlert() {
 
 function populateDatalists() {
   const stores = new Set();
-  const machines = new Set(DEFAULT_MACHINES);
-
-  loadCustomMachineNames().forEach(name => machines.add(name));
 
   if (sharedCache) {
     (sharedCache.stores || []).forEach(s => { if (s.name) stores.add(s.name); });
-    (sharedCache.machines || []).forEach(m => { if (m.name) machines.add(m.name); });
   }
   logState.logs.forEach(l => {
     if (l.store) stores.add(l.store);
-    if (l.machine) machines.add(l.machine);
   });
   Object.keys(logState.medalBank || {}).forEach(s => { if (s) stores.add(s); });
 
   document.getElementById('storeList').innerHTML = [...stores].map(s => `<option value="${escapeHtml(s)}">`).join('');
-  document.getElementById('machineList').innerHTML = [...machines].map(m => `<option value="${escapeHtml(m)}">`).join('');
   renderQuickChips();
 }
 
@@ -2090,13 +2090,13 @@ function renderMachinePickerList(activeNameOpt) {
     return;
   }
 
-  container.innerHTML = list.map(x => {
+  renderedPickerMachines = list.map(x => x.name);
+  container.innerHTML = list.map((x, idx) => {
     const isAct = curNorm && normStr(x.name) === curNorm;
-    const escAttr = escapeHtml(x.name).replace(/'/g, "\'");
     const tagCls = x.isCustom ? 'mp-tag custom' : 'mp-tag';
     const logBadge = x.logCnt > 0 ? `<span class="mp-tag log-hit">履歴(${x.logCnt}戦)</span>` : '';
     return `
-      <div class="mp-item ${isAct ? 'active' : ''}" onclick="selectMachineFromPicker('${escAttr}')">
+      <div class="mp-item ${isAct ? 'active' : ''}" onclick="selectMachineFromPickerByIdx(${idx})">
         <div class="mp-item-main">
           <div class="mp-item-name">${escapeHtml(x.name)}</div>
           <div class="mp-item-meta">
@@ -2104,10 +2104,20 @@ function renderMachinePickerList(activeNameOpt) {
             <span class="${tagCls}">${escapeHtml(x.category)}</span>
           </div>
         </div>
-        <button type="button" class="mp-fav-btn ${x.fav ? 'on' : ''}" title="お気に入り切替" onclick="toggleFavMachine('${escAttr}', event)">${x.fav ? '★' : '☆'}</button>
+        <button type="button" class="mp-fav-btn ${x.fav ? 'on' : ''}" title="お気に入り切替" onclick="toggleFavMachineByIdx(${idx}, event)">${x.fav ? '★' : '☆'}</button>
       </div>
     `;
   }).join('');
+}
+
+function selectMachineFromPickerByIdx(idx) {
+  const name = renderedPickerMachines[idx];
+  if (name) selectMachineFromPicker(name);
+}
+
+function toggleFavMachineByIdx(idx, e) {
+  const name = renderedPickerMachines[idx];
+  if (name) toggleFavMachine(name, e);
 }
 
 function selectMachineFromPicker(name) {
