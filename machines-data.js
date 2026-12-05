@@ -1,4 +1,4 @@
-/* machines-data.js v2.6.0 - 3ツール共通 標準21機種マスター定義 */
+/* machines-data.js v2.7.1 - 3ツール共通 標準40機種マスター＆v2.7.0基盤統合 */
 (function (global) {
   'use strict';
 
@@ -44,6 +44,81 @@
         { id: 'cherReg', label: 'チェリー重複REG (推定値)', denom: cfg.cherReg, steps: [1] }
       ],
       confirms: [],
+      note: cfg.note
+    };
+  }
+
+  function makeOtherASpec(cfg) {
+    const stages = cfg.settings || [1, 2, 3, 4, 5, 6];
+    return {
+      name: cfg.name,
+      group: 'a_other',
+      category: `Aタイプ（${stages.length}段階）`,
+      settings: stages,
+      payout: cfg.payout,
+      priors: cfg.priors || {
+        strict: [0.48, 0.37, 0.08, 0.05, 0.015, 0.005],
+        event:  [0.25, 0.25, 0.15, 0.15, 0.12, 0.08],
+        flat:   [1/6, 1/6, 1/6, 1/6, 1/6, 1/6]
+      },
+      mode: 'custom_a',
+      predictor: {
+        id: cfg.predId,
+        ruleType: 'comb',
+        combThreshold: cfg.combThreshold,
+        regThreshold: cfg.regThreshold,
+        diffThreshold: 1500,
+        firstHitThreshold: 0,
+        minGames: 3000
+      },
+      primary: [
+        { id: 'games', label: '総回転数 (G)', placeholder: '例: 4000' },
+        { id: 'big',   label: 'BIG回数', denom: cfg.big, placeholder: '0' },
+        { id: 'reg',   label: 'REG回数', denom: cfg.reg, placeholder: '0' }
+      ],
+      details: cfg.details || [],
+      confirms: [],
+      note: cfg.note
+    };
+  }
+
+  function makeAtSimpleSpec(cfg) {
+    const stages = cfg.settings || [1, 2, 3, 4, 5, 6];
+    const defaultPriors = stages.length === 5
+      ? { strict: [0.50, 0.36, 0.09, 0.035, 0.015], event: [0.25, 0.25, 0.22, 0.16, 0.12], flat: [0.2, 0.2, 0.2, 0.2, 0.2] }
+      : { strict: [0.46, 0.36, 0.09, 0.06, 0.02, 0.01], event: [0.24, 0.24, 0.14, 0.16, 0.13, 0.09], flat: [1/6, 1/6, 1/6, 1/6, 1/6, 1/6] };
+    const maxStage = stages[stages.length - 1];
+    return {
+      name: cfg.name,
+      group: 'at',
+      category: cfg.category || `スマスロAT（${stages.length}段階）`,
+      settings: stages,
+      payout: cfg.payout,
+      priors: cfg.priors || defaultPriors,
+      mode: 'at_simple',
+      predictor: {
+        id: cfg.predId,
+        ruleType: 'diff',
+        combThreshold: 135,
+        regThreshold: 0,
+        diffThreshold: 1500,
+        firstHitThreshold: cfg.firstHitThreshold,
+        minGames: 3000
+      },
+      atSpec: cfg.atSpec,
+      primary: [
+        { id: 'games', label: '通常時 総回転数 (G)', placeholder: '例: 3500' },
+        { id: 'atHit', label: cfg.hitLabel || 'AT初当たり回数', denom: cfg.hitDenom, placeholder: '0' }
+      ],
+      details: cfg.details || [],
+      confirms: cfg.confirms || [
+        { label: 'なし（確定演出未確認）', allowed: stages },
+        ...(stages.includes(2) && stages[0] < 2 ? [{ label: '設定2以上濃厚演出', allowed: stages.filter(s => s >= 2) }] : []),
+        ...(stages.includes(3) && stages[0] < 3 ? [{ label: '設定3以上濃厚演出', allowed: stages.filter(s => s >= 3) }] : []),
+        { label: '設定4以上濃厚演出', allowed: stages.filter(s => s >= 4) },
+        { label: '設定5以上濃厚演出', allowed: stages.filter(s => s >= 5) },
+        { label: `設定${maxStage}濃厚演出`, allowed: [maxStage] }
+      ],
       note: cfg.note
     };
   }
@@ -533,15 +608,196 @@
         { label: '虹トロフィー / 中央ランプ金点灯（設定6濃厚）', allowed: [6] }
       ],
       note: '※AT初当たり・機械割・天破の刻突入率（伝承非滞在・天破中G除く）・ハズレでの天撃成功率は公表・解析値（なな徹・DMMぱちタウン参照）。'
-    }
+    },
+    hanahana_houou_tensho30: makeOtherASpec({
+      predId: 'm22', combThreshold: 158, regThreshold: 397,
+      name: 'ハナハナホウオウ～天翔～-30',
+      payout: [97.0, 99.0, 101.0, 103.0, 106.0, 109.0],
+      big:    [297.0, 284.0, 273.0, 262.0, 249.0, 236.0],
+      reg:    [496.0, 458.0, 425.0, 397.0, 366.0, 337.0],
+      note: '※BIG/REG確率・機械割は公表値（777パチガブ・P-WORLD参照）。ジャグラー専用ロジック（差枚ブドウ逆算）は適用せず、BIG・REG確率のみでベイズ推定を行います。'
+    }),
+    mh_rise: makeAtSimpleSpec({
+      predId: 'm23', firstHitThreshold: 260,
+      name: 'スマスロ モンスターハンターライズ',
+      payout: [97.9, 98.8, 100.3, 105.4, 110.1, 114.3],
+      hitDenom: [309.5, 301.4, 290.8, 256.4, 237.1, 230.8],
+      atSpec: { ceiling: 999, coinHold: 32.7, vol: 'standard' },
+      note: '※AT初当たり確率・機械割・天井・ベースは公表・解析値（777パチガブ・P-WORLD・なな徹参照）。'
+    }),
+    mh_rise_sunbreak: makeAtSimpleSpec({
+      predId: 'm24', firstHitThreshold: 285,
+      name: 'スマスロ モンスターハンターライズ：サンブレイク',
+      payout: [97.5, 98.8, 100.8, 105.2, 108.4, 112.4],
+      hitDenom: [349.9, 337.0, 319.8, 283.6, 264.0, 242.3],
+      atSpec: { ceiling: 999, coinHold: 31.9, vol: 'standard' },
+      note: '※AT初当たり確率・機械割・天井・ベースは公表・解析値（777パチガブ・ちょんぼりすた参照）。'
+    }),
+    milliongod_kiseki: makeAtSimpleSpec({
+      predId: 'm25', firstHitThreshold: 340,
+      name: 'スマスロ ミリオンゴッド-神々の軌跡-',
+      payout: [97.2, 99.1, 102.1, 106.9, 111.7, 114.6],
+      hitDenom: [532.8, 420.4, 495.9, 338.4, 455.4, 294.8],
+      atSpec: { ceiling: 1480, coinHold: 30.8, vol: 'wild' },
+      note: '※AT初当たり確率・機械割・天井・ベースは公表・解析値（ちょんぼりすた・DMMぱちタウン参照）。偶数設定の初当たりが軽く奇数設定が重い偶奇逆転スペックのため、初当たり回数のみの推定では偶奇差が強く反映されます。確定演出・示唆カウンター併用推奨。'
+    }),
+    godzilla_eva2: makeAtSimpleSpec({
+      predId: 'm26', firstHitThreshold: 210,
+      name: 'Ｌパチスロ ゴジラ対エヴァンゲリオン ２',
+      payout: [97.7, 98.9, 101.2, 105.8, 110.6, 114.9],
+      hitLabel: 'ボーナス初当たり回数',
+      hitDenom: [234.2, 229.0, 221.8, 207.0, 201.5, 195.0],
+      atSpec: { ceiling: 850, coinHold: 30.0, vol: 'wild' },
+      note: '※ボーナス初当たり確率・機械割・天井（ボーナス間850G／AT間1500G）・ベースは公表・解析値（ちょんぼりすた・DMMぱちタウン参照）。参考AT初当たり確率：設定1 1/460.5・設定2 1/446.5・設定3 1/425.5・設定4 1/390.4・設定5 1/374.2・設定6 1/355.5。'
+    }),
+    toaru_index2: makeAtSimpleSpec({
+      predId: 'm27', firstHitThreshold: 370,
+      name: 'スマスロ とある魔術の禁書目録2',
+      payout: [97.9, 98.7, 100.0, 104.5, 108.2, 113.3],
+      hitDenom: [398.8, 394.5, 389.6, 369.5, 358.0, 338.4],
+      atSpec: { ceiling: 1200, coinHold: 30.8, vol: 'standard' },
+      note: '※AT初当たり確率・機械割・天井・ベースは公表・解析値（ちょんぼりすた・なな徹参照）。参考CZ確率：設定1 1/235.6〜設定6 1/207.2。'
+    }),
+    shinuchi_yoshimune: makeAtSimpleSpec({
+      predId: 'm28', firstHitThreshold: 400,
+      name: '真打 吉宗',
+      payout: [97.8, 98.6, 101.0, 104.5, 108.0, 114.0],
+      hitDenom: [488.9, 471.5, 438.5, 398.1, 377.0, 354.9],
+      atSpec: { ceiling: 1500, coinHold: 31.0, vol: 'wild' },
+      note: '※AT初当たり確率・機械割・天井・ベースは公表・解析値（なな徹・一撃参照）。参考CZ確率：設定1 1/313.0〜設定6 1/250.6。'
+    }),
+    magia_record: makeAtSimpleSpec({
+      predId: 'm29', firstHitThreshold: 210,
+      name: 'スマスロ マギアレコード 魔法少女まどか☆マギカ外伝',
+      payout: [97.6, 98.9, 102.0, 106.0, 110.4, 114.9],
+      hitLabel: 'ボーナス初当たり回数',
+      hitDenom: [240.6, 236.1, 222.8, 208.5, 195.1, 184.3],
+      atSpec: { ceiling: 600, coinHold: 32.6, vol: 'standard' },
+      note: '※ボーナス初当たり確率・機械割・天井（600G/950pt）・ベースは公表・解析値（ちょんぼりすた・なな徹・パチンコビスタ参照）。参考AT初当たり確率：設定1 1/654.6・設定2 1/633.4・設定3 1/571.8・設定4 1/516.6・設定5 1/456.5・設定6 1/416.7。'
+    }),
+    aobuta: makeAtSimpleSpec({
+      predId: 'm30', firstHitThreshold: 300,
+      name: 'L青春ブタ野郎はバニーガール先輩の夢を見ない',
+      settings: [2, 3, 4, 5, 6],
+      payout: [98.1, 99.3, 105.3, 108.4, 110.3],
+      priors: {
+        strict: [0.50, 0.36, 0.09, 0.035, 0.015],
+        event:  [0.25, 0.25, 0.22, 0.16, 0.12],
+        flat:   [0.2, 0.2, 0.2, 0.2, 0.2]
+      },
+      hitDenom: [350.8, 336.5, 295.1, 274.6, 207.8],
+      atSpec: { ceiling: 899, coinHold: 31.5, vol: 'standard' },
+      note: '※設定2〜6の5段階構成（設定1非搭載・設定L除外）。初当たり確率・機械割・天井（899G+α）・ベースは公表・解析値（ちょんぼりすた・DMMぱちタウン・パチマガスロマガ・ななプレス参照）。'
+    }),
+    mahoako: makeAtSimpleSpec({
+      predId: 'm31', firstHitThreshold: 280,
+      name: 'L魔法少女にあこがれて',
+      payout: [97.6, 98.8, 100.5, 105.0, 110.2, 112.0],
+      hitLabel: 'CZ合算回数',
+      hitDenom: [357.0, 333.8, 310.7, 273.3, 243.0, 235.4],
+      atSpec: { ceiling: 999, coinHold: 31.4, vol: 'standard' },
+      note: '※CZ合算・機械割・天井（AT間999G+α）・ベースは公表・解析値（ちょんぼりすた・DMMぱちタウン・777パチガブ参照）。参考AT初当たり（ボーナス契機抜き）：設定1 1/680.7〜設定6 1/414.9。'
+    }),
+    karakuri2: makeAtSimpleSpec({
+      predId: 'm32', firstHitThreshold: 460,
+      name: 'Lパチスロ からくりサーカス2',
+      payout: [97.7, 98.8, 101.2, 104.3, 110.5, 114.9],
+      hitDenom: [519.0, 504.0, 474.0, 458.0, 430.0, 410.0],
+      atSpec: { ceiling: 890, coinHold: 31.8, vol: 'wild' },
+      note: '※AT初当たり確率・機械割・天井（実890G／液晶1200G）・ベースは公表・解析値（ちょんぼりすた・777パチガブ参照）。参考CZ確率：設定1 1/342〜設定6 1/318。'
+    }),
+    enen2: makeAtSimpleSpec({
+      predId: 'm33', firstHitThreshold: 245,
+      name: 'Lパチスロ 炎炎ノ消防隊2',
+      payout: [97.7, 98.8, 101.2, 105.6, 110.2, 114.9],
+      hitLabel: 'ボーナス初当たり回数',
+      hitDenom: [272.0, 269.0, 257.0, 242.0, 236.0, 227.0],
+      atSpec: { ceiling: 850, coinHold: 33.0, vol: 'standard' },
+      note: '※ボーナス初当たり確率・機械割・天井（B間850G+α）・ベースは公表・解析値（ちょんぼりすた・P-WORLD・777パチガブ参照）。参考炎炎ループ：設定1 1/684〜設定6 1/486。'
+    }),
+    kokaku: makeAtSimpleSpec({
+      predId: 'm34', firstHitThreshold: 300,
+      name: 'スマスロ 攻殻機動隊',
+      payout: [97.9, 98.7, 100.8, 104.9, 109.3, 112.2],
+      hitDenom: [336.3, 332.0, 319.6, 298.7, 285.8, 278.0],
+      atSpec: { ceiling: 1000, coinHold: 33.0, vol: 'standard' },
+      note: '※AT初当たり確率・機械割は公表・解析値（ちょんぼりすた・DMMぱちタウン参照）。通常時天井・ベースは未確認のためシミュレーター初期値（1000G/33.0G）を設定しています（リセット699G）。参考CZ確率：設定1 1/238.0〜設定6 1/210.1。'
+    }),
+    ragnarok: makeAtSimpleSpec({
+      predId: 'm35', firstHitThreshold: 275,
+      name: 'スマスロ ラグナドール',
+      payout: [97.6, 98.8, 100.3, 105.7, 110.5, 114.5],
+      hitDenom: [326.4, 317.2, 307.7, 271.2, 260.8, 258.3],
+      atSpec: { ceiling: 999, coinHold: 31.0, vol: 'standard' },
+      note: '※AT初当たり確率・機械割・天井（AT間999G+α）・ベースは公表・解析値（ちょんぼりすた・DMMぱちタウン参照）。参考CZ確率：設定1 1/172.8〜設定6 1/142.4。'
+    }),
+    tolove87: makeAtSimpleSpec({
+      predId: 'm36', firstHitThreshold: 330,
+      name: 'L ToLOVEるダークネス TRANCE ver.8.7',
+      settings: [2, 3, 4, 5, 6],
+      priors: {
+        strict: [0.50, 0.36, 0.09, 0.035, 0.015],
+        event:  [0.25, 0.25, 0.22, 0.16, 0.12],
+        flat:   [0.2, 0.2, 0.2, 0.2, 0.2]
+      },
+      payout: [98.0, 99.0, 103.1, 110.3, 112.0],
+      hitDenom: [353.3, 346.3, 328.9, 312.3, 307.6],
+      atSpec: { ceiling: 999, coinHold: 33.0, vol: 'wild' },
+      note: '※設定2〜6の5段階構成（設定1使用時は上下パネル消灯仕様・設定L除外）。AT初当たり・機械割・天井（通常時999G+α／リセット650G+α）は公表・解析値参照。ベースは初期値33.0G。'
+    }),
+    world_daistar: makeAtSimpleSpec({
+      predId: 'm37', firstHitThreshold: 165,
+      name: 'スロット ワールドダイスター',
+      payout: [97.8, 98.8, 101.1, 104.0, 107.0, 112.4],
+      hitLabel: 'ボーナス初当たり回数',
+      hitDenom: [180.6, 173.8, 168.3, 164.9, 163.0, 156.0],
+      atSpec: { ceiling: 1000, coinHold: 33.0, vol: 'standard' },
+      note: '※ボーナス初当たり確率・機械割は公表・解析値（P-WORLD・K-Navi参照）。参考ST初当り：設定1 1/306.5〜設定6 1/246.6。天井・ベースは初期値を使用。'
+    }),
+    kanokari: makeAtSimpleSpec({
+      predId: 'm38', firstHitThreshold: 235,
+      name: 'Lパチスロ 彼女、お借りします',
+      payout: [97.7, 98.7, 101.0, 105.5, 110.4, 114.9],
+      hitLabel: 'ボーナス初当たり回数',
+      hitDenom: [269.0, 263.0, 254.0, 235.0, 231.0, 226.0],
+      atSpec: { ceiling: 1000, coinHold: 33.0, vol: 'standard' },
+      note: '※ボーナス初当たり確率・機械割は公表・解析値（P-WORLD・パチンコビスタ等参照）。参考CZ確率：設定1 1/172〜設定5 1/151。天井・ベースは初期値を使用。'
+    }),
+    sengoku_collection6: makeAtSimpleSpec({
+      predId: 'm39', firstHitThreshold: 290,
+      name: '戦国コレクション6',
+      payout: [97.9, 99.1, 100.9, 106.0, 110.1, 114.9],
+      hitDenom: [363.6, 350.4, 329.8, 289.4, 268.5, 252.2],
+      atSpec: { ceiling: 1000, coinHold: 33.0, vol: 'standard' },
+      note: '※AT初当たり確率・機械割は公表・解析値（777パチガブ・DMMぱちタウン参照）。天井・ベースは初期値を使用。'
+    }),
+    chibariyo2: makeAtSimpleSpec({
+      predId: 'm40', firstHitThreshold: 280,
+      name: 'チバリヨ2',
+      settings: [1, 2, 4, 5, 6],
+      priors: {
+        strict: [0.50, 0.36, 0.09, 0.035, 0.015],
+        event:  [0.25, 0.25, 0.22, 0.16, 0.12],
+        flat:   [0.2, 0.2, 0.2, 0.2, 0.2]
+      },
+      payout: [97.3, 99.3, 104.7, 109.6, 114.9],
+      hitLabel: 'ボーナス初当たり回数（天国連チャン除外）',
+      hitDenom: [328.0, 314.4, 281.1, 263.3, 224.8],
+      atSpec: { ceiling: 999, coinHold: 28.8, vol: 'wild' },
+      note: '※設定1・2・4・5・6の5段階。初当たり確率・機械割・コイン持ちは解析値参照。データランプの天国連チャン分を含めると過大評価になるため、初当たりベースで入力してください。'
+    })
   };
 
-  // index.html 用デフォルト機種リスト（既存 m1〜m21 ID 互換を維持）
+  // index.html 用デフォルト機種リスト（既存 m1〜m21 ID 互換を維持し m22〜m40 を追加）
   const PREDICTOR_ORDER = [
     'myjuggler6', 'myjuggler5', 'neo_imjuggler', 'imjuggler_ex', 'gogojuggler3',
     'funkyjuggler2', 'happyjuggler_v3', 'jugglergirls_ss', 'mrjuggler', 'ultramiracle',
     'hokuto_l', 'kabaneri_unato', 'kabaneri_65', 'tokyoghoul_l', 'otome5',
-    'nangoku_sp', 'monkeyturn5', 'vvv2', 'lycoris_recoil', 'sao2', 'hokuto_tensei2'
+    'nangoku_sp', 'monkeyturn5', 'vvv2', 'lycoris_recoil', 'sao2', 'hokuto_tensei2',
+    'hanahana_houou_tensho30', 'mh_rise', 'mh_rise_sunbreak', 'milliongod_kiseki',
+    'godzilla_eva2', 'toaru_index2', 'shinuchi_yoshimune', 'magia_record',
+    'aobuta', 'mahoako', 'karakuri2', 'enen2', 'kokaku', 'ragnarok',
+    'tolove87', 'world_daistar', 'kanokari', 'sengoku_collection6', 'chibariyo2'
   ];
 
   const PREDICTOR_DEFAULTS = PREDICTOR_ORDER.map((key) => {
@@ -554,7 +810,9 @@
       regThreshold: m.predictor.regThreshold,
       diffThreshold: m.predictor.diffThreshold,
       firstHitThreshold: m.predictor.firstHitThreshold,
-      minGames: m.predictor.minGames
+      minGames: m.predictor.minGames,
+      archived: !!m.archived,
+      group: m.group
     };
   });
 
@@ -591,4 +849,42 @@
     JUGGLER_LUCK_SPECS: JUGGLER_LUCK_SPECS,
     DEFAULT_MACHINE_NAMES: DEFAULT_MACHINE_NAMES
   };
+
+  // === v2.7.0 基盤機構パッチ（アーカイブ・検索正規化・汎用Aタイプ拡張対応） ===
+  (function () {
+    const D = global.SlotMachinesData;
+    if (!D) return;
+
+    function normalizeSearchText(str) {
+      return String(str || '')
+        .replace(/[０-９Ａ-Ｚａ-ｚ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+        .replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60))
+        .replace(/Ⅵ/g, '6').replace(/Ⅴ/g, '5').replace(/Ⅳ/g, '4').replace(/Ⅲ/g, '3').replace(/Ⅱ/g, '2').replace(/Ⅰ/g, '1')
+        .replace(/[\s （）()・\-_]/g, '')
+        .toLowerCase();
+    }
+
+    D.normalizeSearchText = normalizeSearchText;
+
+    const byNorm = {};
+    Object.values(D.MACHINES || {}).forEach(m => {
+      if (m && m.name) byNorm[normalizeSearchText(m.name)] = m;
+    });
+
+    if (Array.isArray(D.PREDICTOR_DEFAULTS)) {
+      D.PREDICTOR_DEFAULTS.forEach(p => {
+        const hit = byNorm[normalizeSearchText(p.name)];
+        p.archived = !!(p.archived || (hit && hit.archived));
+        if (!p.group) p.group = (hit && hit.group) ? hit.group : (p.ruleType === 'comb' ? 'juggler' : 'at');
+      });
+    }
+
+    if (Array.isArray(D.DEFAULT_MACHINE_NAMES)) {
+      D.ALL_MACHINE_NAMES = [...D.DEFAULT_MACHINE_NAMES];
+      D.DEFAULT_MACHINE_NAMES = D.ALL_MACHINE_NAMES.filter(name => {
+        const hit = byNorm[normalizeSearchText(name)];
+        return !(hit && hit.archived);
+      });
+    }
+  })();
 })(window);

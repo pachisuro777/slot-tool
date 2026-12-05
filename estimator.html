@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>設定期待度計算ツール v2.7.0</title>
+<title>設定期待度計算ツール v2.7.1</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -62,7 +62,6 @@
   }
   .help-link:active { opacity: 0.75; }
 
-  /* メイン3ボタン（縦広・強調デザイン） */
   .global-nav {
     max-width: 860px; margin: 9px auto 0 auto;
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
@@ -85,7 +84,6 @@
     box-shadow: 0 3px 12px rgba(14, 165, 233, 0.45);
   }
 
-  /* シンプル / 詳細モード切替バー・用語解説(?)・ひとこと判定 */
   body.simple-mode .adv-only { display: none !important; }
   body:not(.simple-mode) .simple-only { display: none !important; }
   body.simple-mode .preset-row { grid-template-columns: repeat(2, 1fr); }
@@ -131,7 +129,6 @@
   }
   .info-search-btn:active { opacity: 0.75; }
 
-  /* 機種ピッカートリガーボタン＆モーダル（v2.7.0） */
   .picker-trigger {
     width: 100%; justify-content: space-between; gap: 8px;
     background: var(--bg); color: var(--text);
@@ -188,6 +185,9 @@
   .mp-tag.custom {
     background: rgba(56, 189, 248, 0.14); color: var(--accent); border-color: rgba(56, 189, 248, 0.45);
   }
+  .mp-tag.pred-hit {
+    background: rgba(245, 158, 11, 0.14); color: #fbbf24; border-color: rgba(245, 158, 11, 0.45);
+  }
   .mp-fav-btn {
     background: transparent; border: 1px solid var(--border); border-radius: 6px;
     padding: 4px 8px; font-size: 14px; line-height: 1; color: var(--muted); flex-shrink: 0;
@@ -196,7 +196,6 @@
     color: #fbbf24; border-color: rgba(245, 158, 11, 0.6); background: var(--amber-bg);
   }
 
-  /* 判定カード内3列サマリー（シンプル・詳細共通） */
   .summary-grid {
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
     text-align: center; margin-bottom: 10px;
@@ -225,7 +224,6 @@
   .verdict-box.info .verdict-title { color: #38bdf8; }
   .verdict-desc { font-size: 12px; color: var(--text); line-height: 1.45; }
 
-  /* スナップ設定判別（Snap Judge）起動ボタン */
   .ocr-hero-btn {
     width: 100%; padding: 11px 13px;
     border-radius: 10px;
@@ -283,7 +281,6 @@
   }
   select:focus, input:focus { outline: none; border-color: var(--accent); }
 
-  /* 直近2機種クイック切替チップ */
   .quick-chip-row {
     display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
     margin-top: 6px;
@@ -320,7 +317,6 @@
     background: var(--accent-dark); color: #fff; border-color: var(--accent);
   }
 
-  /* 3台比較スロット（詳細モード専用: Slot A〜C） */
   .slot-section {
     margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
   }
@@ -397,7 +393,6 @@
     border: 1px solid rgba(34, 197, 94, 0.45); margin-left: 4px;
   }
 
-  /* 差枚計算補助＆打ち始めG差分ボタン */
   .diff-helper-btn, .inline-act-btn {
     padding: 3px 8px; font-size: 11px; font-weight: 700;
     border-radius: 6px; background: rgba(56, 189, 248, 0.14);
@@ -451,7 +446,6 @@
     color: var(--accent); border-radius: 8px;
   }
 
-  /* 示唆カウンター用スタイル */
   .hint-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
   .hint-row {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -582,7 +576,6 @@
   .spec-cell span { font-size: 10px; color: var(--muted); }
   .spec-cell input { padding: 6px 7px; font-size: 13px; }
 
-  /* 片手カウンター用スタイル */
   .oc-summary {
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
     background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
@@ -637,7 +630,6 @@
   .oc-pad-cnt { font-size: 24px; font-weight: 900; color: var(--text); line-height: 1.15; }
   .oc-pad-prob { font-size: 11px; color: var(--accent); font-weight: 700; }
 
-  /* OCR簡易判定モーダル用スタイル */
   .ocr-preset-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; }
   .ocr-canvas-wrap {
     margin-top: 8px; background: #020617; border: 1px solid var(--border);
@@ -663,7 +655,6 @@
   }
   .ocr-thresh-box input[type="range"] { width: 100%; accent-color: var(--accent); padding: 0; margin-top: 4px; }
 
-  /* 良台速報・自状況シェアモーダル用 */
   .share-bulletin-box {
     background: var(--bg); border: 1px solid rgba(34, 197, 94, 0.45); border-radius: 8px;
     padding: 10px; margin-bottom: 10px;
@@ -729,7 +720,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>設定期待度計算</h1>
-      <span class="ver-badge">v2.7.0</span>
+      <span class="ver-badge">v2.7.1</span>
     </div>
     <div class="header-right">
       <button type="button" class="small adv-only" onclick="openCustomModal()">＋機種管理</button>
@@ -745,7 +736,6 @@
 </header>
 
 <div class="container">
-  <!-- シンプル / 詳細モード切替バー -->
   <div class="mode-bar">
     <span class="mode-bar-lbl">表示モード</span>
     <div class="mode-seg">
@@ -757,7 +747,6 @@
   <div id="handoffBanner"></div>
   <div id="machineStatusBanner"></div>
 
-  <!-- 機種＆直近2機種チップ＆ホール配分＆Snap Judge＆3台比較スロット -->
   <div class="card">
     <div class="field">
       <label>
@@ -791,7 +780,6 @@
       </div>
     </div>
 
-    <!-- スナップ設定判別（Snap Judge）起動バナー（詳細モード専用） -->
     <div class="adv-only" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
       <button type="button" class="ocr-hero-btn" onclick="openOcrEstModal()">
         <div>
@@ -803,7 +791,6 @@
       </button>
     </div>
 
-    <!-- 同一機種内 3台比較スロット（詳細モード専用: Slot A〜C） -->
     <div class="slot-section adv-only">
       <div class="slot-head">
         <span>複数台比較スロット（最大3台を同時保持）</span>
@@ -815,11 +802,18 @@
       <div id="staleSlotBanner" class="stale-slot-bar"></div>
       <div class="slot-tabs" id="slotTabs"></div>
       <div class="slot-label-row">
-        <input type="text" id="slotLabelInput" placeholder="台番・メモ（例: 101 / 101番台 / 角台 101）" oninput="onSlotLabelInput(this.value)">
+        <input type="text" id="slotLabelInput" placeholder="台番・メモ（例: 101 / 101番台 / 101 角台）" oninput="onSlotLabelInput(this.value)">
         <span class="slot-store-pill" id="slotStorePill">
           <span id="slotStoreText"></span>
           <button type="button" class="slot-store-clear" title="連携店舗を解除" onclick="clearActiveSlotStore()">×</button>
         </span>
+      </div>
+      <div class="quick-chip-row" id="slotQuickTags">
+        <button type="button" class="quick-chip" onclick="appendSlotTag('角台')">+ 角台</button>
+        <button type="button" class="quick-chip" onclick="appendSlotTag('角2')">+ 角2</button>
+        <button type="button" class="quick-chip" onclick="appendSlotTag('上げ狙い')">+ 上げ狙い</button>
+        <button type="button" class="quick-chip" onclick="appendSlotTag('据え置き')">+ 据え置き</button>
+        <button type="button" class="quick-chip" onclick="appendSlotTag('不発リベンジ')">+ 不発リベンジ</button>
       </div>
       <div class="compare-box" id="slotCompareBox" style="display:none;"></div>
     </div>
@@ -829,16 +823,13 @@
     </div>
   </div>
 
-  <!-- 1. 空き台データ（データカウンター値） -->
   <div class="card">
     <h2>
       <span>1. 空き台・データカウンター値</span>
       <span id="primarySlotTag" style="font-size:11px;color:var(--accent);font-weight:700;"></span>
     </h2>
-    <!-- シンプルモード用 台選びの目安（設定4基準＋AT天井目安） -->
     <div id="simpleSpecHint" class="spec-1line simple-only"></div>
     <div id="primaryFields"></div>
-    <!-- ジャグラー限定：前任者チェリー目押し補正（詳細モード専用） -->
     <div class="field adv-only" id="cherryAccWrap" style="display:none; margin-top:10px; padding-top:8px; border-top:1px solid var(--border);">
       <label><span>前任者のチェリー目押し精度（差枚ブドウ逆算の補正）</span></label>
       <select id="cherryAccSelect" onchange="onCherryAccChange()">
@@ -849,13 +840,11 @@
     </div>
   </div>
 
-  <!-- 2. 自力カウント・詳細要素（詳細モード専用） -->
   <details id="detailSection" class="adv-only">
     <summary>2. 自力カウント・詳細要素（タップで開閉）</summary>
     <div style="margin-top:10px;" id="detailFields"></div>
   </details>
 
-  <!-- 3. 確定系・示唆演出（AT機等） -->
   <div class="card" id="confirmCard" style="display:none;">
     <h2><span class="adv-only">3. </span><span class="simple-only">2. </span>確定演出フィルタ（トロフィー・終了画面等）</h2>
     <div class="field">
@@ -863,7 +852,6 @@
       <select id="confirmSelect" onchange="onConfirmChange()"></select>
     </div>
 
-    <!-- AT機限定：終了画面・示唆演出の偶奇・高低カウンター（詳細モード専用） -->
     <details id="hintCounterDetails" class="adv-only" style="margin-top:12px; margin-bottom:0; background:var(--bg); padding:10px 12px;">
       <summary style="font-size:13px;">終了画面・示唆演出カウンター（偶奇・高低の参考集計）</summary>
       <div class="hint-summary" id="hintSummary"></div>
@@ -872,14 +860,11 @@
     </details>
   </div>
 
-  <!-- アラート -->
   <div id="alertArea"></div>
 
-  <!-- 判定結果 -->
   <div class="card">
     <h2><span>設定別 事後確率（ベイズ推定）<button type="button" class="q-btn" onclick="openGlossary('bayes')">?</button></span></h2>
 
-    <!-- 設定判定サマリー（シンプル・詳細共通・カード内配置） -->
     <div class="summary-grid">
       <div class="sum-item sum-card">
         <div class="s-lbl" id="sumLblHigh4">設定4以上 (Slot A)</div>
@@ -895,11 +880,9 @@
       </div>
     </div>
 
-    <!-- ひとこと判定カード（空き台選び＆実戦両用） -->
     <div id="verdictBox" class="verdict-box info"></div>
     <div id="resultBars"></div>
 
-    <!-- 換金ギャップ考慮ブロック（詳細モード専用） -->
     <div class="gap-box adv-only">
       <div class="gap-head">
         <span style="font-size:12px;font-weight:700;color:var(--accent);">換金ギャップ考慮（残り3,000G目安）<button type="button" class="q-btn" onclick="openGlossary('gap')">?</button></span>
@@ -917,7 +900,6 @@
       <div class="gap-note" id="gapNote"></div>
     </div>
 
-    <!-- Aタイプ限定：撤退ライン（見切りG数）自動算出（詳細モード専用） -->
     <div class="gap-box adv-only" id="retreatBox" style="display:none;">
       <div class="gap-head" style="margin-bottom:6px;">
         <span style="font-size:12px;font-weight:700;color:var(--amber);">撤退ライン（見切りG数目安・Aタイプ限定）<button type="button" class="q-btn" onclick="openGlossary('retreat')">?</button></span>
@@ -932,7 +914,6 @@
       <div class="gap-note">※現在の換金ギャップ実質ボーダー（等価時は100.0%）を基準に、現在の小役評価を維持したままBIG・REGなしが続いた場合の到達G数を逆算しています。</div>
     </div>
 
-    <!-- Aタイプ限定：残りG数ベース 期待収支・勝率シミュレーター（詳細モード専用） -->
     <div class="gap-box adv-only" id="simBox" style="display:none;">
       <div class="gap-head">
         <span style="font-size:12px;font-weight:700;color:#4ade80;">残りG数シミュレーター（Aタイプ限定）</span>
@@ -946,7 +927,6 @@
       <div class="gap-note" id="simNote">※現在の設定別事後確率とAタイプ理論分散（完全確率・混合正規近似）から算出。持ちメダル基準の目安値です。</div>
     </div>
 
-    <!-- AT機限定：天井・次当たり特化シミュレーター（詳細モード専用） -->
     <div class="gap-box adv-only" id="atCeilingBox" style="display:none;">
       <div class="gap-head" style="margin-bottom:6px;">
         <span style="font-size:12px;font-weight:700;color:var(--amber);">天井・次当たり特化シミュレーター（AT機・カスタム対応）</span>
@@ -973,7 +953,6 @@
       <div class="gap-note" id="atCeilingNote"></div>
     </div>
 
-    <!-- AT機限定：残りG数 モンテカルロ・シミュレーター（詳細モード専用） -->
     <div class="gap-box adv-only" id="atMcBox" style="display:none;">
       <div class="gap-head">
         <span style="font-size:12px;font-weight:700;color:#4ade80;">残りG数 モンテカルロ試算（2,000回・AT機）<button type="button" class="q-btn" onclick="openGlossary('mc')">?</button></span>
@@ -1008,10 +987,9 @@
 </div>
 
 <footer>
-  多機種対応・設定期待度計算ツール v2.7.0 ｜ 入力値・カスタム機種は端末内へ自動保存されます
+  多機種対応・設定期待度計算ツール v2.7.1 ｜ 入力値・カスタム機種は端末内へ自動保存されます
 </footer>
 
-<!-- 機種ピッカーモーダル（検索・カテゴリ・★お気に入り） -->
 <div id="machinePickerModal" class="modal-backdrop" onclick="if(event.target===this)closeMachinePicker()">
   <div class="modal">
     <h2>
@@ -1035,7 +1013,6 @@
   </div>
 </div>
 
-<!-- 用語解説ポップアップモーダル -->
 <div id="glossaryModal" class="modal-backdrop" onclick="if(event.target===this)closeGlossary()">
   <div class="modal" style="max-width:400px;">
     <h2>
@@ -1046,7 +1023,6 @@
   </div>
 </div>
 
-<!-- 片手小役カウンター モーダル（画面スリープ防止トグル対応） -->
 <div id="oneHandModal" class="modal-backdrop" onclick="if(event.target===this)closeOneHandCounter()">
   <div class="modal">
     <h2>
@@ -1089,7 +1065,6 @@
   </div>
 </div>
 
-<!-- カスタム機種ビルダー モーダル -->
 <div id="customModal" class="modal-backdrop" onclick="if(event.target===this)closeCustomModal()">
   <div class="modal">
     <h2>カスタム機種ビルダー（作成・共有）</h2>
@@ -1180,7 +1155,6 @@
   </div>
 </div>
 
-<!-- スナップ設定判別（Snap Judge）モーダル（詳細モード専用・1タップ転記対応） -->
 <div id="ocrEstModal" class="modal-backdrop">
   <div class="modal">
     <h2>
@@ -1254,7 +1228,6 @@
   </div>
 </div>
 
-<!-- 良台速報・自状況シェアモーダル（速報テキスト＋台番入りURL・PNG出力・オフラインQR） -->
 <div id="shareStatusModal" class="modal-backdrop" onclick="if(event.target===this)closeShareStatusModal()">
   <div class="modal">
     <h2>
@@ -1262,7 +1235,6 @@
       <button type="button" class="small" onclick="closeShareStatusModal()">閉じる</button>
     </h2>
 
-    <!-- リアルタイム速報共有ボックス -->
     <div class="share-bulletin-box">
       <div style="font-size:12px;font-weight:800;color:#4ade80;">良台・空き台速報（LINE等へ1タップ送信・店舗名非表示）</div>
       <div class="share-tag-row">
@@ -1357,17 +1329,14 @@ let renderedRecentKeys = [];
 let mcDebounceTimer = null;
 let cmImportCandidates = [];
 
-// 機種ピッカー＆共通お気に入り（index.html と共有）
 let mpCategory = 'all';
 let favMachineNorms = new Set();
 
-// OCR簡易判定モーダル用（詳細モード専用・メモリ上のみ・非保存・1タップ転記対応）
 let ocrEstImg = null;
 let ocrEstPreset = 'light';
 let ocrEstTempInputs = {};
 let ocrEstRoiCtrl = null;
 
-// 良台速報・自状況シェア用
 let lastShareUrl = '';
 let currentShareTag = '空き台発見';
 
@@ -1514,7 +1483,6 @@ function normMachineName(s) {
     .toLowerCase();
 }
 
-// === 共通お気に入り管理（index.html と共有） ===
 function loadFavMachines() {
   const arr = readLocalJsonSafe(FAV_MACHINES_KEY);
   favMachineNorms = new Set(Array.isArray(arr) ? arr.map(x => normMachineName(x)).filter(Boolean) : []);
@@ -1548,6 +1516,38 @@ function extractStrictUnitNumber(labelStr) {
   if (!matches || matches.length !== 1) return null;
   const num = Number(matches[0]);
   return (!isNaN(num) && num >= 0) ? Math.round(num) : null;
+}
+
+function getPredictorRecordCountByMachineName(name) {
+  const pred = readLocalJsonSafe(SHARED_STORAGE_KEY);
+  if (!pred || !Array.isArray(pred.records) || !Array.isArray(pred.machines)) return 0;
+  const targetNorm = normMachineName(name);
+  if (!targetNorm) return 0;
+  const matchedIds = new Set(
+    pred.machines
+      .filter(pm => pm && pm.name && normMachineName(pm.name) === targetNorm)
+      .map(pm => pm.id)
+  );
+  if (matchedIds.size === 0) return 0;
+  return pred.records.filter(r => r && matchedIds.has(r.machineId)).length;
+}
+
+function appendSlotTag(tag) {
+  if (!tag) return;
+  const slot = getActiveSlot();
+  const cur = String(slot.label || '').trim();
+  const tokens = cur ? cur.split(/\s+/) : [];
+  if (tokens.includes(tag)) {
+    showToast(`「${tag}」は既に入力されています`);
+    return;
+  }
+  const nextVal = tokens.length > 0 ? `${tokens.join(' ')} ${tag}` : tag;
+  slot.label = nextVal;
+  markActiveSlotTouched();
+  const lblIn = document.getElementById('slotLabelInput');
+  if (lblIn) lblIn.value = nextVal;
+  saveDraft();
+  renderSlotTabsAndCompare();
 }
 
 function loadCustomMachines() {
@@ -1727,7 +1727,6 @@ function selectRecentMachineByIdx(idx) {
   selectMachineByKey(key);
 }
 
-// === 機種ピッカーモーダル・アーカイブ保護・カスタム重複通知（v2.7.0） ===
 function updateMachineTriggerUI() {
   const m = getMachine(currentMachineKey);
   const el = document.getElementById('machineTriggerName');
@@ -1864,11 +1863,14 @@ function renderMachinePickerList() {
     const isAct = x.key === currentMachineKey;
     const escName = escapeHtml(x.m.name).replace(/'/g, "\\'");
     const tagCls = x.isCustom ? 'mp-tag custom' : 'mp-tag';
+    const predCnt = isSimple ? 0 : getPredictorRecordCountByMachineName(x.m.name);
+    const predBadge = predCnt > 0 ? `<span class="mp-tag pred-hit">予測データ(${predCnt}件)</span>` : '';
     return `
       <div class="mp-item ${isAct ? 'active' : ''}" onclick="selectMachineFromPicker('${escapeHtml(x.key)}')">
         <div class="mp-item-main">
           <div class="mp-item-name">${escapeHtml(x.m.name)}</div>
           <div class="mp-item-meta">
+            ${predBadge}
             <span class="${tagCls}">${escapeHtml(x.m.category || (x.isCustom ? 'カスタム' : ''))}</span>
           </div>
         </div>
@@ -1877,7 +1879,6 @@ function renderMachinePickerList() {
     `;
   }).join('');
 }
-
 function selectMachineFromPicker(key) {
   closeMachinePicker();
   selectMachineByKey(key);
@@ -1988,7 +1989,6 @@ function forceDetailModeForHandoffIfNeeded(hasDetailData) {
 function checkIncomingHandoff() {
   const params = new URLSearchParams(window.location.search);
 
-  // 速報URL・QRからの復元 (?share=1&m=...&u=...&k=...&ca=...)
   if (params.get('share') === '1') {
     const mKey = params.get('m');
     const bannerEl = document.getElementById('handoffBanner');
@@ -3114,11 +3114,13 @@ function getCurrentRateSummaryText(m, games) {
   return '';
 }
 
-function renderVerdictBox(m, games, myGames, hasRateInput, contradictions, p4plus, expPayout, allowedSettings) {
+function renderVerdictBox(m, games, myGames, hasRateInput, contradictions, p4plus, expPayout, allowedSettings, borderPayout) {
   const box = document.getElementById('verdictBox');
   if (!box) return;
   const isConfirmHigh4 = allowedSettings.every(s => s >= 4);
   const ratePrefix = getCurrentRateSummaryText(m, games);
+  const bp = (typeof borderPayout === 'number' && isFinite(borderPayout)) ? borderPayout : 100.0;
+  const borderTxt = `期待割 ${expPayout.toFixed(1)}%（実質ボーダー目安 ${bp.toFixed(1)}%）`;
 
   let cls = 'info', title = '', desc = '';
   if (contradictions.length > 0) {
@@ -3132,23 +3134,27 @@ function renderVerdictBox(m, games, myGames, hasRateInput, contradictions, p4plu
   } else if (isConfirmHigh4) {
     cls = 'good';
     title = '狙い目・続行目安（高設定確定演出あり）';
-    desc = `${ratePrefix}設定4以上が確定しています（期待機械割 ${expPayout.toFixed(1)}%）。時間と資金が許す限り続行が合理的です。`;
+    desc = `${ratePrefix}設定4以上が確定しています（${borderTxt}）。時間と資金が許す限り続行が合理的です。`;
   } else if (games > 0 && games < 2000) {
     cls = 'warn';
     title = '様子見（回転数不足・判断保留）';
-    desc = `${ratePrefix}まだ ${games.toLocaleString()}G のため運のブレが大きい段階です（設定4以上 ${(p4plus * 100).toFixed(1)}%）。2,000G以上回ってから判断してください。`;
-  } else if (p4plus >= 0.6 && expPayout >= 100) {
+    desc = `${ratePrefix}まだ ${games.toLocaleString()}G のため運のブレが大きい段階です（設定4以上 ${(p4plus * 100).toFixed(1)}%／${borderTxt}）。2,000G以上回ってから判断してください。`;
+  } else if (p4plus >= 0.6 && expPayout >= bp) {
     cls = 'good';
     title = '狙い目・続行目安（高設定の期待度 高め）';
-    desc = `${ratePrefix}設定4以上の可能性が ${(p4plus * 100).toFixed(1)}%、期待機械割も ${expPayout.toFixed(1)}% とプラス圏です。着席・続行をおすすめします。`;
-  } else if (expPayout >= 100) {
+    desc = `${ratePrefix}設定4以上の可能性が ${(p4plus * 100).toFixed(1)}%で、${borderTxt} を上回っています。着席・続行をおすすめします。`;
+  } else if (expPayout >= bp) {
     cls = 'info';
-    title = '様子見・続行検討（期待値プラス圏）';
-    desc = `${ratePrefix}期待機械割は ${expPayout.toFixed(1)}% ですが、高設定と言い切れる段階ではありません。他の空き台や周囲の状況と合わせて判断してください。`;
+    title = '様子見・続行検討（実質ボーダー超え圏）';
+    desc = `${ratePrefix}${borderTxt} を超えていますが、高設定と言い切れる段階ではありません。他の空き台や周囲の状況と合わせて判断してください。`;
+  } else if (expPayout >= 100) {
+    cls = 'warn';
+    title = 'ギャップ注意・慎重判断（100%超〜ボーダー未満）';
+    desc = `${ratePrefix}機械割は100%超ですが、${borderTxt} を下回っており現金投資ではギャップ負けに注意が必要です。`;
   } else {
     cls = 'danger';
     title = '別台を検討・見切り目安（期待値マイナス圏）';
-    desc = `${ratePrefix}期待機械割が ${expPayout.toFixed(1)}% と100%を下回っています。強い根拠がなければ別台探し・ヤメを検討する水準です。`;
+    desc = `${ratePrefix}${borderTxt} と100%を下回っています。強い根拠がなければ別台探し・ヤメを検討する水準です。`;
   }
 
   box.className = 'verdict-box ' + cls;
@@ -3616,6 +3622,15 @@ function recalc(shouldRunMc) {
   const myGames = isSimple ? 0 : (getNum('myGames') || 0);
   const { probs, p4plus, p56, expPayout } = computePosterior(m, priorArr, allowedSettings, 0);
 
+  const gapVal = document.getElementById('gapRateSelect')?.value || '46_52';
+  const [lendG, exchG] = gapVal.split('_').map(Number);
+  const gapLoss3k = (lendG && exchG && lendG !== exchG)
+    ? Math.round((lendG * (lendG > 100 ? 2.5 : 10) / lendG - lendG * (lendG > 100 ? 2.5 : 10) / exchG) * 1000)
+    : 0;
+  const borderPayout = (lendG && exchG && lendG !== exchG)
+    ? 100 + (((gapLoss3k / 1000) * exchG) / (3000 * 3)) * 100
+    : 100.0;
+
   lastPostCache = { m, probs, expPayout };
 
   document.getElementById('sumHigh4').textContent = (p4plus * 100).toFixed(1) + '%';
@@ -3648,7 +3663,7 @@ function recalc(shouldRunMc) {
   }
   document.getElementById('alertArea').innerHTML = alerts.join('');
 
-  renderVerdictBox(m, games, myGames, hasRateInput, contradictions, p4plus, expPayout, allowedSettings);
+  renderVerdictBox(m, games, myGames, hasRateInput, contradictions, p4plus, expPayout, allowedSettings, borderPayout);
 
   const barColors = { 1: '#64748b', 2: '#64748b', 3: '#0ea5e9', 4: '#f59e0b', 5: '#f97316', 6: '#22c55e' };
   const barsHtml = m.settings.map((s, i) => {
@@ -3668,8 +3683,8 @@ function recalc(shouldRunMc) {
   document.getElementById('resultBars').innerHTML = barsHtml;
 
   if (!isSimple) {
-    const borderPayout = renderGapBox(expPayout);
-    renderATypeTools(m, priorArr, allowedSettings, probs, expPayout, borderPayout);
+    const renderedBorder = renderGapBox(expPayout);
+    renderATypeTools(m, priorArr, allowedSettings, probs, expPayout, renderedBorder);
     renderAtCeilingSim(m, probs, expPayout);
     if (shouldRunMc !== false && m.mode !== 'juggler' && m.mode !== 'custom_a') {
       runAtMonteCarlo();
@@ -3694,7 +3709,6 @@ function recalc(shouldRunMc) {
   saveDraft();
 }
 
-// === 片手小役カウンター（Screen Wake Lock API 画面消灯防止対応） ===
 function updateOcWakeUI() {
   const btn = document.getElementById('ocWakeToggle');
   if (!btn) return;
@@ -3951,7 +3965,6 @@ function renderOneHandCounterBody() {
   }).join('');
 }
 
-// === スナップ設定判別（Snap Judge・詳細モード専用・1タップ転記対応） ===
 function getOcrEstFields(m) {
   return m.primary.filter(f => f.id !== 'diff');
 }
@@ -4249,7 +4262,6 @@ function transferOcrToSlot() {
   showToast(`「${slotDisp}」へ数値を転記しました`);
 }
 
-// === 良台・空き台速報＆自状況シェア（台番入りURL・PNG・オフラインQR） ===
 function getShareUnitNumber() {
   const el = document.getElementById('shareUnitInput');
   if (!el || el.value === '') return null;
@@ -4531,7 +4543,7 @@ function renderStatusShareCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v2.7.0 ｜ ベイズ推定による設定期待度', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v2.7.1 ｜ ベイズ推定による設定期待度', 38, H - 28);
 }
 
 function openShareStatusModal() {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>実戦収支＆期待値検証ログ v2.7.0</title>
+<title>実戦収支＆期待値検証ログ v2.7.1</title>
 <script>
 (function(){
   try {
@@ -248,7 +248,6 @@
   th { color: var(--muted); font-weight: 600; font-size: 11px; }
   th:first-child, td:first-child { text-align: left; }
 
-  /* 履歴の日付グループ */
   .day-group {
     background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
     margin-bottom: 10px; overflow: hidden;
@@ -272,7 +271,6 @@
     border: 1px solid rgba(56, 189, 248, 0.35); margin-top: 4px;
   }
 
-  /* 貯メダル台帳カード */
   .bank-row {
     display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
     background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
@@ -282,7 +280,6 @@
   .bank-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
   .bank-bal { font-size: 16px; font-weight: 900; color: var(--accent); }
 
-  /* 月間カレンダー */
   .cal-head {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
     margin-bottom: 8px;
@@ -304,7 +301,6 @@
   .cal-d { font-size: 10px; color: var(--muted); text-align: left; }
   .cal-v { font-size: 10px; font-weight: 800; word-break: break-all; line-height: 1.15; }
 
-  /* 4象限グリッド */
   .quad-grid {
     display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
   }
@@ -384,7 +380,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>実戦収支＆期待値検証</h1>
-      <span class="ver-badge">v2.6.0</span>
+      <span class="ver-badge">v2.7.1</span>
     </div>
     <div class="header-right">
       <button type="button" class="small primary" onclick="openDataModal()">データ管理</button>
@@ -399,7 +395,6 @@
 </header>
 
 <div class="container">
-  <!-- シンプル / 詳細モード切替バー -->
   <div class="mode-bar">
     <span class="mode-bar-lbl">表示モード</span>
     <div class="mode-seg">
@@ -411,7 +406,6 @@
   <div id="backupAlertArea"></div>
   <div id="handoffBanner"></div>
 
-  <!-- メイン4タブ -->
   <div class="tabs">
     <button type="button" class="tab-btn active" data-tab="input" onclick="switchTab('input')">1. 収支入力</button>
     <button type="button" class="tab-btn" data-tab="history" onclick="switchTab('history')">2. 履歴・台帳</button>
@@ -419,7 +413,6 @@
     <button type="button" class="tab-btn" data-tab="adv" onclick="switchTab('adv')">4. 高度な分析</button>
   </div>
 
-  <!-- タブ1：収支入力 -->
   <section id="panel-input" class="panel active">
     <div class="card">
       <h2>
@@ -570,7 +563,6 @@
     </div>
   </section>
 
-  <!-- タブ2：履歴・台帳 -->
   <section id="panel-history" class="panel">
     <div class="card">
       <h2>
@@ -592,7 +584,6 @@
     <div id="historyListArea"></div>
   </section>
 
-  <!-- タブ3：収支・期待値 -->
   <section id="panel-stats" class="panel">
     <div class="filter-bar">
       <span style="font-size:12px;font-weight:700;color:var(--muted);">集計レート絞込</span>
@@ -654,7 +645,6 @@
     </div>
   </section>
 
-  <!-- タブ4：高度な分析 -->
   <section id="panel-adv" class="panel">
     <div class="card">
       <h2>4象限 立ち回り評価（期待値 × 結果）<button type="button" class="q-btn" onclick="openGlossary('quad')">?</button></h2>
@@ -679,10 +669,9 @@
 </div>
 
 <footer>
-  実戦収支＆期待値検証ログ v2.6.0 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
+  実戦収支＆期待値検証ログ v2.7.1 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
 </footer>
 
-<!-- 用語解説モーダル -->
 <div id="glossaryModal" class="modal-backdrop" onclick="if(event.target===this)closeGlossary()">
   <div class="modal" style="max-width:400px;">
     <h2><span id="glossTitle">用語解説</span><button type="button" class="small" onclick="closeGlossary()">閉じる</button></h2>
@@ -690,7 +679,6 @@
   </div>
 </div>
 
-<!-- 貯メダル台帳 登録・修正モーダル -->
 <div id="bankModal" class="modal-backdrop" onclick="if(event.target===this)closeBankModal()">
   <div class="modal" style="max-width:440px;">
     <h2><span id="bankModalTitle">貯メダル台帳の登録</span><button type="button" class="small" onclick="closeBankModal()">閉じる</button></h2>
@@ -728,7 +716,6 @@
   </div>
 </div>
 
-<!-- 共有用スコアカードモーダル -->
 <div id="scorecardModal" class="modal-backdrop" onclick="if(event.target===this)closeScorecardModal()">
   <div class="modal">
     <h2><span>共有用スコアカード（金額・店舗名非表示）</span><button type="button" class="small" onclick="closeScorecardModal()">閉じる</button></h2>
@@ -742,7 +729,6 @@
   </div>
 </div>
 
-<!-- データ管理モーダル -->
 <div id="dataModal" class="modal-backdrop" onclick="if(event.target===this)closeDataModal()">
   <div class="modal">
     <h2><span>データ管理・バックアップ</span><button type="button" class="small" onclick="closeDataModal()">閉じる</button></h2>
@@ -795,6 +781,7 @@ const PRED_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_predictor_v1_d
 const CUSTOM_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_estimator_custom_machines_v1';
 const UI_MODE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_ui_mode_v1';
 const FULL_BUNDLE_TYPE = 'slot_tools_full_backup_v1';
+const FULL_BUNDLE_TYPE_ALT = 'neraidai_slot_tools_full_bundle_v1';
 
 const DEFAULT_MACHINES = (window.SlotMachinesData && window.SlotMachinesData.DEFAULT_MACHINE_NAMES) || [];
 const JUGGLER_LUCK_SPECS = (window.SlotMachinesData && window.SlotMachinesData.JUGGLER_LUCK_SPECS) || {};
@@ -823,7 +810,7 @@ let currentTab = 'input';
 let editingLogId = null;
 let editingBankOriginalKey = '';
 let calYear = new Date().getFullYear();
-let calMonth = new Date().getMonth(); // 0-11
+let calMonth = new Date().getMonth();
 let importMode = 'merge';
 let pendingFullBundle = null;
 let bankStoreCandidates = [];
@@ -852,10 +839,14 @@ function escapeHtml(str) {
 }
 
 function normStr(s) {
+  if (window.SlotMachinesData && window.SlotMachinesData.normalizeSearchText) {
+    return window.SlotMachinesData.normalizeSearchText(s);
+  }
   return String(s || '')
-    .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/[０-９Ａ-Ｚａ-ｚ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60))
     .replace(/Ⅵ/g, '6').replace(/Ⅴ/g, '5').replace(/Ⅳ/g, '4').replace(/Ⅲ/g, '3').replace(/Ⅱ/g, '2').replace(/Ⅰ/g, '1')
-    .replace(/[\s （）()・\-]/g, '')
+    .replace(/[\s （）()・\-_]/g, '')
     .toLowerCase();
 }
 
@@ -891,7 +882,6 @@ function readLocalJsonSafe(key) {
   }
 }
 
-// クエリ付きURLでシンプルモードのまま開かれた場合、詳細モードへ強制統一して矛盾を防止
 function loadUiMode() {
   try {
     if (localStorage.getItem(UI_MODE_KEY) === 'simple') {
@@ -923,7 +913,6 @@ function closeGlossary() {
   document.getElementById('glossaryModal').classList.remove('open');
 }
 
-// === 貯メダル台帳の表記ゆれ吸収（全角/半角・空白違いを既存キーへ統一） ===
 function resolveBankStoreKey(rawName) {
   const clean = String(rawName || '').trim();
   if (!clean) return '';
@@ -1073,7 +1062,6 @@ function switchTab(tabId) {
   refreshViews();
 }
 
-// === タブ1：収支入力・候補リスト・補助機能 ===
 function populateDatalistsAndChips() {
   const storeSet = new Set();
   Object.keys(logState.medalBank || {}).forEach(s => storeSet.add(s));
@@ -1095,7 +1083,6 @@ function populateDatalistsAndChips() {
   logState.logs.forEach(l => { if (l.machine) machSet.add(l.machine); });
   document.getElementById('machineList').innerHTML = [...machSet].map(m => `<option value="${escapeHtml(m)}"></option>`).join('');
 
-  // 直近店舗（最大4件）
   const sorted = [...logState.logs].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
   const recStores = [];
   sorted.forEach(l => {
@@ -1109,7 +1096,6 @@ function populateDatalistsAndChips() {
       recStores.slice(0, 4).map(s => `<button type="button" class="quick-chip" onclick="pickStoreChip('${escapeHtml(s).replace(/'/g, "\\'")}')">${escapeHtml(s)}</button>`).join('')
     : '';
 
-  // 直近機種（最大2件）
   const recMachines = [];
   sorted.forEach(l => {
     if (l.machine && !recMachines.some(x => normStr(x) === normStr(l.machine))) {
@@ -1225,7 +1211,6 @@ function updateFormHelpers() {
   const exch = Number(document.getElementById('inExch').value) || 52;
   const inM = Number(document.getElementById('inInvestMedals').value) || 0;
 
-  // 台帳レート明示適用ボタン
   const bankHit = getBankEntry(storeVal);
   const rateBtn = document.getElementById('applyBankRateBtn');
   if (bankHit && (Number(bankHit.entry.lend) !== lend || Number(bankHit.entry.exch) !== exch)) {
@@ -1235,7 +1220,6 @@ function updateFormHelpers() {
     rateBtn.style.display = 'none';
   }
 
-  // 再プレイ上限＆残枠ボタン
   const remBtn = document.getElementById('applyRemReplayBtn');
   const warnArea = document.getElementById('replayWarnArea');
   if (invType === 'replay' && bankHit && bankHit.entry.dailyLimit > 0) {
@@ -1253,7 +1237,6 @@ function updateFormHelpers() {
     warnArea.innerHTML = '';
   }
 
-  // 稼働時間概算ボタン
   const myG = Number(document.getElementById('inMyGames').value) || 0;
   const hrsBtn = document.getElementById('estHoursBtn');
   if (myG > 0) {
@@ -1265,7 +1248,6 @@ function updateFormHelpers() {
     hrsBtn.style.display = 'none';
   }
 
-  // 台移動ボタンの表示
   document.getElementById('saveAndMoveBtn').style.display = (!editingLogId && retType === 'carry') ? 'inline-flex' : 'none';
 
   updateLivePreview();
@@ -1496,8 +1478,6 @@ function deleteLog(id) {
   refreshViews();
   showToast('実戦ログを削除しました');
 }
-
-// === タブ2：貯メダル台帳＆履歴＆閉店データ照合 ===
 function openBankModal(storeKey) {
   editingBankOriginalKey = storeKey || '';
   const isEdit = !!(storeKey && logState.medalBank[storeKey]);
@@ -1625,7 +1605,6 @@ function filterLogsByRate(logs, mode) {
 }
 
 function renderHistoryTab() {
-  // 1. 貯メダル台帳
   const bankArea = document.getElementById('bankListArea');
   const bankKeys = Object.keys(logState.medalBank || {});
   if (bankKeys.length === 0) {
@@ -1650,7 +1629,6 @@ function renderHistoryTab() {
     }).join('');
   }
 
-  // 2. 日付別グループ化履歴＆閉店データ照合
   const rateMode = document.getElementById('histRateFilter').value;
   const filtered = filterLogsByRate(logState.logs, rateMode)
     .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
@@ -1724,7 +1702,6 @@ function renderHistoryTab() {
   }).join('');
 }
 
-// === タブ3：収支・期待値サマリー・カレンダー・月次・ランキング ===
 function shiftCalMonth(delta) {
   calMonth += delta;
   if (calMonth < 0) { calMonth = 11; calYear--; }
@@ -1829,7 +1806,6 @@ function renderStatsTab() {
     <div class="stat-box"><div class="val">${wins}勝 ${filtered.length - wins}敗</div><div class="lbl">戦績</div></div>
   `;
 
-  // 月別収支サマリー
   const byMonth = {};
   filtered.forEach(l => {
     const ym = l.date.slice(0, 7);
@@ -1854,7 +1830,6 @@ function renderStatsTab() {
     </tr>
   `).join('');
 
-  // 店舗別・機種別ランキング
   const buildRank = (keyFn) => {
     const map = {};
     filtered.forEach(l => {
@@ -1884,7 +1859,6 @@ function renderStatsTab() {
   mBody.innerHTML = renderRankRows(buildRank(l => l.machine));
 }
 
-// === タブ4：高度な分析（4象限・チルト・ジャグラーヒキ乖離・AT荒波度） ===
 function interpJugglerSpec(spec, expPayout) {
   const p = Number(expPayout);
   const arr = spec.payout;
@@ -1904,7 +1878,6 @@ function interpJugglerSpec(spec, expPayout) {
 function renderAdvTab() {
   const logs = [...logState.logs].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
 
-  // 1. 4象限
   const quadArea = document.getElementById('quadArea');
   const qLogs = logs.filter(l => l.expPayout !== null && l.expPayout !== undefined);
   if (qLogs.length === 0) {
@@ -1931,7 +1904,6 @@ function renderAdvTab() {
     `;
   }
 
-  // 2. チルト分析
   const tiltArea = document.getElementById('tiltArea');
   if (logs.length < 3) {
     tiltArea.innerHTML = '<div class="alert info">チルト分析には3戦以上の記録が必要です。</div>';
@@ -1977,7 +1949,6 @@ function renderAdvTab() {
     }
   }
 
-  // 3. BIG/REG ヒキ乖離レポート（標準ジャグラー10機種限定）
   const luckArea = document.getElementById('luckArea');
   const juggLogs = logs.filter(l =>
     JUGGLER_LUCK_SPECS[l.machine] && l.myGames > 0 && l.expPayout !== null &&
@@ -2016,7 +1987,6 @@ function renderAdvTab() {
     `;
   }
 
-  // 4. 荒波度・資金管理レポート（AT機限定）
   const atRiskArea = document.getElementById('atRiskArea');
   const atLogs = logs.filter(l => !isATypeMachineName(l.machine));
   if (atLogs.length === 0) {
@@ -2041,7 +2011,6 @@ function renderAdvTab() {
   }
 }
 
-// === 共有用スコアカード（金額・店舗名非表示PNG・LINE等共有対応） ===
 function drawRoundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -2123,7 +2092,7 @@ function renderScorecardCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '12px -apple-system, sans-serif';
-  ctx.fillText(`SLOT ANALYTICS v2.6.0 ｜ 生成日: ${todayStr()}`, 40, H - 30);
+  ctx.fillText(`SLOT ANALYTICS v2.7.1 ｜ 生成日: ${todayStr()}`, 40, H - 30);
 }
 
 function openScorecardModal() {
@@ -2158,7 +2127,6 @@ async function shareScorecardImage() {
   downloadScorecardImage();
 }
 
-// === 設定判別からの引き継ぎ受け取り ===
 function checkHandoffParams() {
   const params = new URLSearchParams(window.location.search);
   const mach = params.get('machine');
@@ -2193,12 +2161,26 @@ function checkHandoffParams() {
   }
 }
 
-// === データ管理（単体JSON/CSV ＋ 全ツール一括バックアップ＆選択復元） ===
 function sanitizePredictorRecordForBundle(r) {
   if (!r || typeof r !== 'object' || !r.storeId || !r.machineId || !r.date) return null;
   const u = Number(r.unit), g = Number(r.games), b = Number(r.big), rg = Number(r.reg), d = Number(r.diff);
   if (!isFinite(u) || u < 0 || !isFinite(g) || g < 0 || !isFinite(b) || b < 0 || !isFinite(rg) || rg < 0 || !isFinite(d)) return null;
   return r;
+}
+
+function extractFullBundlePayload(parsed) {
+  if (!parsed || typeof parsed !== 'object') return null;
+  if (parsed.bundleType === FULL_BUNDLE_TYPE && parsed.data && typeof parsed.data === 'object') {
+    return parsed.data;
+  }
+  if (parsed.bundleType === FULL_BUNDLE_TYPE_ALT && (parsed.predictor || parsed.personalLog || parsed.customMachines)) {
+    return {
+      predictor: parsed.predictor || null,
+      personalLog: parsed.personalLog || null,
+      customMachines: parsed.customMachines || null
+    };
+  }
+  return null;
 }
 
 function openDataModal() {
@@ -2269,7 +2251,7 @@ function handleImportJSON(e) {
   reader.onload = () => {
     try {
       const parsed = JSON.parse(reader.result);
-      if (parsed && parsed.bundleType === FULL_BUNDLE_TYPE) {
+      if (extractFullBundlePayload(parsed)) {
         alert('これは「全ツール一括バックアップ」ファイルです。\n下の『全ツール一括バックアップ＆選択復元』欄から読み込んでください。');
         return;
       }
@@ -2291,7 +2273,6 @@ function handleImportJSON(e) {
         closeDataModal();
         showToast(skipped > 0 ? `上書き復元完了（破損 ${skipped}件スキップ）` : '実戦収支を上書き復元しました');
       } else {
-        // 新規店舗の台帳残高を取り込み、既存店舗（表記ゆれ吸収）はログ差分のみ整合反映
         const newlyAddedBankKeys = new Set();
         if (parsed.medalBank && typeof parsed.medalBank === 'object') {
           Object.keys(parsed.medalBank).forEach(k => {
@@ -2363,6 +2344,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
+    version: '2.7.1',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
@@ -2389,11 +2371,11 @@ function handleFullBundleFile(e) {
   reader.onload = () => {
     try {
       const parsed = JSON.parse(reader.result);
-      if (!parsed || parsed.bundleType !== FULL_BUNDLE_TYPE || !parsed.data) {
+      const d = extractFullBundlePayload(parsed);
+      if (!d) {
         throw new Error('全ツール一括バックアップ形式のJSONではありません');
       }
-      pendingFullBundle = parsed;
-      const d = parsed.data;
+      pendingFullBundle = { meta: parsed, data: d };
       const hasPred = !!(d.predictor && Array.isArray(d.predictor.stores) && Array.isArray(d.predictor.records));
       const hasLog = !!(d.personalLog && Array.isArray(d.personalLog.logs));
       const hasCust = !!(d.customMachines && typeof d.customMachines === 'object' && !Array.isArray(d.customMachines));
@@ -2439,8 +2421,9 @@ function executeFullBundleRestore() {
   if (doCust) targets.push('設定判別 カスタム機種');
   if (targets.length === 0) { alert('復元する領域を1つ以上選択してください'); return; }
 
-  const envMismatch = (typeof pendingFullBundle.isTestEnv === 'boolean' && pendingFullBundle.isTestEnv !== IS_TEST_ENV);
-  const warn = envMismatch ? `【環境不一致】${pendingFullBundle.isTestEnv ? 'TEST' : '本番'}環境のバックアップです。\n\n` : '';
+  const meta = pendingFullBundle.meta || {};
+  const envMismatch = (typeof meta.isTestEnv === 'boolean' && meta.isTestEnv !== IS_TEST_ENV);
+  const warn = envMismatch ? `【環境不一致】${meta.isTestEnv ? 'TEST' : '本番'}環境のバックアップです。\n\n` : '';
   if (!confirm(`${warn}選択した以下を上書き復元しますか？\n・${targets.join('\n・')}`)) return;
 
   const d = pendingFullBundle.data;
