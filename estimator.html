@@ -1144,9 +1144,13 @@
 <div id="ocrEstModal" class="modal-backdrop">
   <div class="modal">
     <h2>
-      <span id="ocrEstTitle">Snap Judge（簡易設定判別）</span>
+<span id="ocrEstTitle">Snap Judge（簡易設定判別）</span>
       <button type="button" class="small" onclick="closeOcrEstModal()">閉じる</button>
     </h2>
+
+    <div class="alert info" style="margin-bottom:8px;">
+      <strong>データ非保存モード:</strong> カメラ・画像から即座に簡易ベイズ推定を行います。画像上の指ドラッグで数値部分を囲むと読取精度が上がります。
+    </div>
 
     <div class="ocr-setup-box">
       <div>
@@ -1168,9 +1172,7 @@
       </div>
     </div>
 
-    <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">
-      ③ データ非保存：画像上の指ドラッグで数値部分を囲むと精度が上がります。
-    </div>
+    <div class="ocr-setup-lbl" style="margin-bottom:5px;">③ 画像を読み取る</div>
 
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
       <label class="file-btn primary" for="ocrEstCam" style="flex:1;">カメラで撮影</label>
