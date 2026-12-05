@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>狙い台予測分析ツール v2.7.1</title>
+<title>狙い台予測分析ツール v2.7.2</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -103,26 +103,9 @@
     h1 { font-size: 13px; }
     .header-right button, .header-right .help-link { padding: 4px 6px; font-size: 11px; }
     .gnav-item { padding: 10px 4px; font-size: 12px; }
-    .mode-seg-btn { padding: 4px 7px; font-size: 10px; }
   }
 
   .container { max-width: 860px; margin: 0 auto; padding: 12px; }
-
-  .mode-bar {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 7px 10px; margin-bottom: 10px; flex-wrap: wrap;
-  }
-  .mode-bar-lbl { font-size: 11px; color: var(--muted); font-weight: 700; }
-  .mode-seg {
-    display: inline-flex; background: var(--bg); border: 1px solid var(--border);
-    border-radius: 8px; padding: 2px; gap: 2px; margin-left: auto;
-  }
-  .mode-seg-btn {
-    padding: 4px 10px; font-size: 11px; font-weight: 700; border: none;
-    border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer;
-  }
-  .mode-seg-btn.active { background: var(--accent-dark); color: #fff; }
 
   .q-btn {
     display: inline-flex; align-items: center; justify-content: center;
@@ -139,8 +122,11 @@
   .info-search-btn:active { opacity: 0.75; }
 
   .selector-bar {
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: var(--radius); padding: 10px 12px; margin-bottom: 10px;
+    background: linear-gradient(180deg, #162238 0%, #111b2e 100%);
+    border: 1px solid rgba(56, 189, 248, 0.42);
+    border-top: 3px solid var(--accent);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.32);
+    border-radius: var(--radius); padding: 10px 12px; margin-bottom: 12px;
     display: grid; grid-template-columns: 1fr; gap: 8px;
   }
   @media (min-width: 640px) {
@@ -497,7 +483,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析</h1>
-      <span class="ver-badge">v2.7.1</span>
+      <span class="ver-badge">v2.7.2</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="loadSampleData()">サンプル</button>
@@ -513,7 +499,6 @@
 </header>
 
 <div class="container">
-
   <div id="backupAlertArea"></div>
   <div id="handoffBanner"></div>
 
@@ -592,15 +577,15 @@
         </div>
       </div>
       <div class="quick-chip-row" id="recentDateChips"></div>
-      <div class="btn-row">
-        <button type="button" class="primary" onclick="openBulkModal()">スマート一括取込 / 画像OCR</button>
-      </div>
     </div>
 
     <div class="card">
       <h2>
-        <span id="formTitle">手動登録</span>
-        <button type="button" class="small" id="cancelEditBtn" style="display:none;" onclick="cancelEditRecord()">編集キャンセル</button>
+        <span id="formTitle">台情報登録</span>
+        <span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="small primary" onclick="openBulkModal()">スマート一括取込 / 画像OCR</button>
+          <button type="button" class="small" id="cancelEditBtn" style="display:none;" onclick="cancelEditRecord()">編集キャンセル</button>
+        </span>
       </h2>
       <div class="target-machine-bar">
         <span>登録先機種: <strong id="inputTargetMachineName" style="color:var(--accent);">-</strong></span>
@@ -953,7 +938,7 @@
 </div>
 
 <footer>
-  狙い台予測分析ツール v2.7.1 ｜ データは端末ブラウザ内（localStorage）に保存されます
+  狙い台予測分析ツール v2.7.2 ｜ データは端末ブラウザ内（localStorage）に保存されます
 </footer>
 
 <!-- 機種ピッカーモーダル -->
@@ -2541,7 +2526,7 @@ function saveManualRecord(forceNextUnit) {
       state.records[idx] = { id: editingRecordId, storeId: sid, machineId: mid, date, dayType, unit, games, big, reg, diff, memo };
     }
     editingRecordId = null;
-    document.getElementById('formTitle').textContent = '手動1台登録';
+    document.getElementById('formTitle').textContent = '台情報登録';
     document.getElementById('cancelEditBtn').style.display = 'none';
     showToast(`#${unit} のデータを更新しました`);
   } else {
@@ -2596,7 +2581,7 @@ function editRecord(id) {
 
 function cancelEditRecord() {
   editingRecordId = null;
-  document.getElementById('formTitle').textContent = '手動1台登録';
+  document.getElementById('formTitle').textContent = '台情報登録';
   document.getElementById('cancelEditBtn').style.display = 'none';
   document.getElementById('inUnit').value = '';
   document.getElementById('inGames').value = '';
@@ -4174,7 +4159,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.7.1',
+    version: '2.7.2',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {

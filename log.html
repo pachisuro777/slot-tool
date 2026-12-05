@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>実戦収支＆期待値検証ログ v2.7.1</title>
+<title>実戦収支＆期待値検証ログ v2.7.2</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -192,11 +192,65 @@
     display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
     margin-top: 6px;
   }
-  #recentStoreChips::before, #recentMachineChips::before {
+  #recentStoreChips::before {
     font-size: 10px; color: var(--muted); font-weight: 700; margin-right: 2px;
+    content: "直近店舗:";
   }
-  #recentStoreChips::before { content: "直近店舗:"; }
-  #recentMachineChips::before { content: "直近機種:"; }
+  .machine-hybrid-row {
+    display: flex; gap: 6px; align-items: stretch;
+  }
+  .machine-hybrid-row input { flex: 1; min-width: 0; }
+  .machine-hybrid-row button { flex-shrink: 0; padding: 0 10px; font-size: 11px; }
+  .mp-search-row { display: flex; gap: 6px; margin-bottom: 8px; }
+  .mp-search-row input { flex: 1; font-size: 14px; padding: 7px 10px; }
+  .mp-tabs {
+    display: flex; gap: 5px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 8px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .mp-tab {
+    padding: 5px 10px; font-size: 11px; font-weight: 700; border-radius: 999px;
+    background: var(--bg); border: 1px solid var(--border); color: var(--muted); flex-shrink: 0;
+  }
+  .mp-tab.active {
+    background: var(--accent-dark); border-color: var(--accent); color: #fff;
+  }
+  .mp-list {
+    max-height: 52vh; overflow-y: auto; display: flex; flex-direction: column; gap: 5px;
+  }
+  .mp-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; cursor: pointer;
+  }
+  .mp-item.active {
+    border-color: var(--accent); background: rgba(56, 189, 248, 0.14);
+  }
+  .mp-item-main { flex: 1; min-width: 0; }
+  .mp-item-name {
+    font-size: 13px; font-weight: 700; color: var(--text);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .mp-item-meta {
+    font-size: 10px; color: var(--muted); margin-top: 2px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+  }
+  .mp-tag {
+    display: inline-block; font-size: 10px; font-weight: 700; padding: 1px 6px;
+    border-radius: 999px; background: rgba(148, 163, 184, 0.16); color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .mp-tag.custom {
+    background: rgba(56, 189, 248, 0.14); color: var(--accent); border-color: rgba(56, 189, 248, 0.45);
+  }
+  .mp-tag.log-hit {
+    background: var(--green-bg); color: #4ade80; border-color: rgba(34, 197, 94, 0.45);
+  }
+  .mp-fav-btn {
+    background: transparent; border: 1px solid var(--border); border-radius: 6px;
+    padding: 4px 8px; font-size: 14px; line-height: 1; color: var(--muted); flex-shrink: 0;
+  }
+  .mp-fav-btn.on {
+    color: #fbbf24; border-color: rgba(245, 158, 11, 0.6); background: var(--amber-bg);
+  }
   .quick-chip {
     padding: 4px 9px; font-size: 11px; font-weight: 600;
     background: var(--bg); color: var(--muted);
@@ -229,6 +283,14 @@
     padding: 5px 7px; font-size: 11px;
     background: var(--bg); border: 1px solid var(--border); color: var(--muted);
     border-radius: 6px;
+    transition: border-color 0.15s, background-color 0.15s, color 0.15s, box-shadow 0.15s;
+  }
+  .preset-btn:active, .preset-btn.active {
+    background: rgba(56, 189, 248, 0.2);
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.45);
+    font-weight: 700;
   }
   .preset-btn.bank-apply {
     background: rgba(56, 189, 248, 0.16); border-color: var(--accent); color: var(--accent); font-weight: 700;
@@ -459,7 +521,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>実戦収支ログ</h1>
-      <span class="ver-badge">v2.7.1</span>
+      <span class="ver-badge">v2.7.2</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="loadSampleLogs()">サンプル</button>
@@ -511,7 +573,10 @@
       <div class="form-grid" style="margin-top:10px;">
         <div class="field">
           <label><span>機種名<span class="req-badge simple-only">必須</span></span></label>
-          <input type="text" id="inMachine" list="machineList" placeholder="例: マイジャグラーⅥ" oninput="updateLivePreview()">
+          <div class="machine-hybrid-row">
+            <input type="text" id="inMachine" list="machineList" placeholder="自由入力または検索" oninput="updateLivePreview()">
+            <button type="button" class="primary" onclick="openMachinePicker()">検索 ▼</button>
+          </div>
           <datalist id="machineList"></datalist>
         </div>
         <div class="field">
@@ -519,22 +584,21 @@
           <input type="number" id="inUnit" inputmode="numeric" placeholder="例: 101">
         </div>
       </div>
-      <div class="quick-chip-row" id="recentMachineChips" style="display:none;"></div>
 
       <!-- 交換率・投資回収 -->
       <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
         <div style="font-size:12px; color:var(--accent); font-weight:700; margin-bottom:6px;">
           貸出・交換率と投資回収（任意レート・5スロ・貯メダル・台移動対応）
         </div>
-        <div class="preset-row">
+        <div class="preset-row" id="ratePresetRow">
           <button type="button" class="preset-btn bank-apply" id="bankRateApplyBtn" style="display:none;" onclick="applyBankStoreRate()"></button>
-          <button type="button" class="preset-btn" onclick="applyRatePreset(46, 46)">等価(46/46)</button>
-          <button type="button" class="preset-btn" onclick="applyRatePreset(50, 50)">等価(50/50)</button>
-          <button type="button" class="preset-btn" onclick="applyRatePreset(46, 51.2)">46貸/51.2換</button>
-          <button type="button" class="preset-btn" onclick="applyRatePreset(46, 52)">46貸/52換</button>
-          <button type="button" class="preset-btn" onclick="applyRatePreset(46, 56)">46貸/56換</button>
-          <button type="button" class="preset-btn" onclick="applyRatePreset(200, 200)">5スロ(200/200)</button>
-          <button type="button" class="preset-btn" onclick="applyRatePreset(184, 200)">5スロ(184/200)</button>
+          <button type="button" class="preset-btn" data-lend="46" data-exch="46" onclick="applyRatePreset(46, 46)">等価(46/46)</button>
+          <button type="button" class="preset-btn" data-lend="50" data-exch="50" onclick="applyRatePreset(50, 50)">等価(50/50)</button>
+          <button type="button" class="preset-btn" data-lend="46" data-exch="51.2" onclick="applyRatePreset(46, 51.2)">46貸/51.2換</button>
+          <button type="button" class="preset-btn" data-lend="46" data-exch="52" onclick="applyRatePreset(46, 52)">46貸/52換</button>
+          <button type="button" class="preset-btn" data-lend="46" data-exch="56" onclick="applyRatePreset(46, 56)">46貸/56換</button>
+          <button type="button" class="preset-btn" data-lend="200" data-exch="200" onclick="applyRatePreset(200, 200)">5スロ(200/200)</button>
+          <button type="button" class="preset-btn" data-lend="184" data-exch="200" onclick="applyRatePreset(184, 200)">5スロ(184/200)</button>
         </div>
         <div class="form-grid">
           <div class="field">
@@ -945,8 +1009,36 @@
 </div>
 
 <footer>
-  実戦収支＆期待値検証ログ v2.7.1 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
+  実戦収支＆期待値検証ログ v2.7.2 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
 </footer>
+
+<!-- 機種検索ピッカーモーダル -->
+<div id="machinePickerModal" class="modal-backdrop" onclick="if(event.target===this)closeMachinePicker()">
+  <div class="modal">
+    <h2>
+      <span>機種を選択（検索・お気に入り）</span>
+      <button type="button" class="small" onclick="closeMachinePicker()">閉じる</button>
+    </h2>
+    <div class="mp-search-row">
+      <input type="search" id="mpSearchInput" placeholder="機種名で絞り込み（例: ほくと / まいじゃぐ / 6）" oninput="renderMachinePickerList()">
+      <button type="button" class="small" onclick="clearMachinePickerSearch()">クリア</button>
+    </div>
+    <div class="mp-tabs" id="mpTabs">
+      <button type="button" class="mp-tab" data-cat="fav" onclick="setMpCategory('fav')">★お気に入り</button>
+      <button type="button" class="mp-tab active" data-cat="all" onclick="setMpCategory('all')">すべて</button>
+      <button type="button" class="mp-tab" data-cat="logged" onclick="setMpCategory('logged')">履歴あり</button>
+      <button type="button" class="mp-tab" data-cat="juggler" onclick="setMpCategory('juggler')">ジャグラー</button>
+      <button type="button" class="mp-tab" id="mpTabAOther" data-cat="a_other" onclick="setMpCategory('a_other')" style="display:none;">Aタイプ(その他)</button>
+      <button type="button" class="mp-tab" data-cat="at" onclick="setMpCategory('at')">スマスロ・AT</button>
+      <button type="button" class="mp-tab" data-cat="custom" onclick="setMpCategory('custom')">カスタム</button>
+    </div>
+    <div id="mpFreeUseWrap" style="display:none;margin-bottom:8px;">
+      <button type="button" class="primary small" style="width:100%;" id="mpFreeUseBtn" onclick="applySearchTextAsMachine()"></button>
+    </div>
+    <div id="mpCountInfo" style="font-size:11px;color:var(--muted);margin-bottom:6px;"></div>
+    <div class="mp-list" id="mpList"></div>
+  </div>
+</div>
 
 <!-- 用語解説ポップアップモーダル -->
 <div id="glossaryModal" class="modal-backdrop" onclick="if(event.target===this)closeGlossary()">
@@ -1058,7 +1150,8 @@
 const IS_TEST_ENV = /\/test(\/|$)/i.test(window.location.pathname);
 const LOG_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_personal_log_v1_data';
 const SHARED_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_predictor_v1_data';
-const UI_MODE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_ui_mode_v1';
+const CUSTOM_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_estimator_custom_machines_v1';
+const FAV_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_fav_machines_v1';
 const FULL_BUNDLE_TYPE = 'slot_tools_full_backup_v1';
 const FULL_BUNDLE_TYPE_ALT = 'neraidai_slot_tools_full_bundle_v1';
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
@@ -1131,7 +1224,8 @@ let importMode = 'merge';
 let sharedCache = null;
 let renderedBankStores = [];
 let recentStoreList = [];
-let recentMachineList = [];
+let mpCategory = 'all';
+let favMachineNorms = new Set();
 let bankModalStoreCandidates = [];
 let currentReplayRemFill = 0;
 let pendingFullBundle = null;
@@ -1794,17 +1888,247 @@ function populateDatalists() {
   renderQuickChips();
 }
 
+function loadFavMachines() {
+  const arr = readLocalJsonSafe(FAV_MACHINES_KEY);
+  favMachineNorms = new Set(Array.isArray(arr) ? arr.map(x => normStr(x)).filter(Boolean) : []);
+}
+
+function saveFavMachines() {
+  try {
+    localStorage.setItem(FAV_MACHINES_KEY, JSON.stringify([...favMachineNorms]));
+  } catch (e) {}
+}
+
+function isFavMachine(name) {
+  return favMachineNorms.has(normStr(name));
+}
+
+function toggleFavMachine(name, e) {
+  if (e) e.stopPropagation();
+  const key = normStr(name);
+  if (!key) return;
+  if (favMachineNorms.has(key)) favMachineNorms.delete(key);
+  else favMachineNorms.add(key);
+  saveFavMachines();
+  renderMachinePickerList();
+}
+
+function buildPickerMachineCatalog() {
+  const catalog = [];
+  const seenNorm = new Set();
+  const logCountMap = {};
+  logState.logs.forEach(l => {
+    const n = normStr(l.machine);
+    if (n) logCountMap[n] = (logCountMap[n] || 0) + 1;
+  });
+
+  const stdMachines = (window.SlotMachinesData && window.SlotMachinesData.MACHINES) || {};
+  Object.keys(stdMachines).forEach((k, idx) => {
+    const m = stdMachines[k];
+    if (!m || m.archived || !m.name) return;
+    const n = normStr(m.name);
+    if (!n || seenNorm.has(n)) return;
+    seenNorm.add(n);
+    catalog.push({
+      name: m.name,
+      category: m.category || (m.mode === 'juggler' ? 'ジャグラー' : 'AT機'),
+      group: m.group || (m.mode === 'juggler' ? 'juggler' : 'at'),
+      isCustom: false,
+      logCnt: logCountMap[n] || 0,
+      idx
+    });
+  });
+
+  if (catalog.length === 0) {
+    DEFAULT_MACHINES.forEach((name, idx) => {
+      const n = normStr(name);
+      if (!n || seenNorm.has(n)) return;
+      seenNorm.add(n);
+      const isJ = /ジャグラー/.test(name);
+      catalog.push({
+        name,
+        category: isJ ? 'ジャグラー' : 'AT機',
+        group: isJ ? 'juggler' : 'at',
+        isCustom: false,
+        logCnt: logCountMap[n] || 0,
+        idx
+      });
+    });
+  }
+
+  const custObj = readLocalJsonSafe(CUSTOM_MACHINES_KEY);
+  if (custObj && typeof custObj === 'object') {
+    Object.values(custObj).forEach((cm, idx) => {
+      if (!cm || !cm.name) return;
+      const clean = String(cm.name).trim();
+      const n = normStr(clean);
+      if (!n || seenNorm.has(n)) return;
+      seenNorm.add(n);
+      catalog.push({
+        name: clean,
+        category: cm.category || 'カスタム',
+        group: 'custom',
+        isCustom: true,
+        logCnt: logCountMap[n] || 0,
+        idx: 10000 + idx
+      });
+    });
+  }
+
+  let extraIdx = 20000;
+  const addExtra = (rawName, catLbl) => {
+    const clean = String(rawName || '').trim();
+    const n = normStr(clean);
+    if (!n || seenNorm.has(n)) return;
+    seenNorm.add(n);
+    const isJ = /ジャグラー/.test(clean);
+    const isAT = isATMachineName(clean);
+    catalog.push({
+      name: clean,
+      category: catLbl,
+      group: isJ ? 'juggler' : (isAT ? 'at' : 'a_other'),
+      isCustom: false,
+      logCnt: logCountMap[n] || 0,
+      idx: extraIdx++
+    });
+  };
+  if (sharedCache && Array.isArray(sharedCache.machines)) {
+    sharedCache.machines.forEach(pm => { if (pm && pm.name) addExtra(pm.name, '予測登録'); });
+  }
+  logState.logs.forEach(l => { if (l && l.machine) addExtra(l.machine, '過去ログ'); });
+
+  return catalog;
+}
+
+function openMachinePicker() {
+  loadFavMachines();
+  loadSharedData();
+  const curVal = document.getElementById('inMachine').value.trim();
+  document.getElementById('mpSearchInput').value = '';
+  const catalog = buildPickerMachineCatalog();
+  const hasAOther = catalog.some(x => x.group === 'a_other');
+  const tabAOther = document.getElementById('mpTabAOther');
+  if (tabAOther) tabAOther.style.display = hasAOther ? 'inline-flex' : 'none';
+  if (!hasAOther && mpCategory === 'a_other') mpCategory = 'all';
+  document.querySelectorAll('#mpTabs .mp-tab').forEach(b => b.classList.toggle('active', b.dataset.cat === mpCategory));
+  renderMachinePickerList(curVal);
+  document.getElementById('machinePickerModal').classList.add('open');
+}
+
+function closeMachinePicker() {
+  document.getElementById('machinePickerModal').classList.remove('open');
+}
+
+function clearMachinePickerSearch() {
+  const el = document.getElementById('mpSearchInput');
+  el.value = '';
+  el.focus();
+  renderMachinePickerList();
+}
+
+function setMpCategory(cat) {
+  mpCategory = cat;
+  document.querySelectorAll('#mpTabs .mp-tab').forEach(b => b.classList.toggle('active', b.dataset.cat === cat));
+  renderMachinePickerList();
+}
+
+function renderMachinePickerList(activeNameOpt) {
+  const catalog = buildPickerMachineCatalog();
+  const rawQuery = (document.getElementById('mpSearchInput').value || '').trim();
+  const qNorm = normStr(rawQuery);
+  const curNorm = normStr(activeNameOpt !== undefined ? activeNameOpt : document.getElementById('inMachine').value);
+
+  const freeWrap = document.getElementById('mpFreeUseWrap');
+  const freeBtn = document.getElementById('mpFreeUseBtn');
+  if (freeWrap && freeBtn) {
+    const exactHit = qNorm && catalog.some(x => normStr(x.name) === qNorm);
+    if (rawQuery && !exactHit) {
+      freeWrap.style.display = 'block';
+      freeBtn.textContent = `「${rawQuery}」をそのまま機種名に設定`;
+    } else {
+      freeWrap.style.display = 'none';
+    }
+  }
+
+  let list = catalog.map(x => ({ ...x, fav: isFavMachine(x.name) }));
+  if (qNorm) {
+    list = list.filter(x => normStr(x.name).includes(qNorm));
+  } else if (mpCategory === 'fav') {
+    list = list.filter(x => x.fav);
+  } else if (mpCategory === 'logged') {
+    list = list.filter(x => x.logCnt > 0);
+  } else if (mpCategory === 'juggler') {
+    list = list.filter(x => !x.isCustom && x.group === 'juggler');
+  } else if (mpCategory === 'a_other') {
+    list = list.filter(x => !x.isCustom && x.group === 'a_other');
+  } else if (mpCategory === 'at') {
+    list = list.filter(x => !x.isCustom && x.group === 'at');
+  } else if (mpCategory === 'custom') {
+    list = list.filter(x => x.isCustom);
+  }
+
+  list.sort((a, b) => {
+    if (mpCategory === 'logged') return (b.logCnt - a.logCnt) || (b.fav - a.fav) || (a.idx - b.idx);
+    if (a.fav !== b.fav) return b.fav - a.fav;
+    return a.idx - b.idx;
+  });
+
+  const infoEl = document.getElementById('mpCountInfo');
+  if (infoEl) {
+    infoEl.textContent = qNorm
+      ? `検索結果: ${list.length}機種（全カテゴリ横断）`
+      : `表示中: ${list.length}機種 / 候補計 ${catalog.length}機種`;
+  }
+
+  const container = document.getElementById('mpList');
+  if (!container) return;
+  if (list.length === 0) {
+    const emptyMsg = mpCategory === 'fav'
+      ? 'お気に入り機種がありません。右端の☆をタップして登録してください。'
+      : (mpCategory === 'logged' ? 'まだ実戦履歴のある機種がありません。' : '該当する機種が見つかりません（上のボタンまたは自由入力欄からそのまま登録できます）。');
+    container.innerHTML = `<div style="text-align:center;color:var(--muted);padding:18px;font-size:12px;">${emptyMsg}</div>`;
+    return;
+  }
+
+  container.innerHTML = list.map(x => {
+    const isAct = curNorm && normStr(x.name) === curNorm;
+    const escAttr = escapeHtml(x.name).replace(/'/g, "\'");
+    const tagCls = x.isCustom ? 'mp-tag custom' : 'mp-tag';
+    const logBadge = x.logCnt > 0 ? `<span class="mp-tag log-hit">履歴(${x.logCnt}戦)</span>` : '';
+    return `
+      <div class="mp-item ${isAct ? 'active' : ''}" onclick="selectMachineFromPicker('${escAttr}')">
+        <div class="mp-item-main">
+          <div class="mp-item-name">${escapeHtml(x.name)}</div>
+          <div class="mp-item-meta">
+            ${logBadge}
+            <span class="${tagCls}">${escapeHtml(x.category)}</span>
+          </div>
+        </div>
+        <button type="button" class="mp-fav-btn ${x.fav ? 'on' : ''}" title="お気に入り切替" onclick="toggleFavMachine('${escAttr}', event)">${x.fav ? '★' : '☆'}</button>
+      </div>
+    `;
+  }).join('');
+}
+
+function selectMachineFromPicker(name) {
+  document.getElementById('inMachine').value = name;
+  closeMachinePicker();
+  updateLivePreview();
+}
+
+function applySearchTextAsMachine() {
+  const raw = (document.getElementById('mpSearchInput').value || '').trim();
+  if (!raw) return;
+  selectMachineFromPicker(raw);
+}
+
 function renderQuickChips() {
   const sorted = [...logState.logs].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
   const sList = [];
-  const mList = [];
 
   sorted.forEach(l => {
     if (l.store && l.store !== '未設定ホール' && !sList.includes(l.store) && sList.length < 4) {
       sList.push(l.store);
-    }
-    if (l.machine && !mList.includes(l.machine) && mList.length < 2) {
-      mList.push(l.machine);
     }
   });
   Object.keys(logState.medalBank || {}).forEach(s => {
@@ -1812,7 +2136,6 @@ function renderQuickChips() {
   });
 
   recentStoreList = sList;
-  recentMachineList = mList;
 
   const sWrap = document.getElementById('recentStoreChips');
   if (sWrap) {
@@ -1825,31 +2148,12 @@ function renderQuickChips() {
       sWrap.style.display = 'none';
     }
   }
-
-  const mWrap = document.getElementById('recentMachineChips');
-  if (mWrap) {
-    if (mList.length > 0) {
-      mWrap.style.display = 'flex';
-      mWrap.innerHTML = mList.map((name, idx) =>
-        `<button type="button" class="quick-chip" onclick="selectRecentMachine(${idx})">${escapeHtml(name)}</button>`
-      ).join('');
-    } else {
-      mWrap.style.display = 'none';
-    }
-  }
 }
 
 function selectRecentStore(idx) {
   const name = recentStoreList[idx];
   if (!name) return;
   document.getElementById('inStore').value = name;
-  updateLivePreview();
-}
-
-function selectRecentMachine(idx) {
-  const name = recentMachineList[idx];
-  if (!name) return;
-  document.getElementById('inMachine').value = name;
   updateLivePreview();
 }
 
@@ -1867,6 +2171,15 @@ function toggleTagByIdx(idx) {
   if (selectedTags.has(tag)) selectedTags.delete(tag);
   else selectedTags.add(tag);
   renderTagChips();
+}
+
+function syncRatePresetActive(lend, exch) {
+  document.querySelectorAll('#ratePresetRow .preset-btn[data-lend]').forEach(btn => {
+    const bl = Number(btn.dataset.lend);
+    const be = Number(btn.dataset.exch);
+    const matched = lend > 0 && exch > 0 && Math.abs(lend - bl) < 0.01 && Math.abs(exch - be) < 0.01;
+    btn.classList.toggle('active', matched);
+  });
 }
 
 function applyRatePreset(lend, exch) {
@@ -1960,6 +2273,7 @@ function updateLivePreview() {
   const editId = document.getElementById('editId').value;
   const lend = Number(document.getElementById('inLendRate').value) || 0;
   const exch = Number(document.getElementById('inExchangeRate').value) || 0;
+  syncRatePresetActive(lend, exch);
   const invType = document.getElementById('inInvestType').value;
   const outType = document.getElementById('inOutType').value;
   const inVal = document.getElementById('inMedalsIn').value;
@@ -3738,7 +4052,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.7.1',
+    version: '2.7.2',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
@@ -3922,6 +4236,7 @@ function clearAllLogs() {
 }
 
 applyTestEnvUI();
+loadFavMachines();
 loadSharedData();
 loadLogState();
 populateDatalists();
