@@ -4,16 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>実戦収支＆期待値検証ログ v2.7.1</title>
-<script>
-(function(){
-  try {
-    var k = (/\/test(\/|$)/i.test(location.pathname) ? 'test_' : '') + 'neraidai_ui_mode_v1';
-    if (localStorage.getItem(k) === 'simple' && !location.search) {
-      location.replace('estimator.html');
-    }
-  } catch (e) {}
-})();
-</script>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -1164,13 +1154,16 @@ let rankMode = 'store';
 let rateFilter = 'all';
 
 function loadUiMode() {
+  let saved = 'detail';
   try {
-    if (localStorage.getItem(UI_MODE_KEY) === 'simple') {
-      localStorage.setItem(UI_MODE_KEY, 'detail');
-    }
+    saved = localStorage.getItem(UI_MODE_KEY) === 'simple' ? 'simple' : 'detail';
   } catch (e) {}
   currentUiMode = 'detail';
-  applyUiMode();
+  document.body.classList.remove('simple-mode');
+  const bS = document.getElementById('modeBtnSimple');
+  const bD = document.getElementById('modeBtnDetail');
+  if (bS) bS.classList.toggle('active', saved === 'simple');
+  if (bD) bD.classList.toggle('active', saved !== 'simple');
 }
 
 function setUiMode(mode) {

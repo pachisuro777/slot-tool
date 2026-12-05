@@ -4,16 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>狙い台予測分析ツール v2.7.1</title>
-<script>
-(function(){
-  try {
-    var k = (/\/test(\/|$)/i.test(location.pathname) ? 'test_' : '') + 'neraidai_ui_mode_v1';
-    if (localStorage.getItem(k) === 'simple' && !location.search) {
-      location.replace('estimator.html');
-    }
-  } catch (e) {}
-})();
-</script>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -616,7 +606,7 @@
 
     <div class="card">
       <h2>
-        <span id="formTitle">手動1台登録</span>
+        <span id="formTitle">手動登録</span>
         <button type="button" class="small" id="cancelEditBtn" style="display:none;" onclick="cancelEditRecord()">編集キャンセル</button>
       </h2>
       <div class="target-machine-bar">
@@ -1464,15 +1454,14 @@ function toggleFavMachine(name, e) {
 }
 
 function loadUiMode() {
+  let saved = 'detail';
   try {
-    if (localStorage.getItem(UI_MODE_KEY) === 'simple') {
-      localStorage.setItem(UI_MODE_KEY, 'detail');
-    }
+    saved = localStorage.getItem(UI_MODE_KEY) === 'simple' ? 'simple' : 'detail';
   } catch (e) {}
   const bS = document.getElementById('modeBtnSimple');
   const bD = document.getElementById('modeBtnDetail');
-  if (bS) bS.classList.remove('active');
-  if (bD) bD.classList.add('active');
+  if (bS) bS.classList.toggle('active', saved === 'simple');
+  if (bD) bD.classList.toggle('active', saved !== 'simple');
 }
 
 function setUiMode(mode) {
@@ -1480,7 +1469,12 @@ function setUiMode(mode) {
   try { localStorage.setItem(UI_MODE_KEY, next); } catch (e) {}
   if (next === 'simple') {
     window.location.href = 'estimator.html';
+    return;
   }
+  const bS = document.getElementById('modeBtnSimple');
+  const bD = document.getElementById('modeBtnDetail');
+  if (bS) bS.classList.remove('active');
+  if (bD) bD.classList.add('active');
 }
 
 function openGlossary(key) {
