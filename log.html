@@ -2720,7 +2720,7 @@ function renderStats() {
   const gPerHour = totalHours > 0 && gamesWithHours > 0 ? Math.round(gamesWithHours / totalHours) : null;
 
   let alerts = [];
-  if (expCount >= 3 {
+  if (expCount >= 3) {
     if (totalExpDiff > 0 && totalLuckDiff < -1500) {
       alerts.push(`<div class="alert info"><strong>下振れ傾向:</strong> 理論期待差枚は <strong>${fmtSign(totalExpDiff, '枚')}</strong> とプラスですが、ヒキ乖離が <strong>${fmtSign(totalLuckDiff, '枚')}</strong> です。立ち回り自体は合理的である可能性が高い状態です。</div>`);
     } else if (totalExpDiff < 0 && totalDiff > 0) {
