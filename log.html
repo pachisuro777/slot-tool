@@ -383,6 +383,7 @@
       <span class="ver-badge">v2.7.1</span>
     </div>
     <div class="header-right">
+      <button type="button" class="small" onclick="confirmLoadLogSample()">サンプル</button>
       <button type="button" class="small primary" onclick="openDataModal()">データ管理</button>
       <a class="help-link" href="help.html">ガイド</a>
     </div>
@@ -396,10 +397,10 @@
 
 <div class="container">
   <div class="mode-bar">
-    <span class="mode-bar-lbl">表示モード</span>
+    <span class="mode-bar-lbl">表示切替</span>
     <div class="mode-seg">
-      <button type="button" class="mode-seg-btn" id="modeBtnSimple" onclick="setUiMode('simple')">シンプル(判別のみ)</button>
-      <button type="button" class="mode-seg-btn active" id="modeBtnDetail" onclick="setUiMode('detail')">詳細(予測・収支あり)</button>
+      <button type="button" class="mode-seg-btn" id="modeBtnSimple" onclick="setUiMode('simple')">シンプルモード</button>
+      <button type="button" class="mode-seg-btn active" id="modeBtnDetail" onclick="setUiMode('detail')">詳細モード</button>
     </div>
   </div>
 
@@ -767,6 +768,7 @@
 
     <div style="margin-top:14px;padding-top:10px;border-top:1px solid var(--border);">
       <div class="btn-row" style="margin-top:0;">
+        <button type="button" onclick="deleteLogSampleData()">サンプルデータのみ削除</button>
         <button type="button" class="danger" onclick="clearAllLogs()">全収支・台帳を初期化</button>
       </div>
     </div>
@@ -2459,6 +2461,96 @@ function executeFullBundleRestore() {
   }
 }
 
+function addDaysStr(baseDateStr, deltaDays) {
+  const [y, m, d] = baseDateStr.split('-').map(Number);
+  const dt = new Date(y, m - 1, d + deltaDays);
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+}
+
+function confirmLoadLogSample() {
+  if (!confirm('検証用のサンプル実戦データ（複数日・複数店舗・貯メダル残高連動）を投入しますか？\n※既存の記録は消えず、サンプル分（ID: smp_log_）のみ追加されます。')) return;
+  loadLogSampleData();
+}
+
+function loadLogSampleData() {
+  const base = todayStr();
+  const d1 = addDaysStr(base, -1);
+  const d2 = addDaysStr(base, -2);
+  const d3 = addDaysStr(base, -3);
+
+  const s1 = resolveBankStoreKey('マイホール1');
+  const s2 = resolveBankStoreKey('駅前ホール2');
+
+  if (!logState.medalBank[s1]) {
+    logState.medalBank[s1] = { balance: 1000, lend: 46, exch: 52, dailyLimit: 500 };
+  }
+  if (!logState.medalBank[s2]) {
+    logState.medalBank[s2] = { balance: 500, lend: 46, exch: 46, dailyLimit: 0 };
+  }
+
+  const samples = [
+    {
+      id: 'smp_log_1', date: d3, store: s1, machine: 'マイジャグラーⅥ', unit: 101,
+      lend: 46, exch: 52, investType: 'replay', returnType: 'deposit',
+      inMedals: 460, outMedals: 1850, myGames: 6200, hours: 8.0,
+      expPayout: 104.2, p4plus: 72.5, myBig: 28, myReg: 25,
+      memo: '特定日・角台・ブドウ良好（サンプル）'
+    },
+    {
+      id: 'smp_log_2', date: d2, store: s1, machine: 'スマスロ北斗の拳', unit: 201,
+      lend: 46, exch: 52, investType: 'cash', returnType: 'exchange',
+      inMedals: 920, outMedals: 2450, myGames: 3400, hours: 6.0,
+      expPayout: 105.8, p4plus: 68.0, myBig: null, myReg: null,
+      memo: '金トロフィー確認（サンプル）'
+    },
+    {
+      id: 'smp_log_3', date: d2, store: s2, machine: 'パチスロ甲鉄城のカバネリ', unit: 305,
+      lend: 46, exch: 46, investType: 'replay', returnType: 'deposit',
+      inMedals: 500, outMedals: 180, myGames: 2100, hours: 3.5,
+      expPayout: 98.4, p4plus: 22.0, myBig: null, myReg: null,
+      memo: '通常日・根拠薄で見切り（サンプル）'
+    },
+    {
+      id: 'smp_log_4', date: d1, store: s1, machine: 'マイジャグラーⅥ', unit: 102,
+      lend: 46, exch: 52, investType: 'replay', returnType: 'deposit',
+      inMedals: 500, outMedals: 120, myGames: 4500, hours: 6.0,
+      expPayout: 102.6, p4plus: 61.0, myBig: 12, myReg: 20,
+      memo: 'REG先行・BIG不発（サンプル）'
+    }
+  ];
+
+  const existingIds = new Set(logState.logs.map(l => l.id));
+  let added = 0;
+  samples.forEach(s => {
+    if (existingIds.has(s.id)) return;
+    const res = applyBankDeltaWithClamp(s.store, calcLogBankDelta(s), s.lend, s.exch);
+    logState.logs.push({ ...s, bankAppliedDelta: res.applied });
+    added++;
+  });
+
+  if (added === 0) {
+    showToast('サンプルデータはすでに投入済みです');
+    return;
+  }
+  saveLogState(true);
+  refreshViews();
+  showToast(`サンプルデータ ${added}件 を投入しました`);
+}
+
+function deleteLogSampleData() {
+  const targets = logState.logs.filter(l => String(l.id).startsWith('smp_log_'));
+  if (targets.length === 0) {
+    showToast('サンプルデータはありません');
+    return;
+  }
+  if (!confirm(`サンプルデータ ${targets.length}件 を削除しますか？\n※サンプル分の貯メダル増減も台帳へ巻き戻されます。`)) return;
+  targets.forEach(l => rollbackLogBankDelta(l));
+  logState.logs = logState.logs.filter(l => !String(l.id).startsWith('smp_log_'));
+  if (editingLogId && String(editingLogId).startsWith('smp_log_')) cancelEditLog();
+  saveLogState(true);
+  refreshViews();
+  showToast(`サンプルデータ ${targets.length}件 を削除しました`);
+}
 function clearAllLogs() {
   if (!confirm('実戦収支と貯メダル台帳をすべて初期化しますか？（狙い台予測・設定判別のデータは消えません）')) return;
   localStorage.removeItem(LOG_STORAGE_KEY);
