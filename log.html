@@ -663,12 +663,12 @@
             <input type="number" id="inMyGames" inputmode="numeric" placeholder="例: 2500" oninput="updateLivePreview()">
           </div>
           <div class="field">
-            <label>
-              <span>稼働時間 (h・任意)</span>
-              <button type="button" class="inline-act-btn" id="estHoursBtn" style="display:none;" onclick="applyEstimatedHours()"></button>
-            </label>
+            <label>稼働時間 (h・任意)</label>
             <input type="number" step="0.1" id="inHours" inputmode="decimal" placeholder="例: 3.5" oninput="updateLivePreview()">
           </div>
+        </div>
+        <div id="estHoursWrap" style="display:none; justify-content:flex-end; margin-top:6px;">
+          <button type="button" class="inline-act-btn" id="estHoursBtn" onclick="applyEstimatedHours()"></button>
         </div>
         <div class="form-grid" style="margin-top:10px;">
           <div class="field">
@@ -2333,15 +2333,16 @@ function updateLivePreview() {
     }
   }
 
+  const estHWrap = document.getElementById('estHoursWrap');
   const estHBtn = document.getElementById('estHoursBtn');
-  if (estHBtn) {
+  if (estHWrap && estHBtn) {
     if (myG > 0) {
       const speed = getSpeedForMachine(machName);
       const est = Math.max(0.1, Math.round((myG / speed) * 10) / 10);
-      estHBtn.style.display = 'inline-flex';
-      estHBtn.textContent = `${speed}G/hで概算(${est}h)`;
+      estHWrap.style.display = 'flex';
+      estHBtn.textContent = `稼働時間を自動概算: ${speed}G/h → ${est}h を入力`;
     } else {
-      estHBtn.style.display = 'none';
+      estHWrap.style.display = 'none';
     }
   }
 
