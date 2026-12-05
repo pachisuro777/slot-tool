@@ -475,14 +475,6 @@
 </header>
 
 <div class="container">
-  <!-- シンプル / 詳細モード切替バー -->
-  <div class="mode-bar">
-    <span class="mode-bar-lbl">表示切替</span>
-    <div class="mode-seg">
-      <button type="button" class="mode-seg-btn" id="modeBtnSimple" onclick="setUiMode('simple')">シンプルモード</button>
-      <button type="button" class="mode-seg-btn active" id="modeBtnDetail" onclick="setUiMode('detail')">詳細モード</button>
-    </div>
-  </div>
 
   <div id="backupAlertArea"></div>
   <div id="handoffBanner"></div>
@@ -1066,7 +1058,6 @@
 const IS_TEST_ENV = /\/test(\/|$)/i.test(window.location.pathname);
 const LOG_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_personal_log_v1_data';
 const SHARED_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_predictor_v1_data';
-const CUSTOM_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_estimator_custom_machines_v1';
 const UI_MODE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_ui_mode_v1';
 const FULL_BUNDLE_TYPE = 'slot_tools_full_backup_v1';
 const FULL_BUNDLE_TYPE_ALT = 'neraidai_slot_tools_full_bundle_v1';
@@ -1128,7 +1119,6 @@ const DEFAULT_MACHINES = (window.SlotMachinesData && Array.isArray(window.SlotMa
   ? window.SlotMachinesData.DEFAULT_MACHINE_NAMES
   : DEFAULT_MACHINES_FALLBACK;
 
-let currentUiMode = 'detail';
 let logState = {
   lastRates: { lend: 46, exchange: 52, investType: 'cash', outType: 'cash' },
   logs: [],
@@ -1152,40 +1142,6 @@ let calMonth = _now.getMonth() + 1;
 let calSelectedDate = '';
 let rankMode = 'store';
 let rateFilter = 'all';
-
-function loadUiMode() {
-  let saved = 'detail';
-  try {
-    saved = localStorage.getItem(UI_MODE_KEY) === 'simple' ? 'simple' : 'detail';
-  } catch (e) {}
-  currentUiMode = 'detail';
-  document.body.classList.remove('simple-mode');
-  const bS = document.getElementById('modeBtnSimple');
-  const bD = document.getElementById('modeBtnDetail');
-  if (bS) bS.classList.toggle('active', saved === 'simple');
-  if (bD) bD.classList.toggle('active', saved !== 'simple');
-}
-
-function setUiMode(mode) {
-  const next = mode === 'simple' ? 'simple' : 'detail';
-  try { localStorage.setItem(UI_MODE_KEY, next); } catch (e) {}
-  if (next === 'simple') {
-    window.location.href = 'estimator.html';
-    return;
-  }
-  currentUiMode = 'detail';
-  applyUiMode();
-  refreshViews();
-}
-
-function applyUiMode() {
-  const isSimple = currentUiMode === 'simple';
-  document.body.classList.toggle('simple-mode', isSimple);
-  const bS = document.getElementById('modeBtnSimple');
-  const bD = document.getElementById('modeBtnDetail');
-  if (bS) bS.classList.toggle('active', isSimple);
-  if (bD) bD.classList.toggle('active', !isSimple);
-}
 
 function openGlossary(key) {
   const item = GLOSSARY[key];
@@ -2764,7 +2720,7 @@ function renderStats() {
   const gPerHour = totalHours > 0 && gamesWithHours > 0 ? Math.round(gamesWithHours / totalHours) : null;
 
   let alerts = [];
-  if (expCount >= 3 && currentUiMode !== 'simple') {
+  if (expCount >= 3 {
     if (totalExpDiff > 0 && totalLuckDiff < -1500) {
       alerts.push(`<div class="alert info"><strong>下振れ傾向:</strong> 理論期待差枚は <strong>${fmtSign(totalExpDiff, '枚')}</strong> とプラスですが、ヒキ乖離が <strong>${fmtSign(totalLuckDiff, '枚')}</strong> です。立ち回り自体は合理的である可能性が高い状態です。</div>`);
     } else if (totalExpDiff < 0 && totalDiff > 0) {
@@ -3966,7 +3922,6 @@ function clearAllLogs() {
 }
 
 applyTestEnvUI();
-loadUiMode();
 loadSharedData();
 loadLogState();
 populateDatalists();
