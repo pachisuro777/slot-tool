@@ -2,8 +2,8 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>実戦収支＆期待値検証ログ v2.9.0</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>実戦収支＆期待値検証ログ v2.13.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -162,8 +162,14 @@
   select, input, textarea {
     width: 100%; min-width: 0; background: var(--bg); color: var(--text);
     border: 1px solid var(--border); border-radius: 8px;
-    padding: 8px 10px; font-size: 14px; font-family: inherit;
+    padding: 8px 10px; font-size: 16px; font-family: inherit;
   }
+  .edit-mode-pill {
+    display: none; font-size: 10px; font-weight: 800; padding: 2px 7px;
+    border-radius: 999px; background: var(--amber-bg); color: #fde68a;
+    border: 1px solid rgba(245, 158, 11, 0.55); margin-left: 6px; vertical-align: middle;
+  }
+  .edit-mode-pill.show { display: inline-block; }
   select:focus, input:focus, textarea:focus { outline: none; border-color: var(--accent); }
 
   .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -511,7 +517,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>実戦収支ログ</h1>
-      <span class="ver-badge">v2.9.0</span>
+      <span class="ver-badge">v2.13.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="loadSampleLogs()">サンプル</button>
@@ -542,8 +548,8 @@
   <section id="panel-input" class="panel active">
     <div class="card">
       <h2>
-        <span id="formTitle">実戦データの登録</span>
-        <button class="small" onclick="resetForm()">入力クリア</button>
+        <span><span id="formTitle">実戦データの登録</span><span id="editModePill" class="edit-mode-pill">編集中</span></span>
+        <button type="button" class="small" id="formClearBtn" onclick="resetForm()">入力クリア</button>
       </h2>
       <input type="hidden" id="editId" value="">
 
@@ -618,8 +624,8 @@
           </div>
         </div>
 
-        <div class="form-grid-3" style="margin-top:10px;">
-          <div class="field">
+        <div class="form-grid-3" id="investMedalsGrid" style="margin-top:10px;">
+          <div class="field" id="cashKFieldWrap">
             <label><span>現金換算(千円)</span></label>
             <input type="number" step="0.5" id="inCashK" inputmode="decimal" placeholder="例: 10 → 460枚" oninput="onCashKInput()">
           </div>
@@ -711,8 +717,9 @@
       </div>
 
       <div class="btn-row">
-        <button class="primary" onclick="saveLog(false)">実戦ログを保存</button>
-        <button class="success" id="saveCarryNextBtn" style="display:none;" onclick="saveLog(true)">保存して台移動（次台へ）→</button>
+        <button type="button" class="primary" id="saveLogBtn" onclick="saveLog(false)">実戦ログを保存</button>
+        <button type="button" class="success" id="saveCarryNextBtn" style="display:none;" onclick="saveLog(true)">保存して台移動（次台へ）→</button>
+        <button type="button" id="cancelEditBtn" style="display:none;" onclick="cancelEditLog()">編集をキャンセル</button>
       </div>
     </div>
   </section>
@@ -998,7 +1005,7 @@
 </div>
 
 <footer>
-  実戦収支＆期待値検証ログ v2.9.0 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
+  実戦収支＆期待値検証ログ v2.13.0 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
 </footer>
 
 <!-- 機種検索ピッカーモーダル -->
@@ -2281,6 +2288,7 @@ function applyEstimatedHours() {
 }
 
 function onCashKInput() {
+  if (document.getElementById('inInvestType').value !== 'cash') return;
   const kStr = document.getElementById('inCashK').value;
   if (kStr === '') return;
   const k = Number(kStr);
@@ -2326,6 +2334,19 @@ function updateLivePreview() {
   syncRatePresetActive(lend, exch);
   const invType = document.getElementById('inInvestType').value;
   const outType = document.getElementById('inOutType').value;
+
+  const cashKWrap = document.getElementById('cashKFieldWrap');
+  const invGrid = document.getElementById('investMedalsGrid');
+  if (cashKWrap && invGrid) {
+    const isCashInv = (invType === 'cash');
+    cashKWrap.style.display = isCashInv ? '' : 'none';
+    invGrid.className = isCashInv ? 'form-grid-3' : 'form-grid';
+    if (!isCashInv) {
+      const ckEl = document.getElementById('inCashK');
+      if (ckEl && ckEl.value !== '') ckEl.value = '';
+    }
+  }
+  syncEditModeUI();
   const inVal = document.getElementById('inMedalsIn').value;
   const outVal = document.getElementById('inMedalsOut').value;
   const myG = Number(document.getElementById('inMyGames').value) || 0;
@@ -2497,6 +2518,25 @@ function updateLivePreview() {
 
   setVal('lpExpDiff', m.expectedDiff !== null ? fmtSign(m.expectedDiff, '枚') : '-', m.expectedDiff);
   setVal('lpLuck', m.luckDiff !== null ? fmtSign(m.luckDiff, '枚') : '-', m.luckDiff);
+}
+
+function syncEditModeUI() {
+  const isEditing = Boolean(document.getElementById('editId')?.value);
+  const titleEl = document.getElementById('formTitle');
+  if (titleEl) titleEl.textContent = isEditing ? '実戦データの編集' : '実戦データの登録';
+  const pill = document.getElementById('editModePill');
+  if (pill) pill.classList.toggle('show', isEditing);
+  const saveBtn = document.getElementById('saveLogBtn');
+  if (saveBtn) {
+    saveBtn.textContent = isEditing ? '変更を更新する' : '実戦ログを保存';
+  }
+  const cancelBtn = document.getElementById('cancelEditBtn');
+  if (cancelBtn) cancelBtn.style.display = isEditing ? 'inline-flex' : 'none';
+}
+
+function cancelEditLog() {
+  resetForm();
+  showToast('編集をキャンセルしました');
 }
 
 function resetForm() {

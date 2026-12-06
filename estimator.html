@@ -2,8 +2,8 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>設定期待度計算ツール v2.12.0</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>設定期待度計算ツール v2.13.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -267,7 +267,7 @@
   select, input {
     width: 100%; min-width: 0; background: var(--bg); color: var(--text);
     border: 1px solid var(--border); border-radius: 8px;
-    padding: 8px 10px; font-size: 15px; font-family: inherit;
+    padding: 8px 10px; font-size: 16px; font-family: inherit;
   }
   select:focus, input:focus { outline: none; border-color: var(--accent); }
 
@@ -673,11 +673,28 @@
   .btn-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
   .btn-row button { flex: 1; min-width: 130px; padding: 10px; font-size: 13px; }
 
+  .sign-input-row {
+    display: flex; align-items: stretch; gap: 6px;
+  }
+  .sign-input-row input { flex: 1; min-width: 0; }
+  .sign-toggle-btn {
+    min-width: 44px; padding: 0 10px; font-size: 15px; font-weight: 800;
+    background: var(--card-alt); border: 1px solid rgba(56, 189, 248, 0.5);
+    color: var(--accent); border-radius: 8px; flex-shrink: 0;
+  }
   .result-actions {
     display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px;
   }
   .result-actions button {
     width: 100%; padding: 10px 6px; font-size: 12px;
+  }
+  .reset-action-row {
+    margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border);
+  }
+  .reset-danger-btn {
+    width: 100%; padding: 9px 12px; font-size: 12px; font-weight: 700;
+    background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.45);
+    color: #fca5a5; border-radius: 8px;
   }
 
   .source-note {
@@ -855,12 +872,11 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>設定期待度計算</h1>
-      <span class="ver-badge">v2.12.0</span>
+      <span class="ver-badge">v2.13.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="openOcrEstModal()">📷Judge</button>
       <button type="button" class="small adv-only" onclick="openCustomModal()">＋機種管理</button>
-      <button type="button" class="small" onclick="resetInputs()">リセット</button>
       <a class="help-link" href="help.html">ガイド</a>
     </div>
   </div>
@@ -1208,12 +1224,15 @@
       <button type="button" class="success adv-only" onclick="sendToLog()">収支記録へ →</button>
       <button type="button" class="primary adv-only" onclick="sendToPredictor()">狙い台予測へ →</button>
     </div>
+    <div class="reset-action-row">
+      <button type="button" class="reset-danger-btn" onclick="resetInputs()">この台の入力をリセット</button>
+    </div>
     <div class="source-note" id="sourceNote"></div>
   </div>
 </div>
 
 <footer>
-  多機種対応・設定期待度計算ツール v2.12.0 ｜ 入力値・カスタム機種は端末内へ自動保存されます
+  多機種対応・設定期待度計算ツール v2.13.0 ｜ 入力値・カスタム機種は端末内へ自動保存されます
 </footer>
 
 <div id="machinePickerModal" class="modal-backdrop" onclick="if(event.target===this)closeMachinePicker()">
@@ -3438,7 +3457,18 @@ function setPreset(p) {
 
 function resetInputs() {
   const tab = getActiveTab();
+  const m = getMachine(tab.machineKey);
   const disp = slotDisplayName(currentTabIdx, tab);
+  const isSimple = currentUiMode === 'simple';
+  const hasAny = isSimple ? hasSlotData(m, tab, true) : !isSlotEmpty(m, tab);
+  if (!hasAny) {
+    showToast('入力はすでに空です');
+    return;
+  }
+  const msg = disp
+    ? `「${disp}」の入力内容（回転数・小役カウント・メモ等）をすべてリセットしますか？`
+    : '現在の入力内容をすべてリセットしますか？';
+  if (!confirm(msg)) return;
   const fresh = makeWorkTab(tab.machineKey);
   fresh.id = tab.id;
   fresh.preset = tab.preset;
@@ -3539,9 +3569,12 @@ function renderMachineUI() {
     const extraBtn = (f.id === 'diff' && m.mode === 'juggler')
       ? `<button type="button" class="diff-helper-btn adv-only" onclick="toggleDiffHelper()">計算補助</button>`
       : '';
+    const inputHtml = (f.id === 'diff')
+      ? `<div class="sign-input-row"><button type="button" class="sign-toggle-btn" title="プラス・マイナス反転" onclick="toggleDiffSign()">±</button><input type="number" id="in_${f.id}" placeholder="${f.placeholder || '0'}" value="${inputs[f.id] ?? ''}" oninput="onInput('${f.id}', this.value)"></div>`
+      : `<input type="number" id="in_${f.id}" inputmode="numeric" placeholder="${f.placeholder || '0'}" value="${inputs[f.id] ?? ''}" oninput="onInput('${f.id}', this.value)">`;
     return `<div class="field${advCls}" data-field-id="${f.id}">
       <label><span class="field-lbl-txt">${f.label}${reqBadge}</span><span class="field-lbl-meta"><span class="prob-hint" id="hint_${f.id}"></span>${extraBtn}</span></label>
-      <input type="number" id="in_${f.id}" inputmode="numeric" placeholder="${f.placeholder || '0'}" value="${inputs[f.id] ?? ''}" oninput="onInput('${f.id}', this.value)">
+      ${inputHtml}
     </div>`;
   }).join('');
 
@@ -3630,6 +3663,22 @@ function renderMachineUI() {
   }
 
   document.getElementById('sourceNote').textContent = m.note;
+}
+
+function toggleDiffSign() {
+  const el = document.getElementById('in_diff');
+  if (!el) return;
+  const raw = String(el.value || '').trim();
+  if (raw === '' || Number(raw) === 0) {
+    el.focus();
+    showToast('数値を入力してから「±」を押すとマイナス反転できます');
+    return;
+  }
+  const num = Number(raw);
+  if (!isFinite(num)) return;
+  const next = String(-num);
+  el.value = next;
+  onInput('diff', next);
 }
 
 function onInput(id, val) {
@@ -6008,7 +6057,7 @@ function renderStatusShareCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v2.12.0 ｜ ベイズ推定による設定期待度', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v2.13.0 ｜ ベイズ推定による設定期待度', 38, H - 28);
 }
 
 function openShareStatusModal() {
