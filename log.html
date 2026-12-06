@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>実戦収支＆期待値検証ログ v2.14.0</title>
+<title>実戦収支＆期待値検証ログ v2.14.1</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -334,6 +334,18 @@
   .alert.danger { background: var(--red-bg); border-color: rgba(239,68,68,0.4); color: #fecaca; }
   .alert.info { background: rgba(56,189,248,0.12); border-color: rgba(56,189,248,0.35); color: #bae6fd; }
   .alert.good { background: var(--green-bg); border-color: rgba(34,197,94,0.4); color: #bbf7d0; }
+  .alert.alert-dismissible {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+    transition: opacity 0.35s ease;
+  }
+  .alert.alert-fading { opacity: 0; }
+  .alert-body { flex: 1; min-width: 0; }
+  .alert-close {
+    background: transparent; border: none; color: inherit; opacity: 0.78;
+    padding: 0 4px; font-size: 16px; font-weight: 800; line-height: 1.1;
+    cursor: pointer; flex-shrink: 0; min-width: 24px; min-height: 24px;
+  }
+  .alert-close:active { opacity: 1; }
 
   .num-pos { color: #4ade80; font-weight: 700; }
   .num-neg { color: #f87171; font-weight: 700; }
@@ -517,7 +529,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>実戦収支ログ</h1>
-      <span class="ver-badge">v2.14.0</span>
+      <span class="ver-badge">v2.14.1</span>
     </div>
     <div class="header-right">
       <button type="button" class="small primary" onclick="openDataModal()">データ管理</button>
@@ -1004,7 +1016,7 @@
 </div>
 
 <footer>
-  実戦収支＆期待値検証ログ v2.14.0 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
+  実戦収支＆期待値検証ログ v2.14.1 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
 </footer>
 
 <!-- 機種検索ピッカーモーダル -->
@@ -2650,6 +2662,7 @@ function resetForm() {
   document.getElementById('inMemo').value = '';
   selectedTags.clear();
   renderTagChips();
+  clearHandoffBanner();
   updateLivePreview();
 }
 
@@ -2812,7 +2825,7 @@ function saveLog(carryNext = false) {
   saveLogState();
   populateDatalists();
   resetForm();
-  document.getElementById('handoffBanner').innerHTML = '';
+  clearHandoffBanner();
   refreshViews();
 
   if (carryNext) {
@@ -4008,6 +4021,11 @@ function refreshViews() {
   renderExtraTab();
 }
 
+function clearHandoffBanner() {
+  const el = document.getElementById('handoffBanner');
+  if (el) el.innerHTML = '';
+}
+
 function checkHandoffParams() {
   const params = new URLSearchParams(window.location.search);
   const store = (params.get('store') || '').trim();
@@ -4045,8 +4063,9 @@ function checkHandoffParams() {
     ? '（※自力回転数が未入力だったため総回転数を仮セットしています。前任者分がある場合は自分の稼働ゲーム数に修正してください）'
     : '';
   document.getElementById('handoffBanner').innerHTML = `
-    <div class="alert good">
-      <strong>設定判別ツールから数値を引き継ぎました:</strong> ${storeTxt}${escapeHtml(machine || '')}${unitTxt} / 期待機械割 ${escapeHtml(expPayout || '-')}%${brTxt} ${warnMsg}
+    <div class="alert good alert-dismissible">
+      <div class="alert-body"><strong>設定判別ツールから数値を引き継ぎました:</strong> ${storeTxt}${escapeHtml(machine || '')}${unitTxt} / 期待機械割 ${escapeHtml(expPayout || '-')}%${brTxt} ${warnMsg}</div>
+      <button type="button" class="alert-close" title="閉じる" onclick="clearHandoffBanner()">×</button>
     </div>
   `;
   if (window.history && window.history.replaceState) {

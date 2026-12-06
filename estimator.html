@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>設定期待度計算ツール v2.14.0</title>
+<title>設定期待度計算ツール v2.14.1</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -516,6 +516,18 @@
   .alert.danger { background: var(--red-bg); border-color: rgba(239,68,68,0.4); color: #fecaca; }
   .alert.info { background: rgba(56,189,248,0.12); border-color: rgba(56,189,248,0.35); color: #bae6fd; }
   .alert.good { background: var(--green-bg); border-color: rgba(34,197,94,0.4); color: #bbf7d0; }
+  .alert.alert-dismissible {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+    transition: opacity 0.35s ease;
+  }
+  .alert.alert-fading { opacity: 0; }
+  .alert-body { flex: 1; min-width: 0; }
+  .alert-close {
+    background: transparent; border: none; color: inherit; opacity: 0.78;
+    padding: 0 4px; font-size: 16px; font-weight: 800; line-height: 1.1;
+    cursor: pointer; flex-shrink: 0; min-width: 24px; min-height: 24px;
+  }
+  .alert-close:active { opacity: 1; }
 
   .bar-row {
     display: grid; grid-template-columns: 52px 1fr 54px; align-items: center;
@@ -872,7 +884,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>設定期待度計算</h1>
-      <span class="ver-badge">v2.14.0</span>
+      <span class="ver-badge">v2.14.1</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="openOcrEstModal()">📷Judge</button>
@@ -1232,7 +1244,7 @@
 </div>
 
 <footer>
-  多機種対応・設定期待度計算ツール v2.14.0 ｜ 入力値・カスタム機種は端末内へ自動保存されます
+  多機種対応・設定期待度計算ツール v2.14.1 ｜ 入力値・カスタム機種は端末内へ自動保存されます
 </footer>
 
 <div id="machinePickerModal" class="modal-backdrop" onclick="if(event.target===this)closeMachinePicker()">
@@ -2448,6 +2460,7 @@ function applyCurrentTabToUI(shouldRunMc) {
 }
 
 function selectMachineByKey(key) {
+  clearHandoffBanner(true);
   if (!MACHINES[key] && !customMachines[key]) return;
   if (key === currentMachineKey) {
     updateMachineTriggerUI();
@@ -2581,13 +2594,41 @@ function forceDetailModeForHandoffIfNeeded(hasDetailData) {
   return false;
 }
 
+let handoffFadeTimer = null;
+let handoffRemoveTimer = null;
+
+function clearHandoffBanner(onlyAuto = false) {
+  const el = document.getElementById('handoffBanner');
+  if (!el || !el.firstElementChild) return;
+  if (onlyAuto && el.firstElementChild.dataset.autoDismiss !== '1') return;
+  if (handoffFadeTimer) { clearTimeout(handoffFadeTimer); handoffFadeTimer = null; }
+  if (handoffRemoveTimer) { clearTimeout(handoffRemoveTimer); handoffRemoveTimer = null; }
+  el.innerHTML = '';
+}
+
+function setHandoffBanner(type, bodyHtml, autoDismiss = false) {
+  const el = document.getElementById('handoffBanner');
+  if (!el) return;
+  if (handoffFadeTimer) { clearTimeout(handoffFadeTimer); handoffFadeTimer = null; }
+  if (handoffRemoveTimer) { clearTimeout(handoffRemoveTimer); handoffRemoveTimer = null; }
+  el.innerHTML = `<div class="alert ${type} alert-dismissible" data-auto-dismiss="${autoDismiss ? '1' : '0'}"><div class="alert-body">${bodyHtml}</div><button type="button" class="alert-close" title="閉じる" onclick="clearHandoffBanner(false)">×</button></div>`;
+  if (autoDismiss) {
+    handoffFadeTimer = setTimeout(() => {
+      const box = el.firstElementChild;
+      if (box && box.dataset.autoDismiss === '1') {
+        box.classList.add('alert-fading');
+        handoffRemoveTimer = setTimeout(() => { clearHandoffBanner(true); }, 360);
+      }
+    }, 6000);
+  }
+}
+
 function checkIncomingHandoff() {
   const params = new URLSearchParams(window.location.search);
   const tabs = ensureWorkTabs();
 
   if (params.get('share') === '1') {
     const mKey = params.get('m');
-    const bannerEl = document.getElementById('handoffBanner');
     if (mKey && MACHINES[mKey]) {
       const m = getMachine(mKey);
       const pr = params.get('p');
@@ -2669,14 +2710,14 @@ function checkIncomingHandoff() {
         const modeNote = switchedDetail ? '（詳細要素を含むため詳細モードへ自動切替しました）' : '';
         const detailNote = restoredDetailCount > 0 ? `・詳細小役${restoredDetailCount}項目含む` : '';
         const tabCntNote = currentUiMode === 'simple' ? '' : `（${tabs.length}/${MAX_WORK_TABS}台保持中）`;
-        bannerEl.innerHTML = `<div class="alert good"><strong>共有速報・QRから復元しました:</strong> ${escapeHtml(m.name)}${unitTxt}をセットしました${detailNote}${tabCntNote}${modeNote}。</div>`;
+        setHandoffBanner('good', `<strong>共有速報・QRから復元しました:</strong> ${escapeHtml(m.name)}${unitTxt}をセットしました${detailNote}${tabCntNote}${modeNote}。`, true);
       } else {
-        bannerEl.innerHTML = currentUiMode === 'simple'
-          ? `<div class="alert warn"><strong>読み込みキャンセル:</strong> 現在の入力データを保護しました。</div>`
-          : `<div class="alert warn"><strong>タブ上限（${MAX_WORK_TABS}台）:</strong> 既存データ保護のため共有データの自動追加を中止しました。不要なタブを「×」で閉じてから再度読み込んでください。</div>`;
+        setHandoffBanner('warn', currentUiMode === 'simple'
+          ? `<strong>読み込みキャンセル:</strong> 現在の入力データを保護しました。`
+          : `<strong>タブ上限（${MAX_WORK_TABS}台）:</strong> 既存データ保護のため共有データの自動追加を中止しました。不要なタブを「×」で閉じてから再度読み込んでください。`, false);
       }
     } else {
-      bannerEl.innerHTML = `<div class="alert warn"><strong>共有データ復元不可:</strong> 対応する機種が見つかりませんでした。</div>`;
+      setHandoffBanner('warn', `<strong>共有データ復元不可:</strong> 対応する機種が見つかりませんでした。`, false);
     }
     if (window.history && window.history.replaceState) {
       window.history.replaceState({}, document.title, window.location.pathname);
@@ -2689,10 +2730,9 @@ function checkIncomingHandoff() {
   const storeParam = (params.get('store') || '').trim();
   if (!machName && !unitParam && !storeParam) return;
 
-  const bannerEl = document.getElementById('handoffBanner');
   let targetKey = machName ? findMachineKeyByName(machName) : currentMachineKey;
   if (!targetKey) {
-    bannerEl.innerHTML = `<div class="alert warn"><strong>機種未一致:</strong> 狙い台予測から渡された機種「${escapeHtml(machName)}」が設定判別プリセットに見つかりませんでした。手動で選択するか「＋機種管理」から登録してください。</div>`;
+    setHandoffBanner('warn', `<strong>機種未一致:</strong> 狙い台予測から渡された機種「${escapeHtml(machName)}」が設定判別プリセットに見つかりませんでした。手動で選択するか「＋機種管理」から登録してください。`, false);
   } else {
     const m = getMachine(targetKey);
     const cleanUnit = unitParam !== null && unitParam !== '' ? String(unitParam).trim() : '';
@@ -2712,7 +2752,7 @@ function checkIncomingHandoff() {
         const switched = forceDetailModeForHandoffIfNeeded(true);
         syncGlobalsFromActiveTab();
         recordRecentMachine(currentMachineKey);
-        bannerEl.innerHTML = `<div class="alert good"><strong>狙い台予測から引き継ぎ:</strong> 既存の「${escapeHtml(slotDisplayName(sameIdx, tabs[sameIdx]))}」タブを選択しました${storeSuffix}。${switched ? '（詳細モードへ自動切替）' : ''}</div>`;
+        setHandoffBanner('good', `<strong>狙い台予測から引き継ぎ:</strong> 既存の「${escapeHtml(slotDisplayName(sameIdx, tabs[sameIdx]))}」タブを選択しました${storeSuffix}。${switched ? '（詳細モードへ自動切替）' : ''}`, true);
       } else {
         const emptyIdx = tabs.findIndex(t => isSlotEmpty(getMachine(t.machineKey), t));
         if (emptyIdx >= 0) {
@@ -2725,7 +2765,7 @@ function checkIncomingHandoff() {
           const switched = forceDetailModeForHandoffIfNeeded(true);
           syncGlobalsFromActiveTab();
           recordRecentMachine(currentMachineKey);
-          bannerEl.innerHTML = `<div class="alert good"><strong>狙い台予測から引き継ぎ:</strong> ${escapeHtml(m.name)} <strong>${escapeHtml(cleanUnit)}番台</strong> をセットしました${storeSuffix}（${tabs.length}/${MAX_WORK_TABS}台）。${switched ? '（詳細モードへ自動切替）' : ''}</div>`;
+          setHandoffBanner('good', `<strong>狙い台予測から引き継ぎ:</strong> ${escapeHtml(m.name)} <strong>${escapeHtml(cleanUnit)}番台</strong> をセットしました${storeSuffix}（${tabs.length}/${MAX_WORK_TABS}台）。${switched ? '（詳細モードへ自動切替）' : ''}`, true);
         } else if (tabs.length < MAX_WORK_TABS) {
           const nt = makeWorkTab(targetKey);
           nt.label = `${cleanUnit}番台`;
@@ -2736,7 +2776,7 @@ function checkIncomingHandoff() {
           const switched = forceDetailModeForHandoffIfNeeded(true);
           syncGlobalsFromActiveTab();
           recordRecentMachine(currentMachineKey);
-          bannerEl.innerHTML = `<div class="alert good"><strong>狙い台予測から新しいタブへ追加:</strong> ${escapeHtml(m.name)} <strong>${escapeHtml(cleanUnit)}番台</strong> を追加しました${storeSuffix}（他${tabs.length - 1}台も保持中・計${tabs.length}/${MAX_WORK_TABS}台）。${switched ? '（詳細モードへ自動切替）' : ''}</div>`;
+          setHandoffBanner('good', `<strong>狙い台予測から新しいタブへ追加:</strong> ${escapeHtml(m.name)} <strong>${escapeHtml(cleanUnit)}番台</strong> を追加しました${storeSuffix}（他${tabs.length - 1}台も保持中・計${tabs.length}/${MAX_WORK_TABS}台）。${switched ? '（詳細モードへ自動切替）' : ''}`, true);
         } else {
           const staleIdx = tabs.findIndex(t => isSlotStale(getMachine(t.machineKey), t));
           if (staleIdx >= 0) {
@@ -2752,12 +2792,12 @@ function checkIncomingHandoff() {
               const switched = forceDetailModeForHandoffIfNeeded(true);
               syncGlobalsFromActiveTab();
               recordRecentMachine(currentMachineKey);
-              bannerEl.innerHTML = `<div class="alert good"><strong>狙い台予測から引き継ぎ:</strong> 過去日タブを置き換えて ${escapeHtml(m.name)} <strong>${escapeHtml(cleanUnit)}番台</strong> をセットしました${storeSuffix}。${switched ? '（詳細モードへ自動切替）' : ''}</div>`;
+              setHandoffBanner('good', `<strong>狙い台予測から引き継ぎ:</strong> 過去日タブを置き換えて ${escapeHtml(m.name)} <strong>${escapeHtml(cleanUnit)}番台</strong> をセットしました${storeSuffix}。${switched ? '（詳細モードへ自動切替）' : ''}`, true);
             } else {
-              bannerEl.innerHTML = `<div class="alert warn"><strong>自動追加をキャンセル:</strong> 既存タブを保護しました。不要なタブを「×」で閉じてから再度お試しください。</div>`;
+              setHandoffBanner('warn', `<strong>自動追加をキャンセル:</strong> 既存タブを保護しました。不要なタブを「×」で閉じてから再度お試しください。`, false);
             }
           } else {
-            bannerEl.innerHTML = `<div class="alert warn"><strong>タブ上限（${MAX_WORK_TABS}台）:</strong> 本日のデータで5台すべて使用中のため自動上書きを中止しました。不要なタブを「×」で閉じてから「${escapeHtml(m.name)} ${escapeHtml(cleanUnit)}番台」を追加してください。</div>`;
+            setHandoffBanner('warn', `<strong>タブ上限（${MAX_WORK_TABS}台）:</strong> 本日のデータで5台すべて使用中のため自動上書きを中止しました。不要なタブを「×」で閉じてから「${escapeHtml(m.name)} ${escapeHtml(cleanUnit)}番台」を追加してください。`, false);
           }
         }
       }
@@ -2781,7 +2821,7 @@ function checkIncomingHandoff() {
         syncGlobalsFromActiveTab();
         recordRecentMachine(currentMachineKey);
       }
-      bannerEl.innerHTML = `<div class="alert info"><strong>狙い台予測から移動:</strong> ${escapeHtml(m.name)} を選択しました${storeSuffix}。</div>`;
+      setHandoffBanner('info', `<strong>狙い台予測から移動:</strong> ${escapeHtml(m.name)} を選択しました${storeSuffix}。`, true);
     }
   }
 
@@ -2790,6 +2830,7 @@ function checkIncomingHandoff() {
   }
 }
 function switchSlot(idx) {
+  clearHandoffBanner(true);
   const tabs = ensureWorkTabs();
   if (idx < 0 || idx >= tabs.length || idx === currentTabIdx) return;
   saveDraft();
@@ -2798,6 +2839,7 @@ function switchSlot(idx) {
 }
 
 function addNewWorkTab() {
+  clearHandoffBanner(true);
   const tabs = ensureWorkTabs();
   if (tabs.length >= MAX_WORK_TABS) {
     showToast(`最大${MAX_WORK_TABS}台まで保持できます。不要なタブを「×」で閉じてください`);
@@ -2813,6 +2855,7 @@ function addNewWorkTab() {
 
 function closeWorkTab(idx, e) {
   if (e) e.stopPropagation();
+  clearHandoffBanner(true);
   const tabs = ensureWorkTabs();
   if (idx < 0 || idx >= tabs.length) return;
   const target = tabs[idx];
@@ -2865,6 +2908,7 @@ function clearAllSlots(staleOnly) {
 }
 
 function onSlotLabelInput(val) {
+  clearHandoffBanner(true);
   const slot = getActiveSlot();
   slot.label = val;
   markActiveSlotTouched();
@@ -3447,6 +3491,7 @@ function showToast(msg) {
 }
 
 function setPreset(p) {
+  clearHandoffBanner(true);
   if (currentUiMode === 'simple' && p === 'flat') p = 'strict';
   currentPreset = p;
   getActiveTab().preset = p;
@@ -3456,6 +3501,7 @@ function setPreset(p) {
 }
 
 function resetInputs() {
+  clearHandoffBanner(true);
   const tab = getActiveTab();
   const m = getMachine(tab.machineKey);
   const disp = slotDisplayName(currentTabIdx, tab);
@@ -3682,12 +3728,14 @@ function toggleDiffSign() {
 }
 
 function onInput(id, val) {
+  clearHandoffBanner(true);
   inputs[id] = val;
   markActiveSlotTouched();
   recalc(false);
 }
 
 function stepInput(id, delta) {
+  clearHandoffBanner(true);
   const cur = Number(inputs[id]) || 0;
   const next = Math.max(0, cur + delta);
   inputs[id] = String(next);
@@ -6057,7 +6105,7 @@ function renderStatusShareCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v2.14.0 ｜ ベイズ推定による設定期待度', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v2.14.1 ｜ ベイズ推定による設定期待度', 38, H - 28);
 }
 
 function openShareStatusModal() {
