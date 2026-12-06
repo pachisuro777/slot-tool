@@ -3751,7 +3751,7 @@ function renderEarlyAnalysisBox(m, effPreset, expPayout, borderPayout, games, ea
 
   if (!isAType) {
     // AT機：早期足切りは非実装、残り検証コスト目安のみ表示
-    if (titleEl) titleEl.innerHTML = '2,000G検証までの残りコスト目安（AT機）<button type="button" class="q-btn" onclick="openGlossary('early')">?</button>';
+    if (titleEl) titleEl.innerHTML = `2,000G検証までの残りコスト目安（AT機）<button type="button" class="q-btn" onclick="openGlossary('early')">?</button>`;
     const coinHold = Math.max(15, Number(document.getElementById('atCoinHold')?.value) || (m.atSpec && m.atSpec.coinHold) || 33.0);
     const grossMedals = Math.round(rem2k * (50 / coinHold));
     const grossYen = lend > 0 ? Math.round((grossMedals / lend) * 1000) : 0;
@@ -3774,7 +3774,7 @@ function renderEarlyAnalysisBox(m, effPreset, expPayout, borderPayout, games, ea
   }
 
   // Aタイプ（ジャグラー・汎用A・カスタムA）
-  if (titleEl) titleEl.innerHTML = '2,000G未満の序盤分析＆早期撤退ライン（Aタイプ専用）<button type="button" class="q-btn" onclick="openGlossary('early')">?</button>';
+  if (titleEl) titleEl.innerHTML = `2,000G未満の序盤分析＆早期撤退ライン（Aタイプ専用）<button type="button" class="q-btn" onclick="openGlossary('early')">?</button>`;
   let html = '';
 
   // 1. 残り検証コスト＆高設定下側確率（500G以上）
