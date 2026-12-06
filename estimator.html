@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>設定期待度計算ツール v2.9.0</title>
+<title>設定期待度計算ツール v2.10.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -569,6 +569,48 @@
     color: #fde68a; font-size: 11px; line-height: 1.45;
   }
   .cmp-sub { display: block; font-size: 10px; font-weight: 600; color: var(--muted); line-height: 1.2; }
+  .fold-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-top: 12px; margin-bottom: 8px; padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+  .fold-bar-lbl { font-size: 11px; font-weight: 700; color: var(--muted); }
+  details.fold-panel {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 0; margin-bottom: 8px; overflow: hidden;
+  }
+  details.fold-panel > summary {
+    padding: 9px 11px; font-size: 12px; font-weight: 700; color: var(--text);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    user-select: none;
+  }
+  details.fold-panel > summary::after {
+    content: "▸"; font-size: 14px; color: var(--muted); flex-shrink: 0;
+  }
+  details.fold-panel[open] > summary::after {
+    content: "▾"; color: var(--accent);
+  }
+  .fold-sum-main {
+    display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1;
+  }
+  .fold-sum-title {
+    font-size: 12px; font-weight: 800; color: var(--accent); line-height: 1.25;
+  }
+  .fold-sum-title.amber { color: var(--amber); }
+  .fold-sum-title.green { color: #4ade80; }
+  .fold-sum-line {
+    font-size: 11px; font-weight: 600; color: var(--muted); line-height: 1.3;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .fold-body {
+    padding: 0 11px 10px 11px; border-top: 1px solid rgba(51, 65, 85, 0.7);
+  }
+  .fold-sub-section {
+    padding-top: 9px;
+  }
+  .fold-sub-sep {
+    margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border);
+  }
 
   .btn-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
   .btn-row button { flex: 1; min-width: 130px; padding: 10px; font-size: 13px; }
@@ -755,7 +797,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>設定期待度計算</h1>
-      <span class="ver-badge">v2.9.0</span>
+      <span class="ver-badge">v2.10.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="openOcrEstModal()">📷Judge</button>
@@ -908,122 +950,175 @@
     <div id="resultBars"></div>
     <div id="verdictBox" class="verdict-box info"></div>
 
-    <div class="gap-box adv-only" id="earlyAnalysisBox" style="display:none;">
-      <div class="gap-head" style="margin-bottom:6px;">
-        <span style="font-size:12px;font-weight:700;color:var(--amber);" id="earlyAnalysisTitle">2,000G未満の序盤分析<button type="button" class="q-btn" onclick="openGlossary('early')">?</button></span>
-      </div>
-      <div id="earlyAnalysisBody"></div>
+    <div class="fold-bar adv-only" id="foldControlBar">
+      <span class="fold-bar-lbl">詳細分析パネル（タップで展開・開閉記憶）</span>
+      <button type="button" class="small" id="foldToggleAllBtn" onclick="toggleAllFoldPanels()">すべて開く ▼</button>
     </div>
 
-    <div class="gap-box adv-only" id="factorBox" style="display:none;">
-      <div class="gap-head" style="margin-bottom:6px;">
-        <span style="font-size:12px;font-weight:700;color:var(--accent);">判定根拠の寄与度分解（高設定寄り vs 低設定寄り）<button type="button" class="q-btn" onclick="openGlossary('contrib')">?</button></span>
+    <details class="fold-panel adv-only" id="foldEarly" data-fold-key="early" style="display:none;" ontoggle="onFoldPanelToggle('early', this.open)">
+      <summary>
+        <div class="fold-sum-main">
+          <span class="fold-sum-title amber" id="foldEarlyTitle">2,000G未満の序盤分析</span>
+          <span class="fold-sum-line" id="foldEarlySummary">-</span>
+        </div>
+      </summary>
+      <div class="fold-body">
+        <div class="fold-sub-section" id="earlyAnalysisBox">
+          <div class="gap-head" style="margin-bottom:6px;">
+            <span style="font-size:12px;font-weight:700;color:var(--amber);" id="earlyAnalysisTitle">2,000G未満の序盤分析<button type="button" class="q-btn" onclick="openGlossary('early')">?</button></span>
+          </div>
+          <div id="earlyAnalysisBody"></div>
+        </div>
       </div>
-      <div id="factorList"></div>
-      <div class="gap-note" id="factorNote"></div>
-    </div>
+    </details>
 
-    <div class="gap-box adv-only" id="confSensBox" style="display:none;">
-      <div class="gap-head" style="margin-bottom:6px;">
-        <span style="font-size:12px;font-weight:700;color:var(--accent);">判定の確信度＆配分モデル依存度<button type="button" class="q-btn" onclick="openGlossary('confidence')">?</button></span>
+    <details class="fold-panel adv-only" id="foldEvidence" data-fold-key="evidence" style="display:none;" ontoggle="onFoldPanelToggle('evidence', this.open)">
+      <summary>
+        <div class="fold-sum-main">
+          <span class="fold-sum-title">判定根拠・確信度</span>
+          <span class="fold-sum-line" id="foldEvidenceSummary">-</span>
+        </div>
+      </summary>
+      <div class="fold-body">
+        <div class="fold-sub-section" id="factorBox" style="display:none;">
+          <div class="gap-head" style="margin-bottom:6px;">
+            <span style="font-size:12px;font-weight:700;color:var(--accent);">判定根拠の寄与度分解（高設定寄り vs 低設定寄り）<button type="button" class="q-btn" onclick="openGlossary('contrib')">?</button></span>
+          </div>
+          <div id="factorList"></div>
+          <div class="gap-note" id="factorNote"></div>
+        </div>
+        <div class="fold-sub-section" id="confSensBox" style="display:none;">
+          <div class="gap-head" style="margin-bottom:6px;">
+            <span style="font-size:12px;font-weight:700;color:var(--accent);">判定の確信度＆配分モデル依存度<button type="button" class="q-btn" onclick="openGlossary('confidence')">?</button></span>
+          </div>
+          <div class="gap-grid" id="confSensGrid" style="grid-template-columns: repeat(3, 1fr);"></div>
+          <div class="gap-note" id="confSensNote"></div>
+        </div>
       </div>
-      <div class="gap-grid" id="confSensGrid" style="grid-template-columns: repeat(3, 1fr);"></div>
-      <div class="gap-note" id="confSensNote"></div>
-    </div>
+    </details>
 
-    <div class="gap-box adv-only">
-      <div class="gap-head">
-        <span style="font-size:12px;font-weight:700;color:var(--accent);">換金ギャップ考慮（残り3,000G目安）<button type="button" class="q-btn" onclick="openGlossary('gap')">?</button></span>
-        <select id="gapRateSelect" onchange="recalc(false)">
-          <option value="46_46">等価 (46貸/46換)</option>
-          <option value="50_50">等価 (50貸/50換)</option>
-          <option value="46_51.2">46貸 / 51.2換 (約5.1枚)</option>
-          <option value="46_52" selected>46貸 / 52換 (約5.2枚)</option>
-          <option value="46_56">46貸 / 56換 (約5.6枚)</option>
-          <option value="200_200">5スロ等価 (200/200)</option>
-          <option value="184_200">5スロ非等価 (184/200)</option>
-        </select>
+    <details class="fold-panel adv-only" id="foldGap" data-fold-key="gap" ontoggle="onFoldPanelToggle('gap', this.open)">
+      <summary>
+        <div class="fold-sum-main">
+          <span class="fold-sum-title" id="foldGapTitle">換金ギャップ・撤退ライン</span>
+          <span class="fold-sum-line" id="foldGapSummary">-</span>
+        </div>
+      </summary>
+      <div class="fold-body">
+        <div class="fold-sub-section" id="gapBox">
+          <div class="gap-head">
+            <span style="font-size:12px;font-weight:700;color:var(--accent);">換金ギャップ考慮（残り3,000G目安）<button type="button" class="q-btn" onclick="openGlossary('gap')">?</button></span>
+            <select id="gapRateSelect" onchange="recalc(false)">
+              <option value="46_46">等価 (46貸/46換)</option>
+              <option value="50_50">等価 (50貸/50換)</option>
+              <option value="46_51.2">46貸 / 51.2換 (約5.1枚)</option>
+              <option value="46_52" selected>46貸 / 52換 (約5.2枚)</option>
+              <option value="46_56">46貸 / 56換 (約5.6枚)</option>
+              <option value="200_200">5スロ等価 (200/200)</option>
+              <option value="184_200">5スロ非等価 (184/200)</option>
+            </select>
+          </div>
+          <div class="gap-grid" id="gapGrid"></div>
+          <div class="gap-note" id="gapNote"></div>
+        </div>
+        <div class="fold-sub-section fold-sub-sep" id="retreatBox" style="display:none;">
+          <div class="gap-head" style="margin-bottom:6px;">
+            <span style="font-size:12px;font-weight:700;color:var(--amber);">撤退ライン（見切りG数目安・Aタイプ限定）<button type="button" class="q-btn" onclick="openGlossary('retreat')">?</button></span>
+          </div>
+          <div class="retreat-row">
+            <div>
+              <div style="font-size:11px;color:var(--muted);">ノーボーナス継続で実質ボーダー割れまで</div>
+              <div style="font-size:10px;color:var(--muted);" id="retreatSub"></div>
+            </div>
+            <div class="retreat-val" id="retreatVal">-</div>
+          </div>
+          <div class="gap-note">※現在の換金ギャップ実質ボーダー（等価時は100.0%）を基準に、現在の小役評価を維持したままBIG・REGなしが続いた場合の到達G数を逆算しています。</div>
+        </div>
       </div>
-      <div class="gap-grid" id="gapGrid"></div>
-      <div class="gap-note" id="gapNote"></div>
-    </div>
+    </details>
 
-    <div class="gap-box adv-only" id="retreatBox" style="display:none;">
-      <div class="gap-head" style="margin-bottom:6px;">
-        <span style="font-size:12px;font-weight:700;color:var(--amber);">撤退ライン（見切りG数目安・Aタイプ限定）<button type="button" class="q-btn" onclick="openGlossary('retreat')">?</button></span>
-      </div>
-      <div class="retreat-row">
-        <div>
-          <div style="font-size:11px;color:var(--muted);">ノーボーナス継続で実質ボーダー割れまで</div>
-          <div style="font-size:10px;color:var(--muted);" id="retreatSub"></div>
+    <details class="fold-panel adv-only" id="foldSimA" data-fold-key="simA" style="display:none;" ontoggle="onFoldPanelToggle('simA', this.open)">
+      <summary>
+        <div class="fold-sum-main">
+          <span class="fold-sum-title green">残りG数シミュレーター（Aタイプ）</span>
+          <span class="fold-sum-line" id="foldSimASummary">-</span>
         </div>
-        <div class="retreat-val" id="retreatVal">-</div>
+      </summary>
+      <div class="fold-body">
+        <div class="fold-sub-section" id="simBox">
+          <div class="gap-head">
+            <span style="font-size:12px;font-weight:700;color:#4ade80;">残りG数シミュレーター（Aタイプ限定）</span>
+            <div style="display:flex;align-items:center;gap:4px;">
+              <span style="font-size:11px;color:var(--muted);">残り</span>
+              <input type="number" id="simRemGames" inputmode="numeric" value="2000" min="100" max="9000" step="100" style="width:78px;text-align:right;" oninput="recalc(false)">
+              <span style="font-size:11px;color:var(--muted);">G</span>
+            </div>
+          </div>
+          <div class="gap-grid cols-4" id="simGrid"></div>
+          <div class="gap-note" id="simNote">※現在の設定別事後確率とAタイプ理論分散（完全確率・混合正規近似）から算出。持ちメダル基準の目安値です。</div>
+        </div>
       </div>
-      <div class="gap-note">※現在の換金ギャップ実質ボーダー（等価時は100.0%）を基準に、現在の小役評価を維持したままBIG・REGなしが続いた場合の到達G数を逆算しています。</div>
-    </div>
+    </details>
 
-    <div class="gap-box adv-only" id="simBox" style="display:none;">
-      <div class="gap-head">
-        <span style="font-size:12px;font-weight:700;color:#4ade80;">残りG数シミュレーター（Aタイプ限定）</span>
-        <div style="display:flex;align-items:center;gap:4px;">
-          <span style="font-size:11px;color:var(--muted);">残り</span>
-          <input type="number" id="simRemGames" inputmode="numeric" value="2000" min="100" max="9000" step="100" style="width:78px;text-align:right;" oninput="recalc(false)">
-          <span style="font-size:11px;color:var(--muted);">G</span>
+    <details class="fold-panel adv-only" id="foldSimAt" data-fold-key="simAt" style="display:none;" ontoggle="onFoldPanelToggle('simAt', this.open)">
+      <summary>
+        <div class="fold-sum-main">
+          <span class="fold-sum-title amber">AT天井・次当たり＆モンテカルロ試算</span>
+          <span class="fold-sum-line" id="foldSimAtSummary">-</span>
         </div>
-      </div>
-      <div class="gap-grid cols-4" id="simGrid"></div>
-      <div class="gap-note" id="simNote">※現在の設定別事後確率とAタイプ理論分散（完全確率・混合正規近似）から算出。持ちメダル基準の目安値です。</div>
-    </div>
+      </summary>
+      <div class="fold-body">
+        <div class="fold-sub-section" id="atCeilingBox">
+          <div class="gap-head" style="margin-bottom:6px;">
+            <span style="font-size:12px;font-weight:700;color:var(--amber);">天井・次当たり特化シミュレーター（AT機・カスタム対応）</span>
+          </div>
+          <div class="at-param-grid">
+            <div class="at-param-cell">
+              <span>現在ハマり (G)</span>
+              <input type="number" id="atCurGames" inputmode="numeric" min="0" max="3000" placeholder="0" oninput="onAtParamChange()">
+            </div>
+            <div class="at-param-cell">
+              <span>天井 (G)</span>
+              <input type="number" id="atCeiling" inputmode="numeric" min="100" max="3000" placeholder="1000" oninput="onAtParamChange()">
+            </div>
+            <div class="at-param-cell">
+              <span>50枚/G (コイン持ち)</span>
+              <input type="number" step="0.1" id="atCoinHold" inputmode="decimal" min="15" max="60" placeholder="33.0" oninput="onAtParamChange()">
+            </div>
+            <div class="at-param-cell">
+              <span>期待獲得TY (空欄=自動)</span>
+              <input type="number" id="atTyOverride" inputmode="numeric" min="50" max="5000" placeholder="自動逆算" oninput="onAtParamChange()">
+            </div>
+          </div>
+          <div class="gap-grid cols-4" id="atCeilingGrid"></div>
+          <div id="atBorderBar" class="at-border-bar" style="display:none;"></div>
+          <div class="gap-note" id="atCeilingNote"></div>
+        </div>
 
-    <div class="gap-box adv-only" id="atCeilingBox" style="display:none;">
-      <div class="gap-head" style="margin-bottom:6px;">
-        <span style="font-size:12px;font-weight:700;color:var(--amber);">天井・次当たり特化シミュレーター（AT機・カスタム対応）</span>
-      </div>
-      <div class="at-param-grid">
-        <div class="at-param-cell">
-          <span>現在ハマり (G)</span>
-          <input type="number" id="atCurGames" inputmode="numeric" min="0" max="3000" placeholder="0" oninput="onAtParamChange()">
-        </div>
-        <div class="at-param-cell">
-          <span>天井 (G)</span>
-          <input type="number" id="atCeiling" inputmode="numeric" min="100" max="3000" placeholder="1000" oninput="onAtParamChange()">
-        </div>
-        <div class="at-param-cell">
-          <span>50枚/G (コイン持ち)</span>
-          <input type="number" step="0.1" id="atCoinHold" inputmode="decimal" min="15" max="60" placeholder="33.0" oninput="onAtParamChange()">
-        </div>
-        <div class="at-param-cell">
-          <span>期待獲得TY (空欄=自動)</span>
-          <input type="number" id="atTyOverride" inputmode="numeric" min="50" max="5000" placeholder="自動逆算" oninput="onAtParamChange()">
-        </div>
-      </div>
-      <div class="gap-grid cols-4" id="atCeilingGrid"></div>
-      <div id="atBorderBar" class="at-border-bar" style="display:none;"></div>
-      <div class="gap-note" id="atCeilingNote"></div>
-    </div>
-
-    <div class="gap-box adv-only" id="atMcBox" style="display:none;">
-      <div class="gap-head">
-        <span style="font-size:12px;font-weight:700;color:#4ade80;">残りG数 モンテカルロ試算（2,000回・AT機）<button type="button" class="q-btn" onclick="openGlossary('mc')">?</button></span>
-        <button type="button" class="small primary" onclick="runAtMonteCarlo()">再シミュレート</button>
-      </div>
-      <div class="at-param-grid" style="grid-template-columns: repeat(2, 1fr);">
-        <div class="at-param-cell">
-          <span>残り通常時稼働 (G)</span>
-          <input type="number" id="atMcRemGames" inputmode="numeric" min="200" max="9000" step="100" value="2000" oninput="onAtMcRemGamesInput()">
-        </div>
-        <div class="at-param-cell">
-          <span>荒波度プリセット (獲得枚数分布)</span>
-          <select id="atMcVol" onchange="onAtMcParamChange(); runAtMonteCarlo();">
-            <option value="mild">マイルド (σ=0.65)</option>
-            <option value="standard" selected>標準 (σ=0.90)</option>
-            <option value="wild">荒波 (σ=1.25)</option>
-          </select>
+        <div class="fold-sub-section fold-sub-sep" id="atMcBox">
+          <div class="gap-head">
+            <span style="font-size:12px;font-weight:700;color:#4ade80;">残りG数 モンテカルロ試算（2,000回・AT機）<button type="button" class="q-btn" onclick="openGlossary('mc')">?</button></span>
+            <button type="button" class="small primary" onclick="runAtMonteCarlo()">再シミュレート</button>
+          </div>
+          <div class="at-param-grid" style="grid-template-columns: repeat(2, 1fr);">
+            <div class="at-param-cell">
+              <span>残り通常時稼働 (G)</span>
+              <input type="number" id="atMcRemGames" inputmode="numeric" min="200" max="9000" step="100" value="2000" oninput="onAtMcRemGamesInput()">
+            </div>
+            <div class="at-param-cell">
+              <span>荒波度プリセット (獲得枚数分布)</span>
+              <select id="atMcVol" onchange="onAtMcParamChange(); runAtMonteCarlo();">
+                <option value="mild">マイルド (σ=0.65)</option>
+                <option value="standard" selected>標準 (σ=0.90)</option>
+                <option value="wild">荒波 (σ=1.25)</option>
+              </select>
+            </div>
+          </div>
+          <div class="gap-grid cols-4" id="atMcGrid"></div>
+          <div class="gap-note" id="atMcNote">※現在の設定別事後確率・天井打ち切り・対数正規獲得分布から通常時ベースで2,000回擬似試行。ゾーン偏りや有利区間優遇/冷遇は非考慮の目安値です。</div>
         </div>
       </div>
-      <div class="gap-grid cols-4" id="atMcGrid"></div>
-      <div class="gap-note" id="atMcNote">※現在の設定別事後確率・天井打ち切り・対数正規獲得分布から通常時ベースで2,000回擬似試行。ゾーン偏りや有利区間優遇/冷遇は非考慮の目安値です。</div>
-    </div>
+    </details>
 
     <div class="result-actions">
       <button type="button" class="primary" onclick="copyResult()">テキストコピー</button>
@@ -1036,7 +1131,7 @@
 </div>
 
 <footer>
-  多機種対応・設定期待度計算ツール v2.9.0 ｜ 入力値・カスタム機種は端末内へ自動保存されます
+  多機種対応・設定期待度計算ツール v2.10.0 ｜ 入力値・カスタム機種は端末内へ自動保存されます
 </footer>
 
 <div id="machinePickerModal" class="modal-backdrop" onclick="if(event.target===this)closeMachinePicker()">
@@ -1352,6 +1447,7 @@ const SHARED_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_predictor_v1
 const LOG_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_personal_log_v1_data';
 const UI_MODE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_ui_mode_v1';
 const FAV_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_fav_machines_v1';
+const EST_FOLDS_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_est_folds_v1';
 const SLOT_COUNT = 3;
 const SLOT_NAMES = ['Slot A', 'Slot B', 'Slot C'];
 const REQUIRED_PRIMARY_IDS = ['games', 'big', 'reg', 'atHit', 'bonus'];
@@ -1438,6 +1534,9 @@ let ocrEstTempInputs = {};
 let ocrEstRoiCtrl = null;
 
 let lastShareUrl = '';
+let foldState = { early: false, evidence: false, gap: false, simA: false, simAt: false };
+let lastAtBorderSummary = '';
+let lastAtMcSummary = '';
 let currentShareTag = '空き台発見';
 
 const HINT_ITEMS = [
@@ -1521,6 +1620,94 @@ function applyUiMode() {
   const bD = document.getElementById('modeBtnDetail');
   if (bS) bS.classList.toggle('active', isSimple);
   if (bD) bD.classList.toggle('active', !isSimple);
+}
+
+const FOLD_PANEL_IDS = {
+  early: 'foldEarly',
+  evidence: 'foldEvidence',
+  gap: 'foldGap',
+  simA: 'foldSimA',
+  simAt: 'foldSimAt'
+};
+
+function loadFoldStates() {
+  const def = { early: false, evidence: false, gap: false, simA: false, simAt: false };
+  try {
+    const raw = localStorage.getItem(EST_FOLDS_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (p && typeof p === 'object') {
+        Object.keys(def).forEach(k => { def[k] = !!p[k]; });
+      }
+    }
+  } catch (e) {}
+  foldState = def;
+  Object.keys(FOLD_PANEL_IDS).forEach(k => {
+    const el = document.getElementById(FOLD_PANEL_IDS[k]);
+    if (el) el.open = !!foldState[k];
+  });
+  updateFoldToggleAllBtn();
+}
+
+function saveFoldStates() {
+  try {
+    localStorage.setItem(EST_FOLDS_KEY, JSON.stringify(foldState));
+  } catch (e) {}
+}
+
+function onFoldPanelToggle(key, isOpen) {
+  if (!Object.prototype.hasOwnProperty.call(foldState, key)) return;
+  if (foldState[key] === !!isOpen) {
+    updateFoldToggleAllBtn();
+    return;
+  }
+  foldState[key] = !!isOpen;
+  saveFoldStates();
+  updateFoldToggleAllBtn();
+}
+
+function getVisibleFoldKeys() {
+  return Object.keys(FOLD_PANEL_IDS).filter(k => {
+    const el = document.getElementById(FOLD_PANEL_IDS[k]);
+    return el && el.style.display !== 'none';
+  });
+}
+
+function updateFoldToggleAllBtn() {
+  const btn = document.getElementById('foldToggleAllBtn');
+  if (!btn) return;
+  const vis = getVisibleFoldKeys();
+  const anyClosed = vis.some(k => {
+    const el = document.getElementById(FOLD_PANEL_IDS[k]);
+    return el && !el.open;
+  });
+  btn.textContent = anyClosed ? 'すべて開く ▼' : 'すべて閉じる ▲';
+}
+
+function toggleAllFoldPanels() {
+  const vis = getVisibleFoldKeys();
+  if (vis.length === 0) return;
+  const anyClosed = vis.some(k => {
+    const el = document.getElementById(FOLD_PANEL_IDS[k]);
+    return el && !el.open;
+  });
+  const targetOpen = anyClosed;
+  vis.forEach(k => {
+    foldState[k] = targetOpen;
+    const el = document.getElementById(FOLD_PANEL_IDS[k]);
+    if (el) el.open = targetOpen;
+  });
+  saveFoldStates();
+  updateFoldToggleAllBtn();
+}
+
+function updateAtSimFoldSummary() {
+  const el = document.getElementById('foldSimAtSummary');
+  if (!el) return;
+  const parts = [];
+  if (lastAtBorderSummary) parts.push(lastAtBorderSummary);
+  if (lastAtMcSummary) parts.push(lastAtMcSummary);
+  el.innerHTML = parts.length > 0 ? parts.join(' ／ ') : '天井・期待値・勝率を試算';
 }
 
 function openGlossary(key) {
@@ -2134,6 +2321,8 @@ function selectMachineByKey(key, skipSlotNotice = false) {
     prevSwitchedSlotInfo = null;
   }
   currentMachineKey = key;
+  lastAtBorderSummary = '';
+  lastAtMcSummary = '';
   recordRecentMachine(currentMachineKey);
   currentPreset = draftStore.presets[currentMachineKey] || 'strict';
   if (currentUiMode === 'simple' && currentPreset === 'flat') {
@@ -3619,7 +3808,7 @@ function renderFactorBox(m, factors) {
   if (!box || !listEl || !noteEl) return;
   if (!factors || factors.length === 0) {
     box.style.display = 'none';
-    return;
+    return { hasData: false, alertTag: null, alertCls: '' };
   }
   box.style.display = 'block';
 
@@ -3649,6 +3838,7 @@ function renderFactorBox(m, factors) {
   // 騙し台検知（AタイプでBIG先行だがREG・ブドウが弱い場合）
   const isAType = (m.mode === 'juggler' || m.mode === 'custom_a');
   let note = '※右（緑）ほど高設定(4以上)を支持、左（赤）ほど低設定を支持する寄与度です。';
+  let alertTag = null, alertCls = '';
   if (isAType) {
     const fBig = factors.find(f => f.id === 'big');
     const regSum = factors.filter(f => ['reg', 'soloReg', 'cherReg', 'prevReg'].includes(f.id)).reduce((s, f) => s + f.lbf, 0);
@@ -3656,11 +3846,16 @@ function renderFactorBox(m, factors) {
     const fGrape = factors.find(f => f.id === 'grape');
     if (fBig && fBig.lbf >= 0.35 && ((hasReg && regSum <= -0.35) || (fGrape && fGrape.lbf <= -0.35))) {
       note = '<strong style="color:#fbbf24;">騙し台注意:</strong> BIG先行の寄与が中心で、REGまたは小役が伴っていません。出玉に惑わされず慎重に判断してください。';
+      alertTag = '騙し台注意';
+      alertCls = 'num-warn';
     } else if (fBig && fBig.lbf <= -0.35 && ((hasReg && regSum >= 0.35) || (fGrape && fGrape.lbf >= 0.35))) {
       note = '<strong style="color:#4ade80;">不発高設定の兆候:</strong> BIGは重いものの、REGや小役が高設定側へ強く寄与しています。';
+      alertTag = '不発高設定の兆候';
+      alertCls = 'num-pos';
     }
   }
   noteEl.innerHTML = note;
+  return { hasData: true, alertTag, alertCls };
 }
 
 function renderConfidenceAndSensitivityBox(m, allowedSettings, probs, expPayout, games, myGames, hasRateInput) {
@@ -3671,7 +3866,7 @@ function renderConfidenceAndSensitivityBox(m, allowedSettings, probs, expPayout,
 
   if (games <= 0 && myGames <= 0 && !hasRateInput) {
     box.style.display = 'none';
-    return;
+    return { hasData: false };
   }
   box.style.display = 'block';
 
@@ -3719,6 +3914,7 @@ function renderConfidenceAndSensitivityBox(m, allowedSettings, probs, expPayout,
     ? 'データ量よりもホール配分（お店の信頼度）に強く左右されている段階です。'
     : (depLabel === '中' ? 'データとホール配分の双方が影響しています。' : '実戦データの蓄積により配分モデルの差が小さくなっています。');
   noteEl.textContent = `通常日: ${resStrict.expPayout.toFixed(1)}% ／ 特定日: ${resEvent.expPayout.toFixed(1)}%（${depMsg}）`;
+  return { hasData: true, postSd, lowSurv, depLabel, depCls };
 }
 
 function computeATypeEarlyEval(m, games, srcInputs, expPayout, borderPayout, isConfirmHigh4, grapeLbf) {
@@ -3747,16 +3943,18 @@ function computeATypeEarlyEval(m, games, srcInputs, expPayout, borderPayout, isC
 }
 
 function renderEarlyAnalysisBox(m, effPreset, expPayout, borderPayout, games, earlyEval, factors) {
-  const box = document.getElementById('earlyAnalysisBox');
+  const foldEl = document.getElementById('foldEarly');
+  const foldTitleEl = document.getElementById('foldEarlyTitle');
+  const foldSumEl = document.getElementById('foldEarlySummary');
   const titleEl = document.getElementById('earlyAnalysisTitle');
   const bodyEl = document.getElementById('earlyAnalysisBody');
-  if (!box || !bodyEl) return;
+  if (!foldEl || !bodyEl) return;
 
   if (games <= 0 || games >= 2000) {
-    box.style.display = 'none';
+    foldEl.style.display = 'none';
     return;
   }
-  box.style.display = 'block';
+  foldEl.style.display = 'block';
 
   const isAType = (m.mode === 'juggler' || m.mode === 'custom_a');
   const rem2k = Math.max(0, 2000 - games);
@@ -3786,6 +3984,10 @@ function renderEarlyAnalysisBox(m, effPreset, expPayout, borderPayout, games, ea
       </div>
       <div class="gap-note">※AT機は初当り分母が大きく1,000G〜1,500G時点の初当り回数だけでは統計的な足切り精度が低いため、早期足切りラインは非表示としています。検証コストと天井期待値・示唆演出を併せて判断してください。</div>
     `;
+    if (foldTitleEl) foldTitleEl.textContent = '2,000G検証までの残りコスト（AT機）';
+    if (foldSumEl) {
+      foldSumEl.innerHTML = `残り ${rem2k.toLocaleString()}G（消化目安 約${grossYen.toLocaleString()}円） ／ 期待 <span class="${expDiff2k >= 0 ? 'num-pos' : 'num-neg'}">${expDiff2k > 0 ? '+' : ''}${expDiff2k.toLocaleString()}枚</span>`;
+    }
     return;
   }
 
@@ -3842,6 +4044,7 @@ function renderEarlyAnalysisBox(m, effPreset, expPayout, borderPayout, games, ea
   }
 
   // 3. 1,000G / 1,500G 撤退ライン先回り表示（games < 1500 のみ）
+  let firstCpSummary = '';
   if (games < 1500) {
     const bigD = m.primary.find(f => f.id === 'big')?.denom;
     const regD = m.primary.find(f => f.id === 'reg')?.denom;
@@ -3855,7 +4058,7 @@ function renderEarlyAnalysisBox(m, effPreset, expPayout, borderPayout, games, ea
       const modeTag = (effPreset === 'strict') ? `通常日・損切優先 (誤捨て≦${alphaPct}%枠)` : `特定日・慎重 (誤捨て≦${alphaPct}%枠)`;
       const cps = [1000, 1500].filter(cp => cp > games);
 
-      cps.forEach(cpG => {
+      cps.forEach((cpG, cpIdx) => {
         let kCut = 0, misDrop = 0;
         for (let k = 0; k <= 30; k++) {
           const pMis = highIdxs.reduce((acc, i) => acc + binomCdf(k, cpG, 1 / bigD[i] + 1 / regD[i]), 0) / highIdxs.length;
@@ -3868,6 +4071,7 @@ function renderEarlyAnalysisBox(m, effPreset, expPayout, borderPayout, games, ea
         }
         const lowAvoid = lowIdxs.reduce((acc, i) => acc + binomCdf(kCut, cpG, 1 / bigD[i] + 1 / regD[i]), 0) / lowIdxs.length;
         const denomStr = kCut > 0 ? `1/${(cpG / kCut).toFixed(1)}以下` : '0回';
+        if (cpIdx === 0) firstCpSummary = `${cpG.toLocaleString()}G目安 合算${kCut}回以下`;
         html += `
           <div class="early-cp-row">
             <div class="early-cp-head">
@@ -3891,6 +4095,22 @@ function renderEarlyAnalysisBox(m, effPreset, expPayout, borderPayout, games, ea
   }
 
   bodyEl.innerHTML = html;
+  if (foldTitleEl) foldTitleEl.textContent = '2,000G未満の序盤分析';
+  if (foldSumEl) {
+    const sumParts = [];
+    if (earlyEval) {
+      if (earlyEval.isEarlyCutoff) sumParts.push('<span class="num-neg">早期撤退候補</span>');
+      sumParts.push(`下側 <span class="${pCombCls}">${(earlyEval.pValComb * 100).toFixed(1)}%</span>`);
+    } else {
+      sumParts.push(`残り ${rem2k.toLocaleString()}G`);
+    }
+    if (firstCpSummary) {
+      sumParts.push(`<span class="num-warn">${firstCpSummary}</span>`);
+    } else {
+      sumParts.push(`残期待 <span class="${expDiff2k >= 0 ? 'num-pos' : 'num-neg'}">${expDiff2k > 0 ? '+' : ''}${expDiff2k.toLocaleString()}枚</span>`);
+    }
+    foldSumEl.innerHTML = sumParts.join(' ／ ');
+  }
 }
 
 function renderVerdictBox(m, games, myGames, hasRateInput, contradictions, p4plus, expPayout, allowedSettings, borderPayout, earlyEval) {
@@ -3996,33 +4216,37 @@ function renderGapBox(expPayout) {
       : (expPayout >= 100 ? '機械割100%超ですが、現金投資では換金ギャップ負け圏内です。' : '期待値マイナス圏内です。');
     noteEl.textContent = `※${cashLabel}・残り3,000G想定の実質ボーダー目安: ${borderPayout.toFixed(1)}%（${statusTxt}）`;
   }
-  return borderPayout;
+  const rateShort = lend === exch ? `等価(${lend})` : `${lend}/${exch}`;
+  return { borderPayout, rateShort, replayYen };
 }
 
 function renderATypeTools(m, priorArr, allowedSettings, probs, expPayout, borderPayout) {
   const isAType = (m.mode === 'juggler' || m.mode === 'custom_a');
   const retreatBox = document.getElementById('retreatBox');
-  const simBox = document.getElementById('simBox');
+  const foldSimA = document.getElementById('foldSimA');
   if (!isAType) {
     retreatBox.style.display = 'none';
-    simBox.style.display = 'none';
-    return;
+    if (foldSimA) foldSimA.style.display = 'none';
+    return null;
   }
 
   retreatBox.style.display = 'block';
-  simBox.style.display = 'block';
+  if (foldSimA) foldSimA.style.display = 'block';
 
   const games = getNum('games') || 0;
   const rValEl = document.getElementById('retreatVal');
   const rSubEl = document.getElementById('retreatSub');
   rSubEl.textContent = `基準ボーダー: ${borderPayout.toFixed(1)}%`;
 
+  let retreatShort = '未入力', retreatCls = '';
   if (games <= 0) {
     rValEl.textContent = '総回転数を入力';
     rValEl.className = 'retreat-val';
   } else if (expPayout < borderPayout) {
     rValEl.textContent = 'すでにボーダー未満（即ヤメ水準）';
     rValEl.className = 'retreat-val num-neg';
+    retreatShort = '即ヤメ圏';
+    retreatCls = 'num-neg';
   } else {
     let found = null;
     for (let addG = 20; addG <= 3000; addG += 20) {
@@ -4035,9 +4259,13 @@ function renderATypeTools(m, priorArr, allowedSettings, probs, expPayout, border
     if (found === null) {
       rValEl.textContent = 'あと 3,000G 以上（強続行）';
       rValEl.className = 'retreat-val num-pos';
+      retreatShort = '3,000G+';
+      retreatCls = 'num-pos';
     } else {
       rValEl.textContent = `あと約 ${found.toLocaleString()} G`;
       rValEl.className = 'retreat-val ' + (found <= 300 ? 'num-warn' : 'num-pos');
+      retreatShort = `あと+${found.toLocaleString()}G`;
+      retreatCls = found <= 300 ? 'num-warn' : 'num-pos';
     }
   }
 
@@ -4088,6 +4316,11 @@ function renderATypeTools(m, priorArr, allowedSettings, probs, expPayout, border
       <div class="gap-val num-neg">${(minus1kProb * 100).toFixed(1)}%</div>
     </div>
   `;
+  const simSumEl = document.getElementById('foldSimASummary');
+  if (simSumEl) {
+    simSumEl.innerHTML = `残${remG.toLocaleString()}G 期待 <span class="${expMedals >= 0 ? 'num-pos' : 'num-neg'}">${expMedals > 0 ? '+' : ''}${expMedals.toLocaleString()}枚</span> ／ 勝率 <span class="${winProb >= 0.5 ? 'num-pos' : 'num-neg'}">${(winProb * 100).toFixed(1)}%</span>`;
+  }
+  return { retreatShort, retreatCls };
 }
 
 function getAtPrimaryDenoms(m) {
@@ -4097,15 +4330,12 @@ function getAtPrimaryDenoms(m) {
 
 function renderAtCeilingSim(m, probs, expPayout) {
   const isAType = (m.mode === 'juggler' || m.mode === 'custom_a');
-  const ceilBox = document.getElementById('atCeilingBox');
-  const mcBox = document.getElementById('atMcBox');
+  const foldSimAt = document.getElementById('foldSimAt');
   if (isAType) {
-    ceilBox.style.display = 'none';
-    mcBox.style.display = 'none';
+    if (foldSimAt) foldSimAt.style.display = 'none';
     return;
   }
-  ceilBox.style.display = 'block';
-  mcBox.style.display = 'block';
+  if (foldSimAt) foldSimAt.style.display = 'block';
 
   const curG = Math.max(0, Number(document.getElementById('atCurGames').value) || 0);
   const ceilG = Math.max(50, Number(document.getElementById('atCeiling').value) || 1000);
@@ -4204,6 +4434,10 @@ function renderAtCeilingSim(m, probs, expPayout) {
 
   document.getElementById('atCeilingNote').textContent =
     `※打ち切り幾何分布モデル（貸出${lend}枚/千円換算）。ゾーン偏り・有利区間優遇/冷遇は非考慮の目安値です。天井G数・コイン持ち・TYはスロットごとに自動記憶されます。`;
+  lastAtBorderSummary = lend === exch
+    ? `打ち始め ${fmtBorderG(carryBorderG)}`
+    : `打ち始め 持玉${fmtBorderG(carryBorderG)} / 現金${fmtBorderG(cashBorderG)}`;
+  updateAtSimFoldSummary();
 }
 
 function runAtMonteCarlo() {
@@ -4298,6 +4532,8 @@ function runAtMonteCarlo() {
       <div class="gap-val num-neg">${m2kRate.toFixed(1)}%</div>
     </div>
   `;
+  lastAtMcSummary = `残${remG.toLocaleString()}G 勝率 <span class="${winRate >= 50 ? 'num-pos' : 'num-warn'}">${winRate.toFixed(1)}%</span>`;
+  updateAtSimFoldSummary();
 }
 
 function validateInputContradictions(m) {
@@ -4513,14 +4749,52 @@ function recalc(shouldRunMc) {
 
   if (!isSimple) {
     renderEarlyAnalysisBox(m, effPreset, expPayout, borderPayout, games, earlyEval, factors);
-    renderFactorBox(m, factors);
-    renderConfidenceAndSensitivityBox(m, allowedSettings, probs, expPayout, games, myGames, hasRateInput);
-    const renderedBorder = renderGapBox(expPayout);
-    renderATypeTools(m, priorArr, allowedSettings, probs, expPayout, renderedBorder);
+    const facInfo = renderFactorBox(m, factors) || { hasData: false, alertTag: null, alertCls: '' };
+    const confInfo = renderConfidenceAndSensitivityBox(m, allowedSettings, probs, expPayout, games, myGames, hasRateInput) || { hasData: false };
+
+    const foldEvEl = document.getElementById('foldEvidence');
+    const foldEvSum = document.getElementById('foldEvidenceSummary');
+    const confBoxEl = document.getElementById('confSensBox');
+    if (confBoxEl) confBoxEl.classList.toggle('fold-sub-sep', facInfo.hasData && confInfo.hasData);
+    if (foldEvEl) {
+      const showEv = facInfo.hasData || confInfo.hasData;
+      foldEvEl.style.display = showEv ? 'block' : 'none';
+      if (showEv && foldEvSum) {
+        const evParts = [];
+        if (facInfo.alertTag) evParts.push(`<span class="${facInfo.alertCls}">${facInfo.alertTag}</span>`);
+        if (confInfo.hasData) {
+          const lowCls = confInfo.lowSurv >= 50 ? 'num-neg' : (confInfo.lowSurv >= 25 ? 'num-warn' : 'num-pos');
+          evParts.push(`低設定残存 <span class="${lowCls}">${confInfo.lowSurv.toFixed(0)}%</span>`);
+          evParts.push(`配分依存:<span class="${confInfo.depCls}">${confInfo.depLabel}</span>`);
+          if (!facInfo.alertTag) evParts.push(`ブレ幅 ±${confInfo.postSd.toFixed(1)}%`);
+        }
+        foldEvSum.innerHTML = evParts.join(' ／ ');
+      }
+    }
+
+    const gapInfo = renderGapBox(expPayout);
+    const aInfo = renderATypeTools(m, priorArr, allowedSettings, probs, expPayout, gapInfo.borderPayout);
+    const foldGapTitle = document.getElementById('foldGapTitle');
+    const foldGapSum = document.getElementById('foldGapSummary');
+    if (aInfo) {
+      if (foldGapTitle) foldGapTitle.textContent = '換金ギャップ・撤退ライン';
+      if (foldGapSum) {
+        foldGapSum.innerHTML = `${gapInfo.rateShort} ボーダー${gapInfo.borderPayout.toFixed(1)}% ／ 見切り <span class="${aInfo.retreatCls}">${aInfo.retreatShort}</span>`;
+      }
+    } else {
+      if (foldGapTitle) foldGapTitle.textContent = '換金ギャップ考慮（残り3,000G）';
+      if (foldGapSum) {
+        const rCls = gapInfo.replayYen >= 0 ? 'num-pos' : 'num-neg';
+        const rStr = `${gapInfo.replayYen > 0 ? '+' : ''}${gapInfo.replayYen.toLocaleString()}円`;
+        foldGapSum.innerHTML = `${gapInfo.rateShort} ボーダー${gapInfo.borderPayout.toFixed(1)}% ／ 持玉 <span class="${rCls}">${rStr}</span>`;
+      }
+    }
+
     renderAtCeilingSim(m, probs, expPayout);
     if (shouldRunMc !== false && m.mode !== 'juggler' && m.mode !== 'custom_a') {
       runAtMonteCarlo();
     }
+    updateFoldToggleAllBtn();
   }
 
   window._lastSummary = {
@@ -5365,7 +5639,7 @@ function renderStatusShareCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v2.9.0 ｜ ベイズ推定による設定期待度', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v2.10.0 ｜ ベイズ推定による設定期待度', 38, H - 28);
 }
 
 function openShareStatusModal() {
@@ -5915,6 +6189,7 @@ if (window.SlotTuningConfig && window.SlotTuningConfig.initAdminEntry) {
   Array.from(sel.options).forEach(opt => { if (map[opt.value]) opt.textContent = map[opt.value]; });
 })();
 loadUiMode();
+loadFoldStates();
 loadFavMachines();
 loadCustomMachines();
 loadDraft();
