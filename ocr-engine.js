@@ -9,6 +9,7 @@
   let scriptLoadPromise = null;
   let workerInstance = null;
   let workerInitPromise = null;
+  let activeProgressCallback = null;
 
   function loadScriptOnce(url) {
     return new Promise((resolve, reject) => {
@@ -54,14 +55,14 @@
     return scriptLoadPromise;
   }
 
-  async function ensureWorker(onProgress) {
+  async function ensureWorker() {
     await ensureTesseractScript();
     if (workerInstance) return workerInstance;
     if (!workerInitPromise) {
       workerInitPromise = (async () => {
         const worker = await global.Tesseract.createWorker('eng', 1, {
           logger: (m) => {
-            if (!onProgress || !m) return;
+            if (typeof activeProgressCallback !== 'function' || !m) return;
             const pct = typeof m.progress === 'number' ? Math.max(0, Math.min(100, Math.round(m.progress * 100))) : 0;
             let status = '解析中...';
             if (m.status === 'loading tesseract core') status = 'コア読込中...';
@@ -69,7 +70,7 @@
             else if (m.status === 'loading language traineddata') status = '学習データ読込中(初回約7MB)...';
             else if (m.status === 'initializing api') status = 'API準備中...';
             else if (m.status === 'recognizing text') status = '文字認識中...';
-            onProgress({ status, progress: pct });
+            activeProgressCallback({ status, progress: pct });
           }
         });
         workerInstance = worker;
@@ -282,7 +283,36 @@
     return workCanvas;
   }
 
-  // 指・マウスドラッグによるROI選択コントローラー（getOpts で白黒プレビュー連動）
+  function drawRoiFrameOnContext(ctx, dw, dh, sw, sh, roi) {
+    const rect = normalizeRoiRect(roi, sw, sh);
+    if (!rect) return;
+    const sx = (rect.x / sw) * dw;
+    const sy = (rect.y / sh) * dh;
+    const rw = (rect.w / sw) * dw;
+    const rh = (rect.h / sh) * dh;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.45)';
+    ctx.beginPath();
+    ctx.rect(0, 0, dw, dh);
+    ctx.rect(sx, sy, rw, rh);
+    ctx.fill('evenodd');
+
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = Math.max(2, Math.round(dw / 220));
+    ctx.strokeRect(sx, sy, rw, rh);
+
+    ctx.fillStyle = 'rgba(2, 132, 199, 0.9)';
+    const tagH = Math.max(18, Math.round(dh / 28));
+    const tagW = Math.min(rw, Math.max(76, Math.round(dw * 0.16)));
+    ctx.fillRect(sx, Math.max(0, sy - tagH), tagW, tagH);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `bold ${Math.max(11, Math.round(tagH * 0.65))}px sans-serif`;
+    ctx.fillText('読取範囲', sx + 6, Math.max(0, sy - tagH) + Math.round(tagH * 0.72));
+    ctx.restore();
+  }
+
+  // 指・マウスドラッグによるROI選択コントローラー（二値化ベースキャッシュで軽量描画）
   function attachRoiController(canvas, getImg, onChange, getOpts) {
     if (!canvas) return { getRoi: () => null, resetRoi: () => {}, redraw: () => {} };
     canvas.style.touchAction = 'none';
@@ -290,8 +320,49 @@
 
     let roi = null;
     let dragging = false;
+    let cachedBase = null;
+    let cachedImg = null;
+    let cachedOptKey = '';
 
     const currentOpts = () => (typeof getOpts === 'function' ? getOpts() : null);
+
+    const optKeyOf = (o) => o ? `${!!o.invert}_${Number(o.thresh) || 140}_${Number(o.contrast) || 1.25}` : 'raw';
+
+    const drawFast = (img, forceRebuild) => {
+      if (!img) return;
+      const opts = currentOpts();
+      const key = optKeyOf(opts);
+      const sw = img.naturalWidth || img.width;
+      const sh = img.naturalHeight || img.height;
+
+      if (forceRebuild || !cachedBase || cachedImg !== img || cachedOptKey !== key) {
+        const maxDim = 1200;
+        let dw = sw, dh = sh;
+        if (Math.max(dw, dh) > maxDim) {
+          const sc = maxDim / Math.max(dw, dh);
+          dw = Math.max(1, Math.round(dw * sc));
+          dh = Math.max(1, Math.round(dh * sc));
+        }
+        if (!cachedBase) cachedBase = document.createElement('canvas');
+        cachedBase.width = dw;
+        cachedBase.height = dh;
+        const bctx = cachedBase.getContext('2d', { willReadFrequently: true });
+        bctx.clearRect(0, 0, dw, dh);
+        bctx.drawImage(img, 0, 0, dw, dh);
+        if (opts) applyBinaryFilterToCanvas(cachedBase, opts);
+        cachedImg = img;
+        cachedOptKey = key;
+      }
+
+      if (canvas.width !== cachedBase.width || canvas.height !== cachedBase.height) {
+        canvas.width = cachedBase.width;
+        canvas.height = cachedBase.height;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(cachedBase, 0, 0);
+      drawRoiFrameOnContext(ctx, canvas.width, canvas.height, sw, sh, roi);
+    };
 
     const clientToImg = (clientX, clientY) => {
       const img = getImg();
@@ -314,7 +385,7 @@
       if (!pt) return;
       dragging = true;
       roi = { x1: pt.x, y1: pt.y, x2: pt.x, y2: pt.y };
-      renderRoiOverlay(img, canvas, roi, currentOpts());
+      drawFast(img, false);
     });
 
     canvas.addEventListener('pointermove', (e) => {
@@ -326,7 +397,7 @@
       if (!pt || !roi) return;
       roi.x2 = pt.x;
       roi.y2 = pt.y;
-      renderRoiOverlay(img, canvas, roi, currentOpts());
+      drawFast(img, false);
     });
 
     const finishDrag = (e) => {
@@ -339,7 +410,7 @@
       const sh = img.naturalHeight || img.height;
       const norm = normalizeRoiRect(roi, sw, sh);
       roi = norm ? { x1: norm.x, y1: norm.y, x2: norm.x + norm.w, y2: norm.y + norm.h } : null;
-      renderRoiOverlay(img, canvas, roi, currentOpts());
+      drawFast(img, false);
       if (onChange) onChange(norm);
     };
 
@@ -356,12 +427,13 @@
         roi = null;
         dragging = false;
         const img = getImg();
-        if (img) renderRoiOverlay(img, canvas, null, currentOpts());
+        if (img) drawFast(img, false);
+        else { cachedImg = null; cachedOptKey = ''; }
         if (onChange) onChange(null);
       },
       redraw: () => {
         const img = getImg();
-        if (img) renderRoiOverlay(img, canvas, roi, currentOpts());
+        if (img) drawFast(img, true);
       }
     };
   }
@@ -370,26 +442,32 @@
     const o = opts || {};
     const whitelistMode = o.whitelistMode || 'num';
     const t0 = Date.now();
-    const worker = await ensureWorker(o.onProgress);
+    activeProgressCallback = typeof o.onProgress === 'function' ? o.onProgress : null;
+    try {
+      const worker = await ensureWorker();
 
-    // engモデル用に英数字・記号のみに統一
-    const whitelist = whitelistMode === 'bulk'
-      ? '0123456789+-.,/:GBgRr %'
-      : '0123456789+-.,/:G ';
+      // engモデル用に英数字・記号のみに統一（bulk / table 両対応）
+      const isBulkMode = (whitelistMode === 'bulk' || whitelistMode === 'table');
+      const whitelist = isBulkMode
+        ? '0123456789+-.,/:GBgRr %'
+        : '0123456789+-.,/:G ';
 
-    await worker.setParameters({
-      tessedit_char_whitelist: whitelist,
-      preserve_interword_spaces: '1'
-    });
+      await worker.setParameters({
+        tessedit_char_whitelist: whitelist,
+        preserve_interword_spaces: '1'
+      });
 
-    const ret = await worker.recognize(canvas);
-    const elapsedSec = ((Date.now() - t0) / 1000).toFixed(1);
-    const data = (ret && ret.data) || {};
-    return {
-      text: String(data.text || '').trim(),
-      confidence: typeof data.confidence === 'number' ? Math.round(data.confidence) : null,
-      elapsedSec
-    };
+      const ret = await worker.recognize(canvas);
+      const elapsedSec = ((Date.now() - t0) / 1000).toFixed(1);
+      const data = (ret && ret.data) || {};
+      return {
+        text: String(data.text || '').trim(),
+        confidence: typeof data.confidence === 'number' ? Math.round(data.confidence) : null,
+        elapsedSec
+      };
+    } finally {
+      activeProgressCallback = null;
+    }
   }
 
   function extractNumbers(rawText) {

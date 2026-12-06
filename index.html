@@ -1326,6 +1326,7 @@ let hiddenRestoreCandidates = [];
 
 let mpCategory = 'all';
 let favMachineNorms = new Set();
+let renderedPickerIds = [];
 
 let ocrBulkImg = null;
 let ocrBulkPreset = 'light';
@@ -1728,7 +1729,8 @@ function renderMachinePickerList() {
     return;
   }
 
-  container.innerHTML = list.map(x => {
+  renderedPickerIds = list.map(x => x.m.id);
+  container.innerHTML = list.map((x, idx) => {
     const isAct = x.m.id === curMid;
     const typeTag = x.m.ruleType === 'comb' ? 'Aタイプ' : 'AT機';
     const storeBadge = x.storeCnt > 0 ? `<span class="mp-store-badge">自店 ${x.storeCnt}件</span>` : '';
@@ -1736,9 +1738,8 @@ function renderMachinePickerList() {
       ? `<span>他店含め計${x.allCnt}件</span>`
       : (x.storeCnt === 0 ? '<span>データ未登録</span>' : '');
     const archTag = x.archived ? '<span class="badge short">アーカイブ</span>' : '';
-    const escName = escapeHtml(x.m.name).replace(/'/g, "\\'");
     return `
-      <div class="mp-item ${isAct ? 'active' : ''}" onclick="selectMachineFromPicker('${escapeHtml(x.m.id)}')">
+      <div class="mp-item ${isAct ? 'active' : ''}" onclick="selectMachineFromPickerByIdx(${idx})">
         <div class="mp-item-main">
           <div class="mp-item-name">${escapeHtml(x.m.name)}</div>
           <div class="mp-item-meta">
@@ -1748,10 +1749,22 @@ function renderMachinePickerList() {
             ${archTag}
           </div>
         </div>
-        <button type="button" class="mp-fav-btn ${x.fav ? 'on' : ''}" title="お気に入り切替" onclick="toggleFavMachine('${escName}', event)">${x.fav ? '★' : '☆'}</button>
+        <button type="button" class="mp-fav-btn ${x.fav ? 'on' : ''}" title="お気に入り切替" onclick="toggleFavMachineByIdx(${idx}, event)">${x.fav ? '★' : '☆'}</button>
       </div>
     `;
   }).join('');
+}
+
+function selectMachineFromPickerByIdx(idx) {
+  const mid = renderedPickerIds[idx];
+  if (mid) selectMachineFromPicker(mid);
+}
+
+function toggleFavMachineByIdx(idx, e) {
+  const mid = renderedPickerIds[idx];
+  if (!mid) return;
+  const m = state.machines.find(x => x.id === mid);
+  if (m && m.name) toggleFavMachine(m.name, e);
 }
 
 function selectMachineFromPicker(mid) {
@@ -2977,7 +2990,7 @@ async function runOcrBulk() {
     const roi = ocrBulkRoiCtrl ? ocrBulkRoiCtrl.getRoi() : null;
     window.SlotOCR.renderRoiOcrCanvas(ocrBulkImg, work, roi, getOcrBulkFilterOpts());
     const res = await window.SlotOCR.recognizeCanvas(work, {
-      whitelistMode: 'table',
+      whitelistMode: 'bulk',
       onProgress: (p) => {
         document.getElementById('ocrBulkStatus').textContent = p.status;
         document.getElementById('ocrBulkPct').textContent = p.progress + '%';
@@ -3979,9 +3992,12 @@ function checkIncomingHandoff() {
 
 // === データ管理（単体JSON/CSV ＋ 両形式互換の全ツール一括バックアップ＆選択復元） ===
 function sanitizeLogObjForBundle(raw) {
-  if (!raw || typeof raw !== 'object' || !raw.date || !raw.machine) return null;
+  if (!raw || typeof raw !== 'object' || typeof raw.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(raw.date) || typeof raw.machine !== 'string' || !raw.machine.trim()) return null;
   const inM = Number(raw.inMedals), outM = Number(raw.outMedals);
+  const lend = Number(raw.lendRate !== undefined ? raw.lendRate : raw.lend);
+  const exch = Number(raw.exchangeRate !== undefined ? raw.exchangeRate : raw.exch);
   if (!isFinite(inM) || inM < 0 || !isFinite(outM) || outM < 0) return null;
+  if (!isFinite(lend) || lend <= 0 || !isFinite(exch) || exch <= 0) return null;
   return raw;
 }
 
@@ -4279,13 +4295,17 @@ function executeFullBundleRestore() {
 
 // === サンプルデータ投入・削除・初期化（確認ダイアログ付き） ===
 function loadSampleData() {
-  if (!confirm('検証用のサンプル店舗データ（5日×8台・島配置・特定日ルール込）を投入しますか？\n※既存の店舗データは消えず、専用サンプル店舗へ追加されます。')) return;
+  if (!confirm('検証用のサンプル店舗データ（Aタイプ5日×8台＋AT機5日×6台・不発台・島配置・特定日ルール込）を投入しますか？\n※既存の店舗データは消えず、専用サンプル店舗へ追加されます。')) return;
   const sid = 'smp_store_1';
   if (!state.stores.some(s => s.id === sid)) {
     state.stores.push({ id: sid, name: 'サンプルホール（検証用）' });
   }
-  const jugg = state.machines.find(m => m.id === 'm1') || state.machines[0];
+  const jugg = state.machines.find(m => m.id === 'm1') || state.machines.find(m => m.ruleType === 'comb') || state.machines[0];
+  const atMach = state.machines.find(m => m.id === 'm2') || state.machines.find(m => m.ruleType === 'diff' && m.id !== jugg.id) || null;
   state.islands[islandKey(sid, jugg.id)] = '101-104, 105-108';
+  if (atMach) {
+    state.islands[islandKey(sid, atMach.id)] = '201-203, 204-206';
+  }
   state.specialRules[sid] = { lastDigits: [7], fixedDays: [], zoromeDay: true, zoromeMonthDay: false };
 
   state.records = state.records.filter(r => !String(r.id).startsWith('smp_rec_'));
@@ -4321,6 +4341,39 @@ function loadSampleData() {
     });
   });
 
+  if (atMach) {
+    // AT機サンプル（#201・#202並び高挙動 / #204 初当り優秀・差枚マイナスの不発AT台を含む）
+    const atSampleRows = [
+      [201, 6400, 24, 0, 3200],
+      [202, 6100, 22, 0, 2150],
+      [203, 4600, 12, 0, -1450],
+      [204, 5600, 22, 0, -850],
+      [205, 5200, 15, 0, -900],
+      [206, 6800, 25, 0, 2400]
+    ];
+    days.forEach((day, di) => {
+      atSampleRows.forEach(([u, g, hit, st, df]) => {
+        const boost = day.dt === 'special' ? 1 : (di % 2 === 0 ? -1 : 0);
+        const isUnfiredTarget = (u === 204);
+        const finalHit = isUnfiredTarget ? Math.max(20, hit) : Math.max(1, hit + boost * 2);
+        const finalDiff = isUnfiredTarget ? (di === days.length - 1 ? -950 : df + boost * 350) : (df + boost * 700);
+        state.records.push({
+          id: `smp_rec_${idx++}`,
+          storeId: sid,
+          machineId: atMach.id,
+          date: day.d,
+          dayType: day.dt,
+          unit: u,
+          games: g,
+          big: finalHit,
+          reg: st,
+          diff: finalDiff,
+          memo: isUnfiredTarget && di === days.length - 1 ? 'サンプル：初当り良好不発' : ''
+        });
+      });
+    });
+  }
+
   state.lastStoreId = sid;
   state.lastMachineId = jugg.id;
   saveState(false);
@@ -4328,13 +4381,24 @@ function loadSampleData() {
   document.getElementById('inDate').value = days[days.length - 1].d;
   onInputDateChange();
   refreshAllViews();
-  showToast('検証用サンプルデータ（5日×8台・島配置込）を投入しました');
+  showToast(atMach
+    ? `検証用サンプルデータ（${jugg.name}＋${atMach.name}・不発台・島配置込）を投入しました`
+    : '検証用サンプルデータ（5日×8台・島配置込）を投入しました');
 }
 
 function deleteSampleData() {
   const before = state.records.length;
   state.records = state.records.filter(r => !String(r.id).startsWith('smp_rec_') && r.storeId !== 's_sample');
   state.stores = state.stores.filter(s => s.id !== 'smp_store_1' && s.id !== 's_sample');
+  ['smp_store_1', 's_sample'].forEach(sid => {
+    if (state.specialRules) delete state.specialRules[sid];
+    ['islands', 'bulkFormatByKey', 'manualOrderByKey'].forEach(prop => {
+      if (!state[prop]) return;
+      Object.keys(state[prop]).forEach(k => {
+        if (k.startsWith(sid + '_')) delete state[prop][k];
+      });
+    });
+  });
   if (state.stores.length === 0) state.stores = [{ id: 's1', name: 'マイホール1' }];
   if (!state.stores.some(s => s.id === state.lastStoreId)) state.lastStoreId = state.stores[0].id;
   const removed = before - state.records.length;

@@ -188,6 +188,9 @@
   .mp-tag.pred-hit {
     background: rgba(245, 158, 11, 0.14); color: #fbbf24; border-color: rgba(245, 158, 11, 0.45);
   }
+  .mp-tag.slot-hit {
+    background: var(--green-bg); color: #4ade80; border-color: rgba(34, 197, 94, 0.5);
+  }
   .mp-fav-btn {
     background: transparent; border: 1px solid var(--border); border-radius: 6px;
     padding: 4px 8px; font-size: 14px; line-height: 1; color: var(--muted); flex-shrink: 0;
@@ -1337,6 +1340,8 @@ let cmImportCandidates = [];
 let mpCategory = 'all';
 let mpTargetMode = 'main';
 let favMachineNorms = new Set();
+let renderedPickerKeys = [];
+let prevSwitchedSlotInfo = null;
 
 let ocrEstImg = null;
 let ocrEstPreset = 'light';
@@ -1514,6 +1519,7 @@ function toggleFavMachine(name, e) {
   else favMachineNorms.add(key);
   saveFavMachines();
   updateMachineTriggerUI();
+  updateOcrEstMachineUI();
   renderMachinePickerList();
 }
 
@@ -1747,17 +1753,116 @@ function updateMachineTriggerUI() {
   renderMachineStatusBanner();
 }
 
+function countFilledSlotsForMachine(key, simpleOnly) {
+  const m = getMachine(key);
+  const slots = draftStore.slotsByMachine && draftStore.slotsByMachine[key];
+  if (!Array.isArray(slots)) return 0;
+  if (simpleOnly) {
+    return (slots[0] && hasSlotData(m, slots[0], true)) ? 1 : 0;
+  }
+  return slots.filter(s => !isSlotEmpty(m, s)).length;
+}
+
+function getCommonCopyableIds(fromKey, fromSlotIdx, toKey, simpleOnly) {
+  const fromM = getMachine(fromKey);
+  const toM = getMachine(toKey);
+  const fromSlots = ensureMachineSlots(fromKey);
+  const srcSlot = fromSlots[fromSlotIdx] || fromSlots[0];
+  if (!fromM || !toM || !srcSlot || !srcSlot.inputs) return [];
+  const toPrimaryIds = new Set((toM.primary || []).map(f => f.id));
+  const candidates = simpleOnly
+    ? REQUIRED_PRIMARY_IDS
+    : ['games', 'big', 'reg', 'diff', 'atHit', 'czHit', 'bonus', 'stHit'];
+  return candidates.filter(id => {
+    if (!toPrimaryIds.has(id)) return false;
+    const v = srcSlot.inputs[id];
+    return v !== undefined && v !== '' && v !== null && !isNaN(Number(v));
+  });
+}
+
+function dismissPrevSlotBanner() {
+  prevSwitchedSlotInfo = null;
+  renderMachineStatusBanner();
+}
+
+function returnToPrevMachineFromBanner() {
+  if (!prevSwitchedSlotInfo) return;
+  const targetKey = prevSwitchedSlotInfo.fromKey;
+  prevSwitchedSlotInfo = null;
+  if (MACHINES[targetKey] || customMachines[targetKey]) {
+    selectMachineByKey(targetKey, true);
+  } else {
+    renderMachineStatusBanner();
+  }
+}
+
+function copyCommonFromPrevMachine() {
+  if (!prevSwitchedSlotInfo) return;
+  const { fromKey, fromName, fromSlotIdx } = prevSwitchedSlotInfo;
+  const isSimple = currentUiMode === 'simple';
+  const copyIds = getCommonCopyableIds(fromKey, fromSlotIdx, currentMachineKey, isSimple);
+  if (copyIds.length === 0) {
+    showToast('コピーできる共通数値がありません');
+    return;
+  }
+  const curM = getMachine(currentMachineKey);
+  const curSlot = getActiveSlot();
+  if (hasSlotData(curM, curSlot, isSimple)) {
+    if (!confirm(`現在の入力を上書きして、「${fromName}」の共通数値をコピーしますか？`)) return;
+  }
+  const fromSlots = ensureMachineSlots(fromKey);
+  const srcSlot = fromSlots[fromSlotIdx] || fromSlots[0];
+  copyIds.forEach(id => {
+    inputs[id] = String(srcSlot.inputs[id]);
+  });
+  if (!isSimple) {
+    if (!curSlot.label && srcSlot.label) curSlot.label = srcSlot.label;
+    if (!curSlot.store && srcSlot.store) curSlot.store = srcSlot.store;
+  }
+  markActiveSlotTouched();
+  prevSwitchedSlotInfo = null;
+  renderMachineUI();
+  syncAtSimInputsFromState();
+  recalc(currentUiMode === 'detail');
+  renderMachineStatusBanner();
+  saveDraft();
+  showToast(`「${fromName}」から共通数値（${copyIds.length}項目）をコピーしました`);
+}
+
 function renderMachineStatusBanner() {
   const el = document.getElementById('machineStatusBanner');
   if (!el) return;
   const m = getMachine(currentMachineKey);
+  const isSimple = currentUiMode === 'simple';
   const msgs = [];
+
+  if (prevSwitchedSlotInfo && prevSwitchedSlotInfo.fromKey !== currentMachineKey) {
+    const info = prevSwitchedSlotInfo;
+    const stillCount = countFilledSlotsForMachine(info.fromKey, isSimple);
+    if (stillCount > 0) {
+      const copyIds = getCommonCopyableIds(info.fromKey, info.fromSlotIdx, currentMachineKey, isSimple);
+      const slotDetailTxt = isSimple ? '入力データ' : `${info.slotSummary}（${stillCount}台分）`;
+      const copyBtn = copyIds.length > 0
+        ? `<button type="button" class="small success" onclick="copyCommonFromPrevMachine()">共通数値(${copyIds.length}項目)をコピー</button>`
+        : '';
+      msgs.push(`<div class="alert info">
+        <div><strong>Slotデータ保持中:</strong> 直前の「${escapeHtml(info.fromName)}」の${escapeHtml(slotDetailTxt)}は消去されず保持されています。</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+          <button type="button" class="small primary" onclick="returnToPrevMachineFromBanner()">「${escapeHtml(info.fromName)}」へ戻す</button>
+          ${copyBtn}
+          <button type="button" class="small" onclick="dismissPrevSlotBanner()">閉じる</button>
+        </div>
+      </div>`);
+    } else {
+      prevSwitchedSlotInfo = null;
+    }
+  }
 
   if (m && m.archived) {
     msgs.push(`<div class="alert warn"><strong>撤去・アーカイブ済機種:</strong> 「${escapeHtml(m.name)}」は通常の機種一覧から非表示になっています（過去データ・共有URL復元用として表示中）。</div>`);
   }
 
-  if (customMachines[currentMachineKey] && currentUiMode !== 'simple') {
+  if (customMachines[currentMachineKey] && !isSimple) {
     const n = normMachineName(m.name);
     const stdHit = Object.entries(MACHINES).find(([k, sm]) => !sm.archived && normMachineName(sm.name) === n);
     if (stdHit) {
@@ -1869,25 +1974,38 @@ function renderMachinePickerList() {
   }
 
   const activeKey = mpTargetMode === 'ocr' ? ocrEstMachineKey : currentMachineKey;
-  container.innerHTML = list.map(x => {
+  renderedPickerKeys = list.map(x => x.key);
+  container.innerHTML = list.map((x, idx) => {
     const isAct = x.key === activeKey;
-    const escName = escapeHtml(x.m.name).replace(/'/g, "\\'");
     const tagCls = x.isCustom ? 'mp-tag custom' : 'mp-tag';
+    const slotCnt = mpTargetMode === 'main' ? countFilledSlotsForMachine(x.key, isSimple) : 0;
+    const slotBadge = slotCnt > 0 ? `<span class="mp-tag slot-hit">入力中(${slotCnt}台)</span>` : '';
     const predCnt = isSimple ? 0 : getPredictorRecordCountByMachineName(x.m.name);
     const predBadge = predCnt > 0 ? `<span class="mp-tag pred-hit">予測データ(${predCnt}件)</span>` : '';
     return `
-      <div class="mp-item ${isAct ? 'active' : ''}" onclick="selectMachineFromPicker('${escapeHtml(x.key)}')">
+      <div class="mp-item ${isAct ? 'active' : ''}" onclick="selectMachineFromPickerByIdx(${idx})">
         <div class="mp-item-main">
           <div class="mp-item-name">${escapeHtml(x.m.name)}</div>
           <div class="mp-item-meta">
+            ${slotBadge}
             ${predBadge}
             <span class="${tagCls}">${escapeHtml(x.m.category || (x.isCustom ? 'カスタム' : ''))}</span>
           </div>
         </div>
-        <button type="button" class="mp-fav-btn ${x.fav ? 'on' : ''}" title="お気に入り切替" onclick="toggleFavMachine('${escName}', event)">${x.fav ? '★' : '☆'}</button>
+        <button type="button" class="mp-fav-btn ${x.fav ? 'on' : ''}" title="お気に入り切替" onclick="toggleFavMachineByIdx(${idx}, event)">${x.fav ? '★' : '☆'}</button>
       </div>
     `;
   }).join('');
+}
+function selectMachineFromPickerByIdx(idx) {
+  const key = renderedPickerKeys[idx];
+  if (key) selectMachineFromPicker(key);
+}
+function toggleFavMachineByIdx(idx, e) {
+  const key = renderedPickerKeys[idx];
+  if (!key) return;
+  const m = getMachine(key);
+  if (m && m.name) toggleFavMachine(m.name, e);
 }
 function selectMachineFromPicker(key) {
   closeMachinePicker();
@@ -1898,13 +2016,36 @@ function selectMachineFromPicker(key) {
   }
 }
 
-function selectMachineByKey(key) {
+function selectMachineByKey(key, skipSlotNotice = false) {
   if (!MACHINES[key] && !customMachines[key]) return;
   if (key === currentMachineKey) {
     updateMachineTriggerUI();
     return;
   }
   saveDraft();
+  const prevKey = currentMachineKey;
+  const prevSlotIdx = currentSlotIdx;
+  const isSimple = currentUiMode === 'simple';
+  if (!skipSlotNotice) {
+    const filledCnt = countFilledSlotsForMachine(prevKey, isSimple);
+    if (filledCnt > 0) {
+      const prevM = getMachine(prevKey);
+      const prevSlots = ensureMachineSlots(prevKey);
+      const names = prevSlots
+        .map((s, idx) => (!isSlotEmpty(prevM, s) ? slotDisplayName(idx, s) : null))
+        .filter(Boolean);
+      prevSwitchedSlotInfo = {
+        fromKey: prevKey,
+        fromName: prevM.name,
+        fromSlotIdx: prevSlotIdx,
+        slotSummary: names.length > 0 ? names.join('・') : 'Slot'
+      };
+    } else {
+      prevSwitchedSlotInfo = null;
+    }
+  } else {
+    prevSwitchedSlotInfo = null;
+  }
   currentMachineKey = key;
   recordRecentMachine(currentMachineKey);
   currentPreset = draftStore.presets[currentMachineKey] || 'strict';
@@ -3629,8 +3770,11 @@ function recalc(shouldRunMc) {
     }
   }
 
-  const lowPct = Math.round(m.settings.reduce((acc, s, i) => acc + (s <= 2 ? priorArr[i] : 0), 0) * 100);
-  document.getElementById('priorHint').textContent = `設定1・2比率: ${lowPct}%`;
+  const lowSettings = m.settings.slice(0, 2);
+  const lowPct = Math.round(m.settings.reduce((acc, s, i) => acc + (lowSettings.includes(s) ? priorArr[i] : 0), 0) * 100);
+  document.getElementById('priorHint').textContent = lowSettings.length >= 2
+    ? `設定${lowSettings[0]}・${lowSettings[1]}比率: ${lowPct}%`
+    : `低設定比率: ${lowPct}%`;
 
   const games = getNum('games') || 0;
   const myGames = isSimple ? 0 : (getNum('myGames') || 0);

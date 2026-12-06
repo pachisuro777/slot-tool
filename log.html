@@ -91,23 +91,6 @@
   body.simple-mode .tabs { grid-template-columns: repeat(3, 1fr); }
   body.simple-mode .live-preview { grid-template-columns: repeat(2, 1fr); }
 
-  .mode-bar {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 7px 10px; margin-bottom: 10px;
-  }
-  .mode-bar-lbl { font-size: 11px; color: var(--muted); font-weight: 700; }
-  .mode-seg {
-    display: inline-flex; background: var(--bg); border: 1px solid var(--border);
-    border-radius: 8px; padding: 2px; gap: 2px;
-  }
-  .mode-seg-btn {
-    padding: 4px 11px; font-size: 11px; font-weight: 700; border: none;
-    border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer;
-  }
-  .mode-seg-btn.active {
-    background: var(--accent-dark); color: #fff;
-  }
   .q-btn {
     display: inline-flex; align-items: center; justify-content: center;
     width: 17px; height: 17px; padding: 0; margin-left: 4px;
@@ -1362,6 +1345,20 @@ function readLocalJsonSafe(key) {
   }
 }
 
+function normalizeSingleBankEntry(b) {
+  if (!b || typeof b !== 'object') return null;
+  const lendVal = Number(b.lendRate !== undefined ? b.lendRate : b.lend);
+  const exchVal = Number(b.exchangeRate !== undefined ? b.exchangeRate : b.exch);
+  const limVal = Number(b.replayLimit !== undefined ? b.replayLimit : b.dailyLimit);
+  return {
+    balance: Math.max(0, Math.round(Number(b.balance) || 0)),
+    lendRate: (isFinite(lendVal) && lendVal > 0) ? lendVal : 46,
+    exchangeRate: (isFinite(exchVal) && exchVal > 0) ? exchVal : 52,
+    replayLimit: (isFinite(limVal) && limVal >= 0) ? Math.round(limVal) : 0,
+    updatedAt: b.updatedAt || todayStr()
+  };
+}
+
 function normalizeLoadedLogState(parsed) {
   if (!parsed.lastRates) parsed.lastRates = { lend: 46, exchange: 52, investType: 'cash', outType: 'cash' };
   if (!parsed.lastRates.outType) parsed.lastRates.outType = 'cash';
@@ -1369,19 +1366,9 @@ function normalizeLoadedLogState(parsed) {
   const cleanBank = {};
   Object.keys(rawBank).forEach(k => {
     const cleanK = String(k || '').trim();
-    const b = rawBank[k];
-    if (!cleanK || !b || typeof b !== 'object') return;
-    // v2.4.0 (lendRate/exchangeRate/replayLimit) と v2.7.0 (lend/exch/dailyLimit) を互換吸収
-    const lendVal = Number(b.lendRate !== undefined ? b.lendRate : b.lend);
-    const exchVal = Number(b.exchangeRate !== undefined ? b.exchangeRate : b.exch);
-    const limVal = Number(b.replayLimit !== undefined ? b.replayLimit : b.dailyLimit);
-    cleanBank[cleanK] = {
-      balance: Math.max(0, Math.round(Number(b.balance) || 0)),
-      lendRate: (isFinite(lendVal) && lendVal > 0) ? lendVal : 46,
-      exchangeRate: (isFinite(exchVal) && exchVal > 0) ? exchVal : 52,
-      replayLimit: (isFinite(limVal) && limVal >= 0) ? Math.round(limVal) : 0,
-      updatedAt: b.updatedAt || todayStr()
-    };
+    const normEntry = normalizeSingleBankEntry(rawBank[k]);
+    if (!cleanK || !normEntry) return;
+    cleanBank[cleanK] = normEntry;
   });
   parsed.medalBank = cleanBank;
   parsed.logs = Array.isArray(parsed.logs) ? parsed.logs.map(sanitizeLogObj).filter(Boolean) : [];
@@ -1423,18 +1410,6 @@ function loadSharedData() {
     }
   } catch (e) {}
   sharedCache = null;
-}
-
-function loadCustomMachineNames() {
-  try {
-    const raw = localStorage.getItem(CUSTOM_MACHINES_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return [];
-    return Object.values(parsed).map(m => m && m.name ? String(m.name).trim() : '').filter(Boolean);
-  } catch (e) {
-    return [];
-  }
 }
 
 function evalSharedRecord(rec, machine) {
@@ -1549,10 +1524,11 @@ function calcBankDelta(investType, outType, inMedals, outMedals) {
 }
 
 function getDailyReplayUsed(date, storeName, excludeId) {
-  if (!date || !storeName) return 0;
+  const targetNorm = normStr(storeName);
+  if (!date || !targetNorm) return 0;
   return logState.logs.reduce((sum, l) => {
     if (l.id === excludeId) return sum;
-    if (l.date === date && l.store === storeName && l.investType === 'replay') {
+    if (l.date === date && normStr(l.store) === targetNorm && l.investType === 'replay') {
       return sum + (Number(l.inMedals) || 0);
     }
     return sum;
@@ -1623,7 +1599,7 @@ function openBankModal(targetStore) {
 
   if (sharedCache && Array.isArray(sharedCache.stores)) {
     sharedCache.stores.forEach(s => {
-      if (s && s.id !== 's_sample' && s.name) addCandidate(s.name, '予測');
+      if (s && s.id !== 's_sample' && s.id !== 'smp_store_1' && s.name) addCandidate(s.name, '予測');
     });
   }
   Object.keys(logState.medalBank || {}).forEach(k => addCandidate(k, '台帳'));
@@ -2209,7 +2185,8 @@ function onLendRateInput() {
 
 function applyBankStoreRate() {
   const storeName = document.getElementById('inStore').value.trim();
-  const entry = storeName && logState.medalBank ? logState.medalBank[storeName] : null;
+  const bankKey = findBankKeyByName(storeName);
+  const entry = bankKey && logState.medalBank ? logState.medalBank[bankKey] : null;
   if (!entry) return;
   const lend = getEffectiveBankLend(entry);
   const exch = Number(entry.exchangeRate) || 52;
@@ -2316,7 +2293,8 @@ function updateLivePreview() {
     document.getElementById('outHint').textContent = '';
   }
 
-  const bankEntry = storeName && logState.medalBank ? logState.medalBank[storeName] : null;
+  const bankKey = findBankKeyByName(storeName);
+  const bankEntry = bankKey && logState.medalBank ? logState.medalBank[bankKey] : null;
   const bankRateBtn = document.getElementById('bankRateApplyBtn');
   if (bankRateBtn) {
     if (bankEntry) {
@@ -2359,7 +2337,7 @@ function updateLivePreview() {
   if (editId) {
     prevLog = logState.logs.find(x => x.id === editId) || null;
     if (prevLog && prevLog.bankDelta) {
-      if (prevLog.store === storeName) {
+      if (normStr(prevLog.store) === normStr(storeName)) {
         prevDeltaSameStore = prevLog.bankDelta;
       } else {
         switchedBankStoreNote = ` ※旧店舗「${escapeHtml(prevLog.store)}」の残高は保存時に自動調整`;
@@ -2486,7 +2464,8 @@ function resetForm() {
 
 function saveLog(carryNext = false) {
   const date = document.getElementById('inDate').value;
-  const store = document.getElementById('inStore').value.trim() || '未設定ホール';
+  const rawStore = document.getElementById('inStore').value.trim();
+  const store = rawStore ? (resolveBankStoreKey(rawStore) || rawStore) : '未設定ホール';
   const machine = document.getElementById('inMachine').value.trim();
   const unitStr = document.getElementById('inUnit').value.trim();
   const lendRate = Number(document.getElementById('inLendRate').value);
@@ -3425,9 +3404,14 @@ function renderJugglerLuckReport(logs) {
 // === AT機限定：荒波度・資金管理レポート ===
 function isATMachineName(machineName) {
   if (!machineName) return false;
+  const targetNorm = normStr(machineName);
   if (sharedCache && Array.isArray(sharedCache.machines)) {
-    const m = sharedCache.machines.find(x => normStr(x.name) === normStr(machineName));
+    const m = sharedCache.machines.find(x => normStr(x.name) === targetNorm);
     if (m) return m.ruleType === 'diff';
+  }
+  if (window.SlotMachinesData && window.SlotMachinesData.MACHINES) {
+    const std = Object.values(window.SlotMachinesData.MACHINES).find(x => x && x.name && normStr(x.name) === targetNorm);
+    if (std) return !(std.mode === 'juggler' || std.mode === 'custom_a' || std.group === 'juggler' || std.group === 'a_other');
   }
   if (JUGGLER_LUCK_SPECS[machineName]) return false;
   if (/ジャグラー|ハナハナ|新ハナビ|バーサス|ディスクアップ|クランキー|ワードオブライツ/.test(machineName)) return false;
@@ -3974,31 +3958,39 @@ function handleImportJSON(e) {
         showToast(skipped > 0 ? `上書き復元完了（破損 ${skipped}件スキップ）` : '収支データを上書き復元しました');
       } else {
         if (!logState.medalBank || typeof logState.medalBank !== 'object') logState.medalBank = {};
-        const importedNewBankStores = new Set();
+        const importedNewBankStoreNorms = new Set();
         if (parsed.medalBank && typeof parsed.medalBank === 'object') {
           Object.keys(parsed.medalBank).forEach(k => {
-            if (!logState.medalBank[k] && parsed.medalBank[k]) {
-              logState.medalBank[k] = { replayLimit: 0, ...parsed.medalBank[k] };
-              importedNewBankStores.add(k);
+            const cleanK = String(k || '').trim();
+            const normEntry = normalizeSingleBankEntry(parsed.medalBank[k]);
+            if (!cleanK || !normEntry) return;
+            if (!findBankKeyByName(cleanK)) {
+              logState.medalBank[cleanK] = normEntry;
+              importedNewBankStoreNorms.add(normStr(cleanK));
             }
           });
         }
 
         let added = 0, updated = 0, bankAdjusted = 0;
         validLogs.forEach(item => {
+          if (item.store && item.store !== '未設定ホール') {
+            item.store = resolveBankStoreKey(item.store) || item.store;
+          }
           const idx = logState.logs.findIndex(x => x.id === item.id);
           const itemDelta = Number(item.bankDelta) || 0;
+          const itemStoreNorm = normStr(item.store);
 
           if (idx >= 0) {
             const prev = logState.logs[idx];
             const prevDelta = Number(prev.bankDelta) || 0;
-            const sameBankEffect = (prev.store === item.store && prevDelta === itemDelta);
+            const prevStoreNorm = normStr(prev.store);
+            const sameBankEffect = (prevStoreNorm === itemStoreNorm && prevDelta === itemDelta);
             if (!sameBankEffect) {
-              if (prevDelta !== 0 && !importedNewBankStores.has(prev.store)) {
+              if (prevDelta !== 0 && !importedNewBankStoreNorms.has(prevStoreNorm)) {
                 applyBankDelta(prev.store, -prevDelta, prev.exchangeRate, prev.lendRate);
                 bankAdjusted++;
               }
-              if (itemDelta !== 0 && !importedNewBankStores.has(item.store)) {
+              if (itemDelta !== 0 && !importedNewBankStoreNorms.has(itemStoreNorm)) {
                 item.bankDelta = applyBankDelta(item.store, itemDelta, item.exchangeRate, item.lendRate);
                 bankAdjusted++;
               }
@@ -4006,7 +3998,7 @@ function handleImportJSON(e) {
             logState.logs[idx] = item;
             updated++;
           } else {
-            if (itemDelta !== 0 && !importedNewBankStores.has(item.store)) {
+            if (itemDelta !== 0 && !importedNewBankStoreNorms.has(itemStoreNorm)) {
               item.bankDelta = applyBankDelta(item.store, itemDelta, item.exchangeRate, item.lendRate);
               bankAdjusted++;
             }
@@ -4176,6 +4168,13 @@ function executeFullBundleRestore() {
     let skippedLog = 0;
     if (doPred) {
       const predObj = JSON.parse(JSON.stringify(d.predictor));
+      if (Array.isArray(predObj.records)) {
+        predObj.records = predObj.records.filter(r => {
+          const ok = !!(r && typeof r === 'object' && r.storeId && r.machineId && isValidDateStr(String(r.date || '').slice(0, 10)) && isFinite(Number(r.unit)) && Number(r.unit) >= 0 && isFinite(Number(r.games)) && Number(r.games) >= 0);
+          if (!ok) skippedLog++;
+          return ok;
+        });
+      }
       if (!predObj.backupMeta) predObj.backupMeta = { lastExportAt: Date.now(), changes: 0 };
       localStorage.setItem(SHARED_STORAGE_KEY, JSON.stringify(predObj));
       loadSharedData();
