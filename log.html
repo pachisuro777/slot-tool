@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>実戦収支＆期待値検証ログ v2.7.2</title>
+<title>実戦収支＆期待値検証ログ v2.8.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -510,7 +510,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>実戦収支ログ</h1>
-      <span class="ver-badge">v2.7.2</span>
+      <span class="ver-badge">v2.8.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="loadSampleLogs()">サンプル</button>
@@ -997,7 +997,7 @@
 </div>
 
 <footer>
-  実戦収支＆期待値検証ログ v2.7.2 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
+  実戦収支＆期待値検証ログ v2.8.0 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
 </footer>
 
 <!-- 機種検索ピッカーモーダル -->
@@ -1127,6 +1127,15 @@
       </div>
     </div>
 
+    <!-- 誤操作からの復旧（1世代Undo） -->
+    <div class="bundle-box">
+      <div class="bundle-title" style="color:#fbbf24;">誤操作からの復旧（直前の1世代へ戻す）</div>
+      <div id="logUndoInfo" style="font-size:11px;color:var(--muted);margin-bottom:6px;">退避データはありません（上書き復元・削除・初期化の直前に自動保存されます）</div>
+      <div class="btn-row" style="margin-top:0;">
+        <button type="button" class="warn" id="logUndoBtn" onclick="restoreLogUndoSnapshot()" disabled>直前の状態へ戻す (Undo)</button>
+      </div>
+    </div>
+
     <div class="btn-row">
       <button onclick="closeDataModal()">閉じる</button>
     </div>
@@ -1137,6 +1146,7 @@
 <script>
 const IS_TEST_ENV = /\/test(\/|$)/i.test(window.location.pathname);
 const LOG_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_personal_log_v1_data';
+const LOG_UNDO_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_personal_log_undo_v1';
 const SHARED_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_predictor_v1_data';
 const CUSTOM_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_estimator_custom_machines_v1';
 const FAV_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_fav_machines_v1';
@@ -1396,6 +1406,57 @@ function saveLogState() {
   } catch (e) {
     showToast('保存エラー: ブラウザ容量を確認してください');
   }
+}
+
+function saveLogUndoSnapshot(reasonLabel) {
+  try {
+    const snap = {
+      savedAt: Date.now(),
+      reason: String(reasonLabel || 'データ変更'),
+      count: Array.isArray(logState.logs) ? logState.logs.length : 0,
+      bankCount: logState.medalBank ? Object.keys(logState.medalBank).length : 0,
+      data: logState
+    };
+    localStorage.setItem(LOG_UNDO_STORAGE_KEY, JSON.stringify(snap));
+  } catch (e) {
+    // ブラウザ容量上限（QuotaExceededError）時は本体処理を阻害せず退避のみスキップ
+    console.warn('Undo snapshot skipped:', e);
+  }
+}
+
+function renderLogUndoBox() {
+  const infoEl = document.getElementById('logUndoInfo');
+  const btn = document.getElementById('logUndoBtn');
+  if (!infoEl || !btn) return;
+  const snap = readLocalJsonSafe(LOG_UNDO_STORAGE_KEY);
+  if (snap && snap.data && Array.isArray(snap.data.logs)) {
+    const d = new Date(snap.savedAt || Date.now());
+    const ts = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    infoEl.innerHTML = `退避あり: <strong>「${escapeHtml(snap.reason || '変更')}」直前</strong>（${ts} ／ ログ${snap.count}件・台帳${snap.bankCount || 0}店）`;
+    btn.disabled = false;
+  } else {
+    infoEl.textContent = '退避データはありません（上書き復元・削除・初期化の直前に自動保存されます）';
+    btn.disabled = true;
+  }
+}
+
+function restoreLogUndoSnapshot() {
+  const snap = readLocalJsonSafe(LOG_UNDO_STORAGE_KEY);
+  if (!snap || !snap.data || !Array.isArray(snap.data.logs)) {
+    showToast('復旧可能な退避データがありません');
+    return;
+  }
+  if (!confirm(`「${snap.reason || '変更'}」の直前の状態（ログ${snap.count}件・台帳${snap.bankCount || 0}店）へ戻しますか？
+※現在の個人収支データは上書きされます。`)) return;
+  const restored = normalizeLoadedLogState(JSON.parse(JSON.stringify(snap.data)));
+  try { localStorage.removeItem(LOG_UNDO_STORAGE_KEY); } catch (e) {}
+  logState = restored;
+  saveLogState();
+  populateDatalists();
+  updateLivePreview();
+  refreshViews();
+  closeDataModal();
+  showToast(`直前の状態（ログ${logState.logs.length}件）へ復旧しました`);
 }
 
 function loadSharedData() {
@@ -1756,6 +1817,7 @@ function cashoutBankEntry(storeName) {
 function deleteBankEntry(storeName) {
   if (!confirm(`「${storeName}」の貯メダル台帳行を削除しますか？（実戦ログ自体は消えません）`)) return;
   if (logState.medalBank && logState.medalBank[storeName]) {
+    saveLogUndoSnapshot(`台帳削除(${storeName})`);
     delete logState.medalBank[storeName];
     saveLogState();
     updateLivePreview();
@@ -2740,6 +2802,7 @@ function editLog(id) {
 
 function deleteLog(id) {
   if (!confirm('この実戦ログを削除しますか？')) return;
+  saveLogUndoSnapshot('実戦ログ削除');
   const target = logState.logs.find(x => x.id === id);
   if (target && target.bankDelta) {
     applyBankDelta(target.store, -target.bankDelta, target.exchangeRate, target.lendRate);
@@ -3869,6 +3932,7 @@ function openDataModal() {
     `実戦収支: <strong>${logState.logs.length}件</strong> ／ 貯メダル台帳: <strong>${bankCnt}店舗</strong>（${kb} KB）<br>` +
     `他ツール保持中: 狙い台予測 <strong>${predCnt}件</strong> ／ カスタム機種 <strong>${custCnt}件</strong>`;
   cancelFullBundleRestore();
+  renderLogUndoBox();
   document.getElementById('dataModal').classList.add('open');
 }
 function closeDataModal() {
@@ -3947,6 +4011,7 @@ function handleImportJSON(e) {
       });
 
       if (importMode === 'replace') {
+        saveLogUndoSnapshot('収支JSON上書き復元');
         parsed.logs = validLogs;
         logState = normalizeLoadedLogState(parsed);
         if (!logState.backupMeta.lastExportAt) logState.backupMeta.lastExportAt = Date.now();
@@ -4055,7 +4120,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.7.2',
+    version: '2.8.0',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
@@ -4180,6 +4245,7 @@ function executeFullBundleRestore() {
       loadSharedData();
     }
     if (doLog) {
+      saveLogUndoSnapshot('一括バックアップ復元');
       const logCopy = JSON.parse(JSON.stringify(d.personalLog));
       const cleanLogs = [];
       (logCopy.logs || []).forEach(item => {
@@ -4215,6 +4281,7 @@ function deleteSampleLogs() {
     return;
   }
   if (!confirm(`検証用サンプルログ ${targets.length}件 を削除しますか？\n※サンプル店舗の貯メダル台帳もあわせて削除されます。`)) return;
+  saveLogUndoSnapshot('サンプルログ削除');
   logState.logs = logState.logs.filter(l => !String(l.id).startsWith('smp_log_'));
   const removed = targets.length;
   if (hasBankSample) {
@@ -4230,6 +4297,7 @@ function deleteSampleLogs() {
 
 function clearAllLogs() {
   if (!confirm('個人の実戦収支データ（貯メダル台帳含む）をすべて削除しますか？（狙い台予測ツールのデータは消えません）')) return;
+  saveLogUndoSnapshot('個人収支データ全削除');
   localStorage.removeItem(LOG_STORAGE_KEY);
   logState = {
     lastRates: { lend: 46, exchange: 52, investType: 'cash', outType: 'cash' },

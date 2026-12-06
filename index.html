@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>狙い台予測分析ツール v2.7.2</title>
+<title>狙い台予測分析ツール v2.8.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -380,6 +380,9 @@
   .badge.short { background: rgba(148,163,184,0.16); color: var(--muted); border-color: var(--border); }
   .badge.unfired { background: var(--amber-bg); color: #fbbf24; border-color: rgba(245,158,11,0.5); }
   .badge.special { background: rgba(245,158,11,0.18); color: #fde68a; border-color: rgba(245,158,11,0.45); }
+  .badge.rel-high { background: var(--green-bg); color: #4ade80; border-color: rgba(34,197,94,0.45); }
+  .badge.rel-mid { background: rgba(56,189,248,0.14); color: var(--accent); border-color: rgba(56,189,248,0.45); }
+  .badge.rel-low { background: var(--amber-bg); color: #fde68a; border-color: rgba(245,158,11,0.45); }
 
   .rank-card {
     background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
@@ -483,7 +486,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析</h1>
-      <span class="ver-badge">v2.7.2</span>
+      <span class="ver-badge">v2.8.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="loadSampleData()">サンプル</button>
@@ -844,7 +847,7 @@
             <tr>
               <th>位置</th>
               <th>延べ台数</th>
-              <th>高挙動率</th>
+              <th>高挙動率 (補正)</th>
               <th>平均差枚</th>
               <th>プラス率</th>
             </tr>
@@ -863,7 +866,7 @@
             <tr>
               <th>末尾</th>
               <th>延べ台数</th>
-              <th>高挙動率</th>
+              <th>高挙動率 (補正)</th>
               <th id="thTailDiff">平均差枚</th>
               <th>プラス率</th>
             </tr>
@@ -938,7 +941,7 @@
 </div>
 
 <footer>
-  狙い台予測分析ツール v2.7.2 ｜ データは端末ブラウザ内（localStorage）に保存されます
+  狙い台予測分析ツール v2.8.0 ｜ データは端末ブラウザ内（localStorage）に保存されます
 </footer>
 
 <!-- 機種ピッカーモーダル -->
@@ -1240,6 +1243,14 @@
     </div>
 
     <div style="margin-top:14px;padding-top:10px;border-top:1px solid var(--border);">
+      <div style="font-size:12px;font-weight:700;color:#fbbf24;margin-bottom:4px;">誤操作からの復旧（直前の1世代へ戻す）</div>
+      <div id="predUndoInfo" style="font-size:11px;color:var(--muted);margin-bottom:6px;">退避データはありません（上書き復元・統合・削除・初期化の直前に自動保存されます）</div>
+      <div class="btn-row" style="margin-top:0;">
+        <button type="button" id="predUndoBtn" style="background:#b45309;border-color:var(--amber);color:#fff;" onclick="restoreUndoSnapshot()" disabled>直前の状態へ戻す (Undo)</button>
+      </div>
+    </div>
+
+    <div style="margin-top:14px;padding-top:10px;border-top:1px solid var(--border);">
       <div class="btn-row" style="margin-top:0;">
         <button type="button" onclick="deleteSampleData()">サンプルデータのみ削除</button>
         <button type="button" class="danger" onclick="clearAllData()">全データ初期化</button>
@@ -1252,6 +1263,7 @@
 <script>
 const IS_TEST_ENV = /\/test(\/|$)/i.test(window.location.pathname);
 const STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_predictor_v1_data';
+const UNDO_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_predictor_undo_v1';
 const LOG_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_personal_log_v1_data';
 const CUSTOM_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_estimator_custom_machines_v1';
 const FAV_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_fav_machines_v1';
@@ -1277,12 +1289,12 @@ const MANUAL_ORDER_PRESETS = {
 
 const GLOSSARY = {
   tail: {
-    title: '末尾別 傾向分析とは',
-    body: '台番号の下一桁（0〜9）ごとに高挙動率や平均差枚を集計します。「特定日は末尾3が強い」といったホールの癖を見つけるための指標です。'
+    title: '末尾別 傾向分析（ベイズ平滑化補正）とは',
+    body: '台番号の下一桁（0〜9）ごとに高挙動率や平均差枚を集計します。標本数が少ない末尾で「たまたま2/2台出た（100%）」を過大評価しないよう、機種全体の平均高挙動率へ控えめに引き寄せるベイズ平滑化（補正率）と信頼度（低/中/高）を併用しています。'
   },
   score: {
-    title: '狙い台スコアとは',
-    body: '各台の過去実績（高挙動率・平均差枚）、末尾傾向、角台/中台の位置傾向、並び実績、前日からの上げ/据え置き/凹み上げ傾向、不発高挙動の履歴を合算した独自優先度です。'
+    title: '狙い台スコア（少数データ補正込）とは',
+    body: '各台の過去実績（高挙動率・平均差枚）、末尾傾向、角台/中台の位置傾向、並び実績、前日からの上げ/据え置き/凹み上げ傾向、不発高挙動の履歴を合算した独自優先度です。標本数が少ない要素には統計的平滑化を適用し、不定期入力環境での過信を抑えています。'
   },
   median: {
     title: '差枚中央値（メディアン）とは',
@@ -1555,6 +1567,84 @@ function saveState(countChange = false) {
   } catch (e) {
     showToast('保存エラー: ブラウザ容量を確認してください');
   }
+}
+
+function saveUndoSnapshot(reasonLabel) {
+  try {
+    const snap = {
+      savedAt: Date.now(),
+      reason: String(reasonLabel || 'データ変更'),
+      count: Array.isArray(state.records) ? state.records.length : 0,
+      storesCount: Array.isArray(state.stores) ? state.stores.length : 0,
+      data: state
+    };
+    localStorage.setItem(UNDO_STORAGE_KEY, JSON.stringify(snap));
+  } catch (e) {
+    console.warn('Undo snapshot skipped:', e);
+  }
+}
+
+function renderPredUndoBox() {
+  const infoEl = document.getElementById('predUndoInfo');
+  const btn = document.getElementById('predUndoBtn');
+  if (!infoEl || !btn) return;
+  const snap = readLocalJsonSafe(UNDO_STORAGE_KEY);
+  if (snap && snap.data && Array.isArray(snap.data.records) && Array.isArray(snap.data.stores)) {
+    const d = new Date(snap.savedAt || Date.now());
+    const ts = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    infoEl.innerHTML = `退避あり: <strong>「${escapeHtml(snap.reason || '変更')}」直前</strong>（${ts} ／ ${snap.storesCount}店舗・${snap.count}件）`;
+    btn.disabled = false;
+  } else {
+    infoEl.textContent = '退避データはありません（上書き復元・統合・削除・初期化の直前に自動保存されます）';
+    btn.disabled = true;
+  }
+}
+
+function restoreUndoSnapshot() {
+  const snap = readLocalJsonSafe(UNDO_STORAGE_KEY);
+  if (!snap || !snap.data || !Array.isArray(snap.data.records)) {
+    showToast('復旧可能な退避データがありません');
+    return;
+  }
+  if (!confirm(`「${snap.reason || '変更'}」の直前の状態（${snap.storesCount}店舗・${snap.count}件）へ戻しますか？\n※現在の狙い台予測データは上書きされます。`)) return;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(snap.data));
+    localStorage.removeItem(UNDO_STORAGE_KEY);
+  } catch (e) {
+    alert('復旧エラー: ' + e.message);
+    return;
+  }
+  loadState();
+  populateSelectors();
+  refreshAllViews();
+  closeDataModal();
+  showToast(`直前の状態（${state.records.length}件）へ復旧しました`);
+}
+
+// 少数データ過信防止用：ベイズ平滑化＆信頼度バッジ
+function calcBasePriorHighRate(recs, m) {
+  let valid = 0, high = 0;
+  recs.forEach(r => {
+    const ev = evalRecord(r, m);
+    if (ev.status !== 'short') {
+      valid++;
+      if (ev.status === 'high') high++;
+    }
+  });
+  if (valid < 3) return 0.20;
+  return Math.max(0.10, Math.min(0.35, high / valid));
+}
+
+function calcSmoothedRate(k, n, priorRate, priorWeight = 5) {
+  if (!n || n <= 0) return 0;
+  const p0 = (typeof priorRate === 'number' && isFinite(priorRate)) ? priorRate : 0.20;
+  return (k + priorWeight * p0) / (n + priorWeight);
+}
+
+function getReliabilityMeta(n) {
+  if (n >= 10) return { label: '信頼:高', cls: 'rel-high' };
+  if (n >= 4)  return { label: '信頼:中', cls: 'rel-mid' };
+  return { label: '信頼:低', cls: 'rel-low' };
 }
 
 function renderBackupAlert() {
@@ -1850,6 +1940,7 @@ function executeMachineMerge() {
   const msg = `「${srcM.name}」のデータ ${info.total}件 を「${dstM.name}」へ統合し、「${srcM.name}」を削除しますか？` +
     (info.conflicts > 0 ? `\n（※衝突 ${info.conflicts}件 は「${policy === 'src' ? '統合元で上書き' : '統合先を優先してスキップ'}」で処理）` : '');
   if (!confirm(msg)) return;
+  saveUndoSnapshot(`機種統合(${srcM.name}→${dstM.name})`);
 
   const dstKeyToIdx = {};
   state.records.forEach((r, idx) => {
@@ -1977,6 +2068,7 @@ function deleteCurrentStore() {
   const st = getCurrentStore();
   const cnt = state.records.filter(r => r.storeId === st.id).length;
   if (!confirm(`店舗「${st.name}」（登録データ ${cnt}件）を削除しますか？`)) return;
+  saveUndoSnapshot(`店舗削除(${st.name})`);
   state.stores = state.stores.filter(s => s.id !== st.id);
   state.records = state.records.filter(r => r.storeId !== st.id);
   delete state.specialRules[st.id];
@@ -2143,6 +2235,7 @@ function deleteCurrentMachine() {
   const isDef = DEFAULT_MACHINES_LIST.some(d => d.id === m.id);
   const extraMsg = isDef ? '\n※標準機種は非表示になり、次回起動時に自動復活しません（＋追加モーダルから再表示可能）。' : '';
   if (!confirm(`機種「${m.name}」（登録データ ${cnt}件）を削除しますか？${extraMsg}`)) return;
+  saveUndoSnapshot(`機種削除(${m.name})`);
   state.machines = state.machines.filter(x => x.id !== m.id);
   state.records = state.records.filter(r => r.machineId !== m.id);
   ['islands', 'bulkFormatByKey', 'manualOrderByKey'].forEach(prop => {
@@ -2643,6 +2736,7 @@ function deleteDayRecords() {
   const cnt = state.records.filter(r => r.storeId === sid && r.machineId === mid && r.date === date).length;
   if (cnt === 0) { showToast('この日のデータはありません'); return; }
   if (!confirm(`${date} の登録データ ${cnt}台分をすべて削除しますか？`)) return;
+  saveUndoSnapshot(`${date}データ全削除`);
   state.records = state.records.filter(r => !(r.storeId === sid && r.machineId === mid && r.date === date));
   cancelEditRecord();
   saveState(true);
@@ -3633,12 +3727,17 @@ function renderTrendTab() {
     const ev = evalRecord(r, m);
     if (ev.status !== 'short') { b.valid++; if (ev.status === 'high') b.high++; }
   });
+  const basePriorRate = calcBasePriorHighRate(recs, m);
   posBody.innerHTML = Object.values(posMap).map(b => {
     if (b.n === 0) return `<tr><td>${b.k}</td><td>0台</td><td>-</td><td>-</td><td>-</td></tr>`;
     const avg = b.diff / b.n;
-    const hr = b.valid > 0 ? `${(b.high / b.valid * 100).toFixed(1)}% (${b.high}/${b.valid})` : '-';
+    const rel = getReliabilityMeta(b.valid);
+    const smPct = b.valid > 0 ? (calcSmoothedRate(b.high, b.valid, basePriorRate, 5) * 100).toFixed(0) : null;
+    const hr = b.valid > 0
+      ? `${(b.high / b.valid * 100).toFixed(0)}% <span style="color:var(--accent);font-size:10px;">(補正${smPct}%)</span>`
+      : '-';
     return `<tr>
-      <td><strong>${b.k}</strong></td>
+      <td><strong>${b.k}</strong> <span class="badge ${rel.cls}">${rel.label}</span></td>
       <td>${b.n}台</td>
       <td>${hr}</td>
       <td class="${signClass(avg)}">${fmtSign(avg, '枚')}</td>
@@ -3646,7 +3745,7 @@ function renderTrendTab() {
     </tr>`;
   }).join('');
 
-  // 4. 末尾別（ヒートマップ＋詳細表）
+  // 4. 末尾別（ヒートマップ＋詳細表：少数データ過信防止のベイズ平滑化）
   const tails = {};
   for (let i = 0; i <= 9; i++) tails[i] = { tail: i, n: 0, diffs: [], pos: 0, high: 0, valid: 0 };
   recs.forEach(r => {
@@ -3660,29 +3759,35 @@ function renderTrendTab() {
   });
 
   tailHeat.innerHTML = Object.values(tails).map(b => {
-    const rate = b.valid > 0 ? (b.high / b.valid * 100) : null;
+    const smRate = b.valid > 0 ? (calcSmoothedRate(b.high, b.valid, basePriorRate, 5) * 100) : null;
+    const rel = getReliabilityMeta(b.valid);
     let bg = 'var(--bg)', border = 'var(--border)';
-    if (rate !== null) {
-      if (rate >= 35) { bg = 'rgba(34,197,94,0.22)'; border = 'rgba(34,197,94,0.5)'; }
-      else if (rate >= 20) { bg = 'rgba(245,158,11,0.18)'; border = 'rgba(245,158,11,0.45)'; }
+    if (smRate !== null) {
+      if (smRate >= 35) { bg = 'rgba(34,197,94,0.22)'; border = 'rgba(34,197,94,0.5)'; }
+      else if (smRate >= 23) { bg = 'rgba(245,158,11,0.18)'; border = 'rgba(245,158,11,0.45)'; }
     }
+    const relShort = b.valid > 0 ? rel.label.replace('信頼:', '') : '-';
     return `<div class="heat-cell" style="background:${bg};border-color:${border};">
       <div class="heat-digit">末尾 ${b.tail}</div>
-      <div class="heat-rate">${rate !== null ? rate.toFixed(0) + '%' : '-'}</div>
-      <div class="heat-sub">${b.high}/${b.valid}台</div>
+      <div class="heat-rate">${smRate !== null ? smRate.toFixed(0) + '%' : '-'}</div>
+      <div class="heat-sub">${b.high}/${b.valid}台 (${relShort})</div>
     </div>`;
   }).join('');
 
   const tailRows = Object.values(tails).filter(b => b.n > 0).sort((a, b) => {
-    const ha = a.valid > 0 ? a.high / a.valid : -1;
-    const hb = b.valid > 0 ? b.high / b.valid : -1;
+    const ha = a.valid > 0 ? calcSmoothedRate(a.high, a.valid, basePriorRate, 5) : -1;
+    const hb = b.valid > 0 ? calcSmoothedRate(b.high, b.valid, basePriorRate, 5) : -1;
     return hb - ha || b.n - a.n;
   });
   tailBody.innerHTML = tailRows.map(b => {
     const dVal = isAT ? calcMedian(b.diffs) : (b.diffs.reduce((s, v) => s + v, 0) / b.n);
-    const hr = b.valid > 0 ? `${(b.high / b.valid * 100).toFixed(1)}% (${b.high}/${b.valid})` : '-';
+    const rel = getReliabilityMeta(b.valid);
+    const smPct = b.valid > 0 ? (calcSmoothedRate(b.high, b.valid, basePriorRate, 5) * 100).toFixed(0) : null;
+    const hr = b.valid > 0
+      ? `${(b.high / b.valid * 100).toFixed(0)}% <span style="color:var(--accent);font-size:10px;">(補正${smPct}%・${b.high}/${b.valid})</span>`
+      : '-';
     return `<tr>
-      <td><strong>末尾 ${b.tail}</strong></td>
+      <td><strong>末尾 ${b.tail}</strong> <span class="badge ${rel.cls}">${rel.label}</span></td>
       <td>${b.n}台</td>
       <td>${hr}</td>
       <td class="${signClass(dVal)}">${fmtSign(dVal, '枚')}</td>
@@ -3796,11 +3901,15 @@ function renderPredictTab() {
   }
   alertEl.innerHTML = alerts.join('');
 
+  const basePriorRate = calcBasePriorHighRate(recs, m);
   const tailHighRate = {};
+  const tailMeta = {};
   for (let i = 0; i <= 9; i++) {
     const tRecs = recs.filter(r => Math.abs(r.unit) % 10 === i);
     const v = tRecs.filter(r => evalRecord(r, m).status !== 'short');
-    tailHighRate[i] = v.length >= 2 ? v.filter(r => evalRecord(r, m).status === 'high').length / v.length : 0;
+    const h = v.filter(r => evalRecord(r, m).status === 'high').length;
+    tailHighRate[i] = v.length >= 2 ? calcSmoothedRate(h, v.length, basePriorRate, 5) : 0;
+    tailMeta[i] = { h, n: v.length };
   }
 
   const islStr = state.islands[islandKey(sid, mid)] || '';
@@ -3813,7 +3922,8 @@ function renderPredictTab() {
   ['角台', '角2', '中台'].forEach(pos => {
     const pRecs = recs.filter(r => getUnitPosition(r.unit, ranges, minU, maxU) === pos);
     const v = pRecs.filter(r => evalRecord(r, m).status !== 'short');
-    posHighRate[pos] = v.length >= 2 ? v.filter(r => evalRecord(r, m).status === 'high').length / v.length : 0;
+    const h = v.filter(r => evalRecord(r, m).status === 'high').length;
+    posHighRate[pos] = v.length >= 2 ? calcSmoothedRate(h, v.length, basePriorRate, 5) : 0;
   });
 
   const prevDate = addDays(predDate, -1);
@@ -3832,16 +3942,19 @@ function renderPredictTab() {
     else if (pev.status === 'low') { ageN++; if (cev.status === 'high') ageH++; }
     if (pr.diff < 0) { negN++; if (cev.status === 'high') negH++; }
   });
-  const sueRate = sueN >= 2 ? sueH / sueN : 0;
-  const ageRate = ageN >= 2 ? ageH / ageN : 0;
-  const negRate = negN >= 2 ? negH / negN : 0;
+  const sueRate = sueN >= 2 ? calcSmoothedRate(sueH, sueN, basePriorRate, 4) : 0;
+  const ageRate = ageN >= 2 ? calcSmoothedRate(ageH, ageN, basePriorRate, 4) : 0;
+  const negRate = negN >= 2 ? calcSmoothedRate(negH, negN, basePriorRate, 4) : 0;
 
   const ranked = allUnits.map(unit => {
     const uRecs = recs.filter(r => r.unit === unit);
     const valid = uRecs.filter(r => evalRecord(r, m).status !== 'short');
     const highCnt = valid.filter(r => evalRecord(r, m).status === 'high').length;
-    const uHighRate = valid.length > 0 ? highCnt / valid.length : 0;
+    // 少数データ過信防止：ベイズ平滑化（疑似標本4台・差枚は n/(n+3) で縮小）
+    const uSmoothedRate = valid.length > 0 ? calcSmoothedRate(highCnt, valid.length, basePriorRate, 4) : basePriorRate;
     const avgDiff = uRecs.reduce((s, r) => s + r.diff, 0) / uRecs.length;
+    const shrunkDiff = avgDiff * (uRecs.length / (uRecs.length + 3));
+    const rel = getReliabilityMeta(valid.length);
 
     const tail = Math.abs(unit) % 10;
     const pos = getUnitPosition(unit, ranges, minU, maxU);
@@ -3851,19 +3964,19 @@ function renderPredictTab() {
     let score = 45;
     const reasons = [];
 
-    score += uHighRate * 22;
-    if (highCnt > 0) reasons.push(`台実績:高挙動${highCnt}/${valid.length}`);
+    score += (uSmoothedRate - basePriorRate) * 34 + (highCnt > 0 ? uSmoothedRate * 10 : 0);
+    if (highCnt > 0) reasons.push(`台実績:高挙動${highCnt}/${valid.length}(補正${(uSmoothedRate * 100).toFixed(0)}%)`);
 
-    score += Math.max(-10, Math.min(12, avgDiff / 200));
+    score += Math.max(-10, Math.min(12, shrunkDiff / 180));
     reasons.push(`平均${fmtSign(avgDiff, '枚')}`);
 
-    if (tailHighRate[tail] >= 0.35) {
+    if (tailHighRate[tail] >= Math.max(0.28, basePriorRate + 0.08)) {
       score += tailHighRate[tail] * 14;
-      reasons.push(`末尾${tail}強い(${(tailHighRate[tail] * 100).toFixed(0)}%)`);
+      reasons.push(`末尾${tail}強い(補正${(tailHighRate[tail] * 100).toFixed(0)}%・${tailMeta[tail].h}/${tailMeta[tail].n})`);
     }
-    if (posHighRate[pos] >= 0.35) {
+    if (posHighRate[pos] >= Math.max(0.28, basePriorRate + 0.08)) {
       score += posHighRate[pos] * 10;
-      reasons.push(`${pos}傾向良好`);
+      reasons.push(`${pos}傾向良好(補正${(posHighRate[pos] * 100).toFixed(0)}%)`);
     }
     const cHits = cl.unitClusterHits[unit] || 0;
     if (cHits >= 2) {
@@ -3876,20 +3989,20 @@ function renderPredictTab() {
       if (prevEv.unfired) {
         score += 12;
         reasons.push(`前日不発高挙動(${fmtSign(prevRec.diff)})`);
-      } else if (prevEv.status === 'high' && sueRate >= 0.35) {
+      } else if (prevEv.status === 'high' && sueRate >= 0.30) {
         score += 10;
         reasons.push('前日高挙動×据え置き傾向');
-      } else if (prevEv.status === 'low' && ageRate >= 0.35) {
+      } else if (prevEv.status === 'low' && ageRate >= 0.30) {
         score += 8;
         reasons.push('前日低挙動×上げ傾向');
       }
-      if (prevRec.diff < -500 && negRate >= 0.30) {
+      if (prevRec.diff < -500 && negRate >= 0.28) {
         score += Math.round(negRate * 10);
         reasons.push(`前日凹み(${fmtSign(prevRec.diff)})上げ傾向`);
       }
     }
 
-    return { unit, score: Math.max(0, Math.min(100, Math.round(score))), pos, reasons, n: uRecs.length };
+    return { unit, score: Math.max(0, Math.min(100, Math.round(score))), pos, reasons, n: uRecs.length, rel };
   }).sort((a, b) => b.score - a.score || a.unit - b.unit);
 
   const top3 = ranked.slice(0, 3);
@@ -3909,6 +4022,7 @@ function renderPredictTab() {
         <div class="rank-title">
           <span>${idx + 1}位：#${it.unit}</span>
           <span class="badge short">${it.pos}</span>
+          <span class="badge ${it.rel.cls}">${it.rel.label}</span>
           <span style="font-size:11px;color:var(--muted);font-weight:500;">(${it.n}日分)</span>
         </div>
         <div class="rank-reasons">${it.reasons.join(' ／ ')}</div>
@@ -4028,6 +4142,7 @@ function openDataModal() {
     `狙い台予測: <strong>${state.stores.length}店舗</strong> ／ <strong>${state.records.length}件</strong>（${kb} KB）<br>` +
     `他ツール保持中: 実戦収支 <strong>${logCnt}件</strong> ／ カスタム機種 <strong>${custCnt}件</strong>`;
   cancelFullBundleRestore();
+  renderPredUndoBox();
   document.getElementById('dataModal').classList.add('open');
 }
 function closeDataModal() {
@@ -4100,6 +4215,7 @@ function handleImportJSON(e) {
       });
 
       if (importMode === 'replace') {
+        saveUndoSnapshot('予測JSON上書き復元');
         parsed.records = validRecs;
         localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
         loadState();
@@ -4175,7 +4291,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.7.2',
+    version: '2.8.0',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
@@ -4263,6 +4379,7 @@ function executeFullBundleRestore() {
   let skipped = 0;
   try {
     if (doPred) {
+      saveUndoSnapshot('一括バックアップ復元');
       const predCopy = JSON.parse(JSON.stringify(d.predictor));
       predCopy.records = (predCopy.records || []).map(r => {
         const c = sanitizeRecord(r);
@@ -4411,6 +4528,7 @@ function deleteSampleData() {
 
 function clearAllData() {
   if (!confirm('狙い台予測の全データを初期化しますか？（実戦収支・設定判別のデータは消えません）')) return;
+  saveUndoSnapshot('予測データ全初期化');
   localStorage.removeItem(STORAGE_KEY);
   state = {
     stores: [{ id: 's1', name: 'マイホール1' }],

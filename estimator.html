@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>設定期待度計算ツール v2.7.2</title>
+<title>設定期待度計算ツール v2.8.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -534,6 +534,41 @@
     background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 9px 10px;
   }
   .retreat-val { font-size: 16px; font-weight: 800; color: var(--accent); }
+  .at-border-bar {
+    margin-top: 8px; padding: 8px 10px; border-radius: 6px;
+    background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.35);
+    font-size: 12px; color: #bae6fd; line-height: 1.45;
+  }
+  .contrib-row {
+    display: grid; grid-template-columns: 96px 1fr 68px; align-items: center;
+    gap: 8px; margin-bottom: 6px; font-size: 11px;
+  }
+  .contrib-lbl { font-weight: 700; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .contrib-track {
+    position: relative; height: 12px; background: var(--card); border: 1px solid var(--border);
+    border-radius: 999px; overflow: hidden;
+  }
+  .contrib-mid {
+    position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: #64748b;
+  }
+  .contrib-fill {
+    position: absolute; top: 1px; bottom: 1px; border-radius: 999px;
+  }
+  .contrib-val { text-align: right; font-weight: 700; white-space: nowrap; }
+  .early-cp-row {
+    background: var(--card); border: 1px solid var(--border); border-radius: 6px;
+    padding: 8px 10px; margin-top: 6px; font-size: 11px; line-height: 1.5;
+  }
+  .early-cp-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap;
+    font-weight: 700; color: var(--text);
+  }
+  .early-tradeoff-note {
+    margin-top: 6px; padding: 7px 9px; border-radius: 6px;
+    background: var(--amber-bg); border: 1px solid rgba(245, 158, 11, 0.45);
+    color: #fde68a; font-size: 11px; line-height: 1.45;
+  }
+  .cmp-sub { display: block; font-size: 10px; font-weight: 600; color: var(--muted); line-height: 1.2; }
 
   .btn-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
   .btn-row button { flex: 1; min-width: 130px; padding: 10px; font-size: 13px; }
@@ -719,7 +754,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>設定期待度計算</h1>
-      <span class="ver-badge">v2.7.2</span>
+      <span class="ver-badge">v2.8.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="openOcrEstModal()">📷Judge</button>
@@ -872,6 +907,29 @@
     <div id="resultBars"></div>
     <div id="verdictBox" class="verdict-box info"></div>
 
+    <div class="gap-box adv-only" id="earlyAnalysisBox" style="display:none;">
+      <div class="gap-head" style="margin-bottom:6px;">
+        <span style="font-size:12px;font-weight:700;color:var(--amber);" id="earlyAnalysisTitle">2,000G未満の序盤分析<button type="button" class="q-btn" onclick="openGlossary('early')">?</button></span>
+      </div>
+      <div id="earlyAnalysisBody"></div>
+    </div>
+
+    <div class="gap-box adv-only" id="factorBox" style="display:none;">
+      <div class="gap-head" style="margin-bottom:6px;">
+        <span style="font-size:12px;font-weight:700;color:var(--accent);">判定根拠の寄与度分解（高設定寄り vs 低設定寄り）<button type="button" class="q-btn" onclick="openGlossary('contrib')">?</button></span>
+      </div>
+      <div id="factorList"></div>
+      <div class="gap-note" id="factorNote"></div>
+    </div>
+
+    <div class="gap-box adv-only" id="confSensBox" style="display:none;">
+      <div class="gap-head" style="margin-bottom:6px;">
+        <span style="font-size:12px;font-weight:700;color:var(--accent);">判定の確信度＆配分モデル依存度<button type="button" class="q-btn" onclick="openGlossary('confidence')">?</button></span>
+      </div>
+      <div class="gap-grid" id="confSensGrid" style="grid-template-columns: repeat(3, 1fr);"></div>
+      <div class="gap-note" id="confSensNote"></div>
+    </div>
+
     <div class="gap-box adv-only">
       <div class="gap-head">
         <span style="font-size:12px;font-weight:700;color:var(--accent);">換金ギャップ考慮（残り3,000G目安）<button type="button" class="q-btn" onclick="openGlossary('gap')">?</button></span>
@@ -939,6 +997,7 @@
         </div>
       </div>
       <div class="gap-grid cols-4" id="atCeilingGrid"></div>
+      <div id="atBorderBar" class="at-border-bar" style="display:none;"></div>
       <div class="gap-note" id="atCeilingNote"></div>
     </div>
 
@@ -976,7 +1035,7 @@
 </div>
 
 <footer>
-  多機種対応・設定期待度計算ツール v2.7.2 ｜ 入力値・カスタム機種は端末内へ自動保存されます
+  多機種対応・設定期待度計算ツール v2.8.0 ｜ 入力値・カスタム機種は端末内へ自動保存されます
 </footer>
 
 <div id="machinePickerModal" class="modal-backdrop" onclick="if(event.target===this)closeMachinePicker()">
@@ -1322,6 +1381,18 @@ const GLOSSARY = {
   mc: {
     title: 'モンテカルロ試算とは',
     body: 'コンピューター上で乱数を使って「残りゲーム数を2,000回シミュレーション」し、プラスで終わる確率や大勝ち・大負けする確率の目安を調べる計算方法です。'
+  },
+  contrib: {
+    title: '要素別 寄与度分解とは',
+    body: 'BIG・REG・ブドウ・初当りなどの各要素が、それぞれ「高設定（4以上）を支持しているか／低設定（下位2設定）を支持しているか」を対数ベイズファクターで分解表示します。BIG先行だけで期待割が高く見えている騙し台の見抜きに役立ちます。'
+  },
+  confidence: {
+    title: '期待割ブレ幅・配分モデル依存度とは',
+    body: '「期待割ブレ幅（事後SD）」は、まだどの設定か絞り切れていない不確実性の大きさです（出玉のヒキ幅とは別）。「配分モデル依存度」は通常日と特定日で結果がどれだけ変わるかを示し、依存度「大」の段階はデータよりお店の信頼度で打っている状態です。'
+  },
+  early: {
+    title: '2,000G未満の序盤分析とトレードオフ',
+    body: 'Aタイプでは500G〜1,999Gの間、仮に設定5・6だった場合に現在の結果以下となる確率（下側確率）から早期足切り候補を判定します。1,000G・1,500Gの撤退目安は低設定の負債を抑えられる反面、設定5・6を序盤の下振れで誤って捨てるリスク（誤捨て率）とトレードオフの関係にあります。なおAT機は初当り分母が大きく序盤足切りの精度が低いため、残り検証コストのみ表示します。'
   }
 };
 
@@ -2429,6 +2500,10 @@ function renderSlotTabsAndCompare() {
     }
   }
 
+  const isAType = (m.mode === 'juggler' || m.mode === 'custom_a');
+  const borderPayout = getGapBorderPayout();
+  const lowSettings = m.settings.slice(0, 2);
+
   const summaries = slots.map((s, idx) => {
     const activeData = hasSlotData(m, s, false);
     const stale = isSlotStale(m, s);
@@ -2440,6 +2515,11 @@ function renderSlotTabsAndCompare() {
     }
     const chAcc = Number(s.cherryAcc) || 1.0;
     const res = computePosteriorFor(m, priorArr, allowed, 0, s.inputs, chAcc, false);
+    const lowSurv = m.settings.reduce((acc, st, i) => acc + (lowSettings.includes(st) ? res.probs[i] : 0), 0);
+    const borderDiff = res.expPayout - borderPayout;
+    const retreatG = (isAType && activeData)
+      ? calcATypeRetreatGames(m, priorArr, allowed, s.inputs, chAcc, borderPayout)
+      : null;
     return {
       idx,
       slot: s,
@@ -2450,6 +2530,9 @@ function renderSlotTabsAndCompare() {
       games: Number(s.inputs.games) || 0,
       p4plus: res.p4plus,
       p56: res.p56,
+      lowSurv,
+      borderDiff,
+      retreatG,
       expPayout: res.expPayout
     };
   });
@@ -2476,31 +2559,40 @@ function renderSlotTabsAndCompare() {
   const cmpBox = document.getElementById('slotCompareBox');
   if (filled.length >= 2) {
     cmpBox.style.display = 'block';
+    const lowLbl = lowSettings.length >= 2 ? `低(${lowSettings[0]}・${lowSettings[1]})` : '低設定';
     cmpBox.innerHTML = `
       <div class="compare-title">
-        <span>登録済み ${filled.length}台の比較（行タップで切替）</span>
+        <span>登録済み ${filled.length}台の比較（行タップで切替／ボーダー ${borderPayout.toFixed(1)}%）</span>
       </div>
       <table class="compare-table">
         <thead>
           <tr>
             <th>スロット</th>
             <th>回転数</th>
-            <th>設定4以上</th>
-            <th>設定5・6</th>
-            <th>期待割</th>
+            <th>4+ / ${lowLbl}残存</th>
+            <th>期待割 (差)</th>
+            ${isAType ? '<th>見切り余裕</th>' : ''}
           </tr>
         </thead>
         <tbody>
           ${filled.map(sm => {
             const isBest = Math.abs(sm.expPayout - bestPayout) < 0.001;
-            const payCls = sm.expPayout >= 100 ? 'num-pos' : 'num-neg';
+            const payCls = sm.borderDiff >= 0 ? 'num-pos' : (sm.expPayout >= 100 ? 'num-warn' : 'num-neg');
+            const diffSign = `${sm.borderDiff >= 0 ? '+' : ''}${sm.borderDiff.toFixed(1)}pt`;
             const dTag = sm.stale ? ` <span class="slot-date-tag">${sm.shortDate}</span>` : '';
+            let retCell = '';
+            if (isAType) {
+              if (sm.retreatG === null) retCell = '<td>-</td>';
+              else if (sm.retreatG === 0) retCell = '<td class="num-neg">即ヤメ圏</td>';
+              else if (sm.retreatG > 3000) retCell = '<td class="num-pos">3,000G+</td>';
+              else retCell = `<td class="${sm.retreatG <= 300 ? 'num-warn' : 'num-pos'}">+${sm.retreatG.toLocaleString()}G</td>`;
+            }
             return `<tr class="cmp-row ${sm.idx === currentSlotIdx ? 'is-active' : ''}" onclick="switchSlot(${sm.idx})">
               <td><strong>${escapeHtml(sm.name)}</strong>${dTag}${isBest ? '<span class="best-pill">最有力</span>' : ''}</td>
               <td>${sm.games.toLocaleString()}G</td>
-              <td>${(sm.p4plus * 100).toFixed(1)}%</td>
-              <td>${(sm.p56 * 100).toFixed(1)}%</td>
-              <td><strong class="${payCls}">${sm.expPayout.toFixed(1)}%</strong></td>
+              <td>${(sm.p4plus * 100).toFixed(0)}%<span class="cmp-sub">低${(sm.lowSurv * 100).toFixed(0)}%</span></td>
+              <td><strong class="${payCls}">${sm.expPayout.toFixed(1)}%</strong><span class="cmp-sub">${diffSign}</span></td>
+              ${retCell}
             </tr>`;
           }).join('')}
         </tbody>
@@ -2795,6 +2887,76 @@ function onAtMcRemGamesInput() {
   mcDebounceTimer = setTimeout(() => {
     runAtMonteCarlo();
   }, 250);
+}
+
+function logGamma(z) {
+  const p = [
+    676.5203681218851, -1259.1392167224028, 771.32342877765313,
+    -176.61502916214059, 12.507343278686905, -0.13857109526572012,
+    9.9843695780195716e-6, 1.5056327351493116e-7
+  ];
+  if (z < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * z)) - logGamma(1 - z);
+  z -= 1;
+  let x = 0.99999999999980993;
+  for (let i = 0; i < p.length; i++) x += p[i] / (z + i + 1);
+  const t = z + p.length - 0.5;
+  return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+}
+
+function binomLogPmf(k, n, p) {
+  if (k < 0 || k > n) return -1e300;
+  if (p <= 0) return k === 0 ? 0 : -1e300;
+  if (p >= 1) return k === n ? 0 : -1e300;
+  return logGamma(n + 1) - logGamma(k + 1) - logGamma(n - k + 1) + k * Math.log(p) + (n - k) * Math.log(1 - p);
+}
+
+function binomCdf(k, n, p) {
+  const ki = Math.floor(k);
+  const ni = Math.round(n);
+  if (ni <= 0) return 1.0;
+  if (ki < 0) return 0.0;
+  if (ki >= ni) return 1.0;
+  if (p <= 0) return 1.0;
+  if (p >= 1) return 0.0;
+  const mean = ni * p;
+  if (ki <= mean) {
+    let s = 0;
+    for (let i = ki; i >= 0; i--) {
+      const term = Math.exp(binomLogPmf(i, ni, p));
+      s += term;
+      if (term < 1e-15 && i < ki) break;
+    }
+    return Math.min(1, Math.max(0, s));
+  } else {
+    let s = 0;
+    for (let i = ki + 1; i <= ni; i++) {
+      const term = Math.exp(binomLogPmf(i, ni, p));
+      s += term;
+      if (term < 1e-15 && i > ki + 1) break;
+    }
+    return Math.min(1, Math.max(0, 1 - s));
+  }
+}
+
+function getGapBorderPayout() {
+  const gapVal = document.getElementById('gapRateSelect')?.value || '46_52';
+  const [lendG, exchG] = gapVal.split('_').map(Number);
+  if (!lendG || !exchG || lendG === exchG) return 100.0;
+  const cashK = lendG > 100 ? 2.5 : 10;
+  const gapLoss3k = Math.round((lendG * cashK / lendG - lendG * cashK / exchG) * 1000);
+  return 100 + (((gapLoss3k / 1000) * exchG) / (3000 * 3)) * 100;
+}
+
+function calcATypeRetreatGames(m, priorArr, allowed, srcInputs, cherryAcc, borderPayout) {
+  const g = getNumFrom(srcInputs, 'games') || 0;
+  if (g <= 0) return null;
+  const baseRes = computePosteriorFor(m, priorArr, allowed, 0, srcInputs, cherryAcc, false);
+  if (baseRes.expPayout < borderPayout) return 0;
+  for (let addG = 20; addG <= 3000; addG += 20) {
+    const r = computePosteriorFor(m, priorArr, allowed, addG, srcInputs, cherryAcc, false);
+    if (r.expPayout < borderPayout) return addG;
+  }
+  return 3001; // 3000G+
 }
 
 function logBinomLik(k, n, p) {
@@ -3269,7 +3431,452 @@ function getCurrentRateSummaryText(m, games) {
   return '';
 }
 
-function renderVerdictBox(m, games, myGames, hasRateInput, contradictions, p4plus, expPayout, allowedSettings, borderPayout) {
+function logMeanExp(vals) {
+  if (!vals || vals.length === 0) return 0;
+  const mx = Math.max(...vals);
+  if (mx < -1e11) return -1e12;
+  const sum = vals.reduce((acc, v) => acc + Math.exp(v - mx), 0);
+  return mx + Math.log(sum / vals.length);
+}
+
+function calcLogBayesFactor(llArr, m) {
+  const lowSet = m.settings.slice(0, 2);
+  const highVals = [], lowVals = [];
+  m.settings.forEach((s, i) => {
+    if (s >= 4) highVals.push(llArr[i]);
+    if (lowSet.includes(s)) lowVals.push(llArr[i]);
+  });
+  if (highVals.length === 0 || lowVals.length === 0) return 0;
+  return logMeanExp(highVals) - logMeanExp(lowVals);
+}
+
+function computeFactorContributions(m, srcInputs, cherryAcc, simpleOnly) {
+  const games = getNumFrom(srcInputs, 'games') || 0;
+  const myGames = simpleOnly ? 0 : (getNumFrom(srcInputs, 'myGames') || 0);
+  const factors = [];
+
+  const pushFactor = (id, label, measureTxt, llFn) => {
+    const llArr = m.settings.map((s, idx) => llFn(idx));
+    const lbf = calcLogBayesFactor(llArr, m);
+    if (isFinite(lbf)) {
+      factors.push({ id, label, measureTxt, lbf });
+    }
+  };
+
+  if (m.mode === 'juggler') {
+    const big = getNumFrom(srcInputs, 'big');
+    const reg = getNumFrom(srcInputs, 'reg');
+    const bigD = m.primary.find(f => f.id === 'big').denom;
+    const regD = m.primary.find(f => f.id === 'reg').denom;
+    if (games > 0 && big !== null) {
+      pushFactor('big', 'BIG確率', big > 0 ? `1/${(games / big).toFixed(1)}` : '0回', i => logBinomLik(big, games, 1 / bigD[i]));
+    }
+    if (simpleOnly) {
+      if (games > 0 && reg !== null) {
+        pushFactor('reg', 'REG確率', reg > 0 ? `1/${(games / reg).toFixed(1)}` : '0回', i => logBinomLik(reg, games, 1 / regD[i]));
+      }
+    } else {
+      const grape = getNumFrom(srcInputs, 'grape');
+      const soloReg = getNumFrom(srcInputs, 'soloReg');
+      const cherReg = getNumFrom(srcInputs, 'cherReg');
+      const gD = m.details.find(f => f.id === 'grape').denom;
+      const sD = m.details.find(f => f.id === 'soloReg').denom;
+      const cD = m.details.find(f => f.id === 'cherReg').denom;
+      const hasDetailReg = myGames > 0 && (soloReg !== null || cherReg !== null);
+      if (hasDetailReg) {
+        if (soloReg !== null) {
+          pushFactor('soloReg', '単独REG', soloReg > 0 ? `1/${(myGames / soloReg).toFixed(0)}` : '0回', i => logBinomLik(soloReg, myGames, 1 / sD[i]));
+        }
+        if (cherReg !== null) {
+          pushFactor('cherReg', 'チェリーREG', cherReg > 0 ? `1/${(myGames / cherReg).toFixed(0)}` : '0回', i => logBinomLik(cherReg, myGames, 1 / cD[i]));
+        }
+        if (games > myGames && reg !== null) {
+          const prevG = games - myGames;
+          const prevR = Math.max(0, reg - ((soloReg || 0) + (cherReg || 0)));
+          if (prevR <= prevG) {
+            pushFactor('prevReg', '前任REG', prevR > 0 ? `1/${(prevG / prevR).toFixed(0)}` : '0回', i => logBinomLik(prevR, prevG, 1 / regD[i]));
+          }
+        }
+      } else if (games > 0 && reg !== null) {
+        pushFactor('reg', 'REG確率', reg > 0 ? `1/${(games / reg).toFixed(1)}` : '0回', i => logBinomLik(reg, games, 1 / regD[i]));
+      }
+
+      const estG = estimateJugglerGrape(m, games, big, reg, getNumFrom(srcInputs, 'diff'), cherryAcc);
+      if (myGames > 0 && grape !== null) {
+        pushFactor('grape', '実測ブドウ', grape > 0 ? `1/${(myGames / grape).toFixed(2)}` : '0回', i => logBinomLik(grape, myGames, 1 / gD[i]));
+      } else if (estG) {
+        pushFactor('grape', '逆算ブドウ', `1/${estG.denom.toFixed(2)}`, i => 0.6 * logBinomLik(estG.count, games, 1 / gD[i]));
+      }
+    }
+  } else if (m.mode === 'custom_a') {
+    const big = getNumFrom(srcInputs, 'big');
+    const reg = getNumFrom(srcInputs, 'reg');
+    const bigD = m.primary.find(f => f.id === 'big').denom;
+    const regD = m.primary.find(f => f.id === 'reg').denom;
+    if (games > 0 && big !== null) pushFactor('big', 'BIG確率', big > 0 ? `1/${(games / big).toFixed(1)}` : '0回', i => logBinomLik(big, games, 1 / bigD[i]));
+    if (games > 0 && reg !== null) pushFactor('reg', 'REG確率', reg > 0 ? `1/${(games / reg).toFixed(1)}` : '0回', i => logBinomLik(reg, games, 1 / regD[i]));
+    if (!simpleOnly) {
+      (m.details || []).forEach(f => {
+        if (f.isTrial) return;
+        const v = getNumFrom(srcInputs, f.id);
+        if (myGames > 0 && v !== null) {
+          pushFactor(f.id, f.label.replace(/回数$/, ''), v > 0 ? `1/${(myGames / v).toFixed(1)}` : '0回', i => logBinomLik(v, myGames, 1 / f.denom[i]));
+        }
+      });
+    }
+  } else if (m.mode === 'at_simple') {
+    const atHit = getNumFrom(srcInputs, 'atHit');
+    const atF = m.primary.find(f => f.id === 'atHit');
+    if (games > 0 && atHit !== null && atF) {
+      pushFactor('atHit', atF.label.replace(/回数$/, ''), atHit > 0 ? `1/${(games / atHit).toFixed(1)}` : '0回', i => logBinomLik(atHit, games, 1 / atF.denom[i]));
+    }
+    if (!simpleOnly) {
+      (m.details || []).forEach(f => {
+        if (f.isTrial || f.isRateTrial) return;
+        const v = getNumFrom(srcInputs, f.id);
+        if (f.rateTrialId) {
+          const tr = getNumFrom(srcInputs, f.rateTrialId) || 0;
+          if (tr > 0 && v !== null && v <= tr) {
+            pushFactor(f.id, f.label.replace(/回数$/, ''), `${((v / tr) * 100).toFixed(0)}%`, i => logBinomLik(v, tr, f.rate[i]));
+          }
+        } else if (myGames > 0 && v !== null) {
+          pushFactor(f.id, f.label.replace(/回数$/, ''), v > 0 ? `1/${(myGames / v).toFixed(1)}` : '0回', i => logBinomLik(v, myGames, 1 / f.denom[i]));
+        }
+      });
+    }
+  } else if (m.mode === 'tokyoghoul') {
+    const atHit = getNumFrom(srcInputs, 'atHit');
+    const czHit = simpleOnly ? null : getNumFrom(srcInputs, 'czHit');
+    const atD = m.primary.find(f => f.id === 'atHit').denom;
+    const czD = m.primary.find(f => f.id === 'czHit').denom;
+    if (games > 0 && atHit !== null && czHit !== null) {
+      pushFactor('atHit', 'AT初当り(重み0.7)', atHit > 0 ? `1/${(games / atHit).toFixed(1)}` : '0回', i => 0.7 * logBinomLik(atHit, games, 1 / atD[i]));
+      pushFactor('czHit', 'CZ初当り(重み0.5)', czHit > 0 ? `1/${(games / czHit).toFixed(1)}` : '0回', i => 0.5 * logBinomLik(czHit, games, 1 / czD[i]));
+    } else if (games > 0 && atHit !== null) {
+      pushFactor('atHit', 'AT初当り', atHit > 0 ? `1/${(games / atHit).toFixed(1)}` : '0回', i => logBinomLik(atHit, games, 1 / atD[i]));
+    } else if (games > 0 && czHit !== null) {
+      pushFactor('czHit', 'CZ初当り', czHit > 0 ? `1/${(games / czHit).toFixed(1)}` : '0回', i => logBinomLik(czHit, games, 1 / czD[i]));
+    }
+    if (!simpleOnly) {
+      (m.details || []).forEach(f => {
+        if (f.isTrial) return;
+        const v = getNumFrom(srcInputs, f.id);
+        if (myGames > 0 && v !== null) {
+          const w = (f.id === 'rizeCz' && czHit !== null) ? 0.7 : 1.0;
+          pushFactor(f.id, f.label.replace(/回数$/, ''), v > 0 ? `1/${(myGames / v).toFixed(1)}` : '0回', i => w * logBinomLik(v, myGames, 1 / f.denom[i]));
+        }
+      });
+    }
+  } else if (m.mode === 'kabaneri') {
+    const bonus = getNumFrom(srcInputs, 'bonus');
+    const stHit = simpleOnly ? null : getNumFrom(srcInputs, 'stHit');
+    const bD = m.primary.find(f => f.id === 'bonus').denom;
+    const stD = m.primary.find(f => f.id === 'stHit').denom;
+    if (games > 0 && bonus !== null && stHit !== null && bonus >= stHit && bonus > 0) {
+      pushFactor('bonus', 'ボーナス初当り', `1/${(games / bonus).toFixed(1)}`, i => logBinomLik(bonus, games, 1 / bD[i]));
+      pushFactor('stHit', 'ST突入率(条件付)', `${((stHit / bonus) * 100).toFixed(0)}%`, i => {
+        const pStGivenB = Math.min(0.999, Math.max(0.001, (1 / stD[i]) / (1 / bD[i])));
+        return logBinomLik(stHit, bonus, pStGivenB);
+      });
+    } else if (games > 0 && bonus !== null) {
+      pushFactor('bonus', 'ボーナス初当り', bonus > 0 ? `1/${(games / bonus).toFixed(1)}` : '0回', i => logBinomLik(bonus, games, 1 / bD[i]));
+    } else if (games > 0 && stHit !== null) {
+      pushFactor('stHit', 'ST初当り', stHit > 0 ? `1/${(games / stHit).toFixed(1)}` : '0回', i => logBinomLik(stHit, games, 1 / stD[i]));
+    }
+    if (!simpleOnly) {
+      (m.details || []).forEach(f => {
+        if (f.isTrial) return;
+        const v = getNumFrom(srcInputs, f.id);
+        if (myGames > 0 && v !== null) {
+          pushFactor(f.id, f.label.replace(/回数$/, ''), v > 0 ? `1/${(myGames / v).toFixed(1)}` : '0回', i => logBinomLik(v, myGames, 1 / f.denom[i]));
+        }
+      });
+    }
+  }
+  return factors;
+}
+
+function renderFactorBox(m, factors) {
+  const box = document.getElementById('factorBox');
+  const listEl = document.getElementById('factorList');
+  const noteEl = document.getElementById('factorNote');
+  if (!box || !listEl || !noteEl) return;
+  if (!factors || factors.length === 0) {
+    box.style.display = 'none';
+    return;
+  }
+  box.style.display = 'block';
+
+  const maxAbs = Math.max(1.5, ...factors.map(f => Math.abs(f.lbf)));
+  const tagOf = (v) => {
+    if (v >= 0.8) return { txt: '強い＋', cls: 'num-pos' };
+    if (v >= 0.25) return { txt: 'やや＋', cls: 'num-pos' };
+    if (v <= -0.8) return { txt: '強い－', cls: 'num-neg' };
+    if (v <= -0.25) return { txt: 'やや－', cls: 'num-neg' };
+    return { txt: '中立', cls: '' };
+  };
+
+  listEl.innerHTML = factors.map(f => {
+    const pct = Math.min(48, Math.round((Math.abs(f.lbf) / maxAbs) * 48));
+    const isPos = f.lbf >= 0;
+    const fillStyle = isPos
+      ? `left:50%;width:${pct}%;background:#22c55e;`
+      : `left:${50 - pct}%;width:${pct}%;background:#ef4444;`;
+    const tg = tagOf(f.lbf);
+    return `<div class="contrib-row">
+      <div class="contrib-lbl" title="${escapeHtml(f.label)}">${escapeHtml(f.label)}</div>
+      <div class="contrib-track"><div class="contrib-mid"></div><div class="contrib-fill" style="${fillStyle}"></div></div>
+      <div class="contrib-val ${tg.cls}">${tg.txt} <span style="color:var(--muted);font-weight:500;font-size:10px;">${escapeHtml(f.measureTxt)}</span></div>
+    </div>`;
+  }).join('');
+
+  // 騙し台検知（AタイプでBIG先行だがREG・ブドウが弱い場合）
+  const isAType = (m.mode === 'juggler' || m.mode === 'custom_a');
+  let note = '※右（緑）ほど高設定(4以上)を支持、左（赤）ほど低設定を支持する寄与度です。';
+  if (isAType) {
+    const fBig = factors.find(f => f.id === 'big');
+    const regSum = factors.filter(f => ['reg', 'soloReg', 'cherReg', 'prevReg'].includes(f.id)).reduce((s, f) => s + f.lbf, 0);
+    const hasReg = factors.some(f => ['reg', 'soloReg', 'cherReg', 'prevReg'].includes(f.id));
+    const fGrape = factors.find(f => f.id === 'grape');
+    if (fBig && fBig.lbf >= 0.35 && ((hasReg && regSum <= -0.35) || (fGrape && fGrape.lbf <= -0.35))) {
+      note = '<strong style="color:#fbbf24;">騙し台注意:</strong> BIG先行の寄与が中心で、REGまたは小役が伴っていません。出玉に惑わされず慎重に判断してください。';
+    } else if (fBig && fBig.lbf <= -0.35 && ((hasReg && regSum >= 0.35) || (fGrape && fGrape.lbf >= 0.35))) {
+      note = '<strong style="color:#4ade80;">不発高設定の兆候:</strong> BIGは重いものの、REGや小役が高設定側へ強く寄与しています。';
+    }
+  }
+  noteEl.innerHTML = note;
+}
+
+function renderConfidenceAndSensitivityBox(m, allowedSettings, probs, expPayout, games, myGames, hasRateInput) {
+  const box = document.getElementById('confSensBox');
+  const gridEl = document.getElementById('confSensGrid');
+  const noteEl = document.getElementById('confSensNote');
+  if (!box || !gridEl || !noteEl) return;
+
+  if (games <= 0 && myGames <= 0 && !hasRateInput) {
+    box.style.display = 'none';
+    return;
+  }
+  box.style.display = 'block';
+
+  // 1. 期待機械割の事後標準偏差（設定不確実性）
+  let variance = 0;
+  m.settings.forEach((s, i) => {
+    variance += probs[i] * Math.pow(m.payout[i] - expPayout, 2);
+  });
+  const postSd = Math.sqrt(Math.max(0, variance));
+
+  // 2. 低設定（下位2設定）残存率
+  const lowSet = m.settings.slice(0, 2);
+  const lowSurv = m.settings.reduce((acc, s, i) => acc + (lowSet.includes(s) ? probs[i] : 0), 0) * 100;
+  const lowLbl = lowSet.length >= 2 ? `設定${lowSet[0]}・${lowSet[1]}残存率` : '低設定残存率';
+
+  // 3. 配分モデル依存度（通常日 strict vs 特定日 event）
+  const chAcc = getCherryAccuracy();
+  const resStrict = computePosteriorFor(m, m.priors.strict, allowedSettings, 0, inputs, chAcc, false);
+  const resEvent = computePosteriorFor(m, m.priors.event, allowedSettings, 0, inputs, chAcc, false);
+  const diffPay = Math.abs(resEvent.expPayout - resStrict.expPayout);
+  const diffP4 = Math.abs(resEvent.p4plus - resStrict.p4plus) * 100;
+  let depLabel = '小', depCls = 'num-pos';
+  if (diffPay >= 1.5 || diffP4 >= 20) { depLabel = '大'; depCls = 'num-neg'; }
+  else if (diffPay >= 0.7 || diffP4 >= 10) { depLabel = '中'; depCls = 'num-warn'; }
+
+  gridEl.innerHTML = `
+    <div class="gap-cell">
+      <div class="gap-lbl">期待割ブレ幅(事後SD)</div>
+      <div class="gap-val">±${postSd.toFixed(1)}%</div>
+      <div class="gap-sub">設定の不確実性</div>
+    </div>
+    <div class="gap-cell">
+      <div class="gap-lbl">${lowLbl}</div>
+      <div class="gap-val ${lowSurv >= 50 ? 'num-neg' : (lowSurv >= 25 ? 'num-warn' : 'num-pos')}">${lowSurv.toFixed(1)}%</div>
+      <div class="gap-sub">騙し台リスク目安</div>
+    </div>
+    <div class="gap-cell">
+      <div class="gap-lbl">配分モデル依存度</div>
+      <div class="gap-val ${depCls}">${depLabel}</div>
+      <div class="gap-sub">差 ${diffPay.toFixed(1)}pt / 4+差${diffP4.toFixed(0)}%</div>
+    </div>
+  `;
+
+  const depMsg = depLabel === '大'
+    ? 'データ量よりもホール配分（お店の信頼度）に強く左右されている段階です。'
+    : (depLabel === '中' ? 'データとホール配分の双方が影響しています。' : '実戦データの蓄積により配分モデルの差が小さくなっています。');
+  noteEl.textContent = `通常日: ${resStrict.expPayout.toFixed(1)}% ／ 特定日: ${resEvent.expPayout.toFixed(1)}%（${depMsg}）`;
+}
+
+function computeATypeEarlyEval(m, games, srcInputs, expPayout, borderPayout, isConfirmHigh4, grapeLbf) {
+  const isAType = (m.mode === 'juggler' || m.mode === 'custom_a');
+  if (!isAType || games < 500 || games >= 2000 || isConfirmHigh4) return null;
+  const big = getNumFrom(srcInputs, 'big');
+  const reg = getNumFrom(srcInputs, 'reg');
+  if (big === null || reg === null) return null;
+
+  const bigD = m.primary.find(f => f.id === 'big')?.denom;
+  const regD = m.primary.find(f => f.id === 'reg')?.denom;
+  if (!bigD || !regD) return null;
+
+  const highIdxs = [];
+  m.settings.forEach((s, i) => { if (s >= 5) highIdxs.push(i); });
+  if (highIdxs.length === 0) highIdxs.push(m.settings.length - 1);
+
+  const pValComb = highIdxs.reduce((acc, i) => acc + binomCdf(big + reg, games, 1 / bigD[i] + 1 / regD[i]), 0) / highIdxs.length;
+  const pValReg = highIdxs.reduce((acc, i) => acc + binomCdf(reg, games, 1 / regD[i]), 0) / highIdxs.length;
+
+  const isGoodGrapeHold = (m.mode === 'juggler' && typeof grapeLbf === 'number' && grapeLbf >= 0.45);
+  const weakBonus = (pValComb < 0.08) || (pValReg < 0.05 && pValComb < 0.25);
+  const isEarlyCutoff = (expPayout < borderPayout) && weakBonus && !isGoodGrapeHold;
+
+  return { pValComb, pValReg, weakBonus, isGoodGrapeHold, isEarlyCutoff };
+}
+
+function renderEarlyAnalysisBox(m, effPreset, expPayout, borderPayout, games, earlyEval, factors) {
+  const box = document.getElementById('earlyAnalysisBox');
+  const titleEl = document.getElementById('earlyAnalysisTitle');
+  const bodyEl = document.getElementById('earlyAnalysisBody');
+  if (!box || !bodyEl) return;
+
+  if (games <= 0 || games >= 2000) {
+    box.style.display = 'none';
+    return;
+  }
+  box.style.display = 'block';
+
+  const isAType = (m.mode === 'juggler' || m.mode === 'custom_a');
+  const rem2k = Math.max(0, 2000 - games);
+  const gapVal = document.getElementById('gapRateSelect')?.value || '46_52';
+  const [lend, exch] = gapVal.split('_').map(Number);
+  const expDiff2k = Math.round(rem2k * 3 * (expPayout - 100) / 100);
+  const expYen2k = exch > 0 ? Math.round((expDiff2k / exch) * 1000) : 0;
+
+  if (!isAType) {
+    // AT機：早期足切りは非実装、残り検証コスト目安のみ表示
+    if (titleEl) titleEl.innerHTML = '2,000G検証までの残りコスト目安（AT機）<button type="button" class="q-btn" onclick="openGlossary('early')">?</button>';
+    const coinHold = Math.max(15, Number(document.getElementById('atCoinHold')?.value) || (m.atSpec && m.atSpec.coinHold) || 33.0);
+    const grossMedals = Math.round(rem2k * (50 / coinHold));
+    const grossYen = lend > 0 ? Math.round((grossMedals / lend) * 1000) : 0;
+    bodyEl.innerHTML = `
+      <div class="gap-grid">
+        <div class="gap-cell">
+          <div class="gap-lbl">2,000Gまでの残り</div>
+          <div class="gap-val">${rem2k.toLocaleString()}G</div>
+          <div class="gap-sub">通常時消化目安 約${grossYen.toLocaleString()}円分</div>
+        </div>
+        <div class="gap-cell">
+          <div class="gap-lbl">残り区間の理論期待収支</div>
+          <div class="gap-val ${expDiff2k >= 0 ? 'num-pos' : 'num-neg'}">${expDiff2k > 0 ? '+' : ''}${expDiff2k.toLocaleString()}枚</div>
+          <div class="gap-sub">約${expYen2k > 0 ? '+' : ''}${expYen2k.toLocaleString()}円 (現期待割基準)</div>
+        </div>
+      </div>
+      <div class="gap-note">※AT機は初当り分母が大きく1,000G〜1,500G時点の初当り回数だけでは統計的な足切り精度が低いため、早期足切りラインは非表示としています。検証コストと天井期待値・示唆演出を併せて判断してください。</div>
+    `;
+    return;
+  }
+
+  // Aタイプ（ジャグラー・汎用A・カスタムA）
+  if (titleEl) titleEl.innerHTML = '2,000G未満の序盤分析＆早期撤退ライン（Aタイプ専用）<button type="button" class="q-btn" onclick="openGlossary('early')">?</button>';
+  let html = '';
+
+  // 1. 残り検証コスト＆高設定下側確率（500G以上）
+  const pCombTxt = earlyEval ? `${(earlyEval.pValComb * 100).toFixed(1)}%` : '500G〜算出';
+  const pCombCls = earlyEval ? (earlyEval.pValComb < 0.08 ? 'num-neg' : (earlyEval.pValComb < 0.2 ? 'num-warn' : 'num-pos')) : '';
+  const pRegSub = earlyEval ? `REG単独下側: ${(earlyEval.pValReg * 100).toFixed(1)}%` : 'BIG・REG入力で算出';
+
+  html += `
+    <div class="gap-grid">
+      <div class="gap-cell">
+        <div class="gap-lbl">設定5・6下側確率 (合算)</div>
+        <div class="gap-val ${pCombCls}">${pCombTxt}</div>
+        <div class="gap-sub">${pRegSub}</div>
+      </div>
+      <div class="gap-cell">
+        <div class="gap-lbl">2,000G検証の残り期待収支</div>
+        <div class="gap-val ${expDiff2k >= 0 ? 'num-pos' : 'num-neg'}">${expDiff2k > 0 ? '+' : ''}${expDiff2k.toLocaleString()}枚</div>
+        <div class="gap-sub">残り${rem2k.toLocaleString()}G (約${expYen2k > 0 ? '+' : ''}${expYen2k.toLocaleString()}円)</div>
+      </div>
+    </div>
+  `;
+
+  // 2. 序盤の小役 vs ボーナス分離評価（ジャグラー限定）
+  if (m.mode === 'juggler' && factors && factors.length > 0) {
+    const bonSum = factors.filter(f => ['big', 'reg', 'soloReg', 'cherReg', 'prevReg'].includes(f.id)).reduce((s, f) => s + f.lbf, 0);
+    const hasBon = factors.some(f => ['big', 'reg', 'soloReg', 'cherReg', 'prevReg'].includes(f.id));
+    const fGrape = factors.find(f => f.id === 'grape');
+    const lblOf = (v) => v >= 0.35 ? { t: '良好 (高設定寄り)', c: 'num-pos' } : (v <= -0.35 ? { t: '弱い (低設定寄り)', c: 'num-neg' } : { t: '標準域', c: '' });
+    const bSt = hasBon ? lblOf(bonSum) : { t: '未入力', c: '' };
+    const gSt = fGrape ? lblOf(fGrape.lbf) : { t: '未入力', c: '' };
+    let splitAdvice = '差枚（逆算ブドウ）または実測ブドウを入力すると、序盤の収束が早い小役とボーナスを切り分けて評価できます。';
+    if (hasBon && fGrape) {
+      if (bonSum <= -0.35 && fGrape.lbf >= 0.35) splitAdvice = 'ボーナスは重いがブドウは良好 → 序盤の下振れの可能性があり、即ヤメより続行寄りです。';
+      else if (bonSum <= -0.35 && fGrape.lbf <= -0.35) splitAdvice = 'ボーナス・ブドウとも弱い → 序盤でも早期見切りの根拠が強い状態です。';
+      else if (bonSum >= 0.35 && fGrape.lbf <= -0.35) splitAdvice = 'ボーナス先行・ブドウ弱い → 序盤のヒキ上振れ（騙し台）に注意してください。';
+      else if (bonSum >= 0.35 && fGrape.lbf >= 0.35) splitAdvice = 'ボーナス・ブドウとも良好 → 2,000Gまで検証を進める根拠が揃っています。';
+      else splitAdvice = 'ボーナス・ブドウとも決定打に欠ける標準域です。周囲の状況と併せて様子見してください。';
+    }
+    html += `
+      <div class="early-cp-row">
+        <div class="early-cp-head"><span>序盤分離評価（ジャグラー専用）</span></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px;">
+          <div>ボーナス(ブレ大): <strong class="${bSt.c}">${bSt.t}</strong></div>
+          <div>ブドウ(収束早): <strong class="${gSt.c}">${gSt.t}</strong></div>
+        </div>
+        <div style="color:var(--muted);margin-top:4px;">${splitAdvice}</div>
+      </div>
+    `;
+  }
+
+  // 3. 1,000G / 1,500G 撤退ライン先回り表示（games < 1500 のみ）
+  if (games < 1500) {
+    const bigD = m.primary.find(f => f.id === 'big')?.denom;
+    const regD = m.primary.find(f => f.id === 'reg')?.denom;
+    if (bigD && regD) {
+      const highIdxs = [];
+      m.settings.forEach((s, i) => { if (s >= 5) highIdxs.push(i); });
+      if (highIdxs.length === 0) highIdxs.push(m.settings.length - 1);
+      const lowIdxs = m.settings.length >= 2 ? [0, 1] : [0];
+      const alphaTarget = (effPreset === 'strict') ? 0.20 : 0.10;
+      const modeTag = (effPreset === 'strict') ? '通常日・損切優先 (誤捨て≦20%枠)' : '特定日・慎重 (誤捨て≦10%枠)';
+      const cps = [1000, 1500].filter(cp => cp > games);
+
+      cps.forEach(cpG => {
+        let kCut = 0, misDrop = 0;
+        for (let k = 0; k <= 30; k++) {
+          const pMis = highIdxs.reduce((acc, i) => acc + binomCdf(k, cpG, 1 / bigD[i] + 1 / regD[i]), 0) / highIdxs.length;
+          if (pMis <= alphaTarget) {
+            kCut = k;
+            misDrop = pMis;
+          } else {
+            break;
+          }
+        }
+        const lowAvoid = lowIdxs.reduce((acc, i) => acc + binomCdf(kCut, cpG, 1 / bigD[i] + 1 / regD[i]), 0) / lowIdxs.length;
+        const denomStr = kCut > 0 ? `1/${(cpG / kCut).toFixed(1)}以下` : '0回';
+        html += `
+          <div class="early-cp-row">
+            <div class="early-cp-head">
+              <span>${cpG.toLocaleString()}G到達時 撤退目安 <span style="font-size:10px;color:var(--muted);font-weight:500;">[${modeTag}]</span></span>
+              <span class="num-warn">合算 ${kCut}回以下 (${denomStr})</span>
+            </div>
+            <div style="color:var(--muted);margin-top:3px;">
+              低設定(1・2)の早期回避率 <strong class="num-pos">約${(lowAvoid * 100).toFixed(0)}%</strong> ／
+              本物の設定5・6を誤って捨てる率 <strong class="num-neg">約${(misDrop * 100).toFixed(1)}%</strong>
+            </div>
+          </div>
+        `;
+      });
+
+      html += `
+        <div class="early-tradeoff-note">
+          <strong>トレードオフに関する注意:</strong> 1,000G・1,500Gでの早期撤退は低設定の負債を抑えられる反面、上記の確率で本物の高設定を序盤の下振れで手放すリスクと引き換えになります。特定日や強い根拠がある場合は基準を緩め、ブドウ等の小役と併せて判断してください。
+        </div>
+      `;
+    }
+  }
+
+  bodyEl.innerHTML = html;
+}
+
+function renderVerdictBox(m, games, myGames, hasRateInput, contradictions, p4plus, expPayout, allowedSettings, borderPayout, earlyEval) {
   const box = document.getElementById('verdictBox');
   if (!box) return;
   const isConfirmHigh4 = allowedSettings.every(s => s >= 4);
@@ -3291,9 +3898,23 @@ function renderVerdictBox(m, games, myGames, hasRateInput, contradictions, p4plu
     title = '狙い目・続行目安（高設定確定演出あり）';
     desc = `${ratePrefix}設定4以上が確定しています（${borderTxt}）。時間と資金が許す限り続行が合理的です。`;
   } else if (games > 0 && games < 2000) {
-    cls = 'warn';
-    title = '様子見（回転数不足・判断保留）';
-    desc = `${ratePrefix}まだ ${games.toLocaleString()}G のため運のブレが大きい段階です（設定4以上 ${(p4plus * 100).toFixed(1)}%／${borderTxt}）。2,000G以上回ってから判断してください。`;
+    if (earlyEval && earlyEval.isEarlyCutoff) {
+      cls = 'danger';
+      title = '早期撤退候補（2,000G未満・序盤厳しい）';
+      desc = `${ratePrefix}設定5・6でもこの結果以下になる確率は約${(earlyEval.pValComb * 100).toFixed(1)}%です（${borderTxt}）。損失限定のため早期見切り候補ですが、約${(earlyEval.pValComb * 100).toFixed(1)}%の誤捨てリスク（トレードオフ）も踏まえて判断してください。`;
+    } else if (earlyEval && earlyEval.weakBonus && earlyEval.isGoodGrapeHold) {
+      cls = 'warn';
+      title = '様子見（ボーナス重・ブドウ良好）';
+      desc = `${ratePrefix}ボーナスは重いもののブドウが高設定寄りのため、序盤の下振れを考慮し様子見寄りです（${borderTxt}）。`;
+    } else if (expPayout >= bp && p4plus >= 0.55) {
+      cls = 'info';
+      title = '序盤好調・続行寄り（2,000G未満・上振れ注意）';
+      desc = `${ratePrefix}現時点で期待値プラス圏（設定4以上 ${(p4plus * 100).toFixed(1)}%／${borderTxt}）ですが、まだ ${games.toLocaleString()}G のため上振れに注意しつつ続行目安です。`;
+    } else {
+      cls = 'warn';
+      title = '様子見（回転数不足・判断保留）';
+      desc = `${ratePrefix}まだ ${games.toLocaleString()}G のため運のブレが大きい段階です（設定4以上 ${(p4plus * 100).toFixed(1)}%／${borderTxt}）。2,000G以上回ってから判断してください。`;
+    }
   } else if (p4plus >= 0.6 && expPayout >= bp) {
     cls = 'good';
     title = '狙い目・続行目安（高設定の期待度 高め）';
@@ -3480,7 +4101,7 @@ function renderAtCeilingSim(m, probs, expPayout) {
   const denoms = getAtPrimaryDenoms(m);
 
   const gapVal = document.getElementById('gapRateSelect').value || '46_52';
-  const [lend] = gapVal.split('_').map(Number);
+  const [lend, exch] = gapVal.split('_').map(Number);
 
   let ceilProb = 0;
   let expGames = 0;
@@ -3531,8 +4152,41 @@ function renderAtCeilingSim(m, probs, expPayout) {
     </div>
   `;
 
+  // 打ち始めボーダー（次当たりヤメ期待値がプラスになる最小開始G数）を逆算
+  const expInvAtStart = (startG) => {
+    const rem = Math.max(0, ceilG - startG);
+    if (rem === 0) return 0;
+    let eg = 0;
+    m.settings.forEach((s, i) => {
+      const w = probs[i];
+      if (w <= 0) return;
+      const p = 1 / denoms[i];
+      eg += w * ((1 - Math.pow(1 - p, rem)) / p);
+    });
+    return eg * medalsPerG;
+  };
+  let carryBorderG = null;
+  let cashBorderG = null;
+  const cashMaxInv = (lend > 0 && exch > 0) ? usedTy * (lend / exch) : usedTy;
+  for (let sg = 0; sg <= ceilG; sg += 10) {
+    const inv = expInvAtStart(sg);
+    if (carryBorderG === null && inv <= usedTy) carryBorderG = sg;
+    if (cashBorderG === null && inv <= cashMaxInv) cashBorderG = sg;
+    if (carryBorderG !== null && cashBorderG !== null) break;
+  }
+  const fmtBorderG = (gVal) => gVal === null ? '到達困難' : (gVal === 0 ? '0G〜 (全区間＋)' : `約${gVal.toLocaleString()}G〜`);
+  const borderBar = document.getElementById('atBorderBar');
+  if (borderBar) {
+    borderBar.style.display = 'block';
+    if (lend === exch) {
+      borderBar.innerHTML = `<strong>打ち始めプラス目安 (等価):</strong> ${fmtBorderG(carryBorderG)} <span style="font-size:11px;color:var(--muted);">（現設定分布・TY目安${Math.round(usedTy)}枚）</span>`;
+    } else {
+      borderBar.innerHTML = `<strong>打ち始めプラス目安:</strong> 持ちメダル <strong>${fmtBorderG(carryBorderG)}</strong> ／ 現金(${lend}/${exch}) <strong>${fmtBorderG(cashBorderG)}</strong>`;
+    }
+  }
+
   document.getElementById('atCeilingNote').textContent =
-    `※打ち切り幾何分布モデル（貸出${lend}枚/千円換算）。天井G数・コイン持ち・TYはリセットやモードに合わせて上書きでき、スロットごとに自動記憶されます。`;
+    `※打ち切り幾何分布モデル（貸出${lend}枚/千円換算）。ゾーン偏り・有利区間優遇/冷遇は非考慮の目安値です。天井G数・コイン持ち・TYはスロットごとに自動記憶されます。`;
 }
 
 function runAtMonteCarlo() {
@@ -3780,14 +4434,14 @@ function recalc(shouldRunMc) {
   const myGames = isSimple ? 0 : (getNum('myGames') || 0);
   const { probs, p4plus, p56, expPayout } = computePosterior(m, priorArr, allowedSettings, 0);
 
-  const gapVal = document.getElementById('gapRateSelect')?.value || '46_52';
-  const [lendG, exchG] = gapVal.split('_').map(Number);
-  const gapLoss3k = (lendG && exchG && lendG !== exchG)
-    ? Math.round((lendG * (lendG > 100 ? 2.5 : 10) / lendG - lendG * (lendG > 100 ? 2.5 : 10) / exchG) * 1000)
-    : 0;
-  const borderPayout = (lendG && exchG && lendG !== exchG)
-    ? 100 + (((gapLoss3k / 1000) * exchG) / (3000 * 3)) * 100
-    : 100.0;
+  const borderPayout = isSimple ? 100.0 : getGapBorderPayout();
+  const isConfirmHigh4 = allowedSettings.every(s => s >= 4);
+  const factors = computeFactorContributions(m, inputs, getCherryAccuracy(), isSimple);
+  const grapeFactor = factors.find(f => f.id === 'grape');
+  const earlyEval = computeATypeEarlyEval(
+    m, games, inputs, expPayout, borderPayout, isConfirmHigh4,
+    (!isSimple && grapeFactor) ? grapeFactor.lbf : null
+  );
 
   lastPostCache = { m, probs, expPayout };
 
@@ -3810,7 +4464,7 @@ function recalc(shouldRunMc) {
       }
     } else {
       if (games > 0 && games < 2000) {
-        alerts.push('<div class="alert warn"><strong>試行回数不足（2,000G未満）:</strong> 確率のブレが非常に大きい段階です。事前確率（ホール配分）の影響が強く出ます。</div>');
+        alerts.push('<div class="alert warn"><strong>試行回数不足（2,000G未満）:</strong> 確率のブレが非常に大きい段階です。下の「序盤分析」および「配分モデル依存度」も併せて確認してください。</div>');
       }
       if (expPayout < 100) {
         alerts.push(`<div class="alert danger"><strong>期待機械割100%未満 (${expPayout.toFixed(1)}%):</strong> 現時点のデータとホール配分前提では期待値マイナスです。根拠がなければ見切りを推奨します。</div>`);
@@ -3821,7 +4475,7 @@ function recalc(shouldRunMc) {
   }
   document.getElementById('alertArea').innerHTML = alerts.join('');
 
-  renderVerdictBox(m, games, myGames, hasRateInput, contradictions, p4plus, expPayout, allowedSettings, borderPayout);
+  renderVerdictBox(m, games, myGames, hasRateInput, contradictions, p4plus, expPayout, allowedSettings, borderPayout, earlyEval);
 
   const barColors = { 1: '#64748b', 2: '#64748b', 3: '#0ea5e9', 4: '#f59e0b', 5: '#f97316', 6: '#22c55e' };
   const barsHtml = m.settings.map((s, i) => {
@@ -3841,6 +4495,9 @@ function recalc(shouldRunMc) {
   document.getElementById('resultBars').innerHTML = barsHtml;
 
   if (!isSimple) {
+    renderEarlyAnalysisBox(m, effPreset, expPayout, borderPayout, games, earlyEval, factors);
+    renderFactorBox(m, factors);
+    renderConfidenceAndSensitivityBox(m, allowedSettings, probs, expPayout, games, myGames, hasRateInput);
     const renderedBorder = renderGapBox(expPayout);
     renderATypeTools(m, priorArr, allowedSettings, probs, expPayout, renderedBorder);
     renderAtCeilingSim(m, probs, expPayout);
@@ -4691,7 +5348,7 @@ function renderStatusShareCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v2.7.2 ｜ ベイズ推定による設定期待度', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v2.8.0 ｜ ベイズ推定による設定期待度', 38, H - 28);
 }
 
 function openShareStatusModal() {
