@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>管理者チューニング＆診断 v2.9.0</title>
+<title>管理者チューニング＆診断 v2.11.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -194,7 +194,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>管理者モード</h1>
-      <span class="ver-badge">ADMIN v2.9.0</span>
+      <span class="ver-badge">ADMIN v2.11.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" id="logoutBtn" style="display:none;" onclick="logoutAdmin()">ロックして戻る</button>
@@ -320,7 +320,7 @@
 </div>
 
 <footer>
-  管理者チューニング＆診断ツール v2.9.0 ｜ テスト適用値はこの端末内のみに保存されます
+  管理者チューニング＆診断ツール v2.11.0 ｜ テスト適用値はこの端末内のみに保存されます
 </footer>
 
 <div id="toast" class="toast"></div>
@@ -335,6 +335,7 @@ const EST_KEY = PREFIX + 'neraidai_estimator_draft_v1';
 const CUSTOM_KEY = PREFIX + 'neraidai_estimator_custom_machines_v1';
 const FAV_KEY = PREFIX + 'neraidai_fav_machines_v1';
 const UI_MODE_KEY = PREFIX + 'neraidai_ui_mode_v1';
+const EST_FOLDS_KEY = PREFIX + 'neraidai_est_folds_v1';
 
 function escapeHtml(str) {
   const a = '&';
@@ -556,6 +557,7 @@ function runReadOnlyDiagnostics() {
     { key: CUSTOM_KEY, label: '設定判別 カスタム機種' },
     { key: FAV_KEY, label: '共通お気に入り機種' },
     { key: UI_MODE_KEY, label: '表示モード設定' },
+    { key: EST_FOLDS_KEY, label: '設定判別 折りたたみ開閉記憶' },
     { key: overrideKey, label: '管理者オーバーライド' }
   ];
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>設定期待度計算ツール v2.10.0</title>
+<title>設定期待度計算ツール v2.11.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -611,6 +611,24 @@
   .fold-sub-sep {
     margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border);
   }
+  .gap-controls {
+    display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+  }
+  .whatif-table {
+    width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 4px;
+  }
+  .whatif-table th, .whatif-table td {
+    padding: 6px 4px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap;
+  }
+  .whatif-table th { color: var(--muted); font-weight: 600; font-size: 10px; }
+  .whatif-table th:first-child, .whatif-table td:first-child { text-align: left; }
+  .wf-pill {
+    display: inline-block; font-size: 10px; font-weight: 800; padding: 1px 6px;
+    border-radius: 999px; border: 1px solid transparent;
+  }
+  .wf-pill.good { background: var(--green-bg); color: #4ade80; border-color: rgba(34,197,94,0.45); }
+  .wf-pill.warn { background: var(--amber-bg); color: #fbbf24; border-color: rgba(245,158,11,0.45); }
+  .wf-pill.bad  { background: var(--red-bg); color: #f87171; border-color: rgba(239,68,68,0.45); }
 
   .btn-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
   .btn-row button { flex: 1; min-width: 130px; padding: 10px; font-size: 13px; }
@@ -797,7 +815,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>設定期待度計算</h1>
-      <span class="ver-badge">v2.10.0</span>
+      <span class="ver-badge">v2.11.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="openOcrEstModal()">📷Judge</button>
@@ -986,6 +1004,13 @@
           </div>
           <div id="factorList"></div>
           <div class="gap-note" id="factorNote"></div>
+          <div id="grapeSensBox" class="fold-sub-sep" style="display:none;">
+            <div class="gap-head" style="margin-bottom:6px;">
+              <span style="font-size:11px;font-weight:700;color:var(--amber);">逆算ブドウ 差枚目視誤差レンジ（±150枚・ジャグラー専用）</span>
+            </div>
+            <div class="gap-grid" id="grapeSensGrid" style="grid-template-columns: repeat(3, 1fr);"></div>
+            <div class="gap-note" id="grapeSensNote"></div>
+          </div>
         </div>
         <div class="fold-sub-section" id="confSensBox" style="display:none;">
           <div class="gap-head" style="margin-bottom:6px;">
@@ -1007,16 +1032,25 @@
       <div class="fold-body">
         <div class="fold-sub-section" id="gapBox">
           <div class="gap-head">
-            <span style="font-size:12px;font-weight:700;color:var(--accent);">換金ギャップ考慮（残り3,000G目安）<button type="button" class="q-btn" onclick="openGlossary('gap')">?</button></span>
-            <select id="gapRateSelect" onchange="recalc(false)">
-              <option value="46_46">等価 (46貸/46換)</option>
-              <option value="50_50">等価 (50貸/50換)</option>
-              <option value="46_51.2">46貸 / 51.2換 (約5.1枚)</option>
-              <option value="46_52" selected>46貸 / 52換 (約5.2枚)</option>
-              <option value="46_56">46貸 / 56換 (約5.6枚)</option>
-              <option value="200_200">5スロ等価 (200/200)</option>
-              <option value="184_200">5スロ非等価 (184/200)</option>
-            </select>
+            <span style="font-size:12px;font-weight:700;color:var(--accent);">換金ギャップ考慮<button type="button" class="q-btn" onclick="openGlossary('gap')">?</button></span>
+            <div class="gap-controls">
+              <select id="gapGamesSelect" onchange="recalc(false)">
+                <option value="1000">残1,000G (短時間)</option>
+                <option value="1500">残1,500G (夕方)</option>
+                <option value="2000">残2,000G (午後)</option>
+                <option value="3000" selected>残3,000G (標準)</option>
+                <option value="5000">残5,000G (終日)</option>
+              </select>
+              <select id="gapRateSelect" onchange="recalc(false)">
+                <option value="46_46">等価 (46貸/46換)</option>
+                <option value="50_50">等価 (50貸/50換)</option>
+                <option value="46_51.2">46貸 / 51.2換 (約5.1枚)</option>
+                <option value="46_52" selected>46貸 / 52換 (約5.2枚)</option>
+                <option value="46_56">46貸 / 56換 (約5.6枚)</option>
+                <option value="200_200">5スロ等価 (200/200)</option>
+                <option value="184_200">5スロ非等価 (184/200)</option>
+              </select>
+            </div>
           </div>
           <div class="gap-grid" id="gapGrid"></div>
           <div class="gap-note" id="gapNote"></div>
@@ -1040,7 +1074,7 @@
     <details class="fold-panel adv-only" id="foldSimA" data-fold-key="simA" style="display:none;" ontoggle="onFoldPanelToggle('simA', this.open)">
       <summary>
         <div class="fold-sum-main">
-          <span class="fold-sum-title green">残りG数シミュレーター（Aタイプ）</span>
+          <span class="fold-sum-title green">残りG数・次+500G試算（Aタイプ）</span>
           <span class="fold-sum-line" id="foldSimASummary">-</span>
         </div>
       </summary>
@@ -1056,6 +1090,13 @@
           </div>
           <div class="gap-grid cols-4" id="simGrid"></div>
           <div class="gap-note" id="simNote">※現在の設定別事後確率とAタイプ理論分散（完全確率・混合正規近似）から算出。持ちメダル基準の目安値です。</div>
+        </div>
+        <div class="fold-sub-section fold-sub-sep" id="whatIfBox">
+          <div class="gap-head" style="margin-bottom:4px;">
+            <span style="font-size:12px;font-weight:700;color:var(--accent);">次の +500G シナリオ分岐（What-If 予測・Aタイプ）</span>
+          </div>
+          <div id="whatIfBody"></div>
+          <div class="gap-note" id="whatIfNote"></div>
         </div>
       </div>
     </details>
@@ -1131,7 +1172,7 @@
 </div>
 
 <footer>
-  多機種対応・設定期待度計算ツール v2.10.0 ｜ 入力値・カスタム機種は端末内へ自動保存されます
+  多機種対応・設定期待度計算ツール v2.11.0 ｜ 入力値・カスタム機種は端末内へ自動保存されます
 </footer>
 
 <div id="machinePickerModal" class="modal-backdrop" onclick="if(event.target===this)closeMachinePicker()">
@@ -1563,6 +1604,7 @@ let draftStore = {
   cherryAccByMachine: {},
   atSimByMachine: {},
   gapRate: '46_52',
+  gapGames: 3000,
   simRemGames: 2000
 };
 
@@ -2361,6 +2403,7 @@ function loadDraft() {
           cherryAccByMachine: parsed.cherryAccByMachine || {},
           atSimByMachine: parsed.atSimByMachine || {},
           gapRate: parsed.gapRate || '46_52',
+          gapGames: parsed.gapGames || 3000,
           simRemGames: parsed.simRemGames || 2000
         };
       }
@@ -2379,6 +2422,8 @@ function loadDraft() {
   inputs = { ...slot.inputs };
   const gSel = document.getElementById('gapRateSelect');
   if (gSel && draftStore.gapRate) gSel.value = draftStore.gapRate;
+  const ggSel = document.getElementById('gapGamesSelect');
+  if (ggSel && draftStore.gapGames) ggSel.value = String(draftStore.gapGames);
   const sRem = document.getElementById('simRemGames');
   if (sRem && draftStore.simRemGames) sRem.value = draftStore.simRemGames;
 }
@@ -2401,6 +2446,8 @@ function saveDraft() {
 
     const gSel = document.getElementById('gapRateSelect');
     if (gSel) draftStore.gapRate = gSel.value;
+    const ggSel = document.getElementById('gapGamesSelect');
+    if (ggSel) draftStore.gapGames = Number(ggSel.value) || 3000;
     const sRem = document.getElementById('simRemGames');
     if (sRem) draftStore.simRemGames = Number(sRem.value) || 2000;
     localStorage.setItem(EST_STORAGE_KEY, JSON.stringify(draftStore));
@@ -3143,13 +3190,19 @@ function binomCdf(k, n, p) {
   }
 }
 
+function getGapSimGames() {
+  const v = Number(document.getElementById('gapGamesSelect')?.value);
+  return (isFinite(v) && v >= 500 && v <= 9000) ? Math.round(v) : 3000;
+}
+
 function getGapBorderPayout() {
   const gapVal = document.getElementById('gapRateSelect')?.value || '46_52';
   const [lendG, exchG] = gapVal.split('_').map(Number);
   if (!lendG || !exchG || lendG === exchG) return 100.0;
+  const simG = getGapSimGames();
   const cashK = lendG > 100 ? 2.5 : 10;
-  const gapLoss3k = Math.round((lendG * cashK / lendG - lendG * cashK / exchG) * 1000);
-  return 100 + (((gapLoss3k / 1000) * exchG) / (3000 * 3)) * 100;
+  const gapLoss = Math.round((lendG * cashK / lendG - lendG * cashK / exchG) * 1000);
+  return 100 + (((gapLoss / 1000) * exchG) / (simG * 3)) * 100;
 }
 
 function calcATypeRetreatGames(m, priorArr, allowed, srcInputs, cherryAcc, borderPayout) {
@@ -3464,9 +3517,12 @@ function updateHints(m) {
   });
 }
 
-function computePosteriorFor(m, priorArr, allowedSettings, addNoBonusGames, srcInputs, cherryAcc, simpleOnly) {
+function computePosteriorFor(m, priorArr, allowedSettings, addNoBonusGames, srcInputs, cherryAcc, simpleOnly, extraBonus) {
+  const addG = addNoBonusGames || 0;
+  const addB = (extraBonus && extraBonus.addB) ? extraBonus.addB : 0;
+  const addR = (extraBonus && extraBonus.addR) ? extraBonus.addR : 0;
   const baseGames = getNumFrom(srcInputs, 'games') || 0;
-  const games = baseGames + (addNoBonusGames || 0);
+  const games = baseGames + addG;
   const myGames = simpleOnly ? 0 : (getNumFrom(srcInputs, 'myGames') || 0);
   const estG = (!simpleOnly && m.mode === 'juggler')
     ? estimateJugglerGrape(m, baseGames, getNumFrom(srcInputs, 'big'), getNumFrom(srcInputs, 'reg'), getNumFrom(srcInputs, 'diff'), cherryAcc)
@@ -3482,10 +3538,10 @@ function computePosteriorFor(m, priorArr, allowedSettings, addNoBonusGames, srcI
       const pBig = 1 / m.primary.find(f => f.id === 'big').denom[idx];
       const pReg = 1 / m.primary.find(f => f.id === 'reg').denom[idx];
 
-      if (games > 0 && big !== null) lp += logBinomLik(big, games, pBig);
+      if (games > 0 && big !== null) lp += logBinomLik(big + addB, games, pBig);
 
       if (simpleOnly) {
-        if (games > 0 && reg !== null) lp += logBinomLik(reg, games, pReg);
+        if (games > 0 && reg !== null) lp += logBinomLik(reg + addR, games, pReg);
       } else {
         const grape = getNumFrom(srcInputs, 'grape');
         const soloReg = getNumFrom(srcInputs, 'soloReg');
@@ -3498,15 +3554,21 @@ function computePosteriorFor(m, priorArr, allowedSettings, addNoBonusGames, srcI
         if (hasDetailReg) {
           const sR = soloReg || 0;
           const cR = cherReg || 0;
-          if (soloReg !== null) lp += logBinomLik(sR, myGames + (addNoBonusGames || 0), pSolo);
-          if (cherReg !== null) lp += logBinomLik(cR, myGames + (addNoBonusGames || 0), pCher);
+          if (addR > 0) {
+            if (soloReg !== null) lp += logBinomLik(sR, myGames, pSolo);
+            if (cherReg !== null) lp += logBinomLik(cR, myGames, pCher);
+            if (addG > 0) lp += logBinomLik(addR, addG, pReg);
+          } else {
+            if (soloReg !== null) lp += logBinomLik(sR, myGames + addG, pSolo);
+            if (cherReg !== null) lp += logBinomLik(cR, myGames + addG, pCher);
+          }
           if (baseGames > myGames && reg !== null) {
             const prevG = baseGames - myGames;
             const prevR = Math.max(0, reg - (sR + cR));
             if (prevR <= prevG) lp += logBinomLik(prevR, prevG, pReg);
           }
         } else if (games > 0 && reg !== null) {
-          lp += logBinomLik(reg, games, pReg);
+          lp += logBinomLik(reg + addR, games, pReg);
         }
 
         if (myGames > 0 && grape !== null) {
@@ -3520,8 +3582,8 @@ function computePosteriorFor(m, priorArr, allowedSettings, addNoBonusGames, srcI
       const reg = getNumFrom(srcInputs, 'reg');
       const pBig = 1 / m.primary.find(f => f.id === 'big').denom[idx];
       const pReg = 1 / m.primary.find(f => f.id === 'reg').denom[idx];
-      if (games > 0 && big !== null) lp += logBinomLik(big, games, pBig);
-      if (games > 0 && reg !== null) lp += logBinomLik(reg, games, pReg);
+      if (games > 0 && big !== null) lp += logBinomLik(big + addB, games, pBig);
+      if (games > 0 && reg !== null) lp += logBinomLik(reg + addR, games, pReg);
       if (!simpleOnly) {
         (m.details || []).forEach(f => {
           if (f.isTrial) return;
@@ -3858,6 +3920,71 @@ function renderFactorBox(m, factors) {
   return { hasData: true, alertTag, alertCls };
 }
 
+function renderGrapeSensitivityBox(m, priorArr, allowedSettings, borderPayout) {
+  const box = document.getElementById('grapeSensBox');
+  const gridEl = document.getElementById('grapeSensGrid');
+  const noteEl = document.getElementById('grapeSensNote');
+  if (!box || !gridEl || !noteEl) return { hasData: false, warn: false };
+
+  const games = getNum('games') || 0;
+  const big = getNum('big');
+  const reg = getNum('reg');
+  const diff = getNum('diff');
+  const myGames = getNum('myGames') || 0;
+  const realGrape = getNum('grape');
+  const usingReverseGrape = (m.mode === 'juggler' && games > 0 && big !== null && reg !== null && diff !== null && !(myGames > 0 && realGrape !== null));
+
+  if (!usingReverseGrape) {
+    box.style.display = 'none';
+    return { hasData: false, warn: false };
+  }
+
+  const chAcc = getCherryAccuracy();
+  const baseEst = estimateJugglerGrape(m, games, big, reg, diff, chAcc);
+  if (!baseEst) {
+    box.style.display = 'none';
+    return { hasData: false, warn: false };
+  }
+
+  box.style.display = 'block';
+  const shifts = [
+    { delta: -150, lbl: '差枚 -150枚' },
+    { delta: 0,    lbl: '入力差枚' },
+    { delta: 150,  lbl: '差枚 +150枚' }
+  ];
+  const resList = shifts.map(sh => {
+    const td = diff + sh.delta;
+    const eg = estimateJugglerGrape(m, games, big, reg, td, chAcc);
+    const simIn = { ...inputs, diff: String(td) };
+    const post = computePosteriorFor(m, priorArr, allowedSettings, 0, simIn, chAcc, false);
+    return { ...sh, denom: eg ? eg.denom : null, expPayout: post.expPayout, p4plus: post.p4plus };
+  });
+
+  gridEl.innerHTML = resList.map(r => {
+    const pCls = r.expPayout >= borderPayout ? 'num-pos' : (r.expPayout >= 100 ? 'num-warn' : 'num-neg');
+    const dTxt = r.denom !== null ? `1/${r.denom.toFixed(2)}` : '範囲外';
+    return `<div class="gap-cell">
+      <div class="gap-lbl">${r.lbl}</div>
+      <div class="gap-val ${pCls}">${r.expPayout.toFixed(1)}%</div>
+      <div class="gap-sub">ブドウ ${dTxt}</div>
+    </div>`;
+  }).join('');
+
+  const lowPay = resList[0].expPayout;
+  const curPay = resList[1].expPayout;
+  const highPay = resList[2].expPayout;
+  let warn = false;
+  if (curPay >= borderPayout && lowPay < borderPayout) {
+    warn = true;
+    noteEl.innerHTML = `<strong style="color:#fbbf24;">誤差注意:</strong> グラフ目視が150枚甘い場合、期待割が実質ボーダー(${borderPayout.toFixed(1)}%)を割ります（下限 ${lowPay.toFixed(1)}%）。可能なら実測ブドウで補強してください。`;
+  } else if (lowPay >= borderPayout) {
+    noteEl.innerHTML = `<strong style="color:#4ade80;">誤差耐性あり:</strong> -150枚の読み違いを想定しても実質ボーダー(${borderPayout.toFixed(1)}%)を上回っています（レンジ ${lowPay.toFixed(1)}%〜${highPay.toFixed(1)}%）。`;
+  } else {
+    noteEl.textContent = `※±150枚の差枚読み違いによる期待割レンジ: ${lowPay.toFixed(1)}%〜${highPay.toFixed(1)}%（逆算ブドウ重み ${TUNING_EST.estGrapeWeight.toFixed(2)} 適用）。`;
+  }
+  return { hasData: true, warn, lowPay, highPay };
+}
+
 function renderConfidenceAndSensitivityBox(m, allowedSettings, probs, expPayout, games, myGames, hasRateInput) {
   const box = document.getElementById('confSensBox');
   const gridEl = document.getElementById('confSensGrid');
@@ -4179,7 +4306,7 @@ function renderGapBox(expPayout) {
   const [lend, exch] = val.split('_').map(Number);
   syncDiffHelperLendLabel();
 
-  const simGames = 3000;
+  const simGames = getGapSimGames();
   const expDiffMedals = simGames * 3 * (expPayout - 100) / 100;
 
   const isLowRate = lend > 100;
@@ -4214,10 +4341,10 @@ function renderGapBox(expPayout) {
     const statusTxt = expPayout >= borderPayout
       ? '現在は実質ボーダーを上回っています。'
       : (expPayout >= 100 ? '機械割100%超ですが、現金投資では換金ギャップ負け圏内です。' : '期待値マイナス圏内です。');
-    noteEl.textContent = `※${cashLabel}・残り3,000G想定の実質ボーダー目安: ${borderPayout.toFixed(1)}%（${statusTxt}）`;
+    noteEl.textContent = `※${cashLabel}・残り${simGames.toLocaleString()}G想定の実質ボーダー目安: ${borderPayout.toFixed(1)}%（${statusTxt}）`;
   }
   const rateShort = lend === exch ? `等価(${lend})` : `${lend}/${exch}`;
-  return { borderPayout, rateShort, replayYen };
+  return { borderPayout, rateShort, replayYen, simGames };
 }
 
 function renderATypeTools(m, priorArr, allowedSettings, probs, expPayout, borderPayout) {
@@ -4319,6 +4446,53 @@ function renderATypeTools(m, priorArr, allowedSettings, probs, expPayout, border
   const simSumEl = document.getElementById('foldSimASummary');
   if (simSumEl) {
     simSumEl.innerHTML = `残${remG.toLocaleString()}G 期待 <span class="${expMedals >= 0 ? 'num-pos' : 'num-neg'}">${expMedals > 0 ? '+' : ''}${expMedals.toLocaleString()}枚</span> ／ 勝率 <span class="${winProb >= 0.5 ? 'num-pos' : 'num-neg'}">${(winProb * 100).toFixed(1)}%</span>`;
+  }
+
+  // 次の +500G シナリオ分岐（What-If 予測・Aタイプ専用）
+  const wfBody = document.getElementById('whatIfBody');
+  const wfNote = document.getElementById('whatIfNote');
+  if (wfBody && wfNote) {
+    const bigVal = getNum('big');
+    const regVal = getNum('reg');
+    if (games <= 0 || bigVal === null || regVal === null) {
+      wfBody.innerHTML = '<div style="font-size:11px;color:var(--muted);padding:4px 0;">総回転数・BIG・REGを入力すると、次の +500G 消化後のシナリオ別判定を表示します。</div>';
+      wfNote.textContent = '';
+    } else {
+      const chAcc = getCherryAccuracy();
+      const scenarios = [
+        { label: 'ノーボーナス (+0/+0)', addB: 0, addR: 0 },
+        { label: 'BIG先行 (+2/+0)',      addB: 2, addR: 0 },
+        { label: 'REG先行 (+0/+2)',      addB: 0, addR: 2 },
+        { label: 'バランス良 (+2/+2)',   addB: 2, addR: 2 }
+      ];
+      const rows = scenarios.map(sc => {
+        const r = computePosteriorFor(m, priorArr, allowedSettings, 500, inputs, chAcc, false, { addB: sc.addB, addR: sc.addR });
+        let pillCls = 'bad', pillTxt = '撤退圏';
+        if (r.expPayout >= borderPayout) { pillCls = 'good'; pillTxt = '続行圏'; }
+        else if (r.expPayout >= 100) { pillCls = 'warn'; pillTxt = 'ギャップ注意'; }
+        const pCls = r.expPayout >= borderPayout ? 'num-pos' : (r.expPayout >= 100 ? 'num-warn' : 'num-neg');
+        return `<tr>
+          <td><strong>${sc.label}</strong></td>
+          <td>${(r.p4plus * 100).toFixed(1)}%</td>
+          <td class="${pCls}"><strong>${r.expPayout.toFixed(1)}%</strong></td>
+          <td><span class="wf-pill ${pillCls}">${pillTxt}</span></td>
+        </tr>`;
+      }).join('');
+      wfBody.innerHTML = `
+        <table class="whatif-table">
+          <thead>
+            <tr>
+              <th>+500G後の展開 (B/R)</th>
+              <th>設定4+</th>
+              <th>期待割</th>
+              <th>判定</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+      wfNote.textContent = `※現在の小役（ブドウ等）評価を維持したまま次の+500Gを消化した場合の試算です（基準ボーダー: ${borderPayout.toFixed(1)}%）。`;
+    }
   }
   return { retreatShort, retreatCls };
 }
@@ -4750,6 +4924,7 @@ function recalc(shouldRunMc) {
   if (!isSimple) {
     renderEarlyAnalysisBox(m, effPreset, expPayout, borderPayout, games, earlyEval, factors);
     const facInfo = renderFactorBox(m, factors) || { hasData: false, alertTag: null, alertCls: '' };
+    const grapeSensInfo = renderGrapeSensitivityBox(m, priorArr, allowedSettings, borderPayout) || { hasData: false, warn: false };
     const confInfo = renderConfidenceAndSensitivityBox(m, allowedSettings, probs, expPayout, games, myGames, hasRateInput) || { hasData: false };
 
     const foldEvEl = document.getElementById('foldEvidence');
@@ -4762,11 +4937,12 @@ function recalc(shouldRunMc) {
       if (showEv && foldEvSum) {
         const evParts = [];
         if (facInfo.alertTag) evParts.push(`<span class="${facInfo.alertCls}">${facInfo.alertTag}</span>`);
+        if (grapeSensInfo.warn) evParts.push('<span class="num-warn">ブドウ誤差注意</span>');
         if (confInfo.hasData) {
           const lowCls = confInfo.lowSurv >= 50 ? 'num-neg' : (confInfo.lowSurv >= 25 ? 'num-warn' : 'num-pos');
           evParts.push(`低設定残存 <span class="${lowCls}">${confInfo.lowSurv.toFixed(0)}%</span>`);
           evParts.push(`配分依存:<span class="${confInfo.depCls}">${confInfo.depLabel}</span>`);
-          if (!facInfo.alertTag) evParts.push(`ブレ幅 ±${confInfo.postSd.toFixed(1)}%`);
+          if (!facInfo.alertTag && !grapeSensInfo.warn) evParts.push(`ブレ幅 ±${confInfo.postSd.toFixed(1)}%`);
         }
         foldEvSum.innerHTML = evParts.join(' ／ ');
       }
@@ -4776,13 +4952,14 @@ function recalc(shouldRunMc) {
     const aInfo = renderATypeTools(m, priorArr, allowedSettings, probs, expPayout, gapInfo.borderPayout);
     const foldGapTitle = document.getElementById('foldGapTitle');
     const foldGapSum = document.getElementById('foldGapSummary');
+    const remTag = `残${gapInfo.simGames.toLocaleString()}G`;
     if (aInfo) {
       if (foldGapTitle) foldGapTitle.textContent = '換金ギャップ・撤退ライン';
       if (foldGapSum) {
-        foldGapSum.innerHTML = `${gapInfo.rateShort} ボーダー${gapInfo.borderPayout.toFixed(1)}% ／ 見切り <span class="${aInfo.retreatCls}">${aInfo.retreatShort}</span>`;
+        foldGapSum.innerHTML = `${gapInfo.rateShort}(${remTag}) ボーダー${gapInfo.borderPayout.toFixed(1)}% ／ 見切り <span class="${aInfo.retreatCls}">${aInfo.retreatShort}</span>`;
       }
     } else {
-      if (foldGapTitle) foldGapTitle.textContent = '換金ギャップ考慮（残り3,000G）';
+      if (foldGapTitle) foldGapTitle.textContent = `換金ギャップ考慮（${remTag}）`;
       if (foldGapSum) {
         const rCls = gapInfo.replayYen >= 0 ? 'num-pos' : 'num-neg';
         const rStr = `${gapInfo.replayYen > 0 ? '+' : ''}${gapInfo.replayYen.toLocaleString()}円`;
@@ -5639,7 +5816,7 @@ function renderStatusShareCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v2.10.0 ｜ ベイズ推定による設定期待度', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v2.11.0 ｜ ベイズ推定による設定期待度', 38, H - 28);
 }
 
 function openShareStatusModal() {

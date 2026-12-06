@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>狙い台予測分析ツール v2.9.0</title>
+<title>狙い台予測分析ツール v2.11.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -487,7 +487,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析</h1>
-      <span class="ver-badge">v2.9.0</span>
+      <span class="ver-badge">v2.11.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="loadSampleData()">サンプル</button>
@@ -849,6 +849,7 @@
               <th>位置</th>
               <th>延べ台数</th>
               <th>高挙動率 (補正)</th>
+              <th id="thPosReg">総REG確率</th>
               <th>平均差枚</th>
               <th>プラス率</th>
             </tr>
@@ -868,6 +869,7 @@
               <th>末尾</th>
               <th>延べ台数</th>
               <th>高挙動率 (補正)</th>
+              <th id="thTailReg">総REG確率</th>
               <th id="thTailDiff">平均差枚</th>
               <th>プラス率</th>
             </tr>
@@ -942,7 +944,7 @@
 </div>
 
 <footer>
-  狙い台予測分析ツール v2.9.0 ｜ データは端末ブラウザ内（localStorage）に保存されます
+  狙い台予測分析ツール v2.11.0 ｜ データは端末ブラウザ内（localStorage）に保存されます
 </footer>
 
 <!-- 機種ピッカーモーダル -->
@@ -3644,15 +3646,21 @@ function renderTrendTab() {
   const matWrap = document.getElementById('recentMatrixWrap');
   const unfBody = document.getElementById('unfiredBody');
 
+  const thPosReg = document.getElementById('thPosReg');
+  const thTailReg = document.getElementById('thTailReg');
+  if (thPosReg) thPosReg.style.display = isAT ? 'none' : '';
+  if (thTailReg) thTailReg.style.display = isAT ? 'none' : '';
+  const posTailCols = isAT ? 5 : 6;
+
   if (recs.length === 0) {
     alertEl.innerHTML = '<div class="alert info">対象期間・条件のデータがありません。</div>';
     prevBody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:12px;">データなし</td></tr>';
     clSum.innerHTML = '';
     clBody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:var(--muted);padding:12px;">データなし</td></tr>';
-    posBody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:12px;">データなし</td></tr>';
+    posBody.innerHTML = `<tr><td colspan="${posTailCols}" style="text-align:center;color:var(--muted);padding:12px;">データなし</td></tr>`;
     islandNote.innerHTML = '';
     tailHeat.innerHTML = '';
-    tailBody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:12px;">データなし</td></tr>';
+    tailBody.innerHTML = `<tr><td colspan="${posTailCols}" style="text-align:center;color:var(--muted);padding:12px;">データなし</td></tr>`;
     matWrap.innerHTML = '<div style="text-align:center;color:var(--muted);padding:12px;font-size:12px;">データなし</div>';
     unfBody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:12px;">データなし</td></tr>';
     return;
@@ -3729,23 +3737,33 @@ function renderTrendTab() {
     : `<div style="font-size:11px;color:var(--muted);margin-bottom:6px;">※島配置未設定のため、登録台番の最小(#${minU})〜最大(#${maxU})から簡易判定しています。</div>`;
 
   const posMap = {
-    '角台': { k: '角台', n: 0, diff: 0, pos: 0, high: 0, valid: 0 },
-    '角2':  { k: '角2',  n: 0, diff: 0, pos: 0, high: 0, valid: 0 },
-    '中台': { k: '中台', n: 0, diff: 0, pos: 0, high: 0, valid: 0 }
+    '角台': { k: '角台', n: 0, games: 0, reg: 0, diff: 0, pos: 0, high: 0, valid: 0 },
+    '角2':  { k: '角2',  n: 0, games: 0, reg: 0, diff: 0, pos: 0, high: 0, valid: 0 },
+    '中台': { k: '中台', n: 0, games: 0, reg: 0, diff: 0, pos: 0, high: 0, valid: 0 }
   };
   recs.forEach(r => {
     const p = getUnitPosition(r.unit, ranges, minU, maxU);
     if (!posMap[p]) return;
     const b = posMap[p];
     b.n++;
+    b.games += (Number(r.games) || 0);
+    b.reg += (Number(r.reg) || 0);
     b.diff += r.diff;
     if (r.diff > 0) b.pos++;
     const ev = evalRecord(r, m);
     if (ev.status !== 'short') { b.valid++; if (ev.status === 'high') b.high++; }
   });
+  const regLim = (m && Number(m.regThreshold) > 0) ? Number(m.regThreshold) : 0;
+  const fmtTotalRegCell = (g, rg) => {
+    if (isAT) return '';
+    if (!g || g <= 0 || !rg || rg <= 0) return '<td>-</td>';
+    const d = g / rg;
+    const cls = (regLim > 0 && d <= regLim) ? ' class="num-pos"' : '';
+    return `<td${cls}>1/${d.toFixed(1)}</td>`;
+  };
   const basePriorRate = calcBasePriorHighRate(recs, m);
   posBody.innerHTML = Object.values(posMap).map(b => {
-    if (b.n === 0) return `<tr><td>${b.k}</td><td>0台</td><td>-</td><td>-</td><td>-</td></tr>`;
+    if (b.n === 0) return `<tr><td>${b.k}</td><td>0台</td><td>-</td>${isAT ? '' : '<td>-</td>'}<td>-</td><td>-</td></tr>`;
     const avg = b.diff / b.n;
     const rel = getReliabilityMeta(b.valid);
     const smPct = b.valid > 0 ? (calcSmoothedRate(b.high, b.valid, basePriorRate, TUNING_PRED.smoothTailPosWeight) * 100).toFixed(0) : null;
@@ -3756,6 +3774,7 @@ function renderTrendTab() {
       <td><strong>${b.k}</strong> <span class="badge ${rel.cls}">${rel.label}</span></td>
       <td>${b.n}台</td>
       <td>${hr}</td>
+      ${fmtTotalRegCell(b.games, b.reg)}
       <td class="${signClass(avg)}">${fmtSign(avg, '枚')}</td>
       <td>${(b.pos / b.n * 100).toFixed(0)}%</td>
     </tr>`;
@@ -3763,11 +3782,13 @@ function renderTrendTab() {
 
   // 4. 末尾別（ヒートマップ＋詳細表：少数データ過信防止のベイズ平滑化）
   const tails = {};
-  for (let i = 0; i <= 9; i++) tails[i] = { tail: i, n: 0, diffs: [], pos: 0, high: 0, valid: 0 };
+  for (let i = 0; i <= 9; i++) tails[i] = { tail: i, n: 0, games: 0, reg: 0, diffs: [], pos: 0, high: 0, valid: 0 };
   recs.forEach(r => {
     const t = Math.abs(r.unit) % 10;
     const b = tails[t];
     b.n++;
+    b.games += (Number(r.games) || 0);
+    b.reg += (Number(r.reg) || 0);
     b.diffs.push(r.diff);
     if (r.diff > 0) b.pos++;
     const ev = evalRecord(r, m);
@@ -3806,6 +3827,7 @@ function renderTrendTab() {
       <td><strong>末尾 ${b.tail}</strong> <span class="badge ${rel.cls}">${rel.label}</span></td>
       <td>${b.n}台</td>
       <td>${hr}</td>
+      ${fmtTotalRegCell(b.games, b.reg)}
       <td class="${signClass(dVal)}">${fmtSign(dVal, '枚')}</td>
       <td>${(b.pos / b.n * 100).toFixed(0)}%</td>
     </tr>`;
@@ -4307,7 +4329,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.9.0',
+    version: '2.11.0',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
