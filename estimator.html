@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>設定期待度計算ツール v2.13.0</title>
+<title>設定期待度計算ツール v2.14.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -872,7 +872,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>設定期待度計算</h1>
-      <span class="ver-badge">v2.13.0</span>
+      <span class="ver-badge">v2.14.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="openOcrEstModal()">📷Judge</button>
@@ -1232,7 +1232,7 @@
 </div>
 
 <footer>
-  多機種対応・設定期待度計算ツール v2.13.0 ｜ 入力値・カスタム機種は端末内へ自動保存されます
+  多機種対応・設定期待度計算ツール v2.14.0 ｜ 入力値・カスタム機種は端末内へ自動保存されます
 </footer>
 
 <div id="machinePickerModal" class="modal-backdrop" onclick="if(event.target===this)closeMachinePicker()">
@@ -6057,7 +6057,7 @@ function renderStatusShareCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v2.13.0 ｜ ベイズ推定による設定期待度', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v2.14.0 ｜ ベイズ推定による設定期待度', 38, H - 28);
 }
 
 function openShareStatusModal() {
@@ -6612,6 +6612,22 @@ document.querySelectorAll('.preset-btn[data-preset]').forEach(b => b.classList.t
 renderMachineUI();
 syncAtSimInputsFromState();
 recalc(currentUiMode === 'detail');
+
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const order = [
+    ['machinePickerModal', closeMachinePicker],
+    ['glossaryModal', closeGlossary],
+    ['machineSwitchModal', closeMachineSwitchModal],
+    ['oneHandModal', closeOneHandCounter],
+    ['customModal', closeCustomModal],
+    ['shareStatusModal', closeShareStatusModal]
+  ];
+  for (const [id, fn] of order) {
+    const el = document.getElementById(id);
+    if (el && el.classList.contains('open')) { fn(); break; }
+  }
+});
 
 if ('serviceWorker' in navigator && !IS_TEST_ENV) {
   window.addEventListener('load', () => {

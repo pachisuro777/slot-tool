@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>狙い台予測分析ツール v2.13.0</title>
+<title>狙い台予測分析ツール v2.14.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -373,8 +373,27 @@
   .num-warn { color: #fbbf24; font-weight: 700; }
 
   .reassign-sel {
-    width: auto; max-width: 115px; padding: 3px 5px; font-size: 10px; margin-right: 4px;
+    width: auto; max-width: 140px; padding: 3px 5px; font-size: 11px; margin-right: 4px;
   }
+  .manage-menu-list {
+    display: flex; flex-direction: column; gap: 8px; margin-top: 8px;
+  }
+  .manage-menu-btn {
+    width: 100%; justify-content: space-between; padding: 10px 12px; font-size: 13px;
+  }
+  .manage-menu-sub { font-size: 11px; color: var(--muted); font-weight: 500; }
+  .manage-danger-sep {
+    margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border);
+  }
+  .edit-reassign-box {
+    display: none; align-items: center; gap: 6px; flex-wrap: wrap;
+    background: var(--amber-bg); border: 1px solid rgba(245, 158, 11, 0.45);
+    border-radius: 8px; padding: 7px 10px; margin-bottom: 8px; font-size: 11px; color: #fde68a;
+  }
+  .edit-reassign-box.show { display: flex; }
+  .edit-reassign-box select { flex: 1; min-width: 150px; padding: 5px 8px; font-size: 12px; }
+  .row-act-wrap { display: inline-flex; gap: 5px; align-items: center; }
+  .row-act-btn { padding: 5px 10px; font-size: 11px; min-height: 30px; }
   .preview-input { width: 56px; padding: 3px 5px; font-size: 11px; text-align: right; }
   .preview-input.unit-in { width: 50px; text-align: left; }
 
@@ -494,10 +513,9 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析</h1>
-      <span class="ver-badge">v2.13.0</span>
+      <span class="ver-badge">v2.14.0</span>
     </div>
     <div class="header-right">
-      <button type="button" class="small" onclick="loadSampleData()">サンプル</button>
       <button type="button" class="small primary" onclick="openDataModal()">データ管理</button>
       <a class="help-link" href="help.html">ガイド</a>
     </div>
@@ -518,9 +536,8 @@
       <div class="sel-head">
         <span>対象店舗</span>
         <span class="sel-actions">
-          <button type="button" class="small" onclick="openSpecialRuleModal()">特定日</button>
           <button type="button" class="small" onclick="openAddStoreModal()">＋追加</button>
-          <button type="button" class="small danger" onclick="deleteCurrentStore()">削除</button>
+          <button type="button" class="small" onclick="openStoreManageModal()">管理 ⚙</button>
         </span>
       </div>
       <div class="sel-row">
@@ -532,10 +549,8 @@
         <span>対象機種</span>
         <span class="sel-actions">
           <a href="#" id="machineInfoSearchLink" class="info-search-btn" target="_blank" rel="noopener noreferrer" onclick="openMachineInfoSearch(event)">台情報 ↗</a>
-          <button type="button" class="small" onclick="openIslandModal()">島配置</button>
-          <button type="button" class="small" onclick="openMergeMachineModal()">統合</button>
           <button type="button" class="small" onclick="openAddMachineModal()">＋追加</button>
-          <button type="button" class="small danger" onclick="deleteCurrentMachine()">削除</button>
+          <button type="button" class="small" onclick="openMachineManageModal()">管理 ⚙</button>
         </span>
       </div>
       <div class="sel-row">
@@ -602,6 +617,11 @@
         <span>登録先機種: <strong id="inputTargetMachineName" style="color:var(--accent);">-</strong></span>
         <button type="button" class="small" onclick="openMachinePicker()">機種を変更</button>
       </div>
+      <div class="edit-reassign-box" id="editReassignBox">
+        <span>別機種へ付け替え:</span>
+        <select id="editReassignSelect"></select>
+        <button type="button" class="small primary" onclick="applyEditReassign()">移動</button>
+      </div>
       <div class="manual-toolbar">
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
           <span>項目順:</span>
@@ -667,7 +687,7 @@
               <th id="thListProb">合算</th>
               <th>差枚</th>
               <th>判定</th>
-              <th>操作（機種付け替え・編集）</th>
+              <th>操作</th>
             </tr>
           </thead>
           <tbody id="dayRecordsBody"></tbody>
@@ -954,7 +974,7 @@
 </div>
 
 <footer>
-  狙い台予測分析ツール v2.13.0 ｜ データは端末ブラウザ内（localStorage）に保存されます
+  狙い台予測分析ツール v2.14.0 ｜ データは端末ブラウザ内（localStorage）に保存されます
 </footer>
 
 <!-- 機種ピッカーモーダル -->
@@ -1004,6 +1024,50 @@
     </div>
     <div class="btn-row">
       <button type="button" class="primary" id="mergeExecBtn" onclick="executeMachineMerge()">データ統合を実行</button>
+    </div>
+  </div>
+</div>
+
+<!-- 店舗管理モーダル -->
+<div id="storeManageModal" class="modal-backdrop" onclick="if(event.target===this)closeStoreManageModal()">
+  <div class="modal" style="max-width:420px;">
+    <h2><span id="smModalTitle">店舗の管理</span><button type="button" class="small" onclick="closeStoreManageModal()">閉じる</button></h2>
+    <div id="smModalInfo" style="font-size:12px;color:var(--muted);margin-bottom:6px;"></div>
+    <div class="manage-menu-list">
+      <button type="button" class="manage-menu-btn" onclick="launchSpecialRuleFromManage()">
+        <span>特定日ルールを設定</span>
+        <span class="manage-menu-sub" id="smRuleSub">未設定</span>
+      </button>
+      <div class="manage-danger-sep">
+        <button type="button" class="manage-menu-btn danger" onclick="launchDeleteStoreFromManage()">
+          <span>この店舗と登録データを削除</span>
+          <span style="font-size:11px;opacity:0.9;">削除</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 機種管理モーダル -->
+<div id="machineManageModal" class="modal-backdrop" onclick="if(event.target===this)closeMachineManageModal()">
+  <div class="modal" style="max-width:420px;">
+    <h2><span id="mmModalTitle">機種の管理</span><button type="button" class="small" onclick="closeMachineManageModal()">閉じる</button></h2>
+    <div id="mmModalInfo" style="font-size:12px;color:var(--muted);margin-bottom:6px;"></div>
+    <div class="manage-menu-list">
+      <button type="button" class="manage-menu-btn" onclick="launchIslandFromManage()">
+        <span>島配置（角台・並び判定）を設定</span>
+        <span class="manage-menu-sub" id="mmIslandSub">未設定</span>
+      </button>
+      <button type="button" class="manage-menu-btn" onclick="launchMergeFromManage()">
+        <span>重複機種のデータを統合（移管）</span>
+        <span class="manage-menu-sub">データ集約</span>
+      </button>
+      <div class="manage-danger-sep">
+        <button type="button" class="manage-menu-btn danger" onclick="launchDeleteMachineFromManage()">
+          <span>この機種を削除（標準機種は非表示）</span>
+          <span style="font-size:11px;opacity:0.9;">削除</span>
+        </button>
+      </div>
     </div>
   </div>
 </div>
@@ -1264,8 +1328,12 @@
     </div>
 
     <div style="margin-top:14px;padding-top:10px;border-top:1px solid var(--border);">
+      <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px;">検証用サンプル・初期化</div>
       <div class="btn-row" style="margin-top:0;">
-        <button type="button" onclick="deleteSampleData()">サンプルデータのみ削除</button>
+        <button type="button" onclick="loadSampleData(true)">検証用サンプルを投入</button>
+        <button type="button" onclick="deleteSampleData()">サンプルのみ削除</button>
+      </div>
+      <div class="btn-row">
         <button type="button" class="danger" onclick="clearAllData()">全データ初期化</button>
       </div>
     </div>
@@ -2026,6 +2094,62 @@ function executeMachineMerge() {
   showToast(`「${srcM.name}」→「${dstM.name}」へ統合しました`);
 }
 
+// === 店舗・機種管理モーダル（集約メニュー） ===
+function openStoreManageModal() {
+  const st = getCurrentStore();
+  if (!st) return;
+  const cnt = state.records.filter(r => r.storeId === st.id).length;
+  const r = getStoreRule(st.id);
+  const parts = [];
+  if (r.lastDigits && r.lastDigits.length) parts.push(`${r.lastDigits.join(',')}の日`);
+  if (r.fixedDays && r.fixedDays.length) parts.push(`毎月${r.fixedDays.join(',')}日`);
+  if (r.zoromeDay) parts.push('11/22日');
+  if (r.zoromeMonthDay) parts.push('月日ゾロ目');
+  document.getElementById('smModalTitle').textContent = `店舗管理｜${st.name}`;
+  document.getElementById('smModalInfo').textContent = `この店舗の登録データ: ${cnt}件（全 ${state.stores.length}店舗登録中）`;
+  document.getElementById('smRuleSub').textContent = parts.length > 0 ? parts.join('・') : '未設定';
+  document.getElementById('storeManageModal').classList.add('open');
+}
+function closeStoreManageModal() {
+  document.getElementById('storeManageModal').classList.remove('open');
+}
+function launchSpecialRuleFromManage() {
+  closeStoreManageModal();
+  openSpecialRuleModal();
+}
+function launchDeleteStoreFromManage() {
+  closeStoreManageModal();
+  deleteCurrentStore();
+}
+
+function openMachineManageModal() {
+  const m = getCurrentMachine();
+  if (!m) return;
+  const sid = getCurrentStoreId();
+  const cntStore = getStoreRecordCountForMachine(sid, m.id);
+  const cntAll = state.records.filter(r => r.machineId === m.id).length;
+  const isl = state.islands[islandKey(sid, m.id)] || '';
+  document.getElementById('mmModalTitle').textContent = `機種管理｜${m.name}`;
+  document.getElementById('mmModalInfo').textContent = `自店データ: ${cntStore}件 ／ 全店合計: ${cntAll}件（${m.ruleType === 'diff' ? 'AT機' : 'Aタイプ'}）`;
+  document.getElementById('mmIslandSub').textContent = isl ? isl : '未設定';
+  document.getElementById('machineManageModal').classList.add('open');
+}
+function closeMachineManageModal() {
+  document.getElementById('machineManageModal').classList.remove('open');
+}
+function launchIslandFromManage() {
+  closeMachineManageModal();
+  openIslandModal();
+}
+function launchMergeFromManage() {
+  closeMachineManageModal();
+  openMergeMachineModal();
+}
+function launchDeleteMachineFromManage() {
+  closeMachineManageModal();
+  deleteCurrentMachine();
+}
+
 // === 店舗・機種管理 ===
 function openAddStoreModal() {
   document.getElementById('newStoreName').value = '';
@@ -2676,6 +2800,8 @@ function saveManualRecord(forceNextUnit) {
     editingRecordId = null;
     document.getElementById('formTitle').textContent = '台情報登録';
     document.getElementById('cancelEditBtn').style.display = 'none';
+    const rBox = document.getElementById('editReassignBox');
+    if (rBox) rBox.classList.remove('show');
     showToast(`#${unit} のデータを更新しました`);
   } else {
     const dupIdx = state.records.findIndex(r => r.storeId === sid && r.machineId === mid && r.date === date && r.unit === unit);
@@ -2724,13 +2850,41 @@ function editRecord(id) {
   if (document.getElementById('inMemo')) document.getElementById('inMemo').value = r.memo || '';
   document.getElementById('formTitle').textContent = `#${r.unit} を編集中`;
   document.getElementById('cancelEditBtn').style.display = 'inline-flex';
+
+  const rBox = document.getElementById('editReassignBox');
+  const rSel = document.getElementById('editReassignSelect');
+  if (rBox && rSel) {
+    const others = state.machines.filter(x => x.id !== r.machineId);
+    if (others.length > 0) {
+      rSel.innerHTML = `<option value="">移動先の機種を選択...</option>` +
+        others.map(x => `<option value="${escapeHtml(x.id)}">${escapeHtml(x.name)}</option>`).join('');
+      rBox.classList.add('show');
+    } else {
+      rBox.classList.remove('show');
+    }
+  }
   window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function applyEditReassign() {
+  if (!editingRecordId) return;
+  const sel = document.getElementById('editReassignSelect');
+  const newMid = sel ? sel.value : '';
+  if (!newMid) {
+    showToast('移動先の機種を選択してください');
+    return;
+  }
+  const targetId = editingRecordId;
+  reassignRecordMachine(targetId, newMid);
+  cancelEditRecord();
 }
 
 function cancelEditRecord() {
   editingRecordId = null;
   document.getElementById('formTitle').textContent = '台情報登録';
   document.getElementById('cancelEditBtn').style.display = 'none';
+  const rBox = document.getElementById('editReassignBox');
+  if (rBox) rBox.classList.remove('show');
   document.getElementById('inUnit').value = '';
   document.getElementById('inGames').value = '';
   document.getElementById('inBig').value = '';
@@ -2806,11 +2960,6 @@ function renderDayRecords() {
     return;
   }
 
-  const moveOpts = `<option value="">機種変更...</option>` + state.machines
-    .filter(x => x.id !== mid)
-    .map(x => `<option value="${escapeHtml(x.id)}">${escapeHtml(x.name)}</option>`)
-    .join('');
-
   tbody.innerHTML = rows.map(r => {
     const ev = evalRecord(r, m);
     let probTxt = '-';
@@ -2829,9 +2978,10 @@ function renderDayRecords() {
       <td class="${signClass(r.diff)}">${fmtSign(r.diff)}</td>
       <td><span class="badge ${ev.status}">${ev.label}</span>${unfTag}</td>
       <td>
-        <select class="reassign-sel" onchange="reassignRecordMachine('${r.id}', this.value)">${moveOpts}</select>
-        <button type="button" class="small" onclick="editRecord('${r.id}')">編集</button>
-        <button type="button" class="small danger" onclick="deleteRecord('${r.id}')">削</button>
+        <span class="row-act-wrap">
+          <button type="button" class="row-act-btn" onclick="editRecord('${r.id}')">編集</button>
+          <button type="button" class="row-act-btn danger" onclick="deleteRecord('${r.id}')">削除</button>
+        </span>
       </td>
     </tr>`;
   }).join('');
@@ -3345,7 +3495,10 @@ function renderBaseTab() {
   const dateHeat = document.getElementById('dateTailHeatmap');
 
   if (scopeRecs.length === 0) {
-    alertEl.innerHTML = '<div class="alert info">対象期間・条件のデータがありません。「1. データ入力」または「サンプル」から追加してください。</div>';
+    const smpBtn = state.records.length === 0
+      ? ' <button type="button" class="small primary" style="margin-left:6px;" onclick="loadSampleData(false)">検証用サンプルを投入</button>'
+      : '';
+    alertEl.innerHTML = `<div class="alert info">対象期間・条件のデータがありません。「1. データ入力」または「データ管理」から追加してください。${smpBtn}</div>`;
     dtBody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:12px;">データなし</td></tr>';
     wdBody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:12px;">データなし</td></tr>';
     dateHeat.innerHTML = '';
@@ -4353,7 +4506,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.11.0',
+    version: '2.14.0',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
@@ -4473,7 +4626,7 @@ function executeFullBundleRestore() {
 }
 
 // === サンプルデータ投入・削除・初期化（確認ダイアログ付き） ===
-function loadSampleData() {
+function loadSampleData(fromModal = false) {
   if (!confirm('検証用のサンプル店舗データ（Aタイプ5日×8台＋AT機5日×6台・不発台・島配置・特定日ルール込）を投入しますか？\n※既存の店舗データは消えず、専用サンプル店舗へ追加されます。')) return;
   const sid = 'smp_store_1';
   if (!state.stores.some(s => s.id === sid)) {
@@ -4560,6 +4713,7 @@ function loadSampleData() {
   document.getElementById('inDate').value = days[days.length - 1].d;
   onInputDateChange();
   refreshAllViews();
+  if (fromModal) closeDataModal();
   showToast(atMach
     ? `検証用サンプルデータ（${jugg.name}＋${atMach.name}・不発台・島配置込）を投入しました`
     : '検証用サンプルデータ（5日×8台・島配置込）を投入しました');
@@ -4642,6 +4796,26 @@ applyAutoDayType('inDate', 'inDayType', 'autoDayTypeHint');
 applyAutoDayType('predDate', 'predDayType', 'predAutoHint');
 checkIncomingHandoff();
 refreshAllViews();
+
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const order = [
+    ['machinePickerModal', closeMachinePicker],
+    ['glossaryModal', closeGlossary],
+    ['storeManageModal', closeStoreManageModal],
+    ['machineManageModal', closeMachineManageModal],
+    ['mergeMachineModal', closeMergeMachineModal],
+    ['addStoreModal', closeAddStoreModal],
+    ['addMachineModal', closeAddMachineModal],
+    ['specialRuleModal', closeSpecialRuleModal],
+    ['islandModal', closeIslandModal],
+    ['dataModal', closeDataModal]
+  ];
+  for (const [id, fn] of order) {
+    const el = document.getElementById(id);
+    if (el && el.classList.contains('open')) { fn(); break; }
+  }
+});
 
 if ('serviceWorker' in navigator && !IS_TEST_ENV) {
   window.addEventListener('load', () => {

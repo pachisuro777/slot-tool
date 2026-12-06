@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>実戦収支＆期待値検証ログ v2.13.0</title>
+<title>実戦収支＆期待値検証ログ v2.14.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -517,11 +517,10 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>実戦収支ログ</h1>
-      <span class="ver-badge">v2.13.0</span>
+      <span class="ver-badge">v2.14.0</span>
     </div>
     <div class="header-right">
-      <button type="button" class="small" onclick="loadSampleLogs()">サンプル</button>
-      <button type="button" class="small" onclick="openDataModal()">データ管理</button>
+      <button type="button" class="small primary" onclick="openDataModal()">データ管理</button>
       <a class="help-link" href="help.html">ガイド</a>
     </div>
   </div>
@@ -1005,7 +1004,7 @@
 </div>
 
 <footer>
-  実戦収支＆期待値検証ログ v2.13.0 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
+  実戦収支＆期待値検証ログ v2.14.0 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
 </footer>
 
 <!-- 機種検索ピッカーモーダル -->
@@ -1086,6 +1085,37 @@
   </div>
 </div>
 
+<!-- 貯メダル換金・精算モーダル -->
+<div id="cashoutModal" class="modal-backdrop" onclick="if(event.target===this)closeCashoutModal()">
+  <div class="modal" style="max-width:420px;">
+    <h2><span id="coTitle">貯メダルの換金・精算</span><button type="button" class="small" onclick="closeCashoutModal()">閉じる</button></h2>
+    <div class="storage-info" id="coStoreInfo"></div>
+    <div class="field" style="margin-bottom:8px;">
+      <label>
+        <span>換金・精算する枚数 (枚)</span>
+        <button type="button" class="inline-act-btn green" onclick="fillAllCashoutMedals()">全額入力</button>
+      </label>
+      <input type="number" id="coMedalsInput" inputmode="numeric" placeholder="例: 1000" oninput="updateCashoutPreview()">
+    </div>
+    <div id="coErrMsg" style="font-size:12px;color:#fca5a5;min-height:16px;margin-bottom:6px;"></div>
+    <div class="live-preview" style="grid-template-columns: repeat(2, 1fr); margin-top:4px;">
+      <div class="lp-item">
+        <div class="lp-lbl">換金目安</div>
+        <div class="lp-val num-pos" id="coPreviewYen">-</div>
+      </div>
+      <div class="lp-item">
+        <div class="lp-lbl">精算後の残高</div>
+        <div class="lp-val" style="color:var(--accent);" id="coPreviewRemain">-</div>
+      </div>
+    </div>
+    <p style="font-size:11px;color:var(--muted);margin:8px 0 0 0;">※台帳残高からの精算のみを行い、トータル実戦収支へは二重計上しません。</p>
+    <div class="btn-row">
+      <button type="button" onclick="closeCashoutModal()">キャンセル</button>
+      <button type="button" class="warn" id="coSubmitBtn" onclick="executeCashoutModal()">精算を実行する</button>
+    </div>
+  </div>
+</div>
+
 <!-- データ管理モーダル -->
 <div id="dataModal" class="modal-backdrop" onclick="if(event.target===this)closeDataModal()">
   <div class="modal">
@@ -1098,8 +1128,11 @@
       <button class="success" onclick="triggerImport('merge')">収支JSONをマージ読み込み</button>
       <button class="success" onclick="triggerImport('replace')">収支JSONを上書き復元</button>
       <input type="file" id="importFile" accept=".json,application/json" style="display:none;" onchange="handleImportJSON(event)">
-      <button onclick="deleteSampleLogs()">検証用サンプルログのみ削除</button>
-      <button class="danger" onclick="clearAllLogs()">個人収支データを全削除</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button type="button" onclick="loadSampleLogs(true)">検証用サンプル投入</button>
+        <button type="button" onclick="deleteSampleLogs()">サンプルのみ削除</button>
+      </div>
+      <button type="button" class="danger" onclick="clearAllLogs()">個人収支データを全削除</button>
     </div>
 
     <!-- 全ツール一括バックアップ＆選択復元 -->
@@ -1235,6 +1268,7 @@ let favMachineNorms = new Set();
 let renderedPickerMachines = [];
 let bankModalStoreCandidates = [];
 let currentReplayRemFill = 0;
+let cashoutTargetStore = '';
 let pendingFullBundle = null;
 
 const _now = new Date();
@@ -1801,15 +1835,68 @@ function cashoutBankEntry(storeName) {
     showToast('残高が0枚のため精算できません');
     return;
   }
-  const str = prompt(`「${storeName}」の貯メダル（現在 ${curBal.toLocaleString()}枚）から換金・精算する枚数を入力してください:`, String(curBal));
-  if (str === null) return;
-  const take = Math.round(Number(str));
-  if (isNaN(take) || take <= 0) {
-    alert('1以上の枚数を入力してください');
+  cashoutTargetStore = storeName;
+  const rate = Number(entry.exchangeRate) || 52;
+  document.getElementById('coTitle').textContent = `貯メダル換金｜${storeName}`;
+  document.getElementById('coStoreInfo').innerHTML =
+    `現在残高: <strong style="color:var(--accent);">${curBal.toLocaleString()}枚</strong> ／ 交換率: <strong>${rate}枚/千円</strong>`;
+  document.getElementById('coMedalsInput').value = String(curBal);
+  updateCashoutPreview();
+  document.getElementById('cashoutModal').classList.add('open');
+}
+
+function closeCashoutModal() {
+  cashoutTargetStore = '';
+  document.getElementById('cashoutModal').classList.remove('open');
+}
+
+function fillAllCashoutMedals() {
+  if (!cashoutTargetStore || !logState.medalBank || !logState.medalBank[cashoutTargetStore]) return;
+  const curBal = Number(logState.medalBank[cashoutTargetStore].balance) || 0;
+  document.getElementById('coMedalsInput').value = String(curBal);
+  updateCashoutPreview();
+}
+
+function updateCashoutPreview() {
+  const errEl = document.getElementById('coErrMsg');
+  const yenEl = document.getElementById('coPreviewYen');
+  const remEl = document.getElementById('coPreviewRemain');
+  const btn = document.getElementById('coSubmitBtn');
+  const entry = cashoutTargetStore && logState.medalBank ? logState.medalBank[cashoutTargetStore] : null;
+  if (!entry) return;
+  const curBal = Number(entry.balance) || 0;
+  const rate = Number(entry.exchangeRate) || 52;
+  const raw = document.getElementById('coMedalsInput').value.trim();
+  const take = Math.round(Number(raw));
+
+  if (raw === '' || !isFinite(take) || take <= 0) {
+    errEl.textContent = '1以上の枚数を入力してください。';
+    yenEl.textContent = '-';
+    remEl.textContent = `${curBal.toLocaleString()}枚`;
+    btn.disabled = true;
     return;
   }
   if (take > curBal) {
-    alert(`現在残高（${curBal.toLocaleString()}枚）を超えています`);
+    errEl.textContent = `現在残高（${curBal.toLocaleString()}枚）を超えています。`;
+    yenEl.textContent = '-';
+    remEl.textContent = '-';
+    btn.disabled = true;
+    return;
+  }
+  errEl.textContent = '';
+  const yen = Math.round((take / rate) * 1000);
+  yenEl.textContent = `約${yen.toLocaleString()}円`;
+  remEl.textContent = `${(curBal - take).toLocaleString()}枚`;
+  btn.disabled = false;
+}
+
+function executeCashoutModal() {
+  const entry = cashoutTargetStore && logState.medalBank ? logState.medalBank[cashoutTargetStore] : null;
+  if (!entry) return;
+  const curBal = Number(entry.balance) || 0;
+  const take = Math.round(Number(document.getElementById('coMedalsInput').value));
+  if (!isFinite(take) || take <= 0 || take > curBal) {
+    updateCashoutPreview();
     return;
   }
   const rate = Number(entry.exchangeRate) || 52;
@@ -1819,6 +1906,7 @@ function cashoutBankEntry(storeName) {
   saveLogState();
   updateLivePreview();
   refreshViews();
+  closeCashoutModal();
   showToast(`${take.toLocaleString()}枚を精算（目安 約${yen.toLocaleString()}円）／残高 ${entry.balance.toLocaleString()}枚`);
 }
 
@@ -2742,7 +2830,7 @@ function saveLog(carryNext = false) {
   }
 }
 
-function loadSampleLogs() {
+function loadSampleLogs(fromModal = false) {
   if (!confirm('検証用のサンプル実戦データ（5件・貯メダル残高連動）を投入しますか？\n※既存の記録は消えず、サンプル分（ID: smp_log_）のみ追加されます。')) return;
   try {
     loadSharedData();
@@ -2783,6 +2871,7 @@ function loadSampleLogs() {
     saveLogState();
     populateDatalists();
     refreshViews();
+    if (fromModal) closeDataModal();
     switchTab('stats');
     showToast('検証用サンプルログ（5件）を読み込みました');
   } catch (e) {
@@ -2961,7 +3050,10 @@ function renderHistory() {
   document.getElementById('historyCount').textContent = `${list.length}件 / ${dayOrder.length}日`;
   const wrap = document.getElementById('historyList');
   if (list.length === 0) {
-    wrap.innerHTML = '<div class="alert info">該当する実戦履歴がありません。右上の「サンプル」から動作確認用データを読み込めます。</div>';
+    const smpBtn = logState.logs.length === 0
+      ? ' <button type="button" class="small primary" style="margin-left:6px;" onclick="loadSampleLogs(false)">検証用サンプルを投入</button>'
+      : '';
+    wrap.innerHTML = `<div class="alert info">該当する実戦履歴がありません。「1. 実戦登録」または「データ管理」から追加できます。${smpBtn}</div>`;
     return;
   }
 
@@ -3067,7 +3159,10 @@ function renderStats() {
   renderMedalBankCard();
 
   if (logs.length === 0) {
-    alertEl.innerHTML = '<div class="alert info">該当する実戦ログがありません。「1. 実戦登録」または右上の「サンプル」からデータを追加してください。</div>';
+    const smpBtn = logState.logs.length === 0
+      ? ' <button type="button" class="small primary" style="margin-left:6px;" onclick="loadSampleLogs(false)">検証用サンプルを投入</button>'
+      : '';
+    alertEl.innerHTML = `<div class="alert info">該当する実戦ログがありません。「1. 実戦登録」または「データ管理」から追加してください。${smpBtn}</div>`;
     document.getElementById('summaryBoxes').innerHTML = '';
     document.getElementById('dualChartWrap').innerHTML = '<div style="text-align:center;color:var(--muted);padding:18px;font-size:12px;">データなし</div>';
     document.getElementById('quadrantGrid').innerHTML = '';
@@ -4161,7 +4256,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.9.0',
+    version: '2.14.0',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
@@ -4365,6 +4460,21 @@ populateDatalists();
 resetForm();
 checkHandoffParams();
 refreshViews();
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const order = [
+    ['machinePickerModal', closeMachinePicker],
+    ['glossaryModal', closeGlossary],
+    ['cashoutModal', closeCashoutModal],
+    ['bankModal', closeBankModal],
+    ['dataModal', closeDataModal]
+  ];
+  for (const [id, fn] of order) {
+    const el = document.getElementById(id);
+    if (el && el.classList.contains('open')) { fn(); break; }
+  }
+});
+
 if ('serviceWorker' in navigator && !IS_TEST_ENV) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('SW register failed:', e));
