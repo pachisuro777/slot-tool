@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>狙い台予測分析ツール v2.8.0</title>
+<title>狙い台予測分析ツール v2.9.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -478,6 +478,7 @@
   }
 </style>
 <script src="machines-data.js"></script>
+<script src="tuning-config.js"></script>
 <script src="ocr-engine.js"></script>
 </head>
 <body>
@@ -486,7 +487,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析</h1>
-      <span class="ver-badge">v2.8.0</span>
+      <span class="ver-badge">v2.9.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="loadSampleData()">サンプル</button>
@@ -941,7 +942,7 @@
 </div>
 
 <footer>
-  狙い台予測分析ツール v2.8.0 ｜ データは端末ブラウザ内（localStorage）に保存されます
+  狙い台予測分析ツール v2.9.0 ｜ データは端末ブラウザ内（localStorage）に保存されます
 </footer>
 
 <!-- 機種ピッカーモーダル -->
@@ -1272,6 +1273,21 @@ const FULL_BUNDLE_TYPE_ALT = 'neraidai_slot_tools_full_bundle_v1';
 
 const DEFAULT_MACHINES_LIST = (window.SlotMachinesData && window.SlotMachinesData.PREDICTOR_DEFAULTS) || [];
 const JUGGLER_BASE_SPECS = (window.SlotMachinesData && window.SlotMachinesData.JUGGLER_BASE_SPECS) || {};
+const DEFAULT_TUNING_PRED = {
+  smoothTailPosWeight: 5,
+  smoothUnitWeight: 4,
+  smoothPrevWeight: 4,
+  diffShrinkK: 3,
+  weightUnitRate: 34,
+  weightTail: 14,
+  weightPos: 10,
+  weightUnfired: 12,
+  weightSue: 10,
+  weightAge: 8
+};
+const TUNING_PRED = (window.SlotTuningConfig && window.SlotTuningConfig.loadEffectiveConfig)
+  ? window.SlotTuningConfig.loadEffectiveConfig(IS_TEST_ENV).config.pred
+  : { ...DEFAULT_TUNING_PRED };
 
 const DAY_TYPE_LABELS = {
   normal: '通常日',
@@ -3732,7 +3748,7 @@ function renderTrendTab() {
     if (b.n === 0) return `<tr><td>${b.k}</td><td>0台</td><td>-</td><td>-</td><td>-</td></tr>`;
     const avg = b.diff / b.n;
     const rel = getReliabilityMeta(b.valid);
-    const smPct = b.valid > 0 ? (calcSmoothedRate(b.high, b.valid, basePriorRate, 5) * 100).toFixed(0) : null;
+    const smPct = b.valid > 0 ? (calcSmoothedRate(b.high, b.valid, basePriorRate, TUNING_PRED.smoothTailPosWeight) * 100).toFixed(0) : null;
     const hr = b.valid > 0
       ? `${(b.high / b.valid * 100).toFixed(0)}% <span style="color:var(--accent);font-size:10px;">(補正${smPct}%)</span>`
       : '-';
@@ -3759,7 +3775,7 @@ function renderTrendTab() {
   });
 
   tailHeat.innerHTML = Object.values(tails).map(b => {
-    const smRate = b.valid > 0 ? (calcSmoothedRate(b.high, b.valid, basePriorRate, 5) * 100) : null;
+    const smRate = b.valid > 0 ? (calcSmoothedRate(b.high, b.valid, basePriorRate, TUNING_PRED.smoothTailPosWeight) * 100) : null;
     const rel = getReliabilityMeta(b.valid);
     let bg = 'var(--bg)', border = 'var(--border)';
     if (smRate !== null) {
@@ -3775,14 +3791,14 @@ function renderTrendTab() {
   }).join('');
 
   const tailRows = Object.values(tails).filter(b => b.n > 0).sort((a, b) => {
-    const ha = a.valid > 0 ? calcSmoothedRate(a.high, a.valid, basePriorRate, 5) : -1;
-    const hb = b.valid > 0 ? calcSmoothedRate(b.high, b.valid, basePriorRate, 5) : -1;
+    const ha = a.valid > 0 ? calcSmoothedRate(a.high, a.valid, basePriorRate, TUNING_PRED.smoothTailPosWeight) : -1;
+    const hb = b.valid > 0 ? calcSmoothedRate(b.high, b.valid, basePriorRate, TUNING_PRED.smoothTailPosWeight) : -1;
     return hb - ha || b.n - a.n;
   });
   tailBody.innerHTML = tailRows.map(b => {
     const dVal = isAT ? calcMedian(b.diffs) : (b.diffs.reduce((s, v) => s + v, 0) / b.n);
     const rel = getReliabilityMeta(b.valid);
-    const smPct = b.valid > 0 ? (calcSmoothedRate(b.high, b.valid, basePriorRate, 5) * 100).toFixed(0) : null;
+    const smPct = b.valid > 0 ? (calcSmoothedRate(b.high, b.valid, basePriorRate, TUNING_PRED.smoothTailPosWeight) * 100).toFixed(0) : null;
     const hr = b.valid > 0
       ? `${(b.high / b.valid * 100).toFixed(0)}% <span style="color:var(--accent);font-size:10px;">(補正${smPct}%・${b.high}/${b.valid})</span>`
       : '-';
@@ -3908,7 +3924,7 @@ function renderPredictTab() {
     const tRecs = recs.filter(r => Math.abs(r.unit) % 10 === i);
     const v = tRecs.filter(r => evalRecord(r, m).status !== 'short');
     const h = v.filter(r => evalRecord(r, m).status === 'high').length;
-    tailHighRate[i] = v.length >= 2 ? calcSmoothedRate(h, v.length, basePriorRate, 5) : 0;
+    tailHighRate[i] = v.length >= 2 ? calcSmoothedRate(h, v.length, basePriorRate, TUNING_PRED.smoothTailPosWeight) : 0;
     tailMeta[i] = { h, n: v.length };
   }
 
@@ -3923,7 +3939,7 @@ function renderPredictTab() {
     const pRecs = recs.filter(r => getUnitPosition(r.unit, ranges, minU, maxU) === pos);
     const v = pRecs.filter(r => evalRecord(r, m).status !== 'short');
     const h = v.filter(r => evalRecord(r, m).status === 'high').length;
-    posHighRate[pos] = v.length >= 2 ? calcSmoothedRate(h, v.length, basePriorRate, 5) : 0;
+    posHighRate[pos] = v.length >= 2 ? calcSmoothedRate(h, v.length, basePriorRate, TUNING_PRED.smoothTailPosWeight) : 0;
   });
 
   const prevDate = addDays(predDate, -1);
@@ -3942,18 +3958,18 @@ function renderPredictTab() {
     else if (pev.status === 'low') { ageN++; if (cev.status === 'high') ageH++; }
     if (pr.diff < 0) { negN++; if (cev.status === 'high') negH++; }
   });
-  const sueRate = sueN >= 2 ? calcSmoothedRate(sueH, sueN, basePriorRate, 4) : 0;
-  const ageRate = ageN >= 2 ? calcSmoothedRate(ageH, ageN, basePriorRate, 4) : 0;
-  const negRate = negN >= 2 ? calcSmoothedRate(negH, negN, basePriorRate, 4) : 0;
+  const sueRate = sueN >= 2 ? calcSmoothedRate(sueH, sueN, basePriorRate, TUNING_PRED.smoothPrevWeight) : 0;
+  const ageRate = ageN >= 2 ? calcSmoothedRate(ageH, ageN, basePriorRate, TUNING_PRED.smoothPrevWeight) : 0;
+  const negRate = negN >= 2 ? calcSmoothedRate(negH, negN, basePriorRate, TUNING_PRED.smoothPrevWeight) : 0;
 
   const ranked = allUnits.map(unit => {
     const uRecs = recs.filter(r => r.unit === unit);
     const valid = uRecs.filter(r => evalRecord(r, m).status !== 'short');
     const highCnt = valid.filter(r => evalRecord(r, m).status === 'high').length;
     // 少数データ過信防止：ベイズ平滑化（疑似標本4台・差枚は n/(n+3) で縮小）
-    const uSmoothedRate = valid.length > 0 ? calcSmoothedRate(highCnt, valid.length, basePriorRate, 4) : basePriorRate;
+    const uSmoothedRate = valid.length > 0 ? calcSmoothedRate(highCnt, valid.length, basePriorRate, TUNING_PRED.smoothUnitWeight) : basePriorRate;
     const avgDiff = uRecs.reduce((s, r) => s + r.diff, 0) / uRecs.length;
-    const shrunkDiff = avgDiff * (uRecs.length / (uRecs.length + 3));
+    const shrunkDiff = avgDiff * (uRecs.length / (uRecs.length + TUNING_PRED.diffShrinkK));
     const rel = getReliabilityMeta(valid.length);
 
     const tail = Math.abs(unit) % 10;
@@ -3964,18 +3980,18 @@ function renderPredictTab() {
     let score = 45;
     const reasons = [];
 
-    score += (uSmoothedRate - basePriorRate) * 34 + (highCnt > 0 ? uSmoothedRate * 10 : 0);
+    score += (uSmoothedRate - basePriorRate) * TUNING_PRED.weightUnitRate + (highCnt > 0 ? uSmoothedRate * 10 : 0);
     if (highCnt > 0) reasons.push(`台実績:高挙動${highCnt}/${valid.length}(補正${(uSmoothedRate * 100).toFixed(0)}%)`);
 
     score += Math.max(-10, Math.min(12, shrunkDiff / 180));
     reasons.push(`平均${fmtSign(avgDiff, '枚')}`);
 
     if (tailHighRate[tail] >= Math.max(0.28, basePriorRate + 0.08)) {
-      score += tailHighRate[tail] * 14;
+      score += tailHighRate[tail] * TUNING_PRED.weightTail;
       reasons.push(`末尾${tail}強い(補正${(tailHighRate[tail] * 100).toFixed(0)}%・${tailMeta[tail].h}/${tailMeta[tail].n})`);
     }
     if (posHighRate[pos] >= Math.max(0.28, basePriorRate + 0.08)) {
-      score += posHighRate[pos] * 10;
+      score += posHighRate[pos] * TUNING_PRED.weightPos;
       reasons.push(`${pos}傾向良好(補正${(posHighRate[pos] * 100).toFixed(0)}%)`);
     }
     const cHits = cl.unitClusterHits[unit] || 0;
@@ -3987,13 +4003,13 @@ function renderPredictTab() {
 
     if (prevEv) {
       if (prevEv.unfired) {
-        score += 12;
+        score += TUNING_PRED.weightUnfired;
         reasons.push(`前日不発高挙動(${fmtSign(prevRec.diff)})`);
       } else if (prevEv.status === 'high' && sueRate >= 0.30) {
-        score += 10;
+        score += TUNING_PRED.weightSue;
         reasons.push('前日高挙動×据え置き傾向');
       } else if (prevEv.status === 'low' && ageRate >= 0.30) {
-        score += 8;
+        score += TUNING_PRED.weightAge;
         reasons.push('前日低挙動×上げ傾向');
       }
       if (prevRec.diff < -500 && negRate >= 0.28) {
@@ -4291,7 +4307,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.8.0',
+    version: '2.9.0',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
@@ -4568,6 +4584,9 @@ if (!DEFAULT_MACHINES_LIST.length) {
 }
 
 applyTestEnvUI();
+if (window.SlotTuningConfig && window.SlotTuningConfig.initAdminEntry) {
+  window.SlotTuningConfig.initAdminEntry(IS_TEST_ENV);
+}
 loadFavMachines();
 loadState();
 populateSelectors();

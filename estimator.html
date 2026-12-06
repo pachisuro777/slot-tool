@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>設定期待度計算ツール v2.8.0</title>
+<title>設定期待度計算ツール v2.9.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -745,6 +745,7 @@
   }
 </style>
 <script src="machines-data.js"></script>
+<script src="tuning-config.js"></script>
 <script src="ocr-engine.js"></script>
 <script src="qr-engine.js"></script>
 </head>
@@ -754,7 +755,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>設定期待度計算</h1>
-      <span class="ver-badge">v2.8.0</span>
+      <span class="ver-badge">v2.9.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="openOcrEstModal()">📷Judge</button>
@@ -1035,7 +1036,7 @@
 </div>
 
 <footer>
-  多機種対応・設定期待度計算ツール v2.8.0 ｜ 入力値・カスタム機種は端末内へ自動保存されます
+  多機種対応・設定期待度計算ツール v2.9.0 ｜ 入力値・カスタム機種は端末内へ自動保存されます
 </footer>
 
 <div id="machinePickerModal" class="modal-backdrop" onclick="if(event.target===this)closeMachinePicker()">
@@ -1356,6 +1357,21 @@ const SLOT_NAMES = ['Slot A', 'Slot B', 'Slot C'];
 const REQUIRED_PRIMARY_IDS = ['games', 'big', 'reg', 'atHit', 'bonus'];
 
 const MACHINES = (window.SlotMachinesData && window.SlotMachinesData.MACHINES) || {};
+const DEFAULT_TUNING_EST = {
+  earlyStrictAlpha: 0.20,
+  earlyEventAlpha: 0.10,
+  earlyCutoffCombP: 0.08,
+  earlyCutoffRegP: 0.05,
+  earlyCutoffRegCombCap: 0.25,
+  estGrapeWeight: 0.60,
+  goodGrapeHoldLbf: 0.45,
+  atSigmaMild: 0.65,
+  atSigmaStandard: 0.90,
+  atSigmaWild: 1.25
+};
+const TUNING_EST = (window.SlotTuningConfig && window.SlotTuningConfig.loadEffectiveConfig)
+  ? window.SlotTuningConfig.loadEffectiveConfig(IS_TEST_ENV).config.est
+  : { ...DEFAULT_TUNING_EST };
 
 const GLOSSARY = {
   payout: {
@@ -3307,7 +3323,7 @@ function computePosteriorFor(m, priorArr, allowedSettings, addNoBonusGames, srcI
         if (myGames > 0 && grape !== null) {
           lp += logBinomLik(grape, myGames, pGrape);
         } else if (estG) {
-          lp += 0.6 * logBinomLik(estG.count, baseGames, pGrape);
+          lp += TUNING_EST.estGrapeWeight * logBinomLik(estG.count, baseGames, pGrape);
         }
       }
     } else if (m.mode === 'custom_a') {
@@ -3505,7 +3521,7 @@ function computeFactorContributions(m, srcInputs, cherryAcc, simpleOnly) {
       if (myGames > 0 && grape !== null) {
         pushFactor('grape', '実測ブドウ', grape > 0 ? `1/${(myGames / grape).toFixed(2)}` : '0回', i => logBinomLik(grape, myGames, 1 / gD[i]));
       } else if (estG) {
-        pushFactor('grape', '逆算ブドウ', `1/${estG.denom.toFixed(2)}`, i => 0.6 * logBinomLik(estG.count, games, 1 / gD[i]));
+        pushFactor('grape', '逆算ブドウ', `1/${estG.denom.toFixed(2)}`, i => TUNING_EST.estGrapeWeight * logBinomLik(estG.count, games, 1 / gD[i]));
       }
     }
   } else if (m.mode === 'custom_a') {
@@ -3723,8 +3739,8 @@ function computeATypeEarlyEval(m, games, srcInputs, expPayout, borderPayout, isC
   const pValComb = highIdxs.reduce((acc, i) => acc + binomCdf(big + reg, games, 1 / bigD[i] + 1 / regD[i]), 0) / highIdxs.length;
   const pValReg = highIdxs.reduce((acc, i) => acc + binomCdf(reg, games, 1 / regD[i]), 0) / highIdxs.length;
 
-  const isGoodGrapeHold = (m.mode === 'juggler' && typeof grapeLbf === 'number' && grapeLbf >= 0.45);
-  const weakBonus = (pValComb < 0.08) || (pValReg < 0.05 && pValComb < 0.25);
+  const isGoodGrapeHold = (m.mode === 'juggler' && typeof grapeLbf === 'number' && grapeLbf >= TUNING_EST.goodGrapeHoldLbf);
+  const weakBonus = (pValComb < TUNING_EST.earlyCutoffCombP) || (pValReg < TUNING_EST.earlyCutoffRegP && pValComb < TUNING_EST.earlyCutoffRegCombCap);
   const isEarlyCutoff = (expPayout < borderPayout) && weakBonus && !isGoodGrapeHold;
 
   return { pValComb, pValReg, weakBonus, isGoodGrapeHold, isEarlyCutoff };
@@ -3779,7 +3795,7 @@ function renderEarlyAnalysisBox(m, effPreset, expPayout, borderPayout, games, ea
 
   // 1. 残り検証コスト＆高設定下側確率（500G以上）
   const pCombTxt = earlyEval ? `${(earlyEval.pValComb * 100).toFixed(1)}%` : '500G〜算出';
-  const pCombCls = earlyEval ? (earlyEval.pValComb < 0.08 ? 'num-neg' : (earlyEval.pValComb < 0.2 ? 'num-warn' : 'num-pos')) : '';
+  const pCombCls = earlyEval ? (earlyEval.pValComb < TUNING_EST.earlyCutoffCombP ? 'num-neg' : (earlyEval.pValComb < 0.2 ? 'num-warn' : 'num-pos')) : '';
   const pRegSub = earlyEval ? `REG単独下側: ${(earlyEval.pValReg * 100).toFixed(1)}%` : 'BIG・REG入力で算出';
 
   html += `
@@ -3834,8 +3850,9 @@ function renderEarlyAnalysisBox(m, effPreset, expPayout, borderPayout, games, ea
       m.settings.forEach((s, i) => { if (s >= 5) highIdxs.push(i); });
       if (highIdxs.length === 0) highIdxs.push(m.settings.length - 1);
       const lowIdxs = m.settings.length >= 2 ? [0, 1] : [0];
-      const alphaTarget = (effPreset === 'strict') ? 0.20 : 0.10;
-      const modeTag = (effPreset === 'strict') ? '通常日・損切優先 (誤捨て≦20%枠)' : '特定日・慎重 (誤捨て≦10%枠)';
+      const alphaTarget = (effPreset === 'strict') ? TUNING_EST.earlyStrictAlpha : TUNING_EST.earlyEventAlpha;
+      const alphaPct = Math.round(alphaTarget * 100);
+      const modeTag = (effPreset === 'strict') ? `通常日・損切優先 (誤捨て≦${alphaPct}%枠)` : `特定日・慎重 (誤捨て≦${alphaPct}%枠)`;
       const cps = [1000, 1500].filter(cp => cp > games);
 
       cps.forEach(cpG => {
@@ -4201,7 +4218,7 @@ function runAtMonteCarlo() {
   const tyManual = tyRaw !== '' && Number(tyRaw) > 0 ? Number(tyRaw) : null;
   const remG = Math.max(200, Math.min(9000, Number(document.getElementById('atMcRemGames').value) || 2000));
   const volKey = document.getElementById('atMcVol').value || 'standard';
-  const sigma = volKey === 'mild' ? 0.65 : (volKey === 'wild' ? 1.25 : 0.90);
+  const sigma = volKey === 'mild' ? TUNING_EST.atSigmaMild : (volKey === 'wild' ? TUNING_EST.atSigmaWild : TUNING_EST.atSigmaStandard);
   const halfSig2 = 0.5 * sigma * sigma;
 
   const medalsPerG = 50 / coinHold;
@@ -5348,7 +5365,7 @@ function renderStatusShareCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v2.8.0 ｜ ベイズ推定による設定期待度', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v2.9.0 ｜ ベイズ推定による設定期待度', 38, H - 28);
 }
 
 function openShareStatusModal() {
@@ -5884,6 +5901,19 @@ if (!Object.keys(MACHINES).length) {
 }
 
 applyTestEnvUI();
+if (window.SlotTuningConfig && window.SlotTuningConfig.initAdminEntry) {
+  window.SlotTuningConfig.initAdminEntry(IS_TEST_ENV);
+}
+(function syncAtVolLabels() {
+  const sel = document.getElementById('atMcVol');
+  if (!sel) return;
+  const map = {
+    mild: `マイルド (σ=${TUNING_EST.atSigmaMild.toFixed(2)})`,
+    standard: `標準 (σ=${TUNING_EST.atSigmaStandard.toFixed(2)})`,
+    wild: `荒波 (σ=${TUNING_EST.atSigmaWild.toFixed(2)})`
+  };
+  Array.from(sel.options).forEach(opt => { if (map[opt.value]) opt.textContent = map[opt.value]; });
+})();
 loadUiMode();
 loadFavMachines();
 loadCustomMachines();

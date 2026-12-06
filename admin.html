@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>管理者チューニング＆診断 v2.9.0</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b1120">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-alt: #263348;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-dark: #0284c7;
+    --green: #22c55e;
+    --green-bg: rgba(34, 197, 94, 0.16);
+    --amber: #f59e0b;
+    --amber-bg: rgba(245, 158, 11, 0.16);
+    --red: #ef4444;
+    --red-bg: rgba(239, 68, 68, 0.16);
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    font-size: 14px; line-height: 1.5;
+    padding-bottom: 44px;
+  }
+  header {
+    background: #0b1120; border-bottom: 1px solid var(--border);
+    padding: 9px 12px; position: sticky; top: 0; z-index: 60;
+  }
+  .header-top {
+    max-width: 860px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .title-wrap { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 15px; font-weight: 700; white-space: nowrap; }
+  .ver-badge {
+    font-size: 10px; font-weight: 700; padding: 2px 6px;
+    border-radius: 999px; background: rgba(245, 158, 11, 0.2); color: #fde68a;
+    border: 1px solid rgba(245, 158, 11, 0.55); white-space: nowrap;
+  }
+  .test-badge {
+    font-size: 10px; font-weight: 800; padding: 2px 6px;
+    border-radius: 999px; background: rgba(239, 68, 68, 0.22); color: #fca5a5;
+    border: 1px solid rgba(239, 68, 68, 0.65); white-space: nowrap;
+  }
+  .header-right { display: flex; gap: 6px; align-items: center; margin-left: auto; }
+  .global-nav {
+    max-width: 860px; margin: 9px auto 0 auto;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  }
+  .gnav-item {
+    padding: 9px 6px; font-size: 12px; font-weight: 800; text-align: center;
+    border-radius: 9px; text-decoration: none;
+    background: linear-gradient(180deg, #2b3a52 0%, #1e293b 100%);
+    color: #cbd5e1; border: 1px solid #475569;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .gnav-item:active { opacity: 0.8; }
+
+  .container { max-width: 860px; margin: 0 auto; padding: 12px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px; margin-bottom: 12px;
+  }
+  .card h2 {
+    margin: 0 0 10px 0; font-size: 15px; color: var(--text);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+
+  button {
+    font-family: inherit; font-size: 12px; font-weight: 600;
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 7px 10px; cursor: pointer;
+    background: var(--card-alt); color: var(--text);
+    display: inline-flex; align-items: center; justify-content: center;
+    white-space: nowrap;
+  }
+  button:active { opacity: 0.75; }
+  button.primary { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
+  button.success { background: #15803d; border-color: var(--green); color: #fff; }
+  button.warn { background: #b45309; border-color: var(--amber); color: #fff; }
+  button.danger { background: #991b1b; border-color: var(--red); color: #fff; }
+  button.small { padding: 4px 8px; font-size: 11px; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  input {
+    width: 100%; min-width: 0; background: var(--bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; font-size: 14px; font-family: inherit;
+  }
+  input:focus { outline: none; border-color: var(--accent); }
+
+  .tabs {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;
+    margin-bottom: 12px;
+  }
+  .tab-btn {
+    padding: 10px 6px; font-size: 13px; text-align: center;
+    background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    border-radius: 8px; font-weight: 700;
+  }
+  .tab-btn.active { background: var(--accent-dark); color: #fff; border-color: var(--accent); }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .alert {
+    padding: 9px 11px; border-radius: 8px; margin-bottom: 10px;
+    font-size: 12px; border: 1px solid transparent; line-height: 1.5;
+  }
+  .alert.warn { background: var(--amber-bg); border-color: rgba(245,158,11,0.45); color: #fde68a; }
+  .alert.danger { background: var(--red-bg); border-color: rgba(239,68,68,0.45); color: #fecaca; }
+  .alert.info { background: rgba(56,189,248,0.12); border-color: rgba(56,189,248,0.35); color: #bae6fd; }
+  .alert.good { background: var(--green-bg); border-color: rgba(34,197,94,0.45); color: #bbf7d0; }
+
+  .gate-card {
+    max-width: 400px; margin: 36px auto; text-align: center;
+  }
+  .gate-pin {
+    max-width: 180px; margin: 12px auto; text-align: center;
+    font-size: 20px; font-weight: 800; letter-spacing: 0.25em;
+  }
+
+  .param-row {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 9px 10px; margin-bottom: 8px;
+  }
+  .param-row.modified {
+    border-color: rgba(245, 158, 11, 0.7); background: rgba(245, 158, 11, 0.07);
+  }
+  .param-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+  .param-lbl { font-size: 12px; font-weight: 700; color: var(--text); }
+  .param-meta { font-size: 10px; color: var(--muted); }
+  .param-input-wrap {
+    display: flex; align-items: center; gap: 6px; margin-top: 6px;
+  }
+  .param-input-wrap input { width: 110px; padding: 6px 8px; font-size: 14px; font-weight: 700; text-align: right; }
+  .param-desc { font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+  .mod-pill {
+    display: inline-block; font-size: 9px; font-weight: 800; padding: 1px 6px;
+    border-radius: 999px; background: var(--amber-bg); color: #fde68a;
+    border: 1px solid rgba(245, 158, 11, 0.5); margin-left: 4px;
+  }
+
+  .btn-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .btn-row button { flex: 1; min-width: 140px; padding: 10px; font-size: 12px; }
+
+  .quota-track {
+    height: 12px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 999px; overflow: hidden; margin: 6px 0;
+  }
+  .quota-fill { height: 100%; background: var(--accent); transition: width 0.2s; }
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 360px; }
+  th, td {
+    padding: 6px 6px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap;
+  }
+  th { color: var(--muted); font-weight: 600; font-size: 11px; }
+  th:first-child, td:first-child { text-align: left; }
+  .diag-list { margin: 6px 0 0 0; padding-left: 18px; font-size: 11px; color: var(--muted); line-height: 1.5; }
+  .num-pos { color: #4ade80; font-weight: 700; }
+  .num-neg { color: #f87171; font-weight: 700; }
+  .num-warn { color: #fbbf24; font-weight: 700; }
+
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: #0ea5e9; color: #fff; padding: 9px 16px; border-radius: 999px;
+    font-weight: 700; font-size: 13px; z-index: 200;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s;
+  }
+  .toast.show { opacity: 1; }
+  footer {
+    text-align: center; color: var(--muted); font-size: 11px;
+    margin-top: 20px; padding: 12px; border-top: 1px solid var(--border);
+  }
+</style>
+<script src="machines-data.js"></script>
+<script src="tuning-config.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="title-wrap">
+      <h1>管理者モード</h1>
+      <span class="ver-badge">ADMIN v2.9.0</span>
+    </div>
+    <div class="header-right">
+      <button type="button" class="small" id="logoutBtn" style="display:none;" onclick="logoutAdmin()">ロックして戻る</button>
+    </div>
+  </div>
+  <nav class="global-nav">
+    <a class="gnav-item" href="index.html">狙い台予測</a>
+    <a class="gnav-item" href="estimator.html">設定判別</a>
+    <a class="gnav-item" href="log.html">実戦収支</a>
+  </nav>
+</header>
+
+<div class="container">
+  <!-- PIN ゲート -->
+  <div id="authGate" class="card gate-card">
+    <h2 style="justify-content:center;">管理者認証（ソフトロック）</h2>
+    <p style="font-size:12px;color:var(--muted);margin:0 0 8px 0;">
+      管理者用 PIN を入力してください（タブを閉じると自動ロックされます）。
+    </p>
+    <input type="password" id="pinInput" class="gate-pin" inputmode="numeric" maxlength="12" placeholder="••••" onkeydown="if(event.key==='Enter')submitPin()">
+    <div id="pinErr" style="font-size:12px;color:#fca5a5;min-height:18px;margin-top:4px;"></div>
+    <div class="btn-row" style="max-width:240px;margin:10px auto 0 auto;">
+      <button type="button" class="primary" onclick="submitPin()">認証して開く</button>
+    </div>
+  </div>
+
+  <!-- 管理者本体 -->
+  <div id="adminMain" style="display:none;">
+    <div id="overrideStatusBanner"></div>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-tab="tuning" onclick="switchAdminTab('tuning')">1. パラメータ微調整</button>
+      <button type="button" class="tab-btn" data-tab="diag" onclick="switchAdminTab('diag')">2. データ診断＆保守</button>
+    </div>
+
+    <!-- タブ1：アルゴリズム微調整 -->
+    <section id="panel-tuning" class="panel active">
+      <div class="alert info">
+        <strong>2段階反映フロー:</strong> ①「この端末へテスト適用」で手元の計算結果を確認（仲間端末には影響なし）→ ②確定後に「<code>tuning-config.js</code> を書き出し」で保存し、GitHub Pages へ上書き配置すると仲間全員へ反映されます。全項目は自動で上下限クランプされます。
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>設定判別（estimator.html）パラメータ</span>
+          <button type="button" class="small" onclick="resetSectionInputs('est')">標準値へ戻す</button>
+        </h2>
+        <div id="estParamList"></div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>狙い台予測（index.html）パラメータ</span>
+          <button type="button" class="small" onclick="resetSectionInputs('pred')">標準値へ戻す</button>
+        </h2>
+        <div id="predParamList"></div>
+      </div>
+
+      <div class="card">
+        <h2>適用・配布（tuning-config.js 生成）</h2>
+        <div class="param-row" style="margin-bottom:10px;">
+          <div class="param-top">
+            <span class="param-lbl">書き出し用 PIN コード（空欄なら現行維持）</span>
+            <span class="param-meta">※静的ファイル内のソフトロック用</span>
+          </div>
+          <div class="param-input-wrap">
+            <input type="text" id="exportPinInput" inputmode="numeric" maxlength="12" placeholder="変更時のみ入力">
+          </div>
+        </div>
+        <div class="btn-row" style="margin-top:0;">
+          <button type="button" class="primary" onclick="applyTestOverride()">この端末へテスト適用</button>
+          <button type="button" class="warn" onclick="clearTestOverride()">オーバーライド解除</button>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="success" onclick="exportTuningConfigFile()">tuning-config.js を書き出し（配布用）</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- タブ2：読み取り専用データ診断＆PWA保守 -->
+    <section id="panel-diag" class="panel">
+      <div class="alert good">
+        <strong>読み取り専用診断モード:</strong> 下のストレージ診断・整合性チェックは端末内データの参照のみを行い、<strong>実戦ログや予測データを一切書き換えません</strong>。
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>localStorage 使用量診断</span>
+          <button type="button" class="small primary" onclick="runReadOnlyDiagnostics()">再診断</button>
+        </h2>
+        <div id="quotaSummary" style="font-size:12px;"></div>
+        <div class="quota-track"><div class="quota-fill" id="quotaFill" style="width:0%;"></div></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>領域 / キー</th>
+                <th>件数目安</th>
+                <th>サイズ</th>
+              </tr>
+            </thead>
+            <tbody id="storageTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>データ整合性チェック（読み取り専用）</h2>
+        <div id="integrityReport"></div>
+      </div>
+
+      <div class="card">
+        <h2>PWA キャッシュ保守</h2>
+        <p style="font-size:12px;color:var(--muted);margin:0 0 8px 0;">
+          更新反映トラブル時にブラウザの <code>CacheStorage</code> のみを削除して強制再読み込みします（<code>localStorage</code> 内の保存データは消えません）。
+        </p>
+        <div id="cacheListBox" style="font-size:12px;color:var(--muted);margin-bottom:8px;">確認中...</div>
+        <div class="btn-row" style="margin-top:0;">
+          <button type="button" class="warn" onclick="clearPwaCachesAndReload()">PWAキャッシュを削除して再読み込み</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<footer>
+  管理者チューニング＆診断ツール v2.9.0 ｜ テスト適用値はこの端末内のみに保存されます
+</footer>
+
+<div id="toast" class="toast"></div>
+<script>
+const IS_TEST_ENV = /\/test(\/|$)/i.test(window.location.pathname);
+const PREFIX = IS_TEST_ENV ? 'test_' : '';
+const PRED_KEY = PREFIX + 'neraidai_predictor_v1_data';
+const PRED_UNDO_KEY = PREFIX + 'neraidai_predictor_undo_v1';
+const LOG_KEY = PREFIX + 'neraidai_personal_log_v1_data';
+const LOG_UNDO_KEY = PREFIX + 'neraidai_personal_log_undo_v1';
+const EST_KEY = PREFIX + 'neraidai_estimator_draft_v1';
+const CUSTOM_KEY = PREFIX + 'neraidai_estimator_custom_machines_v1';
+const FAV_KEY = PREFIX + 'neraidai_fav_machines_v1';
+const UI_MODE_KEY = PREFIX + 'neraidai_ui_mode_v1';
+
+function escapeHtml(str) {
+  const a = '&';
+  return String(str === null || str === undefined ? '' : str).replace(/[&<>"']/g, s => ({
+    '&': a + 'amp;', '<': a + 'lt;', '>': a + 'gt;', '"': a + 'quot;', "'": a + '#39;'
+  }[s]));
+}
+
+function normStr(s) {
+  if (window.SlotMachinesData && window.SlotMachinesData.normalizeSearchText) {
+    return window.SlotMachinesData.normalizeSearchText(s);
+  }
+  return String(s || '')
+    .replace(/[０-９Ａ-Ｚａ-ｚ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60))
+    .replace(/[\s （）()・\-_]/g, '')
+    .toLowerCase();
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+function applyTestEnvUI() {
+  if (!IS_TEST_ENV) return;
+  document.title = '[TEST] ' + document.title;
+  const wrap = document.querySelector('.title-wrap');
+  if (wrap && !wrap.querySelector('.test-badge')) {
+    const badge = document.createElement('span');
+    badge.className = 'test-badge';
+    badge.textContent = 'TEST';
+    wrap.appendChild(badge);
+  }
+}
+
+function getAuthKey() {
+  return window.SlotTuningConfig
+    ? window.SlotTuningConfig.getAdminAuthKey(IS_TEST_ENV)
+    : (PREFIX + 'neraidai_admin_auth_v1');
+}
+
+function isAuthed() {
+  try { return sessionStorage.getItem(getAuthKey()) === '1'; } catch (e) { return false; }
+}
+
+function submitPin() {
+  const val = document.getElementById('pinInput').value;
+  const ok = window.SlotTuningConfig ? window.SlotTuningConfig.verifyPin(val) : (String(val).trim() === '7777');
+  if (!ok) {
+    document.getElementById('pinErr').textContent = 'PIN が一致しません。';
+    document.getElementById('pinInput').value = '';
+    return;
+  }
+  try { sessionStorage.setItem(getAuthKey(), '1'); } catch (e) {}
+  document.getElementById('pinErr').textContent = '';
+  enterAdminMain();
+}
+
+function logoutAdmin() {
+  try { sessionStorage.removeItem(getAuthKey()); } catch (e) {}
+  window.location.href = 'estimator.html';
+}
+
+function switchAdminTab(tabId) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + tabId));
+  if (tabId === 'diag') {
+    runReadOnlyDiagnostics();
+    renderCacheList();
+  }
+}
+
+function renderOverrideStatusBanner() {
+  const el = document.getElementById('overrideStatusBanner');
+  if (!el || !window.SlotTuningConfig) return;
+  const eff = window.SlotTuningConfig.loadEffectiveConfig(IS_TEST_ENV);
+  if (eff.hasOverride) {
+    el.innerHTML = `<div class="alert warn"><strong>テスト適用中（${eff.overrideCount}項目）:</strong> この端末の計算にオーバーライド値が適用されています。検証完了後は「オーバーライド解除」または「tuning-config.js 書き出し → 本番配置」を行ってください。</div>`;
+  } else {
+    el.innerHTML = `<div class="alert good"><strong>標準設定で動作中:</strong> 全項目が <code>tuning-config.js</code> の標準値と一致しています。</div>`;
+  }
+}
+
+function renderParamSection(sec, containerId) {
+  const wrap = document.getElementById(containerId);
+  if (!wrap || !window.SlotTuningConfig) return;
+  const schema = window.SlotTuningConfig.schema[sec];
+  const defs = window.SlotTuningConfig.defaults[sec];
+  const eff = window.SlotTuningConfig.loadEffectiveConfig(IS_TEST_ENV).config[sec];
+
+  wrap.innerHTML = Object.keys(schema).map(k => {
+    const meta = schema[k];
+    const defVal = defs[k];
+    const curVal = eff[k];
+    const isMod = Math.abs(curVal - defVal) > 1e-9;
+    return `
+      <div class="param-row ${isMod ? 'modified' : ''}" id="prow_${sec}_${k}">
+        <div class="param-top">
+          <span class="param-lbl">${escapeHtml(meta.label)}${isMod ? '<span class="mod-pill">変更中</span>' : ''}</span>
+          <span class="param-meta">標準: ${defVal} ／ 範囲: ${meta.min}〜${meta.max}</span>
+        </div>
+        <div class="param-input-wrap">
+          <input type="number" id="pin_${sec}_${k}" step="${meta.step}" min="${meta.min}" max="${meta.max}" value="${curVal}" oninput="onParamInputChange('${sec}','${k}')">
+          <span style="font-size:11px;color:var(--muted);">${escapeHtml(meta.unit)}</span>
+        </div>
+        <div class="param-desc">${escapeHtml(meta.desc)}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function onParamInputChange(sec, key) {
+  if (!window.SlotTuningConfig) return;
+  const defVal = window.SlotTuningConfig.defaults[sec][key];
+  const rawVal = Number(document.getElementById(`pin_${sec}_${key}`).value);
+  const row = document.getElementById(`prow_${sec}_${key}`);
+  if (row) {
+    const isMod = isFinite(rawVal) && Math.abs(rawVal - defVal) > 1e-9;
+    row.classList.toggle('modified', isMod);
+  }
+}
+
+function readAllParamInputs() {
+  const out = { est: {}, pred: {} };
+  if (!window.SlotTuningConfig) return out;
+  ['est', 'pred'].forEach(sec => {
+    Object.keys(window.SlotTuningConfig.schema[sec]).forEach(k => {
+      const el = document.getElementById(`pin_${sec}_${k}`);
+      out[sec][k] = el ? el.value : window.SlotTuningConfig.defaults[sec][k];
+    });
+  });
+  return out;
+}
+
+function resetSectionInputs(sec) {
+  if (!window.SlotTuningConfig) return;
+  const defs = window.SlotTuningConfig.defaults[sec];
+  Object.keys(defs).forEach(k => {
+    const el = document.getElementById(`pin_${sec}_${k}`);
+    if (el) el.value = defs[k];
+    onParamInputChange(sec, k);
+  });
+  showToast('入力欄を標準値へ戻しました（「テスト適用」で反映）');
+}
+
+function applyTestOverride() {
+  if (!window.SlotTuningConfig) return;
+  const raw = readAllParamInputs();
+  const res = window.SlotTuningConfig.saveOverride(IS_TEST_ENV, raw);
+  if (!res.ok) {
+    alert('保存に失敗しました: ' + res.error);
+    return;
+  }
+  renderParamSection('est', 'estParamList');
+  renderParamSection('pred', 'predParamList');
+  renderOverrideStatusBanner();
+  showToast(res.changed > 0
+    ? `${res.changed}項目をこの端末へテスト適用しました`
+    : '全項目が標準値と一致したためオーバーライドを解除しました');
+}
+
+function clearTestOverride() {
+  if (!window.SlotTuningConfig) return;
+  window.SlotTuningConfig.clearOverride(IS_TEST_ENV);
+  renderParamSection('est', 'estParamList');
+  renderParamSection('pred', 'predParamList');
+  renderOverrideStatusBanner();
+  showToast('オーバーライドを解除し、標準値へ戻しました');
+}
+
+function exportTuningConfigFile() {
+  if (!window.SlotTuningConfig) return;
+  const raw = readAllParamInputs();
+  const clamped = window.SlotTuningConfig.clampConfig(raw, window.SlotTuningConfig.defaults);
+  const pinVal = (document.getElementById('exportPinInput').value || '').trim();
+  const src = window.SlotTuningConfig.generateConfigJsSource(clamped, pinVal || undefined);
+  const blob = new Blob([src], { type: 'application/javascript;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'tuning-config.js';
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('tuning-config.js を書き出しました（GitHub へ上書き配置で全員へ反映）');
+}
+
+// === 読み取り専用データ診断 ===
+function readJsonSafe(key) {
+  try {
+    const s = localStorage.getItem(key);
+    return s ? JSON.parse(s) : null;
+  } catch (e) {
+    return { __parseError: e.message };
+  }
+}
+
+function byteSizeOf(str) {
+  return str ? new Blob([str]).size : 0;
+}
+
+function isValidDateStr(s) {
+  return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(new Date(s + 'T00:00:00').getTime());
+}
+
+function runReadOnlyDiagnostics() {
+  const overrideKey = window.SlotTuningConfig
+    ? window.SlotTuningConfig.getOverrideStorageKey(IS_TEST_ENV)
+    : (PREFIX + 'neraidai_admin_tuning_override_v1');
+
+  const keyDefs = [
+    { key: PRED_KEY, label: '狙い台予測 データ' },
+    { key: PRED_UNDO_KEY, label: '狙い台予測 Undo退避' },
+    { key: LOG_KEY, label: '実戦収支＆貯メダル台帳' },
+    { key: LOG_UNDO_KEY, label: '実戦収支 Undo退避' },
+    { key: EST_KEY, label: '設定判別 下書き・Slot' },
+    { key: CUSTOM_KEY, label: '設定判別 カスタム機種' },
+    { key: FAV_KEY, label: '共通お気に入り機種' },
+    { key: UI_MODE_KEY, label: '表示モード設定' },
+    { key: overrideKey, label: '管理者オーバーライド' }
+  ];
+
+  let totalBytes = 0;
+  const rowsHtml = keyDefs.map(kd => {
+    let raw = null;
+    try { raw = localStorage.getItem(kd.key); } catch (e) {}
+    const bytes = byteSizeOf(raw);
+    totalBytes += bytes;
+    let cntTxt = '未保存';
+    if (raw !== null) {
+      const p = readJsonSafe(kd.key);
+      if (p && p.__parseError) cntTxt = 'JSON破損';
+      else if (kd.key === PRED_KEY && p) cntTxt = `${(p.stores || []).length}店 / ${(p.records || []).length}件`;
+      else if (kd.key === LOG_KEY && p) cntTxt = `${(p.logs || []).length}件 / 台帳${Object.keys(p.medalBank || {}).length}店`;
+      else if (kd.key === CUSTOM_KEY && p) cntTxt = `${Object.keys(p).length}機種`;
+      else if (kd.key === FAV_KEY && Array.isArray(p)) cntTxt = `${p.length}機種`;
+      else if (kd.key === EST_KEY && p) cntTxt = `${Object.keys(p.slotsByMachine || {}).length}機種分`;
+      else cntTxt = 'あり';
+    }
+    return `<tr>
+      <td><strong>${escapeHtml(kd.label)}</strong><div style="font-size:10px;color:var(--muted);">${escapeHtml(kd.key)}</div></td>
+      <td>${escapeHtml(cntTxt)}</td>
+      <td>${(bytes / 1024).toFixed(1)} KB</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('storageTableBody').innerHTML = rowsHtml;
+
+  const limitBytes = 5 * 1024 * 1024;
+  const pct = Math.min(100, (totalBytes / limitBytes) * 100);
+  const totalKb = (totalBytes / 1024).toFixed(1);
+  document.getElementById('quotaSummary').innerHTML =
+    `合計使用量: <strong>${totalKb} KB</strong> / 目安 5,120 KB (<strong>${pct.toFixed(1)}%</strong>)` +
+    (pct >= 70 ? ' <span class="num-neg">※容量逼迫注意</span>' : ' <span class="num-pos">正常</span>');
+  const fill = document.getElementById('quotaFill');
+  fill.style.width = `${Math.max(1, pct).toFixed(1)}%`;
+  fill.style.background = pct >= 70 ? '#ef4444' : (pct >= 45 ? '#f59e0b' : '#38bdf8');
+
+  // 整合性チェック（読み取り専用）
+  const findings = [];
+
+  // 1. 狙い台予測
+  const pred = readJsonSafe(PRED_KEY);
+  if (pred && pred.__parseError) {
+    findings.push({ cls: 'danger', title: '狙い台予測: JSONパース異常', items: [pred.__parseError] });
+  } else if (pred) {
+    const storeIds = new Set((pred.stores || []).map(s => s && s.id));
+    const machIds = new Set((pred.machines || []).map(m => m && m.id));
+    const orphanRecs = [];
+    const badRecs = [];
+    const dupKeys = [];
+    const seenKeys = new Set();
+    (pred.records || []).forEach(r => {
+      if (!r || typeof r !== 'object') { badRecs.push('null/非オブジェクトレコード'); return; }
+      if (!storeIds.has(r.storeId) || !machIds.has(r.machineId)) {
+        orphanRecs.push(`${r.date || '?'} #${r.unit} (store=${r.storeId}, machine=${r.machineId})`);
+      }
+      if (!isValidDateStr(r.date) || Number(r.games) < 0 || Number(r.games) > 12000 || Math.abs(Number(r.diff) || 0) > 30000) {
+        badRecs.push(`${r.date || '?'} #${r.unit} (G=${r.games}, 差枚=${r.diff})`);
+      }
+      const k = `${r.storeId}_${r.machineId}_${r.date}_${r.unit}`;
+      if (seenKeys.has(k)) dupKeys.push(`${r.date} #${r.unit}`);
+      seenKeys.add(k);
+    });
+    if (orphanRecs.length > 0) findings.push({ cls: 'warn', title: `狙い台予測: 孤立レコード ${orphanRecs.length}件`, items: orphanRecs.slice(0, 8) });
+    if (badRecs.length > 0) findings.push({ cls: 'warn', title: `狙い台予測: 異常値・極端値レコード ${badRecs.length}件`, items: badRecs.slice(0, 8) });
+    if (dupKeys.length > 0) findings.push({ cls: 'warn', title: `狙い台予測: 同一日・同一台番重複 ${dupKeys.length}件`, items: dupKeys.slice(0, 8) });
+  }
+
+  // 2. 実戦収支＆貯メダル台帳
+  const logD = readJsonSafe(LOG_KEY);
+  if (logD && logD.__parseError) {
+    findings.push({ cls: 'danger', title: '実戦収支: JSONパース異常', items: [logD.__parseError] });
+  } else if (logD) {
+    const bankNormMap = {};
+    Object.keys(logD.medalBank || {}).forEach(k => {
+      const n = normStr(k);
+      if (!bankNormMap[n]) bankNormMap[n] = [];
+      bankNormMap[n].push(k);
+    });
+    const dupBanks = Object.values(bankNormMap).filter(arr => arr.length >= 2).map(arr => arr.join(' / '));
+    if (dupBanks.length > 0) findings.push({ cls: 'warn', title: `貯メダル台帳: 表記ゆれ重複店舗 ${dupBanks.length}組`, items: dupBanks });
+
+    const badLogs = [];
+    (logD.logs || []).forEach(l => {
+      if (!l || !isValidDateStr(l.date) || Number(l.inMedals) < 0 || Number(l.outMedals) < 0 || (l.expPayout !== null && l.expPayout !== undefined && (Number(l.expPayout) < 50 || Number(l.expPayout) > 200))) {
+        badLogs.push(`${l ? l.date : '?'} ${l ? l.machine : '?'} (in=${l ? l.inMedals : '?'}, out=${l ? l.outMedals : '?'})`);
+      }
+    });
+    if (badLogs.length > 0) findings.push({ cls: 'warn', title: `実戦収支: 異常値ログ ${badLogs.length}件`, items: badLogs.slice(0, 8) });
+  }
+
+  // 3. 設定判別カスタム機種・過去日スロット
+  const cust = readJsonSafe(CUSTOM_KEY);
+  if (cust && cust.__parseError) {
+    findings.push({ cls: 'danger', title: 'カスタム機種: JSONパース異常', items: [cust.__parseError] });
+  } else if (cust) {
+    const badCust = [];
+    Object.keys(cust).forEach(k => {
+      const m = cust[k];
+      if (!m || !Array.isArray(m.settings) || !Array.isArray(m.payout) || m.settings.length !== m.payout.length) {
+        badCust.push(`${k} (${m ? m.name : '不明'})`);
+      }
+    });
+    if (badCust.length > 0) findings.push({ cls: 'warn', title: `カスタム機種: スペック不整合 ${badCust.length}件`, items: badCust });
+  }
+
+  const repEl = document.getElementById('integrityReport');
+  if (findings.length === 0) {
+    repEl.innerHTML = '<div class="alert good" style="margin-bottom:0;"><strong>異常なし:</strong> 孤立レコード・表記ゆれ重複・破損データは検出されませんでした。</div>';
+  } else {
+    repEl.innerHTML = findings.map(f => `
+      <div class="alert ${f.cls}">
+        <strong>${escapeHtml(f.title)}</strong>
+        <ul class="diag-list">${f.items.map(it => `<li>${escapeHtml(it)}</li>`).join('')}</ul>
+      </div>
+    `).join('');
+  }
+}
+
+async function renderCacheList() {
+  const el = document.getElementById('cacheListBox');
+  if (!el) return;
+  if (!('caches' in window)) {
+    el.textContent = 'この環境では CacheStorage API が利用できません。';
+    return;
+  }
+  try {
+    const keys = await caches.keys();
+    el.innerHTML = keys.length > 0
+      ? `検出されたキャッシュ (${keys.length}件): <strong>${keys.map(escapeHtml).join(', ')}</strong>`
+      : '登録されているキャッシュはありません。';
+  } catch (e) {
+    el.textContent = 'キャッシュ確認エラー: ' + e.message;
+  }
+}
+
+async function clearPwaCachesAndReload() {
+  if (!confirm('ブラウザの PWA キャッシュ（CacheStorage）を削除してページを再読み込みしますか？\n※localStorage に保存された実戦・予測データは消えません。')) return;
+  try {
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+    }
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(r => r.update()));
+    }
+    showToast('キャッシュを削除しました。再読み込みします...');
+    setTimeout(() => window.location.reload(), 600);
+  } catch (e) {
+    alert('キャッシュ削除エラー: ' + e.message);
+  }
+}
+
+function enterAdminMain() {
+  document.getElementById('authGate').style.display = 'none';
+  document.getElementById('adminMain').style.display = 'block';
+  document.getElementById('logoutBtn').style.display = 'inline-flex';
+  if (!window.SlotTuningConfig) {
+    document.getElementById('overrideStatusBanner').innerHTML =
+      '<div class="alert danger"><strong>tuning-config.js 未読込:</strong> 同じフォルダに tuning-config.js を配置してください。</div>';
+    return;
+  }
+  renderOverrideStatusBanner();
+  renderParamSection('est', 'estParamList');
+  renderParamSection('pred', 'predParamList');
+  runReadOnlyDiagnostics();
+  renderCacheList();
+}
+
+applyTestEnvUI();
+if (isAuthed()) {
+  enterAdminMain();
+}
+</script>
+</body>
+</html>

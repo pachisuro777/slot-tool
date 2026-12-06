@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>実戦収支＆期待値検証ログ v2.8.0</title>
+<title>実戦収支＆期待値検証ログ v2.9.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -503,6 +503,7 @@
   }
 </style>
 <script src="machines-data.js"></script>
+<script src="tuning-config.js"></script>
 </head>
 <body>
 
@@ -510,7 +511,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>実戦収支ログ</h1>
-      <span class="ver-badge">v2.8.0</span>
+      <span class="ver-badge">v2.9.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="loadSampleLogs()">サンプル</button>
@@ -997,7 +998,7 @@
 </div>
 
 <footer>
-  実戦収支＆期待値検証ログ v2.8.0 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
+  実戦収支＆期待値検証ログ v2.9.0 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
 </footer>
 
 <!-- 機種検索ピッカーモーダル -->
@@ -4120,7 +4121,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.8.0',
+    version: '2.9.0',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
@@ -4314,6 +4315,9 @@ function clearAllLogs() {
 }
 
 applyTestEnvUI();
+if (window.SlotTuningConfig && window.SlotTuningConfig.initAdminEntry) {
+  window.SlotTuningConfig.initAdminEntry(IS_TEST_ENV);
+}
 loadFavMachines();
 loadSharedData();
 loadLogState();
