@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>設定期待度計算ツール v2.11.1</title>
+<title>設定期待度計算ツール v2.12.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -307,47 +307,80 @@
     background: var(--accent-dark); color: #fff; border-color: var(--accent);
   }
 
-  .slot-section {
-    margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+  .worktab-wrap {
+    margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
   }
-  .slot-head {
-    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+  .worktab-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
     margin-bottom: 6px; font-size: 11px; color: var(--muted);
   }
-  .slot-head-right {
-    display: flex; align-items: center; gap: 6px;
+  .worktab-bar {
+    display: flex; align-items: stretch; gap: 6px; overflow-x: auto;
+    padding-bottom: 3px; -webkit-overflow-scrolling: touch;
+  }
+  .wtab-chip {
+    display: flex; align-items: center; gap: 5px; flex-shrink: 0;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 5px 8px; cursor: pointer; color: var(--muted);
+    max-width: 175px; min-height: 40px;
+  }
+  .wtab-chip.active {
+    background: rgba(2, 132, 199, 0.24); border-color: var(--accent); color: #fff;
+  }
+  .wtab-main {
+    display: flex; flex-direction: column; min-width: 0; text-align: left; gap: 1px;
+  }
+  .wtab-name {
+    font-size: 11px; font-weight: 800; line-height: 1.2;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 122px;
+  }
+  .wtab-sub {
+    font-size: 10px; font-weight: 700; line-height: 1.2;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 122px;
+  }
+  .wtab-close {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 18px; height: 18px; padding: 0; border-radius: 50%;
+    background: rgba(148, 163, 184, 0.14); border: 1px solid rgba(148, 163, 184, 0.35);
+    color: #cbd5e1; font-size: 11px; font-weight: 800; line-height: 1; flex-shrink: 0;
+  }
+  .wtab-close:active { background: var(--red-bg); color: #fca5a5; border-color: var(--red); }
+  .wtab-add-btn {
+    flex-shrink: 0; padding: 6px 10px; font-size: 11px; font-weight: 700;
+    border-radius: 8px; background: rgba(56, 189, 248, 0.12);
+    border: 1px dashed rgba(56, 189, 248, 0.6); color: var(--accent);
+    min-height: 40px;
   }
   .stale-slot-bar {
     display: none; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
     background: var(--amber-bg); border: 1px solid rgba(245, 158, 11, 0.45);
-    color: #fde68a; border-radius: 8px; padding: 7px 9px; margin-bottom: 7px; font-size: 11px;
+    color: #fde68a; border-radius: 8px; padding: 7px 9px; margin-top: 6px; font-size: 11px;
   }
   .stale-slot-bar.show { display: flex; }
-  .slot-tabs {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
-  }
-  .slot-tab {
-    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
-    padding: 6px 4px; text-align: center; cursor: pointer;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 1px; color: var(--muted);
-  }
-  .slot-tab.active {
-    background: rgba(2, 132, 199, 0.24); border-color: var(--accent); color: #fff;
-  }
-  .slot-tab-name { font-size: 12px; font-weight: 700; line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .slot-tab-sub { font-size: 10px; font-weight: 700; }
   .slot-date-tag {
     display: inline-block; font-size: 9px; font-weight: 700; padding: 0 4px;
     border-radius: 4px; background: var(--amber-bg); color: #fbbf24;
-    border: 1px solid rgba(245, 158, 11, 0.45); margin-top: 1px;
+    border: 1px solid rgba(245, 158, 11, 0.45); margin-left: 3px;
+  }
+  .memo-section {
+    margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
   }
   .slot-label-row {
-    display: flex; align-items: center; gap: 6px; margin-top: 7px; flex-wrap: wrap;
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
   }
   .slot-label-row input {
-    padding: 5px 8px; font-size: 12px; flex: 1; min-width: 160px;
+    padding: 6px 8px; font-size: 12px; flex: 1; min-width: 140px;
   }
+  .tag-toggle-btn {
+    padding: 6px 8px; font-size: 11px; font-weight: 700; flex-shrink: 0;
+  }
+  .tag-toggle-btn.open {
+    background: rgba(56, 189, 248, 0.16); border-color: var(--accent); color: var(--accent);
+  }
+  .quick-tags-collapse {
+    display: none; align-items: center; gap: 5px; flex-wrap: wrap; margin-top: 6px;
+  }
+  .quick-tags-collapse.open { display: flex; }
   .slot-store-pill {
     display: none; align-items: center; gap: 5px;
     padding: 4px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
@@ -822,7 +855,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>設定期待度計算</h1>
-      <span class="ver-badge">v2.11.1</span>
+      <span class="ver-badge">v2.12.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="openOcrEstModal()">📷Judge</button>
@@ -851,6 +884,15 @@
   <div id="machineStatusBanner"></div>
 
   <div class="card">
+    <div class="worktab-wrap adv-only">
+      <div class="worktab-head">
+        <span id="workTabCountLbl">判別中の台（1/5台・異機種混在OK）</span>
+        <button type="button" class="small danger" id="clearAllTabsBtn" style="padding:2px 6px;display:none;" onclick="clearAllSlots(false)">全クリア</button>
+      </div>
+      <div class="worktab-bar" id="workTabBar"></div>
+      <div id="staleSlotBanner" class="stale-slot-bar"></div>
+    </div>
+
     <div class="field">
       <label>
         <span>対象機種を選択</span>
@@ -883,24 +925,16 @@
       </div>
     </div>
 
-    <div class="slot-section adv-only">
-      <div class="slot-head">
-        <span>複数台比較スロット（最大3台を同時保持）</span>
-        <div class="slot-head-right">
-          <span id="activeSlotHint" style="color:var(--accent);font-weight:700;">Slot A を編集中</span>
-          <button type="button" class="small danger" style="padding:2px 6px;" onclick="clearAllSlots(false)">全クリア</button>
-        </div>
-      </div>
-      <div id="staleSlotBanner" class="stale-slot-bar"></div>
-      <div class="slot-tabs" id="slotTabs"></div>
+    <div class="memo-section adv-only">
       <div class="slot-label-row">
-        <input type="text" id="slotLabelInput" placeholder="台番・メモ（例: 101 / 101番台 / 101 角台）" oninput="onSlotLabelInput(this.value)">
+        <input type="text" id="slotLabelInput" placeholder="台番・メモ（任意・例: 101番台 / 角台）" oninput="onSlotLabelInput(this.value)">
+        <button type="button" class="small tag-toggle-btn" id="quickTagsToggleBtn" onclick="toggleQuickTagRow()">タグ▾</button>
         <span class="slot-store-pill" id="slotStorePill">
           <span id="slotStoreText"></span>
           <button type="button" class="slot-store-clear" title="連携店舗を解除" onclick="clearActiveSlotStore()">×</button>
         </span>
       </div>
-      <div class="quick-chip-row" id="slotQuickTags">
+      <div class="quick-tags-collapse" id="slotQuickTags">
         <button type="button" class="quick-chip" onclick="appendSlotTag('角台')">+ 角台</button>
         <button type="button" class="quick-chip" onclick="appendSlotTag('角2')">+ 角2</button>
         <button type="button" class="quick-chip" onclick="appendSlotTag('上げ狙い')">+ 上げ狙い</button>
@@ -1179,7 +1213,7 @@
 </div>
 
 <footer>
-  多機種対応・設定期待度計算ツール v2.11.1 ｜ 入力値・カスタム機種は端末内へ自動保存されます
+  多機種対応・設定期待度計算ツール v2.12.0 ｜ 入力値・カスタム機種は端末内へ自動保存されます
 </footer>
 
 <div id="machinePickerModal" class="modal-backdrop" onclick="if(event.target===this)closeMachinePicker()">
@@ -1212,6 +1246,22 @@
       <button type="button" class="small" onclick="closeGlossary()">閉じる</button>
     </h2>
     <p id="glossBody" style="margin:0;font-size:13px;line-height:1.65;color:var(--text);"></p>
+  </div>
+</div>
+
+<div id="machineSwitchModal" class="modal-backdrop" onclick="if(event.target===this)closeMachineSwitchModal()">
+  <div class="modal" style="max-width:420px;">
+    <h2>
+      <span>現在の台データが残っています</span>
+      <button type="button" class="small" onclick="closeMachineSwitchModal()">閉じる</button>
+    </h2>
+    <p id="msModalDesc" style="margin:0 0 12px 0;font-size:13px;line-height:1.55;color:var(--text);"></p>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <button type="button" class="success" id="msNewTabBtn" style="padding:10px;" onclick="execMachineSwitch('newtab')">新しいタブで開く（今の台は残す）</button>
+      <button type="button" class="primary" id="msCopyBtn" style="padding:10px;display:none;" onclick="execMachineSwitch('copy')">共通数値を引き継いで機種変更（誤選択修正）</button>
+      <button type="button" class="danger" style="padding:10px;" onclick="execMachineSwitch('replace')">このタブを書き換える（入力をクリア）</button>
+      <button type="button" style="padding:9px;" onclick="closeMachineSwitchModal()">キャンセル</button>
+    </div>
   </div>
 </div>
 
@@ -1496,8 +1546,7 @@ const LOG_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_personal_log_v1
 const UI_MODE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_ui_mode_v1';
 const FAV_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_fav_machines_v1';
 const EST_FOLDS_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_est_folds_v1';
-const SLOT_COUNT = 3;
-const SLOT_NAMES = ['Slot A', 'Slot B', 'Slot C'];
+const MAX_WORK_TABS = 5;
 const REQUIRED_PRIMARY_IDS = ['games', 'big', 'reg', 'atHit', 'bonus'];
 
 const MACHINES = (window.SlotMachinesData && window.SlotMachinesData.MACHINES) || {};
@@ -1572,7 +1621,8 @@ let mpCategory = 'all';
 let mpTargetMode = 'main';
 let favMachineNorms = new Set();
 let renderedPickerKeys = [];
-let prevSwitchedSlotInfo = null;
+let pendingMachineSwitch = null;
+let quickTagsOpen = false;
 
 let ocrEstImg = null;
 let ocrEstPreset = 'light';
@@ -1596,20 +1646,14 @@ const HINT_ITEMS = [
 ];
 
 let currentMachineKey = 'myjuggler6';
-let currentSlotIdx = 0;
+let currentTabIdx = 0;
 let currentPreset = 'strict';
 let inputs = {};
 let draftStore = {
-  lastMachine: 'myjuggler6',
+  version: '2.12.0',
   recentMachines: ['myjuggler6'],
-  presets: {},
-  activeSlotByMachine: {},
-  slotsByMachine: {},
-  inputsByMachine: {},
-  confirmsByMachine: {},
-  hintsByMachine: {},
-  cherryAccByMachine: {},
-  atSimByMachine: {},
+  activeTabId: '',
+  workTabs: [],
   gapRate: '46_52',
   gapGames: 3000,
   simRemGames: 2000
@@ -1646,15 +1690,8 @@ function setUiMode(mode) {
   if (currentUiMode === 'simple') {
     if (currentPreset === 'flat') {
       currentPreset = 'strict';
-      if (draftStore.presets) draftStore.presets[currentMachineKey] = 'strict';
+      getActiveTab().preset = 'strict';
       document.querySelectorAll('.preset-btn[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === 'strict'));
-    }
-    if (currentSlotIdx !== 0) {
-      currentSlotIdx = 0;
-      inputs = { ...getActiveSlot().inputs };
-      diffHelperOpen = false;
-      renderMachineUI();
-      syncAtSimInputsFromState();
     }
   }
   applyUiMode();
@@ -1926,8 +1963,14 @@ function findMachineKeyByName(name) {
   return hit || null;
 }
 
-function makeEmptySlot() {
+function makeWorkTab(machineKey) {
+  const mk = (machineKey && (MACHINES[machineKey] || customMachines[machineKey]))
+    ? machineKey
+    : getDefaultActiveMachineKey();
   return {
+    id: 'tab_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    machineKey: mk,
+    preset: 'strict',
     label: '',
     store: '',
     startGames: '',
@@ -1940,79 +1983,105 @@ function makeEmptySlot() {
   };
 }
 
-function ensureMachineSlots(key) {
-  if (!draftStore.slotsByMachine) draftStore.slotsByMachine = {};
-  if (!Array.isArray(draftStore.slotsByMachine[key]) || draftStore.slotsByMachine[key].length !== SLOT_COUNT) {
-    const arr = [makeEmptySlot(), makeEmptySlot(), makeEmptySlot()];
-    if (draftStore.inputsByMachine && draftStore.inputsByMachine[key]) {
-      arr[0].inputs = { ...draftStore.inputsByMachine[key] };
-    }
-    if (draftStore.confirmsByMachine && draftStore.confirmsByMachine[key] !== undefined) {
-      arr[0].confirm = String(draftStore.confirmsByMachine[key]);
-    }
-    if (draftStore.hintsByMachine && draftStore.hintsByMachine[key]) {
-      arr[0].hints = { def: 0, odd: 0, even: 0, highW: 0, highS: 0, ...draftStore.hintsByMachine[key] };
-    }
-    if (draftStore.cherryAccByMachine && draftStore.cherryAccByMachine[key]) {
-      arr[0].cherryAcc = String(draftStore.cherryAccByMachine[key]);
-    }
-    if (draftStore.atSimByMachine && draftStore.atSimByMachine[key]) {
-      arr[0].atSim = { ...draftStore.atSimByMachine[key] };
-    }
-    draftStore.slotsByMachine[key] = arr;
+function sanitizeWorkTab(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const mk = (raw.machineKey && (MACHINES[raw.machineKey] || customMachines[raw.machineKey]))
+    ? raw.machineKey
+    : getDefaultActiveMachineKey();
+  return {
+    id: raw.id ? String(raw.id) : ('tab_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+    machineKey: mk,
+    preset: ['strict', 'event', 'flat'].includes(raw.preset) ? raw.preset : 'strict',
+    label: raw.label !== undefined ? String(raw.label) : '',
+    store: raw.store !== undefined ? String(raw.store) : '',
+    startGames: raw.startGames !== undefined ? String(raw.startGames) : '',
+    updatedDate: raw.updatedDate !== undefined ? String(raw.updatedDate) : '',
+    inputs: (raw.inputs && typeof raw.inputs === 'object') ? { ...raw.inputs } : {},
+    confirm: raw.confirm !== undefined ? String(raw.confirm) : '0',
+    hints: { def: 0, odd: 0, even: 0, highW: 0, highS: 0, ...(raw.hints && typeof raw.hints === 'object' ? raw.hints : {}) },
+    cherryAcc: ['1.0', '0.7', '0.35'].includes(String(raw.cherryAcc)) ? String(raw.cherryAcc) : '1.0',
+    atSim: (raw.atSim && typeof raw.atSim === 'object') ? { ...raw.atSim } : {}
+  };
+}
+
+function ensureWorkTabs() {
+  if (!Array.isArray(draftStore.workTabs) || draftStore.workTabs.length === 0) {
+    draftStore.workTabs = [makeWorkTab(getDefaultActiveMachineKey())];
   }
-  draftStore.slotsByMachine[key].forEach(s => {
-    if (!s.inputs) s.inputs = {};
-    if (!s.hints) s.hints = { def: 0, odd: 0, even: 0, highW: 0, highS: 0 };
-    if (!s.atSim) s.atSim = {};
-    if (s.confirm === undefined) s.confirm = '0';
-    if (!s.cherryAcc) s.cherryAcc = '1.0';
-    if (s.label === undefined) s.label = '';
-    if (s.store === undefined) s.store = '';
-    if (s.startGames === undefined) s.startGames = '';
-    if (s.updatedDate === undefined) s.updatedDate = '';
-  });
-  return draftStore.slotsByMachine[key];
+  if (draftStore.workTabs.length > MAX_WORK_TABS) {
+    draftStore.workTabs = draftStore.workTabs.slice(0, MAX_WORK_TABS);
+  }
+  if (currentTabIdx < 0 || currentTabIdx >= draftStore.workTabs.length) {
+    currentTabIdx = 0;
+  }
+  return draftStore.workTabs;
+}
+
+function getActiveTab() {
+  const tabs = ensureWorkTabs();
+  return tabs[currentTabIdx] || tabs[0];
 }
 
 function getActiveSlot() {
-  const slots = ensureMachineSlots(currentMachineKey);
-  return slots[currentSlotIdx] || slots[0];
+  return getActiveTab();
 }
 
-function slotDisplayName(idx, slotObj) {
+function shortMachineName(name) {
+  return String(name || '')
+    .replace(/（[^）]*）|\([^)]*\)/g, '')
+    .replace(/^スマスロ\s*|^パチスロ\s*|^スロット\s*/g, '')
+    .trim() || String(name || '');
+}
+
+function slotDisplayName(idx, tabObj) {
   if (currentUiMode === 'simple') return '';
-  const lbl = (slotObj && slotObj.label || '').trim();
-  return lbl ? lbl : (SLOT_NAMES[idx] || `Slot ${idx + 1}`);
+  const tab = tabObj || getActiveTab();
+  const lbl = (tab && tab.label || '').trim();
+  const mName = tab && tab.machineKey ? shortMachineName(getMachine(tab.machineKey).name) : `台${idx + 1}`;
+  return lbl ? `${mName} ${lbl}` : mName;
 }
 
-function hasSlotData(m, slotObj, simpleOnly) {
-  const inp = (slotObj && slotObj.inputs) || {};
+function hasSlotData(m, tabObj, simpleOnly) {
+  const targetM = m || (tabObj ? getMachine(tabObj.machineKey) : getMachine(currentMachineKey));
+  const inp = (tabObj && tabObj.inputs) || {};
   const g = Number(inp.games) || 0;
   if (g > 0) return true;
   if (simpleOnly) return false;
   const mg = Number(inp.myGames) || 0;
   if (mg > 0) return true;
-  return (m.details || []).some(f => f.rateTrialId && (Number(inp[f.rateTrialId]) || 0) > 0 && inp[f.id] !== undefined && inp[f.id] !== '');
+  return (targetM.details || []).some(f => f.rateTrialId && (Number(inp[f.rateTrialId]) || 0) > 0 && inp[f.id] !== undefined && inp[f.id] !== '');
 }
 
-function isSlotEmpty(m, slotObj) {
-  const lbl = (slotObj && slotObj.label || '').trim();
-  return !lbl && !hasSlotData(m, slotObj, false);
+function isSlotEmpty(m, tabObj) {
+  const lbl = (tabObj && tabObj.label || '').trim();
+  return !lbl && !hasSlotData(m, tabObj, false);
 }
 
-function isSlotStale(m, slotObj) {
-  if (isSlotEmpty(m, slotObj)) return false;
-  return slotObj.updatedDate !== todayStr();
+function isSlotStale(m, tabObj) {
+  if (isSlotEmpty(m, tabObj)) return false;
+  return tabObj.updatedDate !== todayStr();
 }
 
 function markActiveSlotTouched() {
-  const m = getMachine(currentMachineKey);
-  const slot = getActiveSlot();
-  slot.inputs = { ...inputs };
-  if (!isSlotEmpty(m, slot)) {
-    slot.updatedDate = todayStr();
+  const tab = getActiveTab();
+  const m = getMachine(tab.machineKey);
+  tab.inputs = { ...inputs };
+  if (!isSlotEmpty(m, tab)) {
+    tab.updatedDate = todayStr();
   }
+}
+
+function syncGlobalsFromActiveTab() {
+  const tab = getActiveTab();
+  currentMachineKey = tab.machineKey;
+  currentPreset = tab.preset || 'strict';
+  if (currentUiMode === 'simple' && currentPreset === 'flat') {
+    currentPreset = 'strict';
+    tab.preset = 'strict';
+  }
+  inputs = { ...tab.inputs };
+  draftStore.activeTabId = tab.id;
+  document.querySelectorAll('.preset-btn[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === currentPreset));
 }
 
 function applyTestEnvUI() {
@@ -2078,78 +2147,107 @@ function updateMachineTriggerUI() {
 
 function countFilledSlotsForMachine(key, simpleOnly) {
   const m = getMachine(key);
-  const slots = draftStore.slotsByMachine && draftStore.slotsByMachine[key];
-  if (!Array.isArray(slots)) return 0;
+  const tabs = ensureWorkTabs();
   if (simpleOnly) {
-    return (slots[0] && hasSlotData(m, slots[0], true)) ? 1 : 0;
+    const cur = getActiveTab();
+    return (cur && cur.machineKey === key && hasSlotData(m, cur, true)) ? 1 : 0;
   }
-  return slots.filter(s => !isSlotEmpty(m, s)).length;
+  return tabs.filter(t => t.machineKey === key && !isSlotEmpty(m, t)).length;
 }
 
-function getCommonCopyableIds(fromKey, fromSlotIdx, toKey, simpleOnly) {
-  const fromM = getMachine(fromKey);
+function getCommonCopyableIdsFromTab(srcTab, toKey, simpleOnly) {
   const toM = getMachine(toKey);
-  const fromSlots = ensureMachineSlots(fromKey);
-  const srcSlot = fromSlots[fromSlotIdx] || fromSlots[0];
-  if (!fromM || !toM || !srcSlot || !srcSlot.inputs) return [];
+  if (!toM || !srcTab || !srcTab.inputs) return [];
   const toPrimaryIds = new Set((toM.primary || []).map(f => f.id));
   const candidates = simpleOnly
     ? REQUIRED_PRIMARY_IDS
     : ['games', 'big', 'reg', 'diff', 'atHit', 'czHit', 'bonus', 'stHit'];
   return candidates.filter(id => {
     if (!toPrimaryIds.has(id)) return false;
-    const v = srcSlot.inputs[id];
+    const v = srcTab.inputs[id];
     return v !== undefined && v !== '' && v !== null && !isNaN(Number(v));
   });
 }
 
-function dismissPrevSlotBanner() {
-  prevSwitchedSlotInfo = null;
-  renderMachineStatusBanner();
+function openMachineSwitchModal(targetKey) {
+  const curTab = getActiveTab();
+  const curM = getMachine(curTab.machineKey);
+  const dstM = getMachine(targetKey);
+  const tabs = ensureWorkTabs();
+  const copyIds = getCommonCopyableIdsFromTab(curTab, targetKey, false);
+  const canAddTab = tabs.length < MAX_WORK_TABS;
+  const curTitle = slotDisplayName(currentTabIdx, curTab);
+
+  pendingMachineSwitch = { targetKey, copyIds };
+  document.getElementById('msModalDesc').textContent =
+    `現在のタブ（${curTitle}）にデータが入っています。「${dstM.name}」をどのように開きますか？` +
+    (canAddTab ? '' : `（※現在上限の${MAX_WORK_TABS}台が開いているため、新しいタブは追加できません）`);
+
+  const newBtn = document.getElementById('msNewTabBtn');
+  if (newBtn) {
+    newBtn.style.display = canAddTab ? 'inline-flex' : 'none';
+    newBtn.textContent = `新しいタブで開く（今の${curM.name.slice(0, 10)}は残す）`;
+  }
+  const copyBtn = document.getElementById('msCopyBtn');
+  if (copyBtn) {
+    if (copyIds.length > 0) {
+      copyBtn.style.display = 'inline-flex';
+      copyBtn.textContent = `共通数値(${copyIds.length}項目)を引き継いで機種変更`;
+    } else {
+      copyBtn.style.display = 'none';
+    }
+  }
+  document.getElementById('machineSwitchModal').classList.add('open');
 }
 
-function returnToPrevMachineFromBanner() {
-  if (!prevSwitchedSlotInfo) return;
-  const targetKey = prevSwitchedSlotInfo.fromKey;
-  prevSwitchedSlotInfo = null;
-  if (MACHINES[targetKey] || customMachines[targetKey]) {
-    selectMachineByKey(targetKey, true);
-  } else {
-    renderMachineStatusBanner();
-  }
+function closeMachineSwitchModal() {
+  pendingMachineSwitch = null;
+  document.getElementById('machineSwitchModal').classList.remove('open');
 }
 
-function copyCommonFromPrevMachine() {
-  if (!prevSwitchedSlotInfo) return;
-  const { fromKey, fromName, fromSlotIdx } = prevSwitchedSlotInfo;
-  const isSimple = currentUiMode === 'simple';
-  const copyIds = getCommonCopyableIds(fromKey, fromSlotIdx, currentMachineKey, isSimple);
-  if (copyIds.length === 0) {
-    showToast('コピーできる共通数値がありません');
-    return;
+function execMachineSwitch(action) {
+  if (!pendingMachineSwitch) return;
+  const { targetKey, copyIds } = pendingMachineSwitch;
+  closeMachineSwitchModal();
+  const tabs = ensureWorkTabs();
+
+  if (action === 'newtab') {
+    if (tabs.length >= MAX_WORK_TABS) {
+      showToast(`最大${MAX_WORK_TABS}台まで保持できます。不要なタブを×で閉じてください`);
+      return;
+    }
+    const newTab = makeWorkTab(targetKey);
+    tabs.push(newTab);
+    currentTabIdx = tabs.length - 1;
+    applyCurrentTabToUI(true);
+    showToast(`「${getMachine(targetKey).name}」を新しいタブで開きました`);
+  } else if (action === 'copy') {
+    const curTab = getActiveTab();
+    const copied = {};
+    copyIds.forEach(id => {
+      if (curTab.inputs[id] !== undefined) copied[id] = String(curTab.inputs[id]);
+    });
+    const keepLabel = curTab.label || '';
+    const keepStore = curTab.store || '';
+    const keepPreset = curTab.preset || 'strict';
+    const fresh = makeWorkTab(targetKey);
+    fresh.id = curTab.id;
+    fresh.preset = keepPreset;
+    fresh.label = keepLabel;
+    fresh.store = keepStore;
+    fresh.inputs = copied;
+    fresh.updatedDate = todayStr();
+    tabs[currentTabIdx] = fresh;
+    applyCurrentTabToUI(true);
+    showToast(`共通数値（${copyIds.length}項目）を引き継いで機種を変更しました`);
+  } else if (action === 'replace') {
+    const curTab = getActiveTab();
+    const fresh = makeWorkTab(targetKey);
+    fresh.id = curTab.id;
+    tabs[currentTabIdx] = fresh;
+    applyCurrentTabToUI(true);
+    showToast(`このタブを「${getMachine(targetKey).name}」へ切り替えました`);
   }
-  const curM = getMachine(currentMachineKey);
-  const curSlot = getActiveSlot();
-  if (hasSlotData(curM, curSlot, isSimple)) {
-    if (!confirm(`現在の入力を上書きして、「${fromName}」の共通数値をコピーしますか？`)) return;
-  }
-  const fromSlots = ensureMachineSlots(fromKey);
-  const srcSlot = fromSlots[fromSlotIdx] || fromSlots[0];
-  copyIds.forEach(id => {
-    inputs[id] = String(srcSlot.inputs[id]);
-  });
-  if (!isSimple) {
-    if (!curSlot.label && srcSlot.label) curSlot.label = srcSlot.label;
-    if (!curSlot.store && srcSlot.store) curSlot.store = srcSlot.store;
-  }
-  markActiveSlotTouched();
-  prevSwitchedSlotInfo = null;
-  renderMachineUI();
-  syncAtSimInputsFromState();
-  recalc(currentUiMode === 'detail');
-  renderMachineStatusBanner();
-  saveDraft();
-  showToast(`「${fromName}」から共通数値（${copyIds.length}項目）をコピーしました`);
 }
 
 function renderMachineStatusBanner() {
@@ -2158,28 +2256,6 @@ function renderMachineStatusBanner() {
   const m = getMachine(currentMachineKey);
   const isSimple = currentUiMode === 'simple';
   const msgs = [];
-
-  if (prevSwitchedSlotInfo && prevSwitchedSlotInfo.fromKey !== currentMachineKey) {
-    const info = prevSwitchedSlotInfo;
-    const stillCount = countFilledSlotsForMachine(info.fromKey, isSimple);
-    if (stillCount > 0) {
-      const copyIds = getCommonCopyableIds(info.fromKey, info.fromSlotIdx, currentMachineKey, isSimple);
-      const slotDetailTxt = isSimple ? '入力データ' : `${info.slotSummary}（${stillCount}台分）`;
-      const copyBtn = copyIds.length > 0
-        ? `<button type="button" class="small success" onclick="copyCommonFromPrevMachine()">共通数値(${copyIds.length}項目)をコピー</button>`
-        : '';
-      msgs.push(`<div class="alert warn">
-        <div><strong>Slotデータ保持中:</strong> 直前の「${escapeHtml(info.fromName)}」の${escapeHtml(slotDetailTxt)}は消去されず保持されています。</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
-          <button type="button" class="small primary" onclick="returnToPrevMachineFromBanner()">「${escapeHtml(info.fromName)}」へ戻す</button>
-          ${copyBtn}
-          <button type="button" class="small" onclick="dismissPrevSlotBanner()">閉じる</button>
-        </div>
-      </div>`);
-    } else {
-      prevSwitchedSlotInfo = null;
-    }
-  }
 
   if (m && m.archived) {
     msgs.push(`<div class="alert warn"><strong>撤去・アーカイブ済機種:</strong> 「${escapeHtml(m.name)}」は通常の機種一覧から非表示になっています（過去データ・共有URL復元用として表示中）。</div>`);
@@ -2339,56 +2415,50 @@ function selectMachineFromPicker(key) {
   }
 }
 
-function selectMachineByKey(key, skipSlotNotice = false) {
+function applyCurrentTabToUI(shouldRunMc) {
+  syncGlobalsFromActiveTab();
+  lastAtBorderSummary = '';
+  lastAtMcSummary = '';
+  recordRecentMachine(currentMachineKey);
+  diffHelperOpen = false;
+  updateMachineTriggerUI();
+  renderMachineUI();
+  syncAtSimInputsFromState();
+  recalc(shouldRunMc && currentUiMode === 'detail');
+  saveDraft();
+}
+
+function selectMachineByKey(key) {
   if (!MACHINES[key] && !customMachines[key]) return;
   if (key === currentMachineKey) {
     updateMachineTriggerUI();
     return;
   }
   saveDraft();
-  const prevKey = currentMachineKey;
-  const prevSlotIdx = currentSlotIdx;
+  const curTab = getActiveTab();
+  const curM = getMachine(curTab.machineKey);
   const isSimple = currentUiMode === 'simple';
-  if (!skipSlotNotice) {
-    const filledCnt = countFilledSlotsForMachine(prevKey, isSimple);
-    if (filledCnt > 0) {
-      const prevM = getMachine(prevKey);
-      const prevSlots = ensureMachineSlots(prevKey);
-      const names = prevSlots
-        .map((s, idx) => (!isSlotEmpty(prevM, s) ? slotDisplayName(idx, s) : null))
-        .filter(Boolean);
-      prevSwitchedSlotInfo = {
-        fromKey: prevKey,
-        fromName: prevM.name,
-        fromSlotIdx: prevSlotIdx,
-        slotSummary: names.length > 0 ? names.join('・') : 'Slot'
-      };
-    } else {
-      prevSwitchedSlotInfo = null;
+
+  if (isSimple) {
+    if (hasSlotData(curM, curTab, true)) {
+      if (!confirm(`入力中のデータをクリアして「${getMachine(key).name}」へ切り替えますか？`)) return;
     }
-  } else {
-    prevSwitchedSlotInfo = null;
+    const fresh = makeWorkTab(key);
+    fresh.id = curTab.id;
+    draftStore.workTabs[currentTabIdx] = fresh;
+    applyCurrentTabToUI(false);
+    return;
   }
-  currentMachineKey = key;
-  lastAtBorderSummary = '';
-  lastAtMcSummary = '';
-  recordRecentMachine(currentMachineKey);
-  currentPreset = draftStore.presets[currentMachineKey] || 'strict';
-  if (currentUiMode === 'simple' && currentPreset === 'flat') {
-    currentPreset = 'strict';
-    draftStore.presets[currentMachineKey] = 'strict';
+
+  if (!isSlotEmpty(curM, curTab)) {
+    openMachineSwitchModal(key);
+    return;
   }
-  currentSlotIdx = currentUiMode === 'simple' ? 0 : (Number(draftStore.activeSlotByMachine && draftStore.activeSlotByMachine[currentMachineKey]) || 0);
-  if (currentSlotIdx < 0 || currentSlotIdx >= SLOT_COUNT) currentSlotIdx = 0;
-  const slot = getActiveSlot();
-  inputs = { ...slot.inputs };
-  diffHelperOpen = false;
-  document.querySelectorAll('.preset-btn[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === currentPreset));
-  updateMachineTriggerUI();
-  renderMachineUI();
-  syncAtSimInputsFromState();
-  recalc(currentUiMode === 'detail');
-  saveDraft();
+
+  const fresh = makeWorkTab(key);
+  fresh.id = curTab.id;
+  draftStore.workTabs[currentTabIdx] = fresh;
+  applyCurrentTabToUI(true);
 }
 
 function loadDraft() {
@@ -2398,17 +2468,42 @@ function loadDraft() {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === 'object') {
+        let tabs = [];
+        if (Array.isArray(parsed.workTabs) && parsed.workTabs.length > 0) {
+          tabs = parsed.workTabs.map(sanitizeWorkTab).filter(Boolean).slice(0, MAX_WORK_TABS);
+        } else if (parsed.slotsByMachine && typeof parsed.slotsByMachine === 'object') {
+          // 旧 slotsByMachine 構造からの安全移行（データ入り枠を最大5台まで自動取込）
+          const keysOrder = Object.keys(parsed.slotsByMachine);
+          if (parsed.lastMachine && keysOrder.includes(parsed.lastMachine)) {
+            keysOrder.splice(keysOrder.indexOf(parsed.lastMachine), 1);
+            keysOrder.unshift(parsed.lastMachine);
+          }
+          keysOrder.forEach(mk => {
+            if (!MACHINES[mk] && !customMachines[mk]) return;
+            const arr = parsed.slotsByMachine[mk];
+            if (!Array.isArray(arr)) return;
+            const mObj = getMachine(mk);
+            const pr = (parsed.presets && parsed.presets[mk]) || 'strict';
+            arr.forEach(oldS => {
+              if (tabs.length >= MAX_WORK_TABS) return;
+              if (oldS && !isSlotEmpty(mObj, oldS)) {
+                const nt = sanitizeWorkTab({ ...oldS, machineKey: mk, preset: pr });
+                if (nt) tabs.push(nt);
+              }
+            });
+          });
+        }
+        if (tabs.length === 0) {
+          const initKey = (parsed.lastMachine && (MACHINES[parsed.lastMachine] || customMachines[parsed.lastMachine]))
+            ? parsed.lastMachine
+            : defKey;
+          tabs = [makeWorkTab(initKey)];
+        }
         draftStore = {
-          lastMachine: parsed.lastMachine && (MACHINES[parsed.lastMachine] || customMachines[parsed.lastMachine]) ? parsed.lastMachine : defKey,
-          recentMachines: Array.isArray(parsed.recentMachines) ? parsed.recentMachines : [],
-          presets: parsed.presets || {},
-          activeSlotByMachine: parsed.activeSlotByMachine || {},
-          slotsByMachine: parsed.slotsByMachine || {},
-          inputsByMachine: parsed.inputsByMachine || {},
-          confirmsByMachine: parsed.confirmsByMachine || {},
-          hintsByMachine: parsed.hintsByMachine || {},
-          cherryAccByMachine: parsed.cherryAccByMachine || {},
-          atSimByMachine: parsed.atSimByMachine || {},
+          version: '2.12.0',
+          recentMachines: Array.isArray(parsed.recentMachines) ? parsed.recentMachines : [tabs[0].machineKey],
+          activeTabId: parsed.activeTabId || tabs[0].id,
+          workTabs: tabs,
           gapRate: parsed.gapRate || '46_52',
           gapGames: parsed.gapGames || 3000,
           simRemGames: parsed.simRemGames || 2000
@@ -2416,17 +2511,13 @@ function loadDraft() {
       }
     }
   } catch (e) {}
-  currentMachineKey = draftStore.lastMachine;
+
+  const tabs = ensureWorkTabs();
+  const foundIdx = tabs.findIndex(t => t.id === draftStore.activeTabId);
+  currentTabIdx = foundIdx >= 0 ? foundIdx : 0;
+  syncGlobalsFromActiveTab();
   recordRecentMachine(currentMachineKey);
-  currentPreset = draftStore.presets[currentMachineKey] || 'strict';
-  if (currentUiMode === 'simple' && currentPreset === 'flat') {
-    currentPreset = 'strict';
-    draftStore.presets[currentMachineKey] = 'strict';
-  }
-  currentSlotIdx = currentUiMode === 'simple' ? 0 : (Number(draftStore.activeSlotByMachine[currentMachineKey]) || 0);
-  if (currentSlotIdx < 0 || currentSlotIdx >= SLOT_COUNT) currentSlotIdx = 0;
-  const slot = getActiveSlot();
-  inputs = { ...slot.inputs };
+
   const gSel = document.getElementById('gapRateSelect');
   if (gSel && draftStore.gapRate) gSel.value = draftStore.gapRate;
   const ggSel = document.getElementById('gapGamesSelect');
@@ -2437,18 +2528,18 @@ function loadDraft() {
 
 function saveDraft() {
   try {
-    draftStore.lastMachine = currentMachineKey;
-    draftStore.presets[currentMachineKey] = currentPreset;
-    if (!draftStore.activeSlotByMachine) draftStore.activeSlotByMachine = {};
-    draftStore.activeSlotByMachine[currentMachineKey] = currentSlotIdx;
+    const tab = getActiveTab();
+    tab.machineKey = currentMachineKey;
+    tab.preset = currentPreset;
+    tab.inputs = { ...inputs };
+    draftStore.activeTabId = tab.id;
+    draftStore.version = '2.12.0';
 
-    const slot = getActiveSlot();
-    slot.inputs = { ...inputs };
     const cSel = document.getElementById('confirmSelect');
-    if (cSel && cSel.options.length > 0) slot.confirm = cSel.value;
+    if (cSel && cSel.options.length > 0) tab.confirm = cSel.value;
     const chSel = document.getElementById('cherryAccSelect');
     if (chSel && document.getElementById('cherryAccWrap').style.display !== 'none') {
-      slot.cherryAcc = chSel.value;
+      tab.cherryAcc = chSel.value;
     }
 
     const gSel = document.getElementById('gapRateSelect');
@@ -2473,41 +2564,44 @@ function forceDetailModeForHandoffIfNeeded(hasDetailData) {
 
 function checkIncomingHandoff() {
   const params = new URLSearchParams(window.location.search);
+  const tabs = ensureWorkTabs();
 
   if (params.get('share') === '1') {
     const mKey = params.get('m');
     const bannerEl = document.getElementById('handoffBanner');
     if (mKey && MACHINES[mKey]) {
-      currentMachineKey = mKey;
-      recordRecentMachine(currentMachineKey);
+      const m = getMachine(mKey);
       const pr = params.get('p');
-      if (['strict', 'event', 'flat'].includes(pr)) {
-        currentPreset = pr;
-        draftStore.presets[currentMachineKey] = pr;
-      }
-      const m = getMachine(currentMachineKey);
-      const slots = ensureMachineSlots(currentMachineKey);
-
+      const usePreset = ['strict', 'event', 'flat'].includes(pr) ? pr : 'strict';
       let targetIdx = -1;
+
       if (currentUiMode === 'simple') {
-        if (!hasSlotData(m, slots[0], true) || confirm('現在の入力データを上書きして、共有データを読み込みますか？')) {
-          slots[0] = makeEmptySlot();
-          targetIdx = 0;
+        const curTab = getActiveTab();
+        if (!hasSlotData(getMachine(curTab.machineKey), curTab, true) || confirm('現在の入力データを上書きして、共有データを読み込みますか？')) {
+          tabs[currentTabIdx] = makeWorkTab(mKey);
+          targetIdx = currentTabIdx;
         }
       } else {
-        targetIdx = slots.findIndex(s => isSlotEmpty(m, s));
-        if (targetIdx < 0) {
-          const staleIdx = slots.findIndex(s => isSlotStale(m, s));
-          if (staleIdx >= 0 && confirm(`空きスロットがありません。\n過去日データの「${slotDisplayName(staleIdx, slots[staleIdx])}」をクリアして共有データを読み込みますか？`)) {
-            slots[staleIdx] = makeEmptySlot();
+        const emptyIdx = tabs.findIndex(t => isSlotEmpty(getMachine(t.machineKey), t));
+        if (emptyIdx >= 0) {
+          tabs[emptyIdx] = makeWorkTab(mKey);
+          targetIdx = emptyIdx;
+        } else if (tabs.length < MAX_WORK_TABS) {
+          tabs.push(makeWorkTab(mKey));
+          targetIdx = tabs.length - 1;
+        } else {
+          const staleIdx = tabs.findIndex(t => isSlotStale(getMachine(t.machineKey), t));
+          if (staleIdx >= 0 && confirm(`タブが上限（${MAX_WORK_TABS}台）に達しています。\n過去日データの「${slotDisplayName(staleIdx, tabs[staleIdx])}」を閉じて共有データを読み込みますか？`)) {
+            tabs[staleIdx] = makeWorkTab(mKey);
             targetIdx = staleIdx;
           }
         }
       }
 
       if (targetIdx >= 0) {
-        currentSlotIdx = targetIdx;
-        const sl = slots[targetIdx];
+        currentTabIdx = targetIdx;
+        const sl = tabs[targetIdx];
+        sl.preset = usePreset;
         sl.inputs = {};
         const mapKeys = [
           ['g', 'games'], ['b', 'big'], ['r', 'reg'], ['d', 'diff'],
@@ -2538,12 +2632,7 @@ function checkIncomingHandoff() {
         }
 
         const ca = params.get('ca');
-        if (ca && ['1.0', '0.7', '0.35'].includes(ca)) {
-          sl.cherryAcc = ca;
-        } else {
-          sl.cherryAcc = '1.0';
-        }
-
+        sl.cherryAcc = (ca && ['1.0', '0.7', '0.35'].includes(ca)) ? ca : '1.0';
         const cf = params.get('c');
         if (cf !== null && !isNaN(Number(cf))) sl.confirm = String(Number(cf));
 
@@ -2551,19 +2640,21 @@ function checkIncomingHandoff() {
         const unitNum = (uRaw !== null && uRaw !== '' && !isNaN(Number(uRaw))) ? Math.abs(Math.round(Number(uRaw))) : null;
         sl.label = unitNum !== null ? `${unitNum}番台` : '共有データ';
         sl.updatedDate = todayStr();
-        inputs = { ...sl.inputs };
 
         const needsDetail = hasAdvParam || restoredDetailCount > 0 || sl.cherryAcc !== '1.0';
         const switchedDetail = forceDetailModeForHandoffIfNeeded(needsDetail);
-        const slotTxt = currentUiMode === 'simple' ? '' : ` を「${SLOT_NAMES[targetIdx]}」へ`;
+        syncGlobalsFromActiveTab();
+        recordRecentMachine(currentMachineKey);
+
         const unitTxt = unitNum !== null ? `（${unitNum}番台）` : '';
         const modeNote = switchedDetail ? '（詳細要素を含むため詳細モードへ自動切替しました）' : '';
         const detailNote = restoredDetailCount > 0 ? `・詳細小役${restoredDetailCount}項目含む` : '';
-        bannerEl.innerHTML = `<div class="alert good"><strong>共有速報・QRから復元しました:</strong> ${escapeHtml(m.name)}${unitTxt}${slotTxt}セットしました${detailNote}${modeNote}。</div>`;
+        const tabCntNote = currentUiMode === 'simple' ? '' : `（${tabs.length}/${MAX_WORK_TABS}台保持中）`;
+        bannerEl.innerHTML = `<div class="alert good"><strong>共有速報・QRから復元しました:</strong> ${escapeHtml(m.name)}${unitTxt}をセットしました${detailNote}${tabCntNote}${modeNote}。</div>`;
       } else {
         bannerEl.innerHTML = currentUiMode === 'simple'
           ? `<div class="alert warn"><strong>読み込みキャンセル:</strong> 現在の入力データを保護しました。</div>`
-          : `<div class="alert warn"><strong>空きスロットなし:</strong> 既存データ保護のため共有データの自動セットを中止しました。不要なスロットをクリアして再度読み込んでください。</div>`;
+          : `<div class="alert warn"><strong>タブ上限（${MAX_WORK_TABS}台）:</strong> 既存データ保護のため共有データの自動追加を中止しました。不要なタブを「×」で閉じてから再度読み込んでください。</div>`;
       }
     } else {
       bannerEl.innerHTML = `<div class="alert warn"><strong>共有データ復元不可:</strong> 対応する機種が見つかりませんでした。</div>`;
@@ -2584,112 +2675,173 @@ function checkIncomingHandoff() {
   if (!targetKey) {
     bannerEl.innerHTML = `<div class="alert warn"><strong>機種未一致:</strong> 狙い台予測から渡された機種「${escapeHtml(machName)}」が設定判別プリセットに見つかりませんでした。手動で選択するか「＋機種管理」から登録してください。</div>`;
   } else {
-    currentMachineKey = targetKey;
-    recordRecentMachine(currentMachineKey);
-    currentPreset = draftStore.presets[currentMachineKey] || 'strict';
-    if (currentUiMode === 'simple' && currentPreset === 'flat') currentPreset = 'strict';
-    const m = getMachine(currentMachineKey);
-    const slots = ensureMachineSlots(currentMachineKey);
+    const m = getMachine(targetKey);
     const cleanUnit = unitParam !== null && unitParam !== '' ? String(unitParam).trim() : '';
     const storeSuffix = storeParam ? ` ／ 店舗: ${escapeHtml(storeParam)}` : '';
 
     if (cleanUnit) {
       const unitNum = extractStrictUnitNumber(cleanUnit);
-      const sameIdx = slots.findIndex(s => {
-        const sNum = extractStrictUnitNumber(s.label);
-        return (unitNum !== null && sNum === unitNum) || (s.label || '').trim() === cleanUnit;
+      const sameIdx = tabs.findIndex(t => {
+        if (t.machineKey !== targetKey) return false;
+        const sNum = extractStrictUnitNumber(t.label);
+        return (unitNum !== null && sNum === unitNum) || (t.label || '').trim() === cleanUnit;
       });
       if (sameIdx >= 0) {
-        currentSlotIdx = sameIdx;
-        if (storeParam) slots[sameIdx].store = storeParam;
-        slots[sameIdx].updatedDate = todayStr();
+        currentTabIdx = sameIdx;
+        if (storeParam) tabs[sameIdx].store = storeParam;
+        tabs[sameIdx].updatedDate = todayStr();
         const switched = forceDetailModeForHandoffIfNeeded(true);
-        bannerEl.innerHTML = `<div class="alert good"><strong>狙い台予測から引き継ぎ:</strong> ${escapeHtml(m.name)}（既存の「${escapeHtml(slotDisplayName(sameIdx, slots[sameIdx]))}」を選択${storeSuffix}）${switched ? '※詳細モードへ自動切替' : ''}</div>`;
+        syncGlobalsFromActiveTab();
+        recordRecentMachine(currentMachineKey);
+        bannerEl.innerHTML = `<div class="alert good"><strong>狙い台予測から引き継ぎ:</strong> 既存の「${escapeHtml(slotDisplayName(sameIdx, tabs[sameIdx]))}」タブを選択しました${storeSuffix}。${switched ? '（詳細モードへ自動切替）' : ''}</div>`;
       } else {
-        const emptyIdx = slots.findIndex(s => isSlotEmpty(m, s));
+        const emptyIdx = tabs.findIndex(t => isSlotEmpty(getMachine(t.machineKey), t));
         if (emptyIdx >= 0) {
-          currentSlotIdx = emptyIdx;
-          slots[emptyIdx].label = `${cleanUnit}番台`;
-          if (storeParam) slots[emptyIdx].store = storeParam;
-          slots[emptyIdx].updatedDate = todayStr();
+          const nt = makeWorkTab(targetKey);
+          nt.label = `${cleanUnit}番台`;
+          if (storeParam) nt.store = storeParam;
+          nt.updatedDate = todayStr();
+          tabs[emptyIdx] = nt;
+          currentTabIdx = emptyIdx;
           const switched = forceDetailModeForHandoffIfNeeded(true);
-          bannerEl.innerHTML = `<div class="alert good"><strong>狙い台予測から引き継ぎ:</strong> ${escapeHtml(m.name)} ／ 空きスロット「${SLOT_NAMES[emptyIdx]}」に <strong>${escapeHtml(cleanUnit)}番台</strong> をセットしました${storeSuffix}。${switched ? '（詳細モードへ自動切替）' : ''}</div>`;
+          syncGlobalsFromActiveTab();
+          recordRecentMachine(currentMachineKey);
+          bannerEl.innerHTML = `<div class="alert good"><strong>狙い台予測から引き継ぎ:</strong> ${escapeHtml(m.name)} <strong>${escapeHtml(cleanUnit)}番台</strong> をセットしました${storeSuffix}（${tabs.length}/${MAX_WORK_TABS}台）。${switched ? '（詳細モードへ自動切替）' : ''}</div>`;
+        } else if (tabs.length < MAX_WORK_TABS) {
+          const nt = makeWorkTab(targetKey);
+          nt.label = `${cleanUnit}番台`;
+          if (storeParam) nt.store = storeParam;
+          nt.updatedDate = todayStr();
+          tabs.push(nt);
+          currentTabIdx = tabs.length - 1;
+          const switched = forceDetailModeForHandoffIfNeeded(true);
+          syncGlobalsFromActiveTab();
+          recordRecentMachine(currentMachineKey);
+          bannerEl.innerHTML = `<div class="alert good"><strong>狙い台予測から新しいタブへ追加:</strong> ${escapeHtml(m.name)} <strong>${escapeHtml(cleanUnit)}番台</strong> を追加しました${storeSuffix}（他${tabs.length - 1}台も保持中・計${tabs.length}/${MAX_WORK_TABS}台）。${switched ? '（詳細モードへ自動切替）' : ''}</div>`;
         } else {
-          const staleIdx = slots.findIndex(s => isSlotStale(m, s));
+          const staleIdx = tabs.findIndex(t => isSlotStale(getMachine(t.machineKey), t));
           if (staleIdx >= 0) {
-            const oldName = slotDisplayName(staleIdx, slots[staleIdx]);
-            const oldDate = slots[staleIdx].updatedDate ? slots[staleIdx].updatedDate.slice(5).replace('-', '/') : '過去日';
-            if (confirm(`空きスロットがありません。\n過去日データ（${oldDate}）が入っている「${oldName}」をクリアして、今回の「${cleanUnit}番台」をセットしますか？`)) {
-              slots[staleIdx] = makeEmptySlot();
-              slots[staleIdx].label = `${cleanUnit}番台`;
-              if (storeParam) slots[staleIdx].store = storeParam;
-              slots[staleIdx].updatedDate = todayStr();
-              currentSlotIdx = staleIdx;
+            const oldName = slotDisplayName(staleIdx, tabs[staleIdx]);
+            const oldDate = tabs[staleIdx].updatedDate ? tabs[staleIdx].updatedDate.slice(5).replace('-', '/') : '過去日';
+            if (confirm(`タブが上限（${MAX_WORK_TABS}台）に達しています。\n過去日データ（${oldDate}）の「${oldName}」を閉じて、今回の「${m.name} ${cleanUnit}番台」をセットしますか？`)) {
+              const nt = makeWorkTab(targetKey);
+              nt.label = `${cleanUnit}番台`;
+              if (storeParam) nt.store = storeParam;
+              nt.updatedDate = todayStr();
+              tabs[staleIdx] = nt;
+              currentTabIdx = staleIdx;
               const switched = forceDetailModeForHandoffIfNeeded(true);
-              bannerEl.innerHTML = `<div class="alert good"><strong>狙い台予測から引き継ぎ:</strong> 過去日スロット「${SLOT_NAMES[staleIdx]}」をクリアし、<strong>${escapeHtml(cleanUnit)}番台</strong> をセットしました${storeSuffix}。${switched ? '（詳細モードへ自動切替）' : ''}</div>`;
+              syncGlobalsFromActiveTab();
+              recordRecentMachine(currentMachineKey);
+              bannerEl.innerHTML = `<div class="alert good"><strong>狙い台予測から引き継ぎ:</strong> 過去日タブを置き換えて ${escapeHtml(m.name)} <strong>${escapeHtml(cleanUnit)}番台</strong> をセットしました${storeSuffix}。${switched ? '（詳細モードへ自動切替）' : ''}</div>`;
             } else {
-              bannerEl.innerHTML = `<div class="alert warn"><strong>自動セットをキャンセル:</strong> 既存スロットを保護しました。不要なスロットをクリアしてから「${escapeHtml(cleanUnit)}番台」を入力してください。</div>`;
+              bannerEl.innerHTML = `<div class="alert warn"><strong>自動追加をキャンセル:</strong> 既存タブを保護しました。不要なタブを「×」で閉じてから再度お試しください。</div>`;
             }
           } else {
-            bannerEl.innerHTML = `<div class="alert warn"><strong>空きスロットなし:</strong> ${escapeHtml(m.name)} の3スロット（Slot A～C）がすべて本日のデータで使用中のため、自動上書きを中止しました。空けたいスロットを選んでリセット後に「${escapeHtml(cleanUnit)}番台」を入力してください。</div>`;
+            bannerEl.innerHTML = `<div class="alert warn"><strong>タブ上限（${MAX_WORK_TABS}台）:</strong> 本日のデータで5台すべて使用中のため自動上書きを中止しました。不要なタブを「×」で閉じてから「${escapeHtml(m.name)} ${escapeHtml(cleanUnit)}番台」を追加してください。</div>`;
           }
         }
       }
     } else {
-      if (storeParam) slots[currentSlotIdx].store = storeParam;
+      const sameMachIdx = tabs.findIndex(t => t.machineKey === targetKey);
+      if (sameMachIdx >= 0) {
+        currentTabIdx = sameMachIdx;
+        if (storeParam) tabs[sameMachIdx].store = storeParam;
+        syncGlobalsFromActiveTab();
+        recordRecentMachine(currentMachineKey);
+      } else if (tabs.length < MAX_WORK_TABS && !isSlotEmpty(getMachine(tabs[currentTabIdx].machineKey), tabs[currentTabIdx])) {
+        const nt = makeWorkTab(targetKey);
+        if (storeParam) nt.store = storeParam;
+        tabs.push(nt);
+        currentTabIdx = tabs.length - 1;
+        syncGlobalsFromActiveTab();
+        recordRecentMachine(currentMachineKey);
+      } else {
+        tabs[currentTabIdx] = makeWorkTab(targetKey);
+        if (storeParam) tabs[currentTabIdx].store = storeParam;
+        syncGlobalsFromActiveTab();
+        recordRecentMachine(currentMachineKey);
+      }
       bannerEl.innerHTML = `<div class="alert info"><strong>狙い台予測から移動:</strong> ${escapeHtml(m.name)} を選択しました${storeSuffix}。</div>`;
     }
-    inputs = { ...getActiveSlot().inputs };
   }
 
   if (window.history && window.history.replaceState) {
     window.history.replaceState({}, document.title, window.location.pathname);
   }
 }
-
 function switchSlot(idx) {
-  if (idx < 0 || idx >= SLOT_COUNT || idx === currentSlotIdx) return;
+  const tabs = ensureWorkTabs();
+  if (idx < 0 || idx >= tabs.length || idx === currentTabIdx) return;
   saveDraft();
-  currentSlotIdx = idx;
-  const slot = getActiveSlot();
-  inputs = { ...slot.inputs };
-  diffHelperOpen = false;
-  renderMachineUI();
-  syncAtSimInputsFromState();
-  recalc(currentUiMode === 'detail');
+  currentTabIdx = idx;
+  applyCurrentTabToUI(true);
+}
+
+function addNewWorkTab() {
+  const tabs = ensureWorkTabs();
+  if (tabs.length >= MAX_WORK_TABS) {
+    showToast(`最大${MAX_WORK_TABS}台まで保持できます。不要なタブを「×」で閉じてください`);
+    return;
+  }
   saveDraft();
+  const nt = makeWorkTab(currentMachineKey);
+  tabs.push(nt);
+  currentTabIdx = tabs.length - 1;
+  applyCurrentTabToUI(true);
+  showToast(`新しいタブ（${tabs.length}/${MAX_WORK_TABS}台）を追加しました`);
+}
+
+function closeWorkTab(idx, e) {
+  if (e) e.stopPropagation();
+  const tabs = ensureWorkTabs();
+  if (idx < 0 || idx >= tabs.length) return;
+  const target = tabs[idx];
+  const m = getMachine(target.machineKey);
+  const disp = slotDisplayName(idx, target);
+  if (!isSlotEmpty(m, target)) {
+    if (!confirm(`「${disp}」タブを閉じますか？`)) return;
+  }
+  if (tabs.length <= 1) {
+    tabs[0] = makeWorkTab(target.machineKey);
+    currentTabIdx = 0;
+  } else {
+    tabs.splice(idx, 1);
+    if (currentTabIdx > idx) currentTabIdx--;
+    else if (currentTabIdx >= tabs.length) currentTabIdx = tabs.length - 1;
+  }
+  applyCurrentTabToUI(true);
+  showToast(`「${disp}」タブを閉じました`);
+}
+
+function toggleQuickTagRow() {
+  quickTagsOpen = !quickTagsOpen;
+  const row = document.getElementById('slotQuickTags');
+  const btn = document.getElementById('quickTagsToggleBtn');
+  if (row) row.classList.toggle('open', quickTagsOpen);
+  if (btn) {
+    btn.classList.toggle('open', quickTagsOpen);
+    btn.textContent = quickTagsOpen ? 'タグ▴' : 'タグ▾';
+  }
 }
 
 function clearAllSlots(staleOnly) {
-  const m = getMachine(currentMachineKey);
-  const slots = ensureMachineSlots(currentMachineKey);
+  const tabs = ensureWorkTabs();
   if (staleOnly) {
-    let cleared = 0;
-    for (let i = 0; i < SLOT_COUNT; i++) {
-      if (isSlotStale(m, slots[i])) {
-        slots[i] = makeEmptySlot();
-        cleared++;
-      }
-    }
+    const before = tabs.length;
+    const kept = tabs.filter(t => !isSlotStale(getMachine(t.machineKey), t));
+    const cleared = before - kept.length;
     if (cleared === 0) return;
-    inputs = { ...getActiveSlot().inputs };
-    diffHelperOpen = false;
-    renderMachineUI();
-    syncAtSimInputsFromState();
-    recalc(true);
-    saveDraft();
-    showToast(`過去日のスロット ${cleared}件 をクリアしました`);
+    draftStore.workTabs = kept.length > 0 ? kept : [makeWorkTab(currentMachineKey)];
+    currentTabIdx = 0;
+    applyCurrentTabToUI(true);
+    showToast(`過去日のタブ ${cleared}件 をクリアしました`);
   } else {
-    if (!confirm(`「${m.name}」の Slot A〜C（全3台分）をすべてクリアしますか？`)) return;
-    draftStore.slotsByMachine[currentMachineKey] = [makeEmptySlot(), makeEmptySlot(), makeEmptySlot()];
-    currentSlotIdx = 0;
-    inputs = {};
-    diffHelperOpen = false;
-    renderMachineUI();
-    syncAtSimInputsFromState();
-    recalc(true);
-    saveDraft();
-    showToast(`${m.name} の全スロット（Slot A〜C）をクリアしました`);
+    if (!confirm(`保持中の全 ${tabs.length}台分 のタブをすべてクリアしますか？`)) return;
+    draftStore.workTabs = [makeWorkTab(currentMachineKey)];
+    currentTabIdx = 0;
+    applyCurrentTabToUI(true);
+    showToast('すべてのタブをクリアしました');
   }
 }
 
@@ -2706,7 +2858,7 @@ function clearActiveSlotStore() {
   slot.store = '';
   saveDraft();
   renderSlotTabsAndCompare();
-  showToast('このスロットの連携店舗名を解除しました');
+  showToast('このタブの連携店舗名を解除しました');
 }
 
 function renderSlotTabsAndCompare() {
@@ -2717,18 +2869,16 @@ function renderSlotTabsAndCompare() {
     return;
   }
 
-  const m = getMachine(currentMachineKey);
-  const slots = ensureMachineSlots(currentMachineKey);
-  const priorArr = m.priors[currentPreset];
-  const curSlot = slots[currentSlotIdx];
+  const tabs = ensureWorkTabs();
+  const curTab = getActiveTab();
 
   const lblIn = document.getElementById('slotLabelInput');
-  if (lblIn && document.activeElement !== lblIn) lblIn.value = curSlot.label || '';
+  if (lblIn && document.activeElement !== lblIn) lblIn.value = curTab.label || '';
 
   const storePill = document.getElementById('slotStorePill');
   const storeText = document.getElementById('slotStoreText');
   if (storePill && storeText) {
-    const st = (curSlot.store || '').trim();
+    const st = (curTab.store || '').trim();
     if (st) {
       storeText.textContent = `店舗: ${st}`;
       storePill.classList.add('show');
@@ -2737,20 +2887,27 @@ function renderSlotTabsAndCompare() {
     }
   }
 
-  const curDisp = slotDisplayName(currentSlotIdx, curSlot);
-  const actHint = document.getElementById('activeSlotHint');
-  if (actHint) actHint.textContent = `${curDisp} を編集中`;
-  document.getElementById('primarySlotTag').textContent = curDisp;
-  document.getElementById('sumLblHigh4').textContent = `設定4以上 (${curDisp})`;
+  const curDisp = slotDisplayName(currentTabIdx, curTab);
+  const cntLbl = document.getElementById('workTabCountLbl');
+  if (cntLbl) {
+    cntLbl.textContent = tabs.length === 1
+      ? `判別中の台（1/${MAX_WORK_TABS}台・別台は右の＋から追加）`
+      : `判別中の台（${tabs.length}/${MAX_WORK_TABS}台・異機種混在OK）`;
+  }
+  const clrBtn = document.getElementById('clearAllTabsBtn');
+  if (clrBtn) clrBtn.style.display = tabs.length >= 2 ? 'inline-flex' : 'none';
 
-  const staleSlots = slots.map((s, idx) => ({ idx, s })).filter(x => isSlotStale(m, x.s));
+  document.getElementById('primarySlotTag').textContent = (curTab.label || '').trim() || shortMachineName(getMachine(curTab.machineKey).name);
+  document.getElementById('sumLblHigh4').textContent = tabs.length >= 2 ? `設定4以上 (${(curTab.label || '').trim() || shortMachineName(getMachine(curTab.machineKey).name)})` : '設定4以上';
+
+  const staleTabs = tabs.map((t, idx) => ({ idx, t })).filter(x => isSlotStale(getMachine(x.t.machineKey), x.t));
   const staleBar = document.getElementById('staleSlotBanner');
   if (staleBar) {
-    if (staleSlots.length > 0) {
-      const dateLabels = [...new Set(staleSlots.map(x => x.s.updatedDate ? x.s.updatedDate.slice(5).replace('-', '/') : '日付不明'))];
+    if (staleTabs.length > 0) {
+      const dateLabels = [...new Set(staleTabs.map(x => x.t.updatedDate ? x.t.updatedDate.slice(5).replace('-', '/') : '日付不明'))];
       staleBar.classList.add('show');
       staleBar.innerHTML = `
-        <span>過去日（${dateLabels.join('・')}）のスロットが ${staleSlots.length}件 残っています</span>
+        <span>過去日（${dateLabels.join('・')}）のタブが ${staleTabs.length}件 残っています</span>
         <button type="button" class="small danger" onclick="clearAllSlots(true)">過去日分を一括クリア</button>
       `;
     } else {
@@ -2759,34 +2916,40 @@ function renderSlotTabsAndCompare() {
     }
   }
 
-  const isAType = (m.mode === 'juggler' || m.mode === 'custom_a');
   const borderPayout = getGapBorderPayout();
-  const lowSettings = m.settings.slice(0, 2);
 
-  const summaries = slots.map((s, idx) => {
-    const activeData = hasSlotData(m, s, false);
-    const stale = isSlotStale(m, s);
-    const shortDate = stale ? (s.updatedDate ? s.updatedDate.slice(5).replace('-', '/') : '過去') : '';
-    let allowed = m.settings;
-    if (m.confirms && m.confirms.length > 0) {
-      const cIdx = Number(s.confirm) || 0;
-      if (m.confirms[cIdx] && m.confirms[cIdx].allowed) allowed = m.confirms[cIdx].allowed;
+  const summaries = tabs.map((t, idx) => {
+    const tm = getMachine(t.machineKey);
+    const isAType = (tm.mode === 'juggler' || tm.mode === 'custom_a');
+    const priorKey = ['strict', 'event', 'flat'].includes(t.preset) ? t.preset : 'strict';
+    const priorArr = tm.priors[priorKey] || tm.priors.strict;
+    const activeData = hasSlotData(tm, t, false);
+    const stale = isSlotStale(tm, t);
+    const shortDate = stale ? (t.updatedDate ? t.updatedDate.slice(5).replace('-', '/') : '過去') : '';
+    let allowed = tm.settings;
+    if (tm.confirms && tm.confirms.length > 0) {
+      const cIdx = Number(t.confirm) || 0;
+      if (tm.confirms[cIdx] && tm.confirms[cIdx].allowed) allowed = tm.confirms[cIdx].allowed;
     }
-    const chAcc = Number(s.cherryAcc) || 1.0;
-    const res = computePosteriorFor(m, priorArr, allowed, 0, s.inputs, chAcc, false);
-    const lowSurv = m.settings.reduce((acc, st, i) => acc + (lowSettings.includes(st) ? res.probs[i] : 0), 0);
+    const chAcc = Number(t.cherryAcc) || 1.0;
+    const res = computePosteriorFor(tm, priorArr, allowed, 0, t.inputs, chAcc, false);
+    const lowSettings = tm.settings.slice(0, 2);
+    const lowSurv = tm.settings.reduce((acc, st, i) => acc + (lowSettings.includes(st) ? res.probs[i] : 0), 0);
     const borderDiff = res.expPayout - borderPayout;
     const retreatG = (isAType && activeData)
-      ? calcATypeRetreatGames(m, priorArr, allowed, s.inputs, chAcc, borderPayout)
+      ? calcATypeRetreatGames(tm, priorArr, allowed, t.inputs, chAcc, borderPayout)
       : null;
     return {
       idx,
-      slot: s,
-      name: slotDisplayName(idx, s),
+      tab: t,
+      m: tm,
+      isAType,
+      shortName: shortMachineName(tm.name),
+      label: (t.label || '').trim(),
       hasData: activeData,
       stale,
       shortDate,
-      games: Number(s.inputs.games) || 0,
+      games: Number(t.inputs.games) || 0,
       p4plus: res.p4plus,
       p56: res.p56,
       lowSurv,
@@ -2796,58 +2959,71 @@ function renderSlotTabsAndCompare() {
     };
   });
 
+  const barEl = document.getElementById('workTabBar');
+  if (barEl) {
+    const canClose = tabs.length > 1;
+    const tabsHtml = summaries.map(sm => {
+      const isAct = sm.idx === currentTabIdx;
+      const topTxt = sm.label ? `${sm.shortName} ${sm.label}` : sm.shortName;
+      const subTxt = !sm.hasData
+        ? '未入力'
+        : `${sm.expPayout.toFixed(1)}% / 4+ ${(sm.p4plus * 100).toFixed(0)}%`;
+      const subCls = !sm.hasData ? '' : (sm.expPayout >= 100 ? 'num-pos' : 'num-neg');
+      const dateBadge = sm.stale ? `<span class="slot-date-tag">${sm.shortDate}</span>` : '';
+      const closeBtn = canClose
+        ? `<button type="button" class="wtab-close" title="このタブを閉じる" onclick="closeWorkTab(${sm.idx}, event)">×</button>`
+        : '';
+      return `<div class="wtab-chip ${isAct ? 'active' : ''}" onclick="switchSlot(${sm.idx})">
+        <div class="wtab-main">
+          <span class="wtab-name" title="${escapeHtml(sm.m.name)}">${escapeHtml(topTxt)}</span>
+          <span class="wtab-sub ${subCls}">${subTxt}${dateBadge}</span>
+        </div>
+        ${closeBtn}
+      </div>`;
+    }).join('');
+    const addBtn = tabs.length < MAX_WORK_TABS
+      ? `<button type="button" class="wtab-add-btn" onclick="addNewWorkTab()">${tabs.length === 1 ? '＋ 別の台を追加' : '＋ 追加'}</button>`
+      : '';
+    barEl.innerHTML = tabsHtml + addBtn;
+  }
+
   const filled = summaries.filter(sm => sm.hasData);
-  const bestPayout = filled.length >= 2 ? Math.max(...filled.map(x => x.expPayout)) : null;
-
-  document.getElementById('slotTabs').innerHTML = summaries.map(sm => {
-    const isAct = sm.idx === currentSlotIdx;
-    const subTxt = !sm.hasData
-      ? '未入力'
-      : `${sm.expPayout.toFixed(1)}% / 4+ ${(sm.p4plus * 100).toFixed(0)}%`;
-    const subCls = !sm.hasData ? '' : (sm.expPayout >= 100 ? 'num-pos' : 'num-neg');
-    const dateBadge = sm.stale ? `<span class="slot-date-tag">${sm.shortDate}</span>` : '';
-    return `
-      <button type="button" class="slot-tab ${isAct ? 'active' : ''}" onclick="switchSlot(${sm.idx})">
-        <span class="slot-tab-name">${escapeHtml(sm.name)}</span>
-        <span class="slot-tab-sub ${subCls}">${subTxt}</span>
-        ${dateBadge}
-      </button>
-    `;
-  }).join('');
-
   const cmpBox = document.getElementById('slotCompareBox');
   if (filled.length >= 2) {
     cmpBox.style.display = 'block';
-    const lowLbl = lowSettings.length >= 2 ? `低(${lowSettings[0]}・${lowSettings[1]})` : '低設定';
+    const sorted = [...filled].sort((a, b) => b.expPayout - a.expPayout);
+    const bestPayout = sorted[0].expPayout;
+    const anyAType = sorted.some(sm => sm.isAType);
     cmpBox.innerHTML = `
       <div class="compare-title">
-        <span>登録済み ${filled.length}台の比較（行タップで切替／ボーダー ${borderPayout.toFixed(1)}%）</span>
+        <span>判別中 ${filled.length}台の比較（期待割順・行タップで切替／ボーダー ${borderPayout.toFixed(1)}%）</span>
       </div>
       <table class="compare-table">
         <thead>
           <tr>
-            <th>スロット</th>
+            <th>台（機種・メモ）</th>
             <th>回転数</th>
-            <th>4+ / ${lowLbl}残存</th>
+            <th>4+ / 低残存</th>
             <th>期待割 (差)</th>
-            ${isAType ? '<th>見切り余裕</th>' : ''}
+            ${anyAType ? '<th>見切り余裕</th>' : ''}
           </tr>
         </thead>
         <tbody>
-          ${filled.map(sm => {
+          ${sorted.map(sm => {
             const isBest = Math.abs(sm.expPayout - bestPayout) < 0.001;
             const payCls = sm.borderDiff >= 0 ? 'num-pos' : (sm.expPayout >= 100 ? 'num-warn' : 'num-neg');
             const diffSign = `${sm.borderDiff >= 0 ? '+' : ''}${sm.borderDiff.toFixed(1)}pt`;
-            const dTag = sm.stale ? ` <span class="slot-date-tag">${sm.shortDate}</span>` : '';
+            const dTag = sm.stale ? `<span class="slot-date-tag">${sm.shortDate}</span>` : '';
+            const lblSub = sm.label ? `<span class="cmp-sub">${escapeHtml(sm.label)}</span>` : '';
             let retCell = '';
-            if (isAType) {
-              if (sm.retreatG === null) retCell = '<td>-</td>';
+            if (anyAType) {
+              if (!sm.isAType || sm.retreatG === null) retCell = '<td>-</td>';
               else if (sm.retreatG === 0) retCell = '<td class="num-neg">即ヤメ圏</td>';
               else if (sm.retreatG > 3000) retCell = '<td class="num-pos">3,000G+</td>';
               else retCell = `<td class="${sm.retreatG <= 300 ? 'num-warn' : 'num-pos'}">+${sm.retreatG.toLocaleString()}G</td>`;
             }
-            return `<tr class="cmp-row ${sm.idx === currentSlotIdx ? 'is-active' : ''}" onclick="switchSlot(${sm.idx})">
-              <td><strong>${escapeHtml(sm.name)}</strong>${dTag}${isBest ? '<span class="best-pill">最有力</span>' : ''}</td>
+            return `<tr class="cmp-row ${sm.idx === currentTabIdx ? 'is-active' : ''}" onclick="switchSlot(${sm.idx})">
+              <td><strong>${escapeHtml(sm.shortName)}</strong>${dTag}${isBest ? '<span class="best-pill">最有力</span>' : ''}${lblSub}</td>
               <td>${sm.games.toLocaleString()}G</td>
               <td>${(sm.p4plus * 100).toFixed(0)}%<span class="cmp-sub">低${(sm.lowSurv * 100).toFixed(0)}%</span></td>
               <td><strong class="${payCls}">${sm.expPayout.toFixed(1)}%</strong><span class="cmp-sub">${diffSign}</span></td>
@@ -2861,7 +3037,6 @@ function renderSlotTabsAndCompare() {
     cmpBox.style.display = 'none';
   }
 }
-
 function onStartGamesInput(val) {
   const slot = getActiveSlot();
   slot.startGames = val;
@@ -3081,15 +3256,14 @@ function renderHintCounter() {
 function getAtSimConfig(m) {
   const slot = getActiveSlot();
   const saved = slot.atSim || {};
-  const slot0 = ensureMachineSlots(currentMachineKey)[0].atSim || {};
   const def = m.atSpec || { ceiling: 1000, coinHold: 33.0, vol: 'standard' };
   return {
     curGames: saved.curGames !== undefined ? saved.curGames : '',
-    ceiling: saved.ceiling !== undefined ? saved.ceiling : (slot0.ceiling !== undefined ? slot0.ceiling : (def.ceiling || 1000)),
-    coinHold: saved.coinHold !== undefined ? saved.coinHold : (slot0.coinHold !== undefined ? slot0.coinHold : (def.coinHold || 33.0)),
+    ceiling: saved.ceiling !== undefined ? saved.ceiling : (def.ceiling || 1000),
+    coinHold: saved.coinHold !== undefined ? saved.coinHold : (def.coinHold || 33.0),
     tyOverride: saved.tyOverride !== undefined ? saved.tyOverride : '',
     mcRemGames: saved.mcRemGames !== undefined ? saved.mcRemGames : 2000,
-    mcVol: saved.mcVol || slot0.mcVol || def.vol || 'standard'
+    mcVol: saved.mcVol || def.vol || 'standard'
   };
 }
 
@@ -3256,22 +3430,26 @@ function showToast(msg) {
 function setPreset(p) {
   if (currentUiMode === 'simple' && p === 'flat') p = 'strict';
   currentPreset = p;
+  getActiveTab().preset = p;
   document.querySelectorAll('.preset-btn[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === p));
   recalc(currentUiMode === 'detail');
   saveDraft();
 }
 
 function resetInputs() {
-  const slot = getActiveSlot();
-  const disp = slotDisplayName(currentSlotIdx, slot);
-  inputs = {};
-  draftStore.slotsByMachine[currentMachineKey][currentSlotIdx] = makeEmptySlot();
+  const tab = getActiveTab();
+  const disp = slotDisplayName(currentTabIdx, tab);
+  const fresh = makeWorkTab(tab.machineKey);
+  fresh.id = tab.id;
+  fresh.preset = tab.preset;
+  draftStore.workTabs[currentTabIdx] = fresh;
+  syncGlobalsFromActiveTab();
   diffHelperOpen = false;
   renderMachineUI();
   syncAtSimInputsFromState();
   recalc(currentUiMode === 'detail');
   saveDraft();
-  showToast(disp ? `${disp} の入力をリセットしました` : '入力をリセットしました');
+  showToast(disp ? `「${disp}」の入力をリセットしました` : '入力をリセットしました');
 }
 
 function onConfirmChange() {
@@ -5180,7 +5358,7 @@ function tapOcPad(id) {
 function renderOneHandCounterBody() {
   const m = getMachine(currentMachineKey);
   const s = window._lastSummary;
-  const disp = slotDisplayName(currentSlotIdx, getActiveSlot());
+  const disp = slotDisplayName(currentTabIdx, getActiveSlot());
   document.getElementById('ocTitle').textContent = `片手カウンター｜${m.name} (${disp})`;
   updateOcRegLinkUI();
   updateOcWakeUI();
@@ -5830,7 +6008,7 @@ function renderStatusShareCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v2.11.1 ｜ ベイズ推定による設定期待度', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v2.12.0 ｜ ベイズ推定による設定期待度', 38, H - 28);
 }
 
 function openShareStatusModal() {
@@ -6262,31 +6440,36 @@ function saveCustomMachine() {
     note: '※カスタム機種ビルダーで登録されたユーザー定義データです。'
   };
 
-  if (draftStore.slotsByMachine && draftStore.slotsByMachine[id]) {
+  const tabs = ensureWorkTabs();
+  tabs.forEach((t, idx) => {
+    if (t.machineKey !== id) return;
     if (structureChanged) {
-      draftStore.slotsByMachine[id] = [makeEmptySlot(), makeEmptySlot(), makeEmptySlot()];
+      const fresh = makeWorkTab(id);
+      fresh.id = t.id;
+      tabs[idx] = fresh;
     } else {
-      draftStore.slotsByMachine[id].forEach(s => {
-        s.atSim = {};
-        const cIdx = Number(s.confirm) || 0;
-        if (confirms.length === 0 || cIdx >= confirms.length) s.confirm = '0';
-      });
+      t.atSim = {};
+      const cIdx = Number(t.confirm) || 0;
+      if (confirms.length === 0 || cIdx >= confirms.length) t.confirm = '0';
     }
-  }
+  });
 
   saveCustomMachines();
-  currentMachineKey = id;
-  recordRecentMachine(id);
-  currentSlotIdx = 0;
-  inputs = { ...getActiveSlot().inputs };
-  updateMachineTriggerUI();
-  renderMachineUI();
-  syncAtSimInputsFromState();
-  recalc(true);
-  saveDraft();
+  const hitIdx = tabs.findIndex(t => t.machineKey === id);
+  if (hitIdx >= 0) {
+    currentTabIdx = hitIdx;
+  } else if (isSlotEmpty(getMachine(tabs[currentTabIdx].machineKey), tabs[currentTabIdx])) {
+    tabs[currentTabIdx] = makeWorkTab(id);
+  } else if (tabs.length < MAX_WORK_TABS) {
+    tabs.push(makeWorkTab(id));
+    currentTabIdx = tabs.length - 1;
+  } else {
+    tabs[currentTabIdx] = makeWorkTab(id);
+  }
+  applyCurrentTabToUI(true);
   closeCustomModal();
   showToast(structureChanged
-    ? `「${name}」を保存しました（仕様変更に伴いスロット入力を初期化）`
+    ? `「${name}」を保存しました（仕様変更に伴い該当タブ入力を初期化）`
     : `カスタム機種「${name}」を保存しました`);
 }
 
@@ -6297,21 +6480,11 @@ function deleteCustomMachine() {
   if (!confirm(`カスタム機種「${name}」を削除しますか？`)) return;
   delete customMachines[key];
   draftStore.recentMachines = (draftStore.recentMachines || []).filter(k => k !== key);
-  if (draftStore.slotsByMachine && draftStore.slotsByMachine[key]) delete draftStore.slotsByMachine[key];
-  if (draftStore.presets && draftStore.presets[key]) delete draftStore.presets[key];
-  if (draftStore.activeSlotByMachine && draftStore.activeSlotByMachine[key] !== undefined) delete draftStore.activeSlotByMachine[key];
+  const kept = ensureWorkTabs().filter(t => t.machineKey !== key);
+  draftStore.workTabs = kept.length > 0 ? kept : [makeWorkTab(getDefaultActiveMachineKey())];
+  if (currentTabIdx >= draftStore.workTabs.length) currentTabIdx = 0;
   saveCustomMachines();
-  if (currentMachineKey === key) {
-    currentMachineKey = getDefaultActiveMachineKey();
-    recordRecentMachine(currentMachineKey);
-    currentSlotIdx = 0;
-  }
-  inputs = { ...getActiveSlot().inputs };
-  updateMachineTriggerUI();
-  renderMachineUI();
-  syncAtSimInputsFromState();
-  recalc(true);
-  saveDraft();
+  applyCurrentTabToUI(true);
   closeCustomModal();
   showToast(`「${name}」を削除しました`);
 }

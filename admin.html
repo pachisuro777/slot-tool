@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>管理者チューニング＆診断 v2.11.0</title>
+<title>管理者チューニング＆診断 v2.12.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -194,7 +194,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>管理者モード</h1>
-      <span class="ver-badge">ADMIN v2.11.0</span>
+      <span class="ver-badge">ADMIN v2.12.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" id="logoutBtn" style="display:none;" onclick="logoutAdmin()">ロックして戻る</button>
@@ -320,7 +320,7 @@
 </div>
 
 <footer>
-  管理者チューニング＆診断ツール v2.11.0 ｜ テスト適用値はこの端末内のみに保存されます
+  管理者チューニング＆診断ツール v2.12.0 ｜ テスト適用値はこの端末内のみに保存されます
 </footer>
 
 <div id="toast" class="toast"></div>
@@ -553,7 +553,7 @@ function runReadOnlyDiagnostics() {
     { key: PRED_UNDO_KEY, label: '狙い台予測 Undo退避' },
     { key: LOG_KEY, label: '実戦収支＆貯メダル台帳' },
     { key: LOG_UNDO_KEY, label: '実戦収支 Undo退避' },
-    { key: EST_KEY, label: '設定判別 下書き・Slot' },
+    { key: EST_KEY, label: '設定判別 下書き・タブ' },
     { key: CUSTOM_KEY, label: '設定判別 カスタム機種' },
     { key: FAV_KEY, label: '共通お気に入り機種' },
     { key: UI_MODE_KEY, label: '表示モード設定' },
@@ -575,7 +575,7 @@ function runReadOnlyDiagnostics() {
       else if (kd.key === LOG_KEY && p) cntTxt = `${(p.logs || []).length}件 / 台帳${Object.keys(p.medalBank || {}).length}店`;
       else if (kd.key === CUSTOM_KEY && p) cntTxt = `${Object.keys(p).length}機種`;
       else if (kd.key === FAV_KEY && Array.isArray(p)) cntTxt = `${p.length}機種`;
-      else if (kd.key === EST_KEY && p) cntTxt = `${Object.keys(p.slotsByMachine || {}).length}機種分`;
+      else if (kd.key === EST_KEY && p) cntTxt = Array.isArray(p.workTabs) ? `${p.workTabs.length}台保持中` : `${Object.keys(p.slotsByMachine || {}).length}機種分`;
       else cntTxt = 'あり';
     }
     return `<tr>
