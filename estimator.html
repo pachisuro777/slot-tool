@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>設定期待度計算ツール v2.11.0</title>
+<title>設定期待度計算ツール v2.11.1</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -419,8 +419,15 @@
   .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .form-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-  .field label { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 4px; }
-  .prob-hint { font-size: 11px; color: var(--accent); font-weight: 600; }
+  .field label { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 4px; flex-wrap: wrap; row-gap: 2px; }
+  .field-lbl-txt { white-space: nowrap; }
+  .field-lbl-meta { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; margin-left: auto; }
+  .prob-hint { font-size: 11px; color: var(--accent); font-weight: 600; white-space: nowrap; }
+  @media (max-width: 420px) {
+    .field[data-field-id="diff"] label { font-size: 11px; }
+    .field[data-field-id="diff"] .prob-hint { font-size: 10px; }
+    .field[data-field-id="diff"] .diff-helper-btn { padding: 2px 6px; font-size: 10px; }
+  }
 
   .counter-row { display: flex; gap: 5px; align-items: center; }
   .counter-row input { flex: 1; min-width: 60px; }
@@ -815,7 +822,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>設定期待度計算</h1>
-      <span class="ver-badge">v2.11.0</span>
+      <span class="ver-badge">v2.11.1</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="openOcrEstModal()">📷Judge</button>
@@ -1172,7 +1179,7 @@
 </div>
 
 <footer>
-  多機種対応・設定期待度計算ツール v2.11.0 ｜ 入力値・カスタム機種は端末内へ自動保存されます
+  多機種対応・設定期待度計算ツール v2.11.1 ｜ 入力値・カスタム機種は端末内へ自動保存されます
 </footer>
 
 <div id="machinePickerModal" class="modal-backdrop" onclick="if(event.target===this)closeMachinePicker()">
@@ -3307,12 +3314,19 @@ function renderSimpleSpecHint(m) {
 
 function syncPrimaryGridLayout(m) {
   const isSimple = currentUiMode === 'simple';
-  const visibleCount = isSimple
-    ? m.primary.filter(f => REQUIRED_PRIMARY_IDS.includes(f.id)).length
-    : m.primary.length;
+  const visibleFields = isSimple
+    ? m.primary.filter(f => REQUIRED_PRIMARY_IDS.includes(f.id))
+    : m.primary;
+  const visibleIds = visibleFields.map(f => f.id);
+  const hasBigAndReg = visibleIds.includes('big') && visibleIds.includes('reg');
+  const hasDiff = visibleIds.includes('diff');
   const firstWrap = document.querySelector('#primaryFields .field[data-field-id="games"]');
   if (firstWrap) {
-    firstWrap.style.gridColumn = (visibleCount % 2 === 1) ? '1 / -1' : '';
+    firstWrap.style.gridColumn = (hasBigAndReg || visibleFields.length % 2 === 1) ? '1 / -1' : '';
+  }
+  const diffWrap = document.querySelector('#primaryFields .field[data-field-id="diff"]');
+  if (diffWrap) {
+    diffWrap.style.gridColumn = hasDiff ? '1 / -1' : '';
   }
 }
 
@@ -3348,7 +3362,7 @@ function renderMachineUI() {
       ? `<button type="button" class="diff-helper-btn adv-only" onclick="toggleDiffHelper()">計算補助</button>`
       : '';
     return `<div class="field${advCls}" data-field-id="${f.id}">
-      <label><span>${f.label}${reqBadge}</span><span style="display:flex;align-items:center;gap:5px;"><span class="prob-hint" id="hint_${f.id}"></span>${extraBtn}</span></label>
+      <label><span class="field-lbl-txt">${f.label}${reqBadge}</span><span class="field-lbl-meta"><span class="prob-hint" id="hint_${f.id}"></span>${extraBtn}</span></label>
       <input type="number" id="in_${f.id}" inputmode="numeric" placeholder="${f.placeholder || '0'}" value="${inputs[f.id] ?? ''}" oninput="onInput('${f.id}', this.value)">
     </div>`;
   }).join('');
@@ -5816,7 +5830,7 @@ function renderStatusShareCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v2.11.0 ｜ ベイズ推定による設定期待度', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v2.11.1 ｜ ベイズ推定による設定期待度', 38, H - 28);
 }
 
 function openShareStatusModal() {
