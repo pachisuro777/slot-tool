@@ -422,6 +422,9 @@
     border-radius: 6px; background: rgba(56, 189, 248, 0.14);
     border: 1px solid rgba(56, 189, 248, 0.45); color: var(--accent);
   }
+  .diff-helper-btn.open {
+    background: var(--accent-dark); border-color: var(--accent); color: #fff;
+  }
   .inline-act-btn.green {
     background: var(--green-bg); border-color: rgba(34, 197, 94, 0.5); color: #4ade80;
   }
@@ -3239,10 +3242,19 @@ function applyStartGamesDiff() {
   showToast(`自力G数を ${info.diff.toLocaleString()}G に反映しました`);
 }
 
-function toggleDiffHelper() {
-  diffHelperOpen = !diffHelperOpen;
+function syncDiffHelperUI() {
   const box = document.getElementById('diffHelperBox');
   if (box) box.classList.toggle('open', diffHelperOpen);
+  const btn = document.getElementById('diffHelperToggleBtn');
+  if (btn) {
+    btn.classList.toggle('open', diffHelperOpen);
+    btn.textContent = diffHelperOpen ? '計算補助▴' : '計算補助▾';
+  }
+}
+
+function toggleDiffHelper() {
+  diffHelperOpen = !diffHelperOpen;
+  syncDiffHelperUI();
   if (diffHelperOpen) {
     syncDiffHelperLendLabel();
     updateDiffHelperPreview();
@@ -3295,8 +3307,7 @@ function applyDiffHelper() {
   const diffEl = document.getElementById('in_diff');
   if (diffEl) diffEl.value = diff;
   diffHelperOpen = false;
-  const box = document.getElementById('diffHelperBox');
-  if (box) box.classList.remove('open');
+  syncDiffHelperUI();
   recalc(false);
   showToast(`差枚数 ${diff > 0 ? '+' : ''}${diff.toLocaleString()}枚 を反映しました`);
 }
@@ -3707,7 +3718,7 @@ function renderMachineUI() {
     const advCls = isReq ? '' : ' adv-only';
     const reqBadge = isReq ? '<span class="req-badge simple-only">必須</span>' : '';
     const extraBtn = (f.id === 'diff' && m.mode === 'juggler')
-      ? `<button type="button" class="diff-helper-btn adv-only" onclick="toggleDiffHelper()">計算補助</button>`
+      ? `<button type="button" id="diffHelperToggleBtn" class="diff-helper-btn adv-only ${diffHelperOpen ? 'open' : ''}" onclick="toggleDiffHelper()">${diffHelperOpen ? '計算補助▴' : '計算補助▾'}</button>`
       : '';
     const inputHtml = (f.id === 'diff')
       ? `<div class="sign-input-row"><button type="button" class="sign-toggle-btn" title="プラス・マイナス反転" onclick="toggleDiffSign()">±</button><input type="number" id="in_${f.id}" inputmode="numeric" placeholder="${f.placeholder || '0'}" value="${inputs[f.id] ?? ''}" oninput="onInput('${f.id}', this.value)"></div>`
@@ -3739,10 +3750,7 @@ function renderMachineUI() {
         </div>
         <div class="diff-helper-foot">
           <strong id="dhCalcResult" class="num-pos" style="font-size:12px;">計算結果: 0枚</strong>
-          <div style="display:flex;gap:6px;">
-            <button type="button" class="small" onclick="toggleDiffHelper()">閉じる</button>
-            <button type="button" class="small primary" onclick="applyDiffHelper()">差枚へ反映</button>
-          </div>
+          <button type="button" class="small primary" onclick="applyDiffHelper()">差枚へ反映</button>
         </div>
         <div class="gap-note">※前任者の稼働がある台で自分の投資・持玉を入れるとブドウ逆算が歪みます。空き台の場合はデータカウンターの差枚グラフから入力してください。</div>
       </div>
