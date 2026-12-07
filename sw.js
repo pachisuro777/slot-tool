@@ -1,4 +1,4 @@
-const CACHE_NAME = 'slot-tools-v2.17.1';
+const CACHE_NAME = 'slot-tools-v2.18.2';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -24,7 +24,11 @@ function normalizedCacheKey(request) {
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(PRECACHE_URLS))
+      .then((cache) => Promise.allSettled(
+        PRECACHE_URLS.map((u) => fetch(u, { cache: 'reload' })
+          .then((res) => (res && res.ok && res.type === 'basic') ? cache.put(normalizedCacheKey(new Request(new URL(u, self.location.href))), res) : null)
+          .catch(() => null))
+      ))
       .then(() => self.skipWaiting())
   );
 });
@@ -55,7 +59,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          if (res && res.status === 200) {
+          if (res && res.ok && res.type === 'basic') {
             const copy = res.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(cacheKey, copy));
           }
@@ -69,7 +73,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(req)
       .then((res) => {
-        if (res && res.status === 200) {
+        if (res && res.ok && res.type === 'basic') {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(cacheKey, copy));
         }

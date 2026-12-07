@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>実戦収支ログ管理ツール v2.17.1</title>
+<title>実戦収支ログ管理ツール v2.18.2</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -580,7 +580,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>実戦収支ログ管理</h1>
-      <span class="ver-badge">v2.17.1</span>
+      <span class="ver-badge">v2.18.2</span>
     </div>
     <div class="header-right">
       <button type="button" class="small primary" onclick="openDataModal()">データ管理</button>
@@ -618,11 +618,11 @@
       <div class="form-grid">
         <div class="field">
           <label><span>稼働日<span class="req-badge simple-only">必須</span></span></label>
-          <input type="date" id="inDate" onchange="updateLivePreview()">
+          <input type="date" id="inDate" min="2000-01-01" max="2099-12-31" onchange="updateLivePreview()">
         </div>
         <div class="field">
           <label>店舗名</label>
-          <input type="text" id="inStore" list="storeList" placeholder="例: マイホールA" oninput="updateLivePreview()">
+          <input type="text" id="inStore" list="storeList" maxlength="40" placeholder="例: マイホールA" oninput="updateLivePreview()">
           <datalist id="storeList"></datalist>
         </div>
       </div>
@@ -632,13 +632,13 @@
         <div class="field">
           <label><span>機種名<span class="req-badge simple-only">必須</span></span></label>
           <div class="machine-hybrid-row">
-            <input type="text" id="inMachine" autocomplete="off" placeholder="自由入力または検索" oninput="updateLivePreview()">
+            <input type="text" id="inMachine" autocomplete="off" maxlength="40" placeholder="自由入力または検索" oninput="updateLivePreview()">
             <button type="button" class="primary" onclick="openMachinePicker()">検索 ▼</button>
           </div>
         </div>
         <div class="field">
           <label>台番号 (照合用・任意)</label>
-          <input type="number" id="inUnit" inputmode="numeric" placeholder="例: 101">
+          <input type="number" id="inUnit" inputmode="numeric" min="0" max="99999" placeholder="例: 101">
         </div>
       </div>
 
@@ -660,11 +660,11 @@
         <div class="form-grid">
           <div class="field">
             <label>貸出(枚/千円)</label>
-            <input type="number" step="0.1" id="inLendRate" inputmode="decimal" value="46" oninput="onLendRateInput()">
+            <input type="number" step="0.1" id="inLendRate" inputmode="decimal" min="10" max="1000" value="46" oninput="onLendRateInput()">
           </div>
           <div class="field">
             <label>交換(枚/千円)</label>
-            <input type="number" step="0.1" id="inExchangeRate" inputmode="decimal" value="52" oninput="updateLivePreview()">
+            <input type="number" step="0.1" id="inExchangeRate" inputmode="decimal" min="10" max="1000" value="52" oninput="updateLivePreview()">
           </div>
         </div>
         <div class="form-grid" style="margin-top:8px;">
@@ -689,15 +689,15 @@
         <div class="form-grid-3" id="investMedalsGrid" style="margin-top:10px;">
           <div class="field" id="cashKFieldWrap">
             <label><span>現金換算(千円)</span></label>
-            <input type="number" step="0.5" id="inCashK" inputmode="decimal" placeholder="例: 10 → 460枚" oninput="onCashKInput()">
+            <input type="number" step="0.5" id="inCashK" inputmode="decimal" min="0" max="10000" placeholder="例: 10 → 460枚" oninput="onCashKInput()">
           </div>
           <div class="field">
             <label><span>総投資枚数<span class="req-badge simple-only">必須</span></span><span id="cashHint" style="color:var(--accent);font-size:10px;"></span></label>
-            <input type="number" id="inMedalsIn" inputmode="numeric" placeholder="例: 460" oninput="onMedalsInManualInput()">
+            <input type="number" id="inMedalsIn" inputmode="numeric" min="0" max="100000" placeholder="例: 460" oninput="onMedalsInManualInput()">
           </div>
           <div class="field">
             <label><span>回収枚数<span class="req-badge simple-only">必須</span></span><span id="outHint" style="color:var(--accent);font-size:10px;"></span></label>
-            <input type="number" id="inMedalsOut" inputmode="numeric" placeholder="例: 1250" oninput="updateLivePreview()">
+            <input type="number" id="inMedalsOut" inputmode="numeric" min="0" max="100000" placeholder="例: 1250" oninput="updateLivePreview()">
           </div>
         </div>
         <div id="bankPreviewBar" class="bank-hint-bar" style="display:none;"></div>
@@ -712,11 +712,11 @@
         <div class="form-grid">
           <div class="field">
             <label>自力回転数 (G)</label>
-            <input type="number" id="inMyGames" inputmode="numeric" placeholder="例: 2500" oninput="updateLivePreview()">
+            <input type="number" id="inMyGames" inputmode="numeric" min="0" max="25000" placeholder="例: 2500" oninput="updateLivePreview()">
           </div>
           <div class="field">
             <label>稼働時間 (h・任意)</label>
-            <input type="number" step="0.1" id="inHours" inputmode="decimal" placeholder="例: 3.5" oninput="updateLivePreview()">
+            <input type="number" step="0.1" id="inHours" inputmode="decimal" min="0.1" max="24" placeholder="例: 3.5" oninput="updateLivePreview()">
           </div>
         </div>
         <div id="estHoursWrap" style="display:none; justify-content:flex-end; margin-top:6px;">
@@ -725,21 +725,21 @@
         <div class="form-grid" style="margin-top:10px;">
           <div class="field">
             <label>期待機械割 (%)</label>
-            <input type="number" step="0.1" id="inExpPayout" inputmode="decimal" placeholder="例: 104.2" oninput="updateLivePreview()">
+            <input type="number" step="0.1" id="inExpPayout" inputmode="decimal" min="50" max="200" placeholder="例: 104.2" oninput="updateLivePreview()">
           </div>
           <div class="field">
             <label>設定4以上 (%)</label>
-            <input type="number" step="0.1" id="inP4Plus" inputmode="decimal" placeholder="任意">
+            <input type="number" step="0.1" id="inP4Plus" inputmode="decimal" min="0" max="100" placeholder="任意">
           </div>
         </div>
         <div class="form-grid" style="margin-top:10px;">
           <div class="field">
             <label>自力BIG回数 (Aタイプ任意)</label>
-            <input type="number" id="inMyBig" inputmode="numeric" placeholder="空欄可">
+            <input type="number" id="inMyBig" inputmode="numeric" min="0" max="25000" placeholder="空欄可">
           </div>
           <div class="field">
             <label>自力REG回数 (Aタイプ任意)</label>
-            <input type="number" id="inMyReg" inputmode="numeric" placeholder="空欄可">
+            <input type="number" id="inMyReg" inputmode="numeric" min="0" max="25000" placeholder="空欄可">
           </div>
         </div>
         <p style="font-size:11px; color:var(--muted); margin:6px 0 0 0;">
@@ -775,7 +775,7 @@
 
       <div class="field" style="margin-top:10px;">
         <label>メモ（任意）</label>
-        <input type="text" id="inMemo" placeholder="例: 末尾3狙い、設定4以上確定画面あり、見切り早すぎた等">
+        <input type="text" id="inMemo" maxlength="200" placeholder="例: 末尾3狙い、設定4以上確定画面あり、見切り早すぎた等">
       </div>
 
       <div id="logFormError" class="form-error-box" role="alert"></div>
@@ -1074,7 +1074,7 @@
 </div>
 
 <footer>
-  実戦収支ログ管理ツール v2.17.1 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
+  実戦収支ログ管理ツール v2.18.2 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
 </footer>
 
 <!-- 機種検索ピッカーモーダル -->
@@ -1085,7 +1085,7 @@
       <button type="button" class="small" onclick="closeMachinePicker()">閉じる</button>
     </h2>
     <div class="mp-search-row">
-      <input type="search" id="mpSearchInput" placeholder="機種名で絞り込み（例: ほくと / まいじゃぐ / 6）" oninput="renderMachinePickerList()">
+      <input type="search" id="mpSearchInput" maxlength="60" placeholder="機種名で絞り込み（例: ほくと / まいじゃぐ / 6）" oninput="renderMachinePickerList()">
       <button type="button" class="small" onclick="clearMachinePickerSearch()">クリア</button>
     </div>
     <div class="mp-tabs" id="mpTabs">
@@ -1126,26 +1126,26 @@
     </div>
     <div class="field" style="margin-bottom:10px;">
       <label><span>店舗名 ※必須</span><span id="bmExistHint" style="font-size:10px;color:var(--accent);font-weight:700;"></span></label>
-      <input type="text" id="bmStore" list="storeList" placeholder="例: マイホールA" oninput="onBankModalStoreInput()">
+      <input type="text" id="bmStore" list="storeList" maxlength="40" placeholder="例: マイホールA" oninput="onBankModalStoreInput()">
     </div>
     <div class="form-grid" style="margin-bottom:10px;">
       <div class="field">
         <label>現在の貯メダル残高 (枚)</label>
-        <input type="number" id="bmBalance" inputmode="numeric" placeholder="0">
+        <input type="number" id="bmBalance" inputmode="numeric" min="0" max="1000000" placeholder="0">
       </div>
       <div class="field">
         <label>1日再プレイ上限 (0で無制限)</label>
-        <input type="number" id="bmReplayLimit" inputmode="numeric" placeholder="0">
+        <input type="number" id="bmReplayLimit" inputmode="numeric" min="0" max="100000" placeholder="0">
       </div>
     </div>
     <div class="form-grid" style="margin-bottom:10px;">
       <div class="field">
         <label>標準貸出率 (枚/千円)</label>
-        <input type="number" step="0.1" id="bmLendRate" inputmode="decimal" value="46">
+        <input type="number" step="0.1" id="bmLendRate" inputmode="decimal" min="10" max="1000" value="46">
       </div>
       <div class="field">
         <label>交換率 (枚/千円)</label>
-        <input type="number" step="0.1" id="bmExchangeRate" inputmode="decimal" value="52">
+        <input type="number" step="0.1" id="bmExchangeRate" inputmode="decimal" min="10" max="1000" value="52">
       </div>
     </div>
     <div id="bankModalError" class="form-error-box" role="alert"></div>
@@ -1166,7 +1166,7 @@
         <span>換金・精算する枚数 (枚)</span>
         <button type="button" class="inline-act-btn green" onclick="fillAllCashoutMedals()">全額入力</button>
       </label>
-      <input type="number" id="coMedalsInput" inputmode="numeric" placeholder="例: 1000" oninput="updateCashoutPreview()" onkeydown="if(event.key==='Enter'){event.preventDefault();executeCashoutModal();}">
+      <input type="number" id="coMedalsInput" inputmode="numeric" min="1" max="1000000" placeholder="例: 1000" oninput="updateCashoutPreview()" onkeydown="if(event.key==='Enter'){event.preventDefault();executeCashoutModal();}">
     </div>
     <div id="coErrMsg" style="font-size:12px;color:#fca5a5;min-height:16px;margin-bottom:6px;"></div>
     <div class="live-preview" style="grid-template-columns: repeat(2, 1fr); margin-top:4px;">
@@ -1273,6 +1273,7 @@ const IS_TEST_ENV = /\/test(\/|$)/i.test(window.location.pathname);
 const LOG_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_personal_log_v1_data';
 const LOG_UNDO_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_personal_log_undo_v1';
 const SHARED_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_predictor_v1_data';
+const PRED_UNDO_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_predictor_undo_v1';
 const CUSTOM_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_estimator_custom_machines_v1';
 const FAV_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_fav_machines_v1';
 const EST_FOLDS_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_est_folds_v1';
@@ -1395,39 +1396,100 @@ function todayStr() {
   return formatDateLocal(new Date());
 }
 
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function sanitizeSafeId(raw, prefix) {
+  const s = String(raw || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64);
+  if (!s || FORBIDDEN_KEYS.has(s)) {
+    return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  }
+  return s;
+}
+
 function isValidDateStr(s) {
-  return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(new Date(s + 'T00:00:00').getTime());
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const [y, m, d] = s.split('-').map(Number);
+  if (y < 2000 || y > 2099 || m < 1 || m > 12 || d < 1 || d > 31) return false;
+  const dt = new Date(y, m - 1, d);
+  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+}
+
+function isValidCustomMachineSpecForBundle(item) {
+  if (!item || typeof item !== 'object') return false;
+  if (typeof item.name !== 'string' || !item.name.trim() || item.name.trim().length > 60) return false;
+  if (!['custom_a', 'at_simple'].includes(item.mode)) return false;
+  if (!Array.isArray(item.settings) || !Array.isArray(item.payout)) return false;
+  const n = item.settings.length;
+  if (n < 2 || n > 6 || item.payout.length !== n) return false;
+  if (item.settings.some(s => !Number.isInteger(Number(s)) || Number(s) < 1 || Number(s) > 6)) return false;
+  if (item.payout.some(p => !isFinite(Number(p)) || Number(p) < 50 || Number(p) > 200)) return false;
+  if (!item.priors || typeof item.priors !== 'object') return false;
+  for (const pk of ['strict', 'event', 'flat']) {
+    const arr = item.priors[pk];
+    if (!Array.isArray(arr) || arr.length !== n || arr.some(v => !isFinite(Number(v)) || Number(v) <= 0)) return false;
+  }
+  if (!Array.isArray(item.primary) || item.primary.length < 2) return false;
+  for (const f of item.primary) {
+    if (f && f.denom) {
+      if (!Array.isArray(f.denom) || f.denom.length !== n) return false;
+      if (f.denom.some(d => !isFinite(Number(d)) || Number(d) < 1.01 || Number(d) > 100000)) return false;
+    }
+  }
+  if (item.mode === 'custom_a') {
+    const bf = item.primary.find(f => f && f.id === 'big' && Array.isArray(f.denom));
+    const rf = item.primary.find(f => f && f.id === 'reg' && Array.isArray(f.denom));
+    if (!bf || !rf) return false;
+    for (let i = 0; i < n; i++) {
+      if ((1 / Number(bf.denom[i]) + 1 / Number(rf.denom[i])) >= 0.99) return false;
+    }
+  }
+  for (const f of (item.details || [])) {
+    if (f && f.denom) {
+      if (!Array.isArray(f.denom) || f.denom.length !== n) return false;
+      if (f.denom.some(d => !isFinite(Number(d)) || Number(d) < 1.01 || Number(d) > 100000)) return false;
+    }
+  }
+  if (item.atSpec !== undefined && item.atSpec !== null) {
+    if (typeof item.atSpec !== 'object') return false;
+    const c = Number(item.atSpec.ceiling), h = Number(item.atSpec.coinHold);
+    if (!isFinite(c) || c < 50 || c > 5000 || !isFinite(h) || h < 15 || h > 80) return false;
+  }
+  return true;
 }
 
 function sanitizeLogObj(item) {
   if (!item || typeof item !== 'object' || !isValidDateStr(item.date)) return null;
-  if (!item.machine || typeof item.machine !== 'string') return null;
+  if (!item.machine || typeof item.machine !== 'string' || !item.machine.trim()) return null;
   const inMedals = Number(item.inMedals);
   const outMedals = Number(item.outMedals);
   // v2.4.0 (lendRate/exchangeRate) と v2.7.0 (lend/exch) の両形式を互換読込
   const lendRate = Number(item.lendRate !== undefined ? item.lendRate : item.lend);
   const exchangeRate = Number(item.exchangeRate !== undefined ? item.exchangeRate : item.exch);
-  if (!isFinite(inMedals) || inMedals < 0 || !isFinite(outMedals) || outMedals < 0) return null;
-  if (!isFinite(lendRate) || lendRate <= 0 || !isFinite(exchangeRate) || exchangeRate <= 0) return null;
+  if (!isFinite(inMedals) || inMedals < 0 || inMedals > 100000 || !isFinite(outMedals) || outMedals < 0 || outMedals > 100000) return null;
+  if (!isFinite(lendRate) || lendRate < 10 || lendRate > 1000 || !isFinite(exchangeRate) || exchangeRate < 10 || exchangeRate > 1000) return null;
 
   const cleanIn = Math.round(inMedals);
   const cleanOut = Math.round(outMedals);
   const unit = (item.unit === null || item.unit === '' || item.unit === undefined)
     ? null
-    : (isFinite(Number(item.unit)) && Number(item.unit) >= 0 ? Math.round(Number(item.unit)) : null);
-  const myGames = (item.myGames !== null && item.myGames !== '' && item.myGames !== undefined && isFinite(Number(item.myGames)) && Number(item.myGames) >= 0)
+    : (isFinite(Number(item.unit)) && Number(item.unit) >= 0 && Number(item.unit) <= 99999 ? Math.round(Number(item.unit)) : null);
+  const myGames = (item.myGames !== null && item.myGames !== '' && item.myGames !== undefined && isFinite(Number(item.myGames)) && Number(item.myGames) >= 0 && Number(item.myGames) <= 25000)
     ? Math.round(Number(item.myGames)) : 0;
-  const hours = (item.hours !== null && item.hours !== '' && item.hours !== undefined && isFinite(Number(item.hours)) && Number(item.hours) >= 0 && Number(item.hours) <= 24)
+  const hours = (item.hours !== null && item.hours !== '' && item.hours !== undefined && isFinite(Number(item.hours)) && Number(item.hours) >= 0.1 && Number(item.hours) <= 24)
     ? Number(item.hours) : null;
   const expPayout = (item.expPayout !== null && item.expPayout !== '' && item.expPayout !== undefined && isFinite(Number(item.expPayout)) && Number(item.expPayout) >= 50 && Number(item.expPayout) <= 200)
     ? Number(item.expPayout) : null;
   const rawP4 = item.p4Plus !== undefined ? item.p4Plus : item.p4plus;
   const p4Plus = (rawP4 !== null && rawP4 !== '' && rawP4 !== undefined && isFinite(Number(rawP4)) && Number(rawP4) >= 0 && Number(rawP4) <= 100)
     ? Number(rawP4) : null;
-  const myBig = (item.myBig !== null && item.myBig !== '' && item.myBig !== undefined && isFinite(Number(item.myBig)) && Number(item.myBig) >= 0)
+  let myBig = (item.myBig !== null && item.myBig !== '' && item.myBig !== undefined && isFinite(Number(item.myBig)) && Number(item.myBig) >= 0 && Number(item.myBig) <= 25000)
     ? Math.round(Number(item.myBig)) : null;
-  const myReg = (item.myReg !== null && item.myReg !== '' && item.myReg !== undefined && isFinite(Number(item.myReg)) && Number(item.myReg) >= 0)
+  let myReg = (item.myReg !== null && item.myReg !== '' && item.myReg !== undefined && isFinite(Number(item.myReg)) && Number(item.myReg) >= 0 && Number(item.myReg) <= 25000)
     ? Math.round(Number(item.myReg)) : null;
+  if (myGames === 0 || ((myBig || 0) + (myReg || 0)) > myGames) {
+    myBig = null;
+    myReg = null;
+  }
 
   const investType = ['cash', 'replay', 'carry'].includes(item.investType) ? item.investType : 'cash';
   // v2.4.0 (outType: cash/deposit/carry) と v2.7.0 (returnType: exchange/deposit/carry) を互換変換
@@ -1440,10 +1502,10 @@ function sanitizeLogObj(item) {
   const m = calcMetrics(cleanIn, cleanOut, lendRate, exchangeRate, investType, myGames, expPayout);
 
   return {
-    id: item.id ? String(item.id) : ('log_' + Date.now() + Math.random().toString(36).slice(2, 6)),
+    id: sanitizeSafeId(item.id, 'log'),
     date: String(item.date).slice(0, 10),
-    store: (typeof item.store === 'string' && item.store.trim()) ? item.store.trim() : '未設定ホール',
-    machine: item.machine.trim(),
+    store: (typeof item.store === 'string' && item.store.trim()) ? item.store.trim().slice(0, 40) : '未設定ホール',
+    machine: item.machine.trim().slice(0, 40),
     unit,
     lendRate,
     exchangeRate,
@@ -1463,7 +1525,7 @@ function sanitizeLogObj(item) {
     expectedDiff: m.expectedDiff,
     luckDiff: m.luckDiff,
     tags: Array.isArray(item.tags) ? item.tags.map(String) : [],
-    memo: typeof item.memo === 'string' ? item.memo : ''
+    memo: typeof item.memo === 'string' ? item.memo.slice(0, 200) : ''
   };
 }
 
@@ -1488,11 +1550,11 @@ function normalizeSingleBankEntry(b) {
   const exchVal = Number(b.exchangeRate !== undefined ? b.exchangeRate : b.exch);
   const limVal = Number(b.replayLimit !== undefined ? b.replayLimit : b.dailyLimit);
   return {
-    balance: Math.max(0, Math.round(Number(b.balance) || 0)),
-    lendRate: (isFinite(lendVal) && lendVal > 0) ? lendVal : 46,
-    exchangeRate: (isFinite(exchVal) && exchVal > 0) ? exchVal : 52,
-    replayLimit: (isFinite(limVal) && limVal >= 0) ? Math.round(limVal) : 0,
-    updatedAt: b.updatedAt || todayStr()
+    balance: Math.min(1000000, Math.max(0, Math.round(Number(b.balance) || 0))),
+    lendRate: (isFinite(lendVal) && lendVal >= 10 && lendVal <= 1000) ? lendVal : 46,
+    exchangeRate: (isFinite(exchVal) && exchVal >= 10 && exchVal <= 1000) ? exchVal : 52,
+    replayLimit: (isFinite(limVal) && limVal >= 0 && limVal <= 100000) ? Math.round(limVal) : 0,
+    updatedAt: isValidDateStr(b.updatedAt) ? b.updatedAt : todayStr()
   };
 }
 
@@ -1502,9 +1564,9 @@ function normalizeLoadedLogState(parsed) {
   const rawBank = (parsed.medalBank && typeof parsed.medalBank === 'object') ? parsed.medalBank : {};
   const cleanBank = {};
   Object.keys(rawBank).forEach(k => {
-    const cleanK = String(k || '').trim();
+    const cleanK = String(k || '').trim().slice(0, 40);
     const normEntry = normalizeSingleBankEntry(rawBank[k]);
-    if (!cleanK || !normEntry) return;
+    if (!cleanK || FORBIDDEN_KEYS.has(cleanK) || !normEntry) return;
     cleanBank[cleanK] = normEntry;
   });
   parsed.medalBank = cleanBank;
@@ -1620,7 +1682,8 @@ function evalSharedRecord(rec, machine) {
     const passReg = regLim > 0 ? (regProb <= regLim) : true;
     isHigh = passComb && passReg;
   } else {
-    const dLim = machine ? (Number(machine.diffThreshold) || 1500) : 1500;
+    const dLimRaw = (machine && machine.diffThreshold !== undefined && machine.diffThreshold !== null && machine.diffThreshold !== '') ? Number(machine.diffThreshold) : 1500;
+    const dLim = isFinite(dLimRaw) ? dLimRaw : 1500;
     isHigh = diff !== null && diff >= dLim;
   }
   return { status: isHigh ? 'high' : 'low', label: isHigh ? '高挙動' : '低〜中', isAt, comb, firstHit, diff };
@@ -1916,24 +1979,31 @@ function saveBankModal() {
     showFormError('bankModalError', '店舗名を入力してください', 'bmStore');
     return;
   }
+  if (rawName.length > 40) {
+    showFormError('bankModalError', '店舗名は40文字以内で入力してください', 'bmStore');
+    return;
+  }
   const balVal = document.getElementById('bmBalance').value.trim();
-  const bal = balVal === '' ? 0 : Math.round(Number(balVal));
+  const bal = balVal === '' ? 0 : Number(balVal);
   const lend = Number(document.getElementById('bmLendRate').value);
   const rate = Number(document.getElementById('bmExchangeRate').value);
   const limVal = document.getElementById('bmReplayLimit').value.trim();
-  const lim = limVal === '' ? 0 : Math.round(Number(limVal));
+  const lim = limVal === '' ? 0 : Number(limVal);
 
-  if (!isFinite(bal) || bal < 0) {
-    showFormError('bankModalError', '現在の貯メダル残高は0以上の整数で入力してください', 'bmBalance');
+  if (!Number.isInteger(bal) || bal < 0 || bal > 1000000) {
+    showFormError('bankModalError', '現在の貯メダル残高は 0〜1,000,000 の整数で入力してください', 'bmBalance');
     return;
   }
-  if (!isFinite(lend) || lend <= 0 || !isFinite(rate) || rate <= 0) {
-    showFormError('bankModalError', '貸出率・交換率は正の数値で入力してください', (!isFinite(lend) || lend <= 0) ? 'bmLendRate' : 'bmExchangeRate');
+  if (!isFinite(lend) || lend < 10 || lend > 1000 || !isFinite(rate) || rate < 10 || rate > 1000) {
+    showFormError('bankModalError', '貸出率・交換率は 10〜1,000（枚/千円）の範囲で入力してください', (!isFinite(lend) || lend < 10 || lend > 1000) ? 'bmLendRate' : 'bmExchangeRate');
     return;
   }
-  if (!isFinite(lim) || lim < 0) {
-    showFormError('bankModalError', '1日再プレイ上限は0以上の整数で入力してください', 'bmReplayLimit');
+  if (!Number.isInteger(lim) || lim < 0 || lim > 100000) {
+    showFormError('bankModalError', '1日再プレイ上限は 0〜100,000 の整数で入力してください', 'bmReplayLimit');
     return;
+  }
+  if (lend > rate) {
+    if (!confirm(`貸出率 (${lend}枚) が交換率 (${rate}枚) より大きい設定（等価超え）になっています。このまま保存しますか？`)) return;
   }
 
   if (!logState.medalBank) logState.medalBank = {};
@@ -1997,10 +2067,10 @@ function updateCashoutPreview() {
   const curBal = Number(entry.balance) || 0;
   const rate = Number(entry.exchangeRate) || 52;
   const raw = document.getElementById('coMedalsInput').value.trim();
-  const take = Math.round(Number(raw));
+  const take = Number(raw);
 
-  if (raw === '' || !isFinite(take) || take <= 0) {
-    errEl.textContent = '1以上の枚数を入力してください。';
+  if (raw === '' || !Number.isInteger(take) || take <= 0) {
+    errEl.textContent = '1以上の整数で枚数を入力してください。';
     yenEl.textContent = '-';
     remEl.textContent = `${curBal.toLocaleString()}枚`;
     btn.disabled = true;
@@ -2024,8 +2094,8 @@ function executeCashoutModal() {
   const entry = cashoutTargetStore && logState.medalBank ? logState.medalBank[cashoutTargetStore] : null;
   if (!entry) return;
   const curBal = Number(entry.balance) || 0;
-  const take = Math.round(Number(document.getElementById('coMedalsInput').value));
-  if (!isFinite(take) || take <= 0 || take > curBal) {
+  const take = Number(document.getElementById('coMedalsInput').value.trim());
+  if (!Number.isInteger(take) || take <= 0 || take > curBal) {
     updateCashoutPreview();
     return;
   }
@@ -2811,36 +2881,43 @@ function saveLog(carryNext = false) {
   let firstErrId = null;
   const addErr = (msg, fid) => { errs.push(msg); if (!firstErrId && fid) firstErrId = fid; };
 
-  if (!isValidDateStr(date)) addErr('稼働日を正しく入力してください', 'inDate');
+  if (!isValidDateStr(date)) addErr('稼働日を実在する日付（2000〜2099年）で入力してください', 'inDate');
+  if (rawStore.length > 40) addErr('店舗名は40文字以内で入力してください', 'inStore');
   if (!machine) addErr('機種名を入力してください', 'inMachine');
+  else if (machine.length > 40) addErr('機種名は40文字以内で入力してください', 'inMachine');
+  if (memo.length > 200) addErr('メモは200文字以内で入力してください', 'inMemo');
   if (inStr === '' || outStr === '') addErr('総投資枚数と回収枚数を入力してください（0枚の場合は0を入力）', inStr === '' ? 'inMedalsIn' : 'inMedalsOut');
 
-  const inMedals = Math.round(Number(inStr));
-  const outMedals = Math.round(Number(outStr));
-  if (inStr !== '' && (!isFinite(inMedals) || inMedals < 0)) addErr('総投資枚数は0以上の整数で入力してください', 'inMedalsIn');
-  if (outStr !== '' && (!isFinite(outMedals) || outMedals < 0)) addErr('回収枚数は0以上の整数で入力してください', 'inMedalsOut');
-  if (!isFinite(lendRate) || lendRate <= 0 || !isFinite(exchangeRate) || exchangeRate <= 0) {
-    addErr('貸出・交換率は正の数値で入力してください', (!isFinite(lendRate) || lendRate <= 0) ? 'inLendRate' : 'inExchangeRate');
+  const inMedals = Number(inStr);
+  const outMedals = Number(outStr);
+  if (inStr !== '' && (!Number.isInteger(inMedals) || inMedals < 0 || inMedals > 100000)) {
+    addErr('総投資枚数は 0〜100,000 の整数で入力してください', 'inMedalsIn');
+  }
+  if (outStr !== '' && (!Number.isInteger(outMedals) || outMedals < 0 || outMedals > 100000)) {
+    addErr('回収枚数は 0〜100,000 の整数で入力してください', 'inMedalsOut');
+  }
+  if (!isFinite(lendRate) || lendRate < 10 || lendRate > 1000 || !isFinite(exchangeRate) || exchangeRate < 10 || exchangeRate > 1000) {
+    addErr('貸出・交換率は 10〜1,000（枚/千円）の範囲で入力してください', (!isFinite(lendRate) || lendRate < 10 || lendRate > 1000) ? 'inLendRate' : 'inExchangeRate');
   }
 
   let unit = null;
   if (unitStr !== '') {
-    const uNum = Math.round(Number(unitStr));
-    if (!isFinite(uNum) || uNum < 0) addErr('台番号は0以上の整数で入力してください', 'inUnit');
+    const uNum = Number(unitStr);
+    if (!Number.isInteger(uNum) || uNum < 0 || uNum > 99999) addErr('台番号は 0〜99,999 の整数で入力してください', 'inUnit');
     else unit = uNum;
   }
 
   let myGames = 0;
   if (myGamesStr !== '') {
-    const gNum = Math.round(Number(myGamesStr));
-    if (!isFinite(gNum) || gNum < 0) addErr('自力回転数は0以上の整数で入力してください', 'inMyGames');
+    const gNum = Number(myGamesStr);
+    if (!Number.isInteger(gNum) || gNum < 0 || gNum > 25000) addErr('自力回転数は 0〜25,000 の整数で入力してください', 'inMyGames');
     else myGames = gNum;
   }
 
   let hours = null;
   if (hoursStr !== '') {
     const hNum = Number(hoursStr);
-    if (!isFinite(hNum) || hNum < 0 || hNum > 24) addErr('稼働時間は 0〜24時間 の範囲で入力してください', 'inHours');
+    if (!isFinite(hNum) || hNum < 0.1 || hNum > 24) addErr('稼働時間は 0.1〜24.0時間 の範囲で入力してください（未入力は空欄）', 'inHours');
     else hours = hNum;
   }
 
@@ -2860,18 +2937,21 @@ function saveLog(carryNext = false) {
 
   let myBig = null;
   if (myBigStr !== '') {
-    const bNum = Math.round(Number(myBigStr));
-    if (!isFinite(bNum) || bNum < 0) addErr('自力BIG回数は0以上の整数で入力してください', 'inMyBig');
+    const bNum = Number(myBigStr);
+    if (!Number.isInteger(bNum) || bNum < 0 || bNum > 25000) addErr('自力BIG回数は 0〜25,000 の整数で入力してください', 'inMyBig');
     else myBig = bNum;
   }
 
   let myReg = null;
   if (myRegStr !== '') {
-    const rNum = Math.round(Number(myRegStr));
-    if (!isFinite(rNum) || rNum < 0) addErr('自力REG回数は0以上の整数で入力してください', 'inMyReg');
+    const rNum = Number(myRegStr);
+    if (!Number.isInteger(rNum) || rNum < 0 || rNum > 25000) addErr('自力REG回数は 0〜25,000 の整数で入力してください', 'inMyReg');
     else myReg = rNum;
   }
 
+  if (myGames === 0 && ((myBig !== null && myBig > 0) || (myReg !== null && myReg > 0))) {
+    addErr('自力回転数が未入力（または0G）のまま自力BIG/REGが入力されています', 'inMyGames');
+  }
   if (myGames > 0 && ((myBig || 0) + (myReg || 0)) > myGames) {
     addErr(`自力BIG＋REG合計 (${(myBig || 0) + (myReg || 0)}回) が自力回転数 (${myGames}G) を超えています`, 'inMyBig');
   }
@@ -2882,6 +2962,8 @@ function saveLog(carryNext = false) {
   }
 
   if (date > todayStr()) warns.push(`稼働日 (${date}) が今日より未来の日付になっています`);
+  if (lendRate > exchangeRate) warns.push(`貸出率 (${lendRate}枚) が交換率 (${exchangeRate}枚) より大きい設定（等価超え）になっています`);
+  if (expPayout !== null && myGames === 0) warns.push('期待機械割が入力されていますが自力回転数が0Gのため、理論期待差枚・平均期待割の集計対象外になります');
   if (myGames > 12000) warns.push(`自力回転数が ${myGames.toLocaleString()}G と非常に大きいです（桁ミス確認）`);
   if (inMedals > 30000 || outMedals > 30000 || Math.abs(outMedals - inMedals) > 30000) {
     warns.push(`投資(${inMedals.toLocaleString()}枚)または回収(${outMedals.toLocaleString()}枚)が30,000枚を超えています（桁ミス確認）`);
@@ -3076,7 +3158,8 @@ function deleteLog(id) {
   logState.logs = logState.logs.filter(x => x.id !== id);
   saveLogState();
   populateDatalists();
-  updateLivePreview();
+  if (document.getElementById('editId').value === id) resetForm();
+  else updateLivePreview();
   refreshViews();
   showToast('削除しました');
 }
@@ -3155,8 +3238,8 @@ function renderSingleLogCard(l) {
         <div class="log-meta">${escapeHtml(l.store)} ｜ ${rateTxt}${outTxt}${l.myGames ? ` ｜ ${l.myGames.toLocaleString()}G` : ''}${hoursTxt}</div>
       </div>
       <div style="display:flex;gap:4px;">
-        <button class="small" onclick="editLog('${l.id}')">編集</button>
-        <button class="small danger" onclick="deleteLog('${l.id}')">×</button>
+        <button class="small" onclick="editLog('${escapeHtml(l.id)}')">編集</button>
+        <button class="small danger" onclick="deleteLog('${escapeHtml(l.id)}')">×</button>
       </div>
     </div>
     <div class="log-nums">
@@ -3322,9 +3405,9 @@ function renderStats() {
     return;
   }
 
-  let totalYen = 0, totalDiff = 0, totalGames = 0, wins = 0;
+  let totalYen = 0, totalDiff = 0, totalGames = 0, diffWithGames = 0, wins = 0;
   let totalExpDiff = 0, totalLuckDiff = 0, expCount = 0;
-  let totalHours = 0, yenWithHours = 0, gamesWithHours = 0;
+  let totalHours = 0, yenWithHours = 0, gamesWithHours = 0, hoursWithGames = 0;
   let expHours = 0, expYenWithHours = 0;
   const expLogs = [];
 
@@ -3334,7 +3417,10 @@ function renderStats() {
   logs.forEach(l => {
     totalYen += l.yen;
     totalDiff += l.actualDiff;
-    totalGames += (l.myGames || 0);
+    if (l.myGames > 0) {
+      totalGames += l.myGames;
+      diffWithGames += l.actualDiff;
+    }
     if (l.actualDiff > 0) wins++;
 
     cumDiff += l.actualDiff;
@@ -3349,7 +3435,10 @@ function renderStats() {
     if (h > 0) {
       totalHours += h;
       yenWithHours += l.yen;
-      gamesWithHours += (l.myGames || 0);
+      if (l.myGames > 0) {
+        hoursWithGames += h;
+        gamesWithHours += l.myGames;
+      }
     }
 
     if (l.expectedDiff !== null && l.myGames > 0) {
@@ -3367,7 +3456,7 @@ function renderStats() {
   const winRate = (wins / logs.length * 100).toFixed(1);
   const actualHourly = totalHours > 0 ? Math.round(yenWithHours / totalHours) : null;
   const expHourly = expHours > 0 ? Math.round(expYenWithHours / expHours) : null;
-  const gPerHour = totalHours > 0 && gamesWithHours > 0 ? Math.round(gamesWithHours / totalHours) : null;
+  const gPerHour = hoursWithGames > 0 && gamesWithHours > 0 ? Math.round(gamesWithHours / hoursWithGames) : null;
 
   let alerts = [];
   if (expCount >= 3) {
@@ -3388,7 +3477,7 @@ function renderStats() {
     <div class="stat-box adv-only"><div class="val ${signClass(expHourly)}">${expHourly !== null ? fmtSign(expHourly, '円/h') : '-'}</div><div class="lbl">理論期待時給${gPerHour ? ` (${gPerHour}G/h)` : ''}</div></div>
     <div class="stat-box adv-only"><div class="val ${maxDdDiff < 0 ? 'num-neg' : 'num-zero'}">${maxDdDiff < 0 ? fmtSign(maxDdDiff, '枚') : '0枚'}</div><div class="lbl">最大落ち込み幅 (差枚)</div></div>
     <div class="stat-box adv-only"><div class="val ${maxDdYen < 0 ? 'num-neg' : 'num-zero'}">${maxDdYen < 0 ? fmtSign(maxDdYen, '円') : '0円'}</div><div class="lbl">最大落ち込み幅 (円)</div></div>
-    <div class="stat-box adv-only"><div class="val" style="color:var(--accent);">${totalGames > 0 ? (100 + (totalDiff / (totalGames * 3)) * 100).toFixed(1) + '%' : '-'}</div><div class="lbl">実機械割 (${totalGames.toLocaleString()}G)</div></div>
+    <div class="stat-box adv-only"><div class="val" style="color:var(--accent);">${totalGames > 0 ? (100 + (diffWithGames / (totalGames * 3)) * 100).toFixed(1) + '%' : '-'}</div><div class="lbl">実機械割 (${totalGames.toLocaleString()}G)</div></div>
   `;
 
   renderCalendar(logs);
@@ -3466,7 +3555,7 @@ function renderCalendar(sourceLogs) {
         <div><strong>${escapeHtml(l.machine)}</strong>${l.unit !== null ? ` #${l.unit}` : ''} <span style="color:var(--muted);font-size:11px;">(${escapeHtml(l.store)})</span></div>
         <div style="display:flex;align-items:center;gap:6px;white-space:nowrap;">
           <span class="${signClass(l.actualDiff)}">${fmtSign(l.actualDiff, '枚')}</span>
-          <button type="button" class="small" onclick="editLog('${l.id}')">編集</button>
+          <button type="button" class="small" onclick="editLog('${escapeHtml(l.id)}')">編集</button>
         </div>
       </div>`).join('')}
     </div>`;
@@ -3489,14 +3578,14 @@ function renderEntityStats(logs) {
   const map = {};
   logs.forEach(l => {
     const key = rankMode === 'store' ? (l.store || '未設定ホール') : (l.machine || '不明');
-    if (!map[key]) map[key] = { key, n: 0, wins: 0, diff: 0, yen: 0, expSum: 0, expN: 0, expDiffSum: 0 };
+    if (!map[key]) map[key] = { key, n: 0, wins: 0, diff: 0, yen: 0, expWeightedSum: 0, expGames: 0, expN: 0, expDiffSum: 0 };
     const b = map[key];
     b.n++;
     if (l.actualDiff > 0) b.wins++;
     b.diff += l.actualDiff;
     b.yen += l.yen;
-    if (l.expPayout !== null) { b.expSum += l.expPayout; b.expN++; }
-    if (l.expectedDiff !== null) { b.expDiffSum += l.expectedDiff; }
+    if (l.expPayout !== null && l.myGames > 0) { b.expWeightedSum += l.expPayout * l.myGames; b.expGames += l.myGames; b.expN++; }
+    if (l.expectedDiff !== null && l.myGames > 0) { b.expDiffSum += l.expectedDiff; }
   });
 
   const rows = Object.values(map).sort((a, b) => b.diff - a.diff);
@@ -3508,7 +3597,7 @@ function renderEntityStats(logs) {
       <td class="${signClass(b.diff)}">${fmtSign(b.diff, '枚')}</td>
       <td class="${signClass(b.yen)}">${fmtSign(b.yen, '円')}</td>
       <td class="${signClass(b.expN > 0 ? b.expDiffSum : null)}">${b.expN > 0 ? fmtSign(b.expDiffSum, '枚') : '-'}</td>
-      <td>${b.expN > 0 ? (b.expSum / b.expN).toFixed(1) + '%' : '-'}</td>
+      <td>${b.expGames > 0 ? (b.expWeightedSum / b.expGames).toFixed(1) + '%' : '-'}</td>
     </tr>`;
   }).join('');
 }
@@ -3603,13 +3692,13 @@ function renderTagStats(logs) {
   logs.forEach(l => {
     const tags = (l.tags && l.tags.length > 0) ? l.tags : ['タグなし'];
     tags.forEach(t => {
-      if (!map[t]) map[t] = { tag: t, n: 0, diff: 0, yen: 0, expSum: 0, expN: 0, expDiffSum: 0 };
+      if (!map[t]) map[t] = { tag: t, n: 0, diff: 0, yen: 0, expWeightedSum: 0, expGames: 0, expN: 0, expDiffSum: 0 };
       const b = map[t];
       b.n++;
       b.diff += l.actualDiff;
       b.yen += l.yen;
-      if (l.expPayout !== null) { b.expSum += l.expPayout; b.expN++; }
-      if (l.expectedDiff !== null) { b.expDiffSum += l.expectedDiff; }
+      if (l.expPayout !== null && l.myGames > 0) { b.expWeightedSum += l.expPayout * l.myGames; b.expGames += l.myGames; b.expN++; }
+      if (l.expectedDiff !== null && l.myGames > 0) { b.expDiffSum += l.expectedDiff; }
     });
   });
 
@@ -3619,7 +3708,7 @@ function renderTagStats(logs) {
     <td>${b.n}回</td>
     <td class="${signClass(b.diff)}">${fmtSign(b.diff, '枚')}</td>
     <td class="${signClass(b.yen)}">${fmtSign(b.yen, '円')}</td>
-    <td>${b.expN > 0 ? (b.expSum / b.expN).toFixed(1) + '%' : '-'}</td>
+    <td>${b.expGames > 0 ? (b.expWeightedSum / b.expGames).toFixed(1) + '%' : '-'}</td>
     <td class="${signClass(b.expN > 0 ? b.expDiffSum : null)}">${b.expN > 0 ? fmtSign(b.expDiffSum, '枚') : '-'}</td>
   </tr>`).join('');
 }
@@ -3654,6 +3743,15 @@ function interpDenomByPayout(expPayout, payoutArr, denomArr) {
   return denomArr[0];
 }
 
+function findJugglerLuckSpecEntry(machineName) {
+  if (!machineName) return null;
+  if (JUGGLER_LUCK_SPECS[machineName]) return { key: machineName, spec: JUGGLER_LUCK_SPECS[machineName] };
+  const target = normStr(machineName);
+  if (!target) return null;
+  const hitKey = Object.keys(JUGGLER_LUCK_SPECS).find(k => normStr(k) === target);
+  return hitKey ? { key: hitKey, spec: JUGGLER_LUCK_SPECS[hitKey] } : null;
+}
+
 function renderJugglerLuckReport(logs) {
   const card = document.getElementById('jugglerLuckCard');
   const skipNoteEl = document.getElementById('jugglerLuckSkipNote');
@@ -3665,8 +3763,8 @@ function renderJugglerLuckReport(logs) {
     ((l.myBig !== null && l.myBig !== undefined) || (l.myReg !== null && l.myReg !== undefined))
   );
 
-  const targets = allWithBR.filter(l => !!JUGGLER_LUCK_SPECS[l.machine]);
-  const skippedMachines = [...new Set(allWithBR.filter(l => !JUGGLER_LUCK_SPECS[l.machine]).map(l => l.machine))];
+  const targets = allWithBR.filter(l => !!findJugglerLuckSpecEntry(l.machine));
+  const skippedMachines = [...new Set(allWithBR.filter(l => !findJugglerLuckSpecEntry(l.machine)).map(l => l.machine))];
 
   if (targets.length === 0) {
     card.style.display = 'none';
@@ -3674,32 +3772,37 @@ function renderJugglerLuckReport(logs) {
   }
   card.style.display = 'block';
 
-  let totBigAct = 0, totBigExp = 0, totBigMedals = 0;
-  let totRegAct = 0, totRegExp = 0, totRegMedals = 0;
+  let totBigAct = 0, totBigExp = 0, totBigMedals = 0, bigN = 0;
+  let totRegAct = 0, totRegExp = 0, totRegMedals = 0, regN = 0;
   const byMachine = {};
 
   targets.forEach(l => {
-    const spec = JUGGLER_LUCK_SPECS[l.machine];
+    const entry = findJugglerLuckSpecEntry(l.machine);
+    const spec = entry.spec;
+    const mKey = entry.key;
     const thBigDenom = interpDenomByPayout(l.expPayout, spec.payout, spec.big);
     const thRegDenom = interpDenomByPayout(l.expPayout, spec.payout, spec.reg);
 
-    const actB = Number(l.myBig) || 0;
-    const actR = Number(l.myReg) || 0;
-    const expB = l.myGames / thBigDenom;
-    const expR = l.myGames / thRegDenom;
-    const diffBM = (actB - expB) * spec.bigM;
-    const diffRM = (actR - expR) * spec.regM;
-
-    totBigAct += actB; totBigExp += expB; totBigMedals += diffBM;
-    totRegAct += actR; totRegExp += expR; totRegMedals += diffRM;
-
-    if (!byMachine[l.machine]) {
-      byMachine[l.machine] = { name: l.machine, g: 0, actB: 0, expB: 0, diffBM: 0, actR: 0, expR: 0, diffRM: 0 };
+    if (!byMachine[mKey]) {
+      byMachine[mKey] = { name: mKey, g: 0, actB: 0, expB: 0, diffBM: 0, bigN: 0, actR: 0, expR: 0, diffRM: 0, regN: 0 };
     }
-    const b = byMachine[l.machine];
+    const b = byMachine[mKey];
     b.g += l.myGames;
-    b.actB += actB; b.expB += expB; b.diffBM += diffBM;
-    b.actR += actR; b.expR += expR; b.diffRM += diffRM;
+
+    if (l.myBig !== null && l.myBig !== undefined) {
+      const actB = Number(l.myBig);
+      const expB = l.myGames / thBigDenom;
+      const diffBM = (actB - expB) * spec.bigM;
+      totBigAct += actB; totBigExp += expB; totBigMedals += diffBM; bigN++;
+      b.actB += actB; b.expB += expB; b.diffBM += diffBM; b.bigN++;
+    }
+    if (l.myReg !== null && l.myReg !== undefined) {
+      const actR = Number(l.myReg);
+      const expR = l.myGames / thRegDenom;
+      const diffRM = (actR - expR) * spec.regM;
+      totRegAct += actR; totRegExp += expR; totRegMedals += diffRM; regN++;
+      b.actR += actR; b.expR += expR; b.diffRM += diffRM; b.regN++;
+    }
   });
 
   const totBigDiff = totBigAct - totBigExp;
@@ -3708,12 +3811,12 @@ function renderJugglerLuckReport(logs) {
 
   document.getElementById('jugglerLuckSummary').innerHTML = `
     <div class="stat-box">
-      <div class="val ${signClass(totBigMedals)}">${totBigDiff >= 0 ? '+' : ''}${totBigDiff.toFixed(1)}発</div>
-      <div class="lbl">BIGヒキ乖離 (${fmtSign(totBigMedals, '枚')})</div>
+      <div class="val ${signClass(bigN > 0 ? totBigMedals : null)}">${bigN > 0 ? `${totBigDiff >= 0 ? '+' : ''}${totBigDiff.toFixed(1)}発` : '-'}</div>
+      <div class="lbl">BIGヒキ乖離 (${bigN > 0 ? fmtSign(totBigMedals, '枚') : '未入力'})</div>
     </div>
     <div class="stat-box">
-      <div class="val ${signClass(totRegMedals)}">${totRegDiff >= 0 ? '+' : ''}${totRegDiff.toFixed(1)}発</div>
-      <div class="lbl">REGヒキ乖離 (${fmtSign(totRegMedals, '枚')})</div>
+      <div class="val ${signClass(regN > 0 ? totRegMedals : null)}">${regN > 0 ? `${totRegDiff >= 0 ? '+' : ''}${totRegDiff.toFixed(1)}発` : '-'}</div>
+      <div class="lbl">REGヒキ乖離 (${regN > 0 ? fmtSign(totRegMedals, '枚') : '未入力'})</div>
     </div>
     <div class="stat-box">
       <div class="val ${signClass(totBonusMedals)}">${fmtSign(totBonusMedals, '枚')}</div>
@@ -3726,13 +3829,17 @@ function renderJugglerLuckReport(logs) {
     const db = b.actB - b.expB;
     const dr = b.actR - b.expR;
     const sumM = b.diffBM + b.diffRM;
+    const bigPair = b.bigN > 0 ? `${b.actB} / ${b.expB.toFixed(1)}` : '-';
+    const bigDiffTd = b.bigN > 0 ? `<td class="${signClass(db)}">${db >= 0 ? '+' : ''}${db.toFixed(1)}発</td>` : '<td>-</td>';
+    const regPair = b.regN > 0 ? `${b.actR} / ${b.expR.toFixed(1)}` : '-';
+    const regDiffTd = b.regN > 0 ? `<td class="${signClass(dr)}">${dr >= 0 ? '+' : ''}${dr.toFixed(1)}発</td>` : '<td>-</td>';
     return `<tr>
       <td><strong>${escapeHtml(b.name)}</strong></td>
       <td>${b.g.toLocaleString()}G</td>
-      <td>${b.actB} / ${b.expB.toFixed(1)}</td>
-      <td class="${signClass(db)}">${db >= 0 ? '+' : ''}${db.toFixed(1)}発</td>
-      <td>${b.actR} / ${b.expR.toFixed(1)}</td>
-      <td class="${signClass(dr)}">${dr >= 0 ? '+' : ''}${dr.toFixed(1)}発</td>
+      <td>${bigPair}</td>
+      ${bigDiffTd}
+      <td>${regPair}</td>
+      ${regDiffTd}
       <td class="${signClass(sumM)}">${fmtSign(sumM, '枚')}</td>
     </tr>`;
   }).join('');
@@ -3759,7 +3866,7 @@ function isATMachineName(machineName) {
     const std = Object.values(window.SlotMachinesData.MACHINES).find(x => x && x.name && normStr(x.name) === targetNorm);
     if (std) return !(std.mode === 'juggler' || std.mode === 'custom_a' || std.group === 'juggler' || std.group === 'a_other');
   }
-  if (JUGGLER_LUCK_SPECS[machineName]) return false;
+  if (findJugglerLuckSpecEntry(machineName)) return false;
   if (/ジャグラー|ハナハナ|新ハナビ|バーサス|ディスクアップ|クランキー|ワードオブライツ/.test(machineName)) return false;
   return true;
 }
@@ -3867,7 +3974,7 @@ function renderExtraTab() {
     <div class="stat-box"><div class="val" style="color:#fbbf24;">${highButLost}回</div><div class="lbl">高挙動台でマイナス終了</div></div>
   `;
 
-  const mkBucket = (label) => ({ label, n: 0, diff: 0, expSum: 0, expN: 0 });
+  const mkBucket = (label) => ({ label, n: 0, diff: 0, expWeightedSum: 0, expGames: 0, expN: 0 });
   const bAfterBigLoss = mkBucket('前回稼働日 -1,000枚以下の次回稼働');
   const bNormalDay    = mkBucket('通常時の稼働（上記以外）');
   const bSameDayFirst = mkBucket('同日複数台：1台目');
@@ -3877,7 +3984,7 @@ function renderExtraTab() {
   const addTo = (b, l) => {
     b.n++;
     b.diff += l.actualDiff;
-    if (l.expPayout !== null) { b.expSum += l.expPayout; b.expN++; }
+    if (l.expPayout !== null && l.myGames > 0) { b.expWeightedSum += l.expPayout * l.myGames; b.expGames += l.myGames; b.expN++; }
   };
 
   const byDate = {};
@@ -3921,7 +4028,7 @@ function renderExtraTab() {
   const rows = [bAfterBigLoss, bNormalDay, bSameDayFirst, bSameDayChase, bEmotionTags];
   document.getElementById('tiltTableBody').innerHTML = rows.map(b => {
     const avgD = b.n > 0 ? b.diff / b.n : null;
-    const avgE = b.expN > 0 ? (b.expSum / b.expN).toFixed(1) + '%' : '-';
+    const avgE = b.expGames > 0 ? (b.expWeightedSum / b.expGames).toFixed(1) + '%' : '-';
     return `<tr>
       <td>${b.label}</td>
       <td>${b.n}件</td>
@@ -3953,14 +4060,17 @@ function renderScoreCard() {
   const periodLabel = period === 'month' ? '今月' : (period === '30d' ? '直近30日' : '全期間');
   const logs = filterLogsByPeriod(logState.logs, period);
 
-  let totalDiff = 0, totalGames = 0, wins = 0;
+  let totalDiff = 0, totalGames = 0, diffWithGames = 0, wins = 0;
   let totalExpDiff = 0, totalLuckDiff = 0, expN = 0, expPosN = 0;
   const q = { pp: 0, pm: 0, mp: 0, mm: 0 };
   let matched = 0, finalHigh = 0;
 
   logs.forEach(l => {
     totalDiff += l.actualDiff;
-    totalGames += (l.myGames || 0);
+    if (l.myGames > 0) {
+      totalGames += l.myGames;
+      diffWithGames += l.actualDiff;
+    }
     if (l.actualDiff > 0) wins++;
     if (l.expectedDiff !== null && l.myGames > 0) {
       totalExpDiff += l.expectedDiff;
@@ -3979,7 +4089,7 @@ function renderScoreCard() {
 
   const winRate = logs.length > 0 ? (wins / logs.length * 100).toFixed(1) + '%' : '-';
   const expPosRate = expN > 0 ? (expPosN / expN * 100).toFixed(1) + '%' : '-';
-  const actualRate = totalGames > 0 ? (100 + (totalDiff / (totalGames * 3)) * 100).toFixed(1) + '%' : '-';
+  const actualRate = totalGames > 0 ? (100 + (diffWithGames / (totalGames * 3)) * 100).toFixed(1) + '%' : '-';
   const tsumoStr = matched > 0 ? `${(finalHigh / matched * 100).toFixed(0)}% (${finalHigh}/${matched})` : '-';
 
   window._scoreCardSummary = {
@@ -4162,32 +4272,38 @@ function clearHandoffBanner() {
 
 function checkHandoffParams() {
   const params = new URLSearchParams(window.location.search);
-  const store = (params.get('store') || '').trim();
-  const machine = params.get('machine');
-  const unit = params.get('unit');
-  const myGames = params.get('myGames');
-  const expPayout = params.get('expPayout');
-  const p4plus = params.get('p4plus');
-  const myBig = params.get('myBig');
-  const myReg = params.get('myReg');
+  const store = (params.get('store') || '').trim().slice(0, 40);
+  const machine = (params.get('machine') || '').trim().slice(0, 40);
+  const parseIntRange = (v, mn, mx) => {
+    if (v === null || v === '') return null;
+    const n = Number(v);
+    if (!isFinite(n)) return null;
+    const r = Math.round(n);
+    return (r >= mn && r <= mx) ? String(r) : null;
+  };
+  const parseFloatRange = (v, mn, mx) => {
+    if (v === null || v === '') return null;
+    const n = Number(v);
+    return (isFinite(n) && n >= mn && n <= mx) ? String(Math.round(n * 10) / 10) : null;
+  };
+  const unit = parseIntRange(params.get('unit'), 0, 99999);
+  const myGames = parseIntRange(params.get('myGames'), 0, 25000);
+  const expPayout = parseFloatRange(params.get('expPayout'), 50, 200);
+  const p4plus = parseFloatRange(params.get('p4plus'), 0, 100);
+  const myBig = parseIntRange(params.get('myBig'), 0, 25000);
+  const myReg = parseIntRange(params.get('myReg'), 0, 25000);
   const isTotalGames = params.get('isTotalGames');
 
   if (!store && !machine && !expPayout) return;
 
   if (store) document.getElementById('inStore').value = store;
   if (machine) document.getElementById('inMachine').value = machine;
-  if (unit !== null && unit !== '' && !isNaN(Number(unit))) {
-    document.getElementById('inUnit').value = String(Math.abs(Math.round(Number(unit))));
-  }
-  if (myGames) document.getElementById('inMyGames').value = myGames;
-  if (expPayout) document.getElementById('inExpPayout').value = expPayout;
-  if (p4plus) document.getElementById('inP4Plus').value = p4plus;
-  if (myBig !== null && myBig !== '' && !isNaN(Number(myBig))) {
-    document.getElementById('inMyBig').value = String(Math.max(0, Math.round(Number(myBig))));
-  }
-  if (myReg !== null && myReg !== '' && !isNaN(Number(myReg))) {
-    document.getElementById('inMyReg').value = String(Math.max(0, Math.round(Number(myReg))));
-  }
+  if (unit !== null) document.getElementById('inUnit').value = unit;
+  if (myGames !== null) document.getElementById('inMyGames').value = myGames;
+  if (expPayout !== null) document.getElementById('inExpPayout').value = expPayout;
+  if (p4plus !== null) document.getElementById('inP4Plus').value = p4plus;
+  if (myBig !== null) document.getElementById('inMyBig').value = myBig;
+  if (myReg !== null) document.getElementById('inMyReg').value = myReg;
   updateLivePreview();
 
   const storeTxt = store ? `【${escapeHtml(store)}】` : '';
@@ -4248,19 +4364,25 @@ function csvEsc(v) {
   return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 }
 
+function csvEscText(v) {
+  let s = String(v === null || v === undefined ? '' : v);
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return csvEsc(s);
+}
+
 function exportCSV() {
   const header = ['稼働日', '店舗名', '機種名', '台番号', '貸出(枚/k)', '交換(枚/k)', '投資区分', '回収の扱い', '投資枚数', '回収枚数', '実差枚', '現金収支(円)', '自力回転数', '自力BIG', '自力REG', '稼働時間(h)', '期待機械割(%)', '理論期待差枚', 'ヒキ乖離', 'タグ', 'メモ'];
   const rows = logState.logs.map(l => [
-    l.date, l.store, l.machine, l.unit !== null ? l.unit : '',
-    l.lendRate, l.exchangeRate,
-    l.investType === 'replay' ? '再プレイ' : (l.investType === 'carry' ? '台移動(持玉)' : '現金'),
-    l.outType === 'deposit' ? '貯メダル' : (l.outType === 'carry' ? '次台へ持越' : '換金'),
-    l.inMedals, l.outMedals, l.actualDiff, l.yen,
-    l.myGames || '', (l.myBig !== null && l.myBig !== undefined) ? l.myBig : '', (l.myReg !== null && l.myReg !== undefined) ? l.myReg : '',
-    (l.hours !== null && l.hours !== undefined) ? l.hours : '',
-    l.expPayout !== null ? l.expPayout : '', l.expectedDiff !== null ? l.expectedDiff : '',
-    l.luckDiff !== null ? l.luckDiff : '', (l.tags || []).join('/'), l.memo || ''
-  ].map(csvEsc).join(','));
+    csvEsc(l.date), csvEscText(l.store), csvEscText(l.machine), csvEsc(l.unit !== null ? l.unit : ''),
+    csvEsc(l.lendRate), csvEsc(l.exchangeRate),
+    csvEscText(l.investType === 'replay' ? '再プレイ' : (l.investType === 'carry' ? '台移動(持玉)' : '現金')),
+    csvEscText(l.outType === 'deposit' ? '貯メダル' : (l.outType === 'carry' ? '次台へ持越' : '換金')),
+    csvEsc(l.inMedals), csvEsc(l.outMedals), csvEsc(l.actualDiff), csvEsc(l.yen),
+    csvEsc(l.myGames || ''), csvEsc((l.myBig !== null && l.myBig !== undefined) ? l.myBig : ''), csvEsc((l.myReg !== null && l.myReg !== undefined) ? l.myReg : ''),
+    csvEsc((l.hours !== null && l.hours !== undefined) ? l.hours : ''),
+    csvEsc(l.expPayout !== null ? l.expPayout : ''), csvEsc(l.expectedDiff !== null ? l.expectedDiff : ''),
+    csvEsc(l.luckDiff !== null ? l.luckDiff : ''), csvEscText((l.tags || []).join('/')), csvEscText(l.memo || '')
+  ].join(','));
 
   const bom = '\uFEFF';
   const blob = new Blob([bom + header.join(',') + '\r\n' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
@@ -4306,18 +4428,19 @@ function handleImportJSON(e) {
         if (!logState.backupMeta.lastExportAt) logState.backupMeta.lastExportAt = Date.now();
         saveLogState();
         populateDatalists();
-        updateLivePreview();
+        resetForm();
         refreshViews();
         closeDataModal();
         showToast(skipped > 0 ? `上書き復元完了（破損 ${skipped}件スキップ）` : '収支データを上書き復元しました');
       } else {
+        saveLogUndoSnapshot('収支JSONマージ統合');
         if (!logState.medalBank || typeof logState.medalBank !== 'object') logState.medalBank = {};
         const importedNewBankStoreNorms = new Set();
         if (parsed.medalBank && typeof parsed.medalBank === 'object') {
           Object.keys(parsed.medalBank).forEach(k => {
-            const cleanK = String(k || '').trim();
+            const cleanK = String(k || '').trim().slice(0, 40);
             const normEntry = normalizeSingleBankEntry(parsed.medalBank[k]);
-            if (!cleanK || !normEntry) return;
+            if (!cleanK || FORBIDDEN_KEYS.has(cleanK) || !normEntry) return;
             if (!findBankKeyByName(cleanK)) {
               logState.medalBank[cleanK] = normEntry;
               importedNewBankStoreNorms.add(normStr(cleanK));
@@ -4363,7 +4486,8 @@ function handleImportJSON(e) {
 
         saveLogState();
         populateDatalists();
-        updateLivePreview();
+        if (document.getElementById('editId').value) resetForm();
+        else updateLivePreview();
         refreshViews();
         closeDataModal();
         const bankNote = bankAdjusted > 0 ? ` / 台帳反映${bankAdjusted}件` : '';
@@ -4415,7 +4539,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.15.0',
+    version: '2.18.2',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
@@ -4533,13 +4657,45 @@ function executeFullBundleRestore() {
   try {
     let skippedLog = 0;
     if (doPred) {
+      const prevPred = readLocalJsonSafe(SHARED_STORAGE_KEY);
+      if (prevPred && Array.isArray(prevPred.records) && Array.isArray(prevPred.stores)) {
+        try {
+          localStorage.setItem(PRED_UNDO_STORAGE_KEY, JSON.stringify({
+            savedAt: Date.now(),
+            reason: '一括バックアップ復元(収支画面から)',
+            count: prevPred.records.length,
+            storesCount: prevPred.stores.length,
+            data: prevPred
+          }));
+        } catch (e) {}
+      }
       const predObj = JSON.parse(JSON.stringify(d.predictor));
+      if (Array.isArray(predObj.stores)) {
+        predObj.stores = predObj.stores
+          .filter(s => s && typeof s === 'object' && String(s.name || '').trim())
+          .map(s => ({ ...s, id: sanitizeSafeId(s.id, 's'), name: String(s.name).trim().slice(0, 40) }));
+      }
+      if (Array.isArray(predObj.machines)) {
+        predObj.machines = predObj.machines
+          .filter(m => m && typeof m === 'object' && String(m.name || '').trim())
+          .map(m => ({ ...m, id: sanitizeSafeId(m.id, 'm'), name: String(m.name).trim().slice(0, 40) }));
+      }
       if (Array.isArray(predObj.records)) {
-        predObj.records = predObj.records.filter(r => {
-          const ok = !!(r && typeof r === 'object' && r.storeId && r.machineId && isValidDateStr(String(r.date || '').slice(0, 10)) && isFinite(Number(r.unit)) && Number(r.unit) >= 0 && isFinite(Number(r.games)) && Number(r.games) >= 0);
-          if (!ok) skippedLog++;
-          return ok;
-        });
+        predObj.records = predObj.records.map(r => {
+          if (!r || typeof r !== 'object' || !r.storeId || !r.machineId) { skippedLog++; return null; }
+          const dt = String(r.date || '').slice(0, 10);
+          const u = Number(r.unit), g = Number(r.games), b = Number(r.big || 0), rg = Number(r.reg || 0), df = Number(r.diff || 0);
+          const ok = isValidDateStr(dt)
+            && isFinite(u) && u >= 0 && u <= 99999
+            && isFinite(g) && g >= 0 && g <= 25000
+            && isFinite(b) && b >= 0 && b <= 25000
+            && isFinite(rg) && rg >= 0 && rg <= 25000
+            && isFinite(df) && df >= -50000 && df <= 100000
+            && !(g === 0 && (b > 0 || rg > 0 || df !== 0))
+            && !(g > 0 && (b > g || rg > g));
+          if (!ok) { skippedLog++; return null; }
+          return { ...r, id: sanitizeSafeId(r.id, 'rec'), storeId: sanitizeSafeId(r.storeId, 's'), machineId: sanitizeSafeId(r.machineId, 'm') };
+        }).filter(Boolean);
       }
       if (!predObj.backupMeta) predObj.backupMeta = { lastExportAt: Date.now(), changes: 0 };
       localStorage.setItem(SHARED_STORAGE_KEY, JSON.stringify(predObj));
@@ -4560,7 +4716,18 @@ function executeFullBundleRestore() {
       saveLogState();
     }
     if (doCust) {
-      localStorage.setItem(CUSTOM_MACHINES_KEY, JSON.stringify(d.customMachines));
+      const cleanCust = {};
+      Object.keys(d.customMachines || {}).forEach(k => {
+        if (FORBIDDEN_KEYS.has(k)) { skippedLog++; return; }
+        const item = d.customMachines[k];
+        if (isValidCustomMachineSpecForBundle(item)) {
+          const sk = sanitizeSafeId(k, 'custom');
+          cleanCust[sk.startsWith('custom_') ? sk : ('custom_' + sk)] = item;
+        } else {
+          skippedLog++;
+        }
+      });
+      localStorage.setItem(CUSTOM_MACHINES_KEY, JSON.stringify(cleanCust));
     }
     if (doPrefs && d.preferences) {
       if (Array.isArray(d.preferences.favMachines)) {
@@ -4573,7 +4740,8 @@ function executeFullBundleRestore() {
     }
 
     populateDatalists();
-    updateLivePreview();
+    if (doLog) resetForm();
+    else updateLivePreview();
     refreshViews();
     closeDataModal();
     const skipTxt = skippedLog > 0 ? `（破損 ${skippedLog}件スキップ）` : '';
@@ -4599,7 +4767,8 @@ function deleteSampleLogs() {
   }
   saveLogState();
   populateDatalists();
-  updateLivePreview();
+  if (document.getElementById('editId').value) resetForm();
+  else updateLivePreview();
   refreshViews();
   closeDataModal();
   showToast(`サンプルログ ${removed}件 を削除しました`);
@@ -4617,7 +4786,7 @@ function clearAllLogs() {
   };
   saveLogState();
   populateDatalists();
-  updateLivePreview();
+  resetForm();
   refreshViews();
   closeDataModal();
   showToast('個人収支データを初期化しました');

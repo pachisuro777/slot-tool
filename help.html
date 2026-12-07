@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>使い方ガイド＆更新履歴 v2.17.1</title>
+<title>使い方ガイド＆更新履歴 v2.18.2</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -185,7 +185,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>使い方ガイド＆履歴</h1>
-      <span class="ver-badge">v2.17.1</span>
+      <span class="ver-badge">v2.18.2</span>
     </div>
     <div class="header-right">
       <a class="help-link" href="help.html">ガイド</a>
@@ -448,6 +448,42 @@
   <section id="panel-changelog" class="panel">
     <div class="card">
       <h2>バージョン履歴（主な変更点）</h2>
+
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag">3ツール共通 v2.18.2</span>
+          <span class="ver-tag">PWA/ガイド v2.18.2</span>
+        </div>
+        <ul class="ver-list">
+          <li><strong>[データ保全・Undo強化 v2.18.2]</strong> 狙い台予測・実戦収支の「JSONマージ読込」実行前、狙い台予測のサンプル削除（確認ダイアログ追加）、および一括バックアップ復元で他ツール領域を上書きする際の相手側Undo自動退避を実装しました。あわせて編集中に店舗・機種切替や対象ログ削除を行った際の編集状態残留（誤上書き防止）と、マージ時のレコードID衝突再採番を修正しています。</li>
+          <li><strong>[セキュリティ・外部データ防御 v2.18.2]</strong> 外部JSON・一括復元・URL引き継ぎ由来のID／キーを安全な文字へ正規化（予約キー除外・HTMLエスケープ徹底）し、設定判別の起動時カスタム機種読込検証・インポート重複防止・タグ追加時の30文字制限を強化しました。また、CSVエクスポートの文字列列へ数式インジェクション防御を追加しています。</li>
+          <li><strong>[PWA耐障害性 v2.18.2]</strong> Service Worker の事前キャッシュを個別処理（allSettled）へ改修し、一部資産の一時的な取得失敗でアプリ更新全体が止まるリスクを解消しました。ブラウザキャッシュ世代を v2.18.2 へ更新しています。</li>
+        </ul>
+      </div>
+
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag">3ツール共通 v2.18.1</span>
+          <span class="ver-tag">PWA/ガイド v2.18.1</span>
+        </div>
+        <ul class="ver-list">
+          <li><strong>[設定判別 v2.18.1・AT自動TY整合＆ジャグラーREG片側入力修正]</strong> AT天井シミュレーターおよびモンテカルロ試算の自動TY逆算を「天井打ち切り平均通常G数」基準へ統一し、機械割100%未満の低設定が0Gから期待値プラスと誤判定される不整合を解消しました。あわせてジャグラーのREG内訳で片側のみ入力した際の残余REG加重確率評価、撤退ライン/What-If追加区間の均一評価、Aタイプ残りG数シミュレーターの厳密な多項分布分散、序盤分析ループ上限拡張を実施しています。</li>
+          <li><strong>[実戦収支 v2.18.1・集計指標の分子/分母一致＆加重平均統一]</strong> 実機械割およびG/hの計算で回転数未入力（0G）ログの混入を排除し、店舗別・機種別・タグ別・チルト分析の平均期待割を自力回転数による加重平均へ統一しました。ジャグラーBIG/REGヒキ乖離レポートは片側空欄の0発誤集計を修正し、機種名表記ゆれ（例：6とⅥ）も吸収するよう改善しています。</li>
+          <li><strong>[狙い台予測 v2.18.1・並び検出・スコア連続化・閾値0修正]</strong> 島配置設定時の島外台との誤連結を防止し、狙い台スコアの台実績ボーナスをベース超過分のみの連続評価へ整理しました。あわせてAT機差枚基準「0」のfalsy上書き修正と機種ベース設定の機種名表記ゆれ吸収を反映し、ブラウザキャッシュ世代を v2.18.1 へ更新しています。</li>
+        </ul>
+      </div>
+
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag">3ツール共通 v2.18.0</span>
+          <span class="ver-tag">PWA/ガイド v2.18.0</span>
+        </div>
+        <ul class="ver-list">
+          <li><strong>[3ツール共通 v2.18.0・入力バリデーション＆文字数制限の横断強化]</strong> 全画面のテキスト欄へ文字数上限（店舗名・機種名40文字／台番メモ・小役名30文字／メモ・島配置200文字等）を設定し、回転数（0〜25,000G）・差枚（-50,000〜+100,000枚）・投資/回収（0〜100,000枚）・台番（0〜99,999）のハード上限と整数厳格チェックを導入しました。存在しない日付（例：2/31）の通過も実在日検証で遮断しています。</li>
+          <li><strong>[設定判別 v2.18.0・矛盾時の計算停止＆ATシミュレーター保護]</strong> 入力矛盾（0Gで当たり入力・自力G未入力で詳細小役入力・回数超過等）がある場合はベイズ計算・グラフ・コピー・送信を停止し、複数台比較表の順位計算からも自動除外するよう強化しました。また、AT天井シミュレーターの上限クランプ（フリーズ防止）、カスタム機種の合算100%超拒否・構造検証、共有URLの数値サニタイズ、差枚計算補助トグルの配色統一を実施しています。</li>
+          <li><strong>[狙い台予測・実戦収支 v2.18.0・異常値＆集計汚染の防御]</strong> 狙い台予測の0G矛盾拒否・機種追加閾値および島配置の書式/範囲検証、実戦収支の貸出/交換率範囲（10〜1,000）・等価超え警告・稼働時間下限（0.1h）・0Gデータの平均期待割混入防止を実装し、一括復元時のカスタム機種・レコード検証を厳格化しました。ブラウザキャッシュ世代を v2.18.0 へ更新しています。</li>
+        </ul>
+      </div>
 
       <div class="ver-group">
         <div class="ver-head">
@@ -787,7 +823,7 @@
 </div>
 
 <footer>
-  パチスロ分析ツール群 使い方ガイド＆更新履歴 v2.17.1
+  パチスロ分析ツール群 使い方ガイド＆更新履歴 v2.18.2
 </footer>
 
 <script>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>狙い台予測分析ツール v2.17.1</title>
+<title>狙い台予測分析ツール v2.18.2</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -576,7 +576,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析</h1>
-      <span class="ver-badge">v2.17.1</span>
+      <span class="ver-badge">v2.18.2</span>
     </div>
     <div class="header-right">
       <button type="button" class="small primary" onclick="openDataModal()">データ管理</button>
@@ -660,7 +660,7 @@
       <div class="form-grid">
         <div class="field">
           <label>稼働日</label>
-          <input type="date" id="inDate" onchange="onInputDateChange()">
+          <input type="date" id="inDate" min="2000-01-01" max="2099-12-31" onchange="onInputDateChange()">
         </div>
         <div class="field">
           <label>日区分 <span id="autoDayTypeHint" style="color:var(--accent);"></span></label>
@@ -709,31 +709,31 @@
       <div class="form-grid-5" id="manualFieldsGrid">
         <div class="field" id="field_unit" data-fid="u">
           <label>台番号</label>
-          <input type="number" id="inUnit" inputmode="numeric" placeholder="例: 101">
+          <input type="number" id="inUnit" inputmode="numeric" min="0" max="99999" placeholder="例: 101">
         </div>
         <div class="field" id="field_games" data-fid="g">
           <label>総回転数 (G)</label>
-          <input type="number" id="inGames" inputmode="numeric" placeholder="例: 6500">
+          <input type="number" id="inGames" inputmode="numeric" min="0" max="25000" placeholder="例: 6500">
         </div>
         <div class="field" id="field_big" data-fid="b">
           <label id="lblBig">BIG回数</label>
-          <input type="number" id="inBig" inputmode="numeric" placeholder="0">
+          <input type="number" id="inBig" inputmode="numeric" min="0" max="25000" placeholder="0">
         </div>
         <div class="field" id="field_reg" data-fid="r">
           <label id="lblReg">REG回数</label>
-          <input type="number" id="inReg" inputmode="numeric" placeholder="0">
+          <input type="number" id="inReg" inputmode="numeric" min="0" max="25000" placeholder="0">
         </div>
         <div class="field" id="field_diff" data-fid="d">
           <label>差枚数</label>
           <div class="sign-input-row">
             <button type="button" class="sign-toggle-btn" title="プラス・マイナス反転" onclick="toggleIndexDiffSign()">±</button>
-            <input type="number" id="inDiff" inputmode="numeric" placeholder="例: 1500">
+            <input type="number" id="inDiff" inputmode="numeric" min="-50000" max="100000" placeholder="例: 1500">
           </div>
         </div>
       </div>
       <div class="field" style="margin-top:8px;">
         <label>メモ（任意）</label>
-        <input type="text" id="inMemo" placeholder="例: 角台、並び挙動など">
+        <input type="text" id="inMemo" maxlength="200" placeholder="例: 角台、並び挙動など">
       </div>
       <div id="manualFormError" class="form-error-box" role="alert"></div>
       <div class="btn-row">
@@ -1017,7 +1017,7 @@
       <div class="form-grid">
         <div class="field">
           <label>予測日</label>
-          <input type="date" id="predDate" onchange="onPredDateChange()">
+          <input type="date" id="predDate" min="2000-01-01" max="2099-12-31" onchange="onPredDateChange()">
         </div>
         <div class="field">
           <label>予測日の日区分 <span id="predAutoHint" style="color:var(--accent);"></span></label>
@@ -1045,7 +1045,7 @@
 </div>
 
 <footer>
-  狙い台予測分析ツール v2.17.1 ｜ データは端末ブラウザ内（localStorage）に保存されます
+  狙い台予測分析ツール v2.18.2 ｜ データは端末ブラウザ内（localStorage）に保存されます
 </footer>
 
 <!-- 機種ピッカーモーダル -->
@@ -1053,7 +1053,7 @@
   <div class="modal">
     <h2><span>対象機種を選択</span><button type="button" class="small" onclick="closeMachinePicker()">閉じる</button></h2>
     <div class="mp-search-row">
-      <input type="search" id="mpSearchInput" placeholder="機種名で絞り込み（例: ほくと / まいじゃぐ / 6）" oninput="renderMachinePickerList()">
+      <input type="search" id="mpSearchInput" maxlength="60" placeholder="機種名で絞り込み（例: ほくと / まいじゃぐ / 6）" oninput="renderMachinePickerList()">
       <button type="button" class="small" onclick="clearMachinePickerSearch()">クリア</button>
     </div>
     <div class="mp-tabs" id="mpTabs">
@@ -1161,7 +1161,7 @@
     </div>
     <div class="field">
       <label>店舗名</label>
-      <input type="text" id="newStoreName" placeholder="例: ○○ホール駅前店" onkeydown="if(event.key==='Enter'){event.preventDefault();confirmAddStore();}">
+      <input type="text" id="newStoreName" maxlength="40" placeholder="例: ○○ホール駅前店" onkeydown="if(event.key==='Enter'){event.preventDefault();confirmAddStore();}">
     </div>
     <div id="addStoreError" class="form-error-box" role="alert"></div>
     <div class="btn-row">
@@ -1184,7 +1184,7 @@
     </div>
     <div class="field" style="margin-bottom:8px;">
       <label>機種名</label>
-      <input type="text" id="newMachName" placeholder="例: Lパチスロ ○○">
+      <input type="text" id="newMachName" maxlength="40" placeholder="例: Lパチスロ ○○">
     </div>
     <div class="form-grid" style="margin-bottom:8px;">
       <div class="field">
@@ -1196,27 +1196,27 @@
       </div>
       <div class="field">
         <label>最低回転数 (G)</label>
-        <input type="number" id="newMachMinG" inputmode="numeric" value="3000">
+        <input type="number" id="newMachMinG" inputmode="numeric" min="500" max="12000" value="3000">
       </div>
     </div>
     <div class="form-grid" id="newMachCombFields">
       <div class="field">
         <label>高挙動 合算基準 (1/X以下)</label>
-        <input type="number" id="newMachComb" inputmode="numeric" value="135">
+        <input type="number" id="newMachComb" inputmode="numeric" min="50" max="500" value="135">
       </div>
       <div class="field">
         <label>高挙動 REG基準 (1/X以下)</label>
-        <input type="number" id="newMachReg" inputmode="numeric" value="300">
+        <input type="number" id="newMachReg" inputmode="numeric" min="0" max="1500" value="300">
       </div>
     </div>
     <div class="form-grid" id="newMachDiffFields" style="display:none;">
       <div class="field">
         <label>高挙動 差枚基準 (+枚以上)</label>
-        <input type="number" id="newMachDiff" inputmode="numeric" value="1500">
+        <input type="number" id="newMachDiff" inputmode="numeric" min="-50000" max="50000" value="1500">
       </div>
       <div class="field">
         <label>不発AT 初当り基準 (1/X以下)</label>
-        <input type="number" id="newMachFirst" inputmode="numeric" value="300">
+        <input type="number" id="newMachFirst" inputmode="numeric" min="0" max="2000" value="300">
       </div>
     </div>
     <div id="addMachineError" class="form-error-box" role="alert"></div>
@@ -1232,11 +1232,11 @@
     <h2><span id="srTitle">特定日ルール設定</span><button type="button" class="small" onclick="closeSpecialRuleModal()">閉じる</button></h2>
     <div class="field" style="margin-bottom:8px;">
       <label>○のつく日（カンマ区切り・例: 3, 7）</label>
-      <input type="text" id="srLastDigits" placeholder="例: 3, 7">
+      <input type="text" id="srLastDigits" maxlength="60" placeholder="例: 3, 7">
     </div>
     <div class="field" style="margin-bottom:8px;">
       <label>毎月の固定日（カンマ区切り・例: 1, 15, 25）</label>
-      <input type="text" id="srFixedDays" placeholder="例: 1, 15">
+      <input type="text" id="srFixedDays" maxlength="60" placeholder="例: 1, 15">
     </div>
     <div class="field" style="margin-bottom:8px;">
       <label style="display:flex;align-items:center;gap:6px;">
@@ -1259,11 +1259,12 @@
     <h2><span>島配置（角台・角2・並び判定）設定</span><button type="button" class="small" onclick="closeIslandModal()">閉じる</button></h2>
     <div class="field">
       <label>島ごとの台番号範囲（カンマ区切り・例: 101-106, 107-112）</label>
-      <input type="text" id="islandInput" placeholder="例: 101-104, 105-108" onkeydown="if(event.key==='Enter'){event.preventDefault();saveIslandConfig();}">
+      <input type="text" id="islandInput" maxlength="200" placeholder="例: 101-104, 105-108" onkeydown="if(event.key==='Enter'){event.preventDefault();saveIslandConfig();}">
     </div>
     <div style="font-size:11px;color:var(--muted);margin-top:6px;">
       ※設定すると別島をまたぐ並び誤検出を防ぎ、角台・角2の強さを正確に分析できます。
     </div>
+    <div id="islandModalError" class="form-error-box" role="alert"></div>
     <div class="btn-row">
       <button type="button" class="primary" onclick="saveIslandConfig()">島配置を保存</button>
     </div>
@@ -1288,7 +1289,7 @@
     </div>
     <div class="field">
       <label>データ貼り付け（1行1台・空白/タブ/カンマ区切り）</label>
-      <textarea id="bulkTextarea" rows="5" placeholder="例:
+      <textarea id="bulkTextarea" rows="5" maxlength="50000" placeholder="例:
 101 7200 32 28 2100
 102 6800 22 18 -850" oninput="previewBulkText()"></textarea>
     </div>
@@ -1347,7 +1348,7 @@
         <span>抽出テキスト（必要に応じて修正）</span>
         <span id="ocrBulkMeta"></span>
       </div>
-      <textarea id="ocrBulkOut" rows="5" placeholder="OCR結果がここに出力されます"></textarea>
+      <textarea id="ocrBulkOut" rows="5" maxlength="50000" placeholder="OCR結果がここに出力されます"></textarea>
       <div class="btn-row">
         <button type="button" class="primary" onclick="applyOcrBulkToTextarea()">一括取込欄へ反映</button>
       </div>
@@ -1420,6 +1421,7 @@ const IS_TEST_ENV = /\/test(\/|$)/i.test(window.location.pathname);
 const STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_predictor_v1_data';
 const UNDO_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_predictor_undo_v1';
 const LOG_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_personal_log_v1_data';
+const LOG_UNDO_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_personal_log_undo_v1';
 const CUSTOM_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_estimator_custom_machines_v1';
 const FAV_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_fav_machines_v1';
 const EST_FOLDS_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_est_folds_v1';
@@ -1683,34 +1685,172 @@ function cloneDefaultMachines() {
   return active.length > 0 ? active : DEFAULT_MACHINES_LIST.map(m => ({ ...m }));
 }
 
+function isValidRealDateStr(s) {
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const [y, m, d] = s.split('-').map(Number);
+  if (y < 2000 || y > 2099 || m < 1 || m > 12 || d < 1 || d > 31) return false;
+  const dt = new Date(y, m - 1, d);
+  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+}
+
+function isValidCustomMachineSpecForBundle(item) {
+  if (!item || typeof item !== 'object') return false;
+  if (typeof item.name !== 'string' || !item.name.trim() || item.name.trim().length > 60) return false;
+  if (!['custom_a', 'at_simple'].includes(item.mode)) return false;
+  if (!Array.isArray(item.settings) || !Array.isArray(item.payout)) return false;
+  const n = item.settings.length;
+  if (n < 2 || n > 6 || item.payout.length !== n) return false;
+  if (item.settings.some(s => !Number.isInteger(Number(s)) || Number(s) < 1 || Number(s) > 6)) return false;
+  if (item.payout.some(p => !isFinite(Number(p)) || Number(p) < 50 || Number(p) > 200)) return false;
+  if (!item.priors || typeof item.priors !== 'object') return false;
+  for (const pk of ['strict', 'event', 'flat']) {
+    const arr = item.priors[pk];
+    if (!Array.isArray(arr) || arr.length !== n || arr.some(v => !isFinite(Number(v)) || Number(v) <= 0)) return false;
+  }
+  if (!Array.isArray(item.primary) || item.primary.length < 2) return false;
+  for (const f of item.primary) {
+    if (f && f.denom) {
+      if (!Array.isArray(f.denom) || f.denom.length !== n) return false;
+      if (f.denom.some(d => !isFinite(Number(d)) || Number(d) < 1.01 || Number(d) > 100000)) return false;
+    }
+  }
+  if (item.mode === 'custom_a') {
+    const bf = item.primary.find(f => f && f.id === 'big' && Array.isArray(f.denom));
+    const rf = item.primary.find(f => f && f.id === 'reg' && Array.isArray(f.denom));
+    if (!bf || !rf) return false;
+    for (let i = 0; i < n; i++) {
+      if ((1 / Number(bf.denom[i]) + 1 / Number(rf.denom[i])) >= 0.99) return false;
+    }
+  }
+  for (const f of (item.details || [])) {
+    if (f && f.denom) {
+      if (!Array.isArray(f.denom) || f.denom.length !== n) return false;
+      if (f.denom.some(d => !isFinite(Number(d)) || Number(d) < 1.01 || Number(d) > 100000)) return false;
+    }
+  }
+  if (item.atSpec !== undefined && item.atSpec !== null) {
+    if (typeof item.atSpec !== 'object') return false;
+    const c = Number(item.atSpec.ceiling), h = Number(item.atSpec.coinHold);
+    if (!isFinite(c) || c < 50 || c > 5000 || !isFinite(h) || h < 15 || h > 80) return false;
+  }
+  return true;
+}
+
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function sanitizeSafeId(raw, prefix) {
+  const s = String(raw || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64);
+  if (!s || FORBIDDEN_KEYS.has(s)) {
+    return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  }
+  return s;
+}
+
+function sanitizeStoreList(rawStores) {
+  const idMap = {};
+  const list = [];
+  const seenIds = new Set();
+  if (Array.isArray(rawStores)) {
+    rawStores.forEach(s => {
+      if (!s || typeof s !== 'object') return;
+      const name = String(s.name || '').trim().slice(0, 40);
+      if (!name) return;
+      const origId = s.id ? String(s.id) : '';
+      let safeId = sanitizeSafeId(origId, 's');
+      while (seenIds.has(safeId)) safeId = sanitizeSafeId('', 's');
+      seenIds.add(safeId);
+      if (origId) idMap[origId] = safeId;
+      const obj = { id: safeId, name };
+      if (s.eventRule && typeof s.eventRule === 'object') obj.eventRule = s.eventRule;
+      list.push(obj);
+    });
+  }
+  if (list.length === 0) list.push({ id: 's1', name: 'マイホール1' });
+  return { stores: list, idMap };
+}
+
+function sanitizeMachineItem(m) {
+  if (!m || typeof m !== 'object') return null;
+  const name = String(m.name || '').trim().slice(0, 40);
+  if (!name) return null;
+  const origId = m.id ? String(m.id) : '';
+  const safeId = sanitizeSafeId(origId, 'm');
+  const ruleType = m.ruleType === 'diff' ? 'diff' : 'comb';
+  const minG = Number(m.minGames);
+  const combT = Number(m.combThreshold);
+  const regT = Number(m.regThreshold);
+  const diffT = (m.diffThreshold !== undefined && m.diffThreshold !== null && m.diffThreshold !== '') ? Number(m.diffThreshold) : 1500;
+  const firstT = Number(m.firstHitThreshold);
+  return {
+    origId,
+    item: {
+      id: safeId,
+      name,
+      ruleType,
+      minGames: (isFinite(minG) && minG >= 500 && minG <= 12000) ? Math.round(minG) : 3000,
+      combThreshold: (isFinite(combT) && combT >= 50 && combT <= 500) ? combT : 135,
+      regThreshold: (isFinite(regT) && regT >= 0 && regT <= 1500) ? regT : 300,
+      diffThreshold: (isFinite(diffT) && diffT >= -50000 && diffT <= 50000) ? Math.round(diffT) : 1500,
+      firstHitThreshold: (isFinite(firstT) && firstT >= 0 && firstT <= 2000) ? firstT : 300
+    }
+  };
+}
+
+function sanitizeMachineList(rawMachines) {
+  const idMap = {};
+  const list = [];
+  const seenIds = new Set();
+  if (Array.isArray(rawMachines)) {
+    rawMachines.forEach(m => {
+      const res = sanitizeMachineItem(m);
+      if (!res) return;
+      let sid = res.item.id;
+      while (seenIds.has(sid)) sid = sanitizeSafeId('', 'm');
+      res.item.id = sid;
+      seenIds.add(sid);
+      if (res.origId) idMap[res.origId] = sid;
+      list.push(res.item);
+    });
+  }
+  return { machines: list, idMap };
+}
+
 function normalizeDayTypeCode(dt) {
   if (dt === 'event') return 'special';
   return ['normal', 'special', 'weekend', 'new'].includes(dt) ? dt : 'normal';
 }
 
-function sanitizeRecord(r) {
+function sanitizeRecord(r, machineMapOpt) {
   if (!r || typeof r !== 'object') return null;
-  if (!r.storeId || !r.machineId || !r.date) return null;
+  if (!r.storeId || !r.machineId || typeof r.date !== 'string') return null;
+  const dateStr = String(r.date).slice(0, 10);
+  if (!isValidRealDateStr(dateStr)) return null;
   const unit = Number(r.unit);
   const games = Number(r.games);
   const big = Number(r.big || 0);
   const reg = Number(r.reg || 0);
   const diff = (r.diff === '' || r.diff === null || r.diff === undefined) ? 0 : Number(r.diff);
-  if (!isFinite(unit) || unit < 0 || !isFinite(games) || games < 0 || !isFinite(big) || big < 0 || !isFinite(reg) || reg < 0 || !isFinite(diff)) {
+  if (!isFinite(unit) || !isFinite(games) || !isFinite(big) || !isFinite(reg) || !isFinite(diff)) return null;
+  const u = Math.round(unit), g = Math.round(games), b = Math.round(big), rg = Math.round(reg), d = Math.round(diff);
+  if (u < 0 || u > 99999 || g < 0 || g > 25000 || b < 0 || b > 25000 || rg < 0 || rg > 25000 || d < -50000 || d > 100000) {
     return null;
   }
+  if (g === 0 && (b > 0 || rg > 0 || d !== 0)) return null;
+  if (g > 0 && (b > g || rg > g)) return null;
+  const machObj = machineMapOpt ? machineMapOpt[String(r.machineId)] : null;
+  if (machObj && machObj.ruleType === 'comb' && g > 0 && (b + rg) > g) return null;
   return {
-    id: r.id ? String(r.id) : `rec_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-    storeId: String(r.storeId),
-    machineId: String(r.machineId),
-    date: String(r.date).slice(0, 10),
+    id: sanitizeSafeId(r.id, 'rec'),
+    storeId: sanitizeSafeId(r.storeId, 's'),
+    machineId: sanitizeSafeId(r.machineId, 'm'),
+    date: dateStr,
     dayType: normalizeDayTypeCode(r.dayType),
-    unit: Math.round(unit),
-    games: Math.round(games),
-    big: Math.round(big),
-    reg: Math.round(reg),
-    diff: Math.round(diff),
-    memo: String(r.memo || '')
+    unit: u,
+    games: g,
+    big: b,
+    reg: rg,
+    diff: d,
+    memo: String(r.memo || '').slice(0, 200)
   };
 }
 
@@ -1728,10 +1868,25 @@ function mergeDefaultMachinesIntoState(loadedMachines, hiddenIds) {
 function loadState() {
   const parsed = readLocalJsonSafe(STORAGE_KEY);
   if (parsed && typeof parsed === 'object') {
-    const stores = Array.isArray(parsed.stores) && parsed.stores.length > 0 ? parsed.stores : [{ id: 's1', name: 'マイホール1' }];
-    const hiddenIds = Array.isArray(parsed.hiddenDefaultMachineIds) ? [...new Set(parsed.hiddenDefaultMachineIds.map(String))] : [];
-    const machines = mergeDefaultMachinesIntoState(parsed.machines, hiddenIds);
-    const records = Array.isArray(parsed.records) ? parsed.records.map(sanitizeRecord).filter(Boolean) : [];
+    const { stores, idMap: sIdMap } = sanitizeStoreList(parsed.stores);
+    const hiddenIds = Array.isArray(parsed.hiddenDefaultMachineIds) ? [...new Set(parsed.hiddenDefaultMachineIds.map(x => sanitizeSafeId(x, 'm')))] : [];
+    const { machines: cleanMachs, idMap: mIdMap } = sanitizeMachineList(parsed.machines);
+    const machines = mergeDefaultMachinesIntoState(cleanMachs, hiddenIds);
+    const _mMap = {}; machines.forEach(x => { if (x && x.id) _mMap[x.id] = x; });
+    const seenRecIds = new Set();
+    const records = Array.isArray(parsed.records) ? parsed.records.map(r => {
+      if (!r || typeof r !== 'object') return null;
+      const remapped = {
+        ...r,
+        storeId: sIdMap[String(r.storeId || '')] || r.storeId,
+        machineId: mIdMap[String(r.machineId || '')] || r.machineId
+      };
+      const clean = sanitizeRecord(remapped, _mMap);
+      if (!clean) return null;
+      while (seenRecIds.has(clean.id)) clean.id = sanitizeSafeId('', 'rec');
+      seenRecIds.add(clean.id);
+      return clean;
+    }).filter(Boolean) : [];
     const islands = (parsed.islands && typeof parsed.islands === 'object')
       ? parsed.islands
       : ((parsed.islandConfigs && typeof parsed.islandConfigs === 'object') ? parsed.islandConfigs : {});
@@ -1937,6 +2092,7 @@ function updateMachineInfoLink() {
 }
 
 function onStoreOrMachineChange() {
+  if (editingRecordId) cancelEditRecord();
   clearFormError('manualFormError');
   state.lastStoreId = getCurrentStoreId();
   state.lastMachineId = getCurrentMachineId();
@@ -2328,6 +2484,7 @@ function confirmAddStore() {
   clearFormError('addStoreError');
   const name = document.getElementById('newStoreName').value.trim();
   if (!name) { showFormError('addStoreError', '店舗名を入力してください', 'newStoreName'); return; }
+  if (name.length > 40) { showFormError('addStoreError', '店舗名は40文字以内で入力してください', 'newStoreName'); return; }
   const dup = state.stores.find(s => normStr(s.name) === normStr(name));
   if (dup) { showFormError('addStoreError', `同名店舗「${dup.name}」がすでに登録されています（二重登録防止）。`, 'newStoreName'); return; }
   const id = 's_' + Date.now();
@@ -2345,6 +2502,7 @@ function deleteCurrentStore() {
   const cnt = state.records.filter(r => r.storeId === st.id).length;
   if (!confirm(`店舗「${st.name}」（登録データ ${cnt}件）を削除しますか？`)) return;
   saveUndoSnapshot(`店舗削除(${st.name})`);
+  if (editingRecordId) cancelEditRecord();
   state.stores = state.stores.filter(s => s.id !== st.id);
   state.records = state.records.filter(r => r.storeId !== st.id);
   delete state.specialRules[st.id];
@@ -2486,19 +2644,57 @@ function confirmAddMachine() {
   clearFormError('addMachineError');
   const name = document.getElementById('newMachName').value.trim();
   if (!name) { showFormError('addMachineError', '機種名を入力してください', 'newMachName'); return; }
+  if (name.length > 40) { showFormError('addMachineError', '機種名は40文字以内で入力してください', 'newMachName'); return; }
   const dup = state.machines.find(m => normStr(m.name) === normStr(name));
   if (dup) { showFormError('addMachineError', `同名機種「${dup.name}」がすでに登録されています（二重登録防止）。`, 'newMachName'); return; }
-  const id = 'm_' + Date.now();
+
   const ruleType = document.getElementById('newMachRule').value;
+  const minGStr = document.getElementById('newMachMinG').value.trim();
+  const minG = Number(minGStr);
+  if (minGStr === '' || !Number.isInteger(minG) || minG < 500 || minG > 12000) {
+    showFormError('addMachineError', '最低回転数は 500〜12,000 の整数で入力してください', 'newMachMinG');
+    return;
+  }
+
+  let combTh = 135, regTh = 300, diffTh = 1500, firstTh = 300;
+  if (ruleType === 'comb') {
+    const combStr = document.getElementById('newMachComb').value.trim();
+    const regStr = document.getElementById('newMachReg').value.trim();
+    combTh = Number(combStr);
+    regTh = regStr === '' ? 0 : Number(regStr);
+    if (combStr === '' || !isFinite(combTh) || combTh < 50 || combTh > 500) {
+      showFormError('addMachineError', '高挙動 合算基準は 50〜500 の数値で入力してください', 'newMachComb');
+      return;
+    }
+    if (!isFinite(regTh) || (regTh !== 0 && (regTh < 100 || regTh > 1500))) {
+      showFormError('addMachineError', '高挙動 REG基準は 0（指定なし）または 100〜1,500 の数値で入力してください', 'newMachReg');
+      return;
+    }
+  } else {
+    const diffStr = document.getElementById('newMachDiff').value.trim();
+    const firstStr = document.getElementById('newMachFirst').value.trim();
+    diffTh = Number(diffStr);
+    firstTh = firstStr === '' ? 0 : Number(firstStr);
+    if (diffStr === '' || !Number.isInteger(diffTh) || diffTh < -50000 || diffTh > 50000) {
+      showFormError('addMachineError', '高挙動 差枚基準は -50,000〜+50,000 の整数で入力してください', 'newMachDiff');
+      return;
+    }
+    if (!isFinite(firstTh) || (firstTh !== 0 && (firstTh < 50 || firstTh > 2000))) {
+      showFormError('addMachineError', '不発AT 初当り基準は 0（指定なし）または 50〜2,000 の数値で入力してください', 'newMachFirst');
+      return;
+    }
+  }
+
+  const id = 'm_' + Date.now();
   state.machines.push({
     id,
     name,
     ruleType,
-    minGames: Math.max(500, Number(document.getElementById('newMachMinG').value) || 3000),
-    combThreshold: Math.max(50, Number(document.getElementById('newMachComb').value) || 135),
-    regThreshold: Math.max(100, Number(document.getElementById('newMachReg').value) || 300),
-    diffThreshold: Number(document.getElementById('newMachDiff').value) || 1500,
-    firstHitThreshold: Math.max(50, Number(document.getElementById('newMachFirst').value) || 300)
+    minGames: minG,
+    combThreshold: combTh,
+    regThreshold: regTh,
+    diffThreshold: diffTh,
+    firstHitThreshold: firstTh
   });
   state.lastMachineId = id;
   saveState(true);
@@ -2515,6 +2711,7 @@ function deleteCurrentMachine() {
   const extraMsg = isDef ? '\n※標準機種は非表示になり、次回起動時に自動復活しません（＋追加モーダルから再表示可能）。' : '';
   if (!confirm(`機種「${m.name}」（登録データ ${cnt}件）を削除しますか？${extraMsg}`)) return;
   saveUndoSnapshot(`機種削除(${m.name})`);
+  if (editingRecordId) cancelEditRecord();
   state.machines = state.machines.filter(x => x.id !== m.id);
   state.records = state.records.filter(r => r.machineId !== m.id);
   ['islands', 'bulkFormatByKey', 'manualOrderByKey'].forEach(prop => {
@@ -2622,18 +2819,50 @@ function parseIslandRanges(str) {
   return ranges;
 }
 function openIslandModal() {
+  clearFormError('islandModalError');
   const key = islandKey(getCurrentStoreId(), getCurrentMachineId());
   document.getElementById('islandInput').value = state.islands[key] || '';
   document.getElementById('islandModal').classList.add('open');
 }
 function closeIslandModal() {
+  clearFormError('islandModalError');
   document.getElementById('islandModal').classList.remove('open');
 }
 function saveIslandConfig() {
+  clearFormError('islandModalError');
   const key = islandKey(getCurrentStoreId(), getCurrentMachineId());
   const val = document.getElementById('islandInput').value.trim();
-  if (val) state.islands[key] = val;
-  else delete state.islands[key];
+  if (val) {
+    if (val.length > 200) {
+      showFormError('islandModalError', '島配置は200文字以内で入力してください', 'islandInput');
+      return;
+    }
+    const clean = val.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+    const parts = clean.split(/[,、\n]+/).map(p => p.trim()).filter(Boolean);
+    if (parts.length === 0 || parts.length > 50) {
+      showFormError('islandModalError', '島範囲は1〜50区画の間で「101-106, 107-112」形式で入力してください', 'islandInput');
+      return;
+    }
+    for (const part of parts) {
+      const m = part.match(/^(\d+)\s*[-~〜]\s*(\d+)$/);
+      if (!m) {
+        showFormError('islandModalError', `書式エラー：「${part}」は「開始台番-終了台番」（例: 101-106）で入力してください`, 'islandInput');
+        return;
+      }
+      const a = Number(m[1]), b = Number(m[2]);
+      if (a > 99999 || b > 99999) {
+        showFormError('islandModalError', `台番号は 0〜99,999 の範囲で入力してください（${part}）`, 'islandInput');
+        return;
+      }
+      if (Math.abs(b - a) > 200) {
+        showFormError('islandModalError', `1つの島の範囲幅が広すぎます（200台以内にしてください：${part}）`, 'islandInput');
+        return;
+      }
+    }
+    state.islands[key] = val;
+  } else {
+    delete state.islands[key];
+  }
   saveState(true);
   closeIslandModal();
   refreshAllViews();
@@ -2796,7 +3025,8 @@ function evalRecord(r, machine) {
     const unfired = (m.regThreshold > 0 && regP <= m.regThreshold && r.diff < 0);
     return { status: isHigh ? 'high' : 'low', label: isHigh ? '高挙動' : '低挙動', unfired };
   } else {
-    const isHigh = r.diff >= (m.diffThreshold || 1500);
+    const dLimRaw = (m.diffThreshold !== undefined && m.diffThreshold !== null && m.diffThreshold !== '') ? Number(m.diffThreshold) : 1500;
+    const isHigh = r.diff >= (isFinite(dLimRaw) ? dLimRaw : 1500);
     const firstP = r.big > 0 ? r.games / r.big : Infinity;
     const fTh = Number(m.firstHitThreshold) || 0;
     const unfired = (fTh > 0 && firstP <= fTh && r.diff < 0);
@@ -2874,10 +3104,20 @@ function setInputDateToday() {
 }
 
 function validateRecordValues(unit, games, big, reg, diff, m) {
-  if (!isFinite(unit) || unit < 0) return '台番号を0以上の数値で入力してください';
-  if (!isFinite(games) || games < 0) return '総回転数を0以上の数値で入力してください';
-  if (!isFinite(big) || big < 0 || !isFinite(reg) || reg < 0) return '当たり回数は0以上で入力してください';
-  if (!isFinite(diff)) return '差枚数を数値で入力してください';
+  if (!Number.isInteger(unit) || unit < 0 || unit > 99999) return '台番号は 0〜99,999 の整数で入力してください';
+  if (!Number.isInteger(games) || games < 0 || games > 25000) return '総回転数は 0〜25,000 の整数で入力してください';
+  if (!Number.isInteger(big) || big < 0 || big > 25000 || !Number.isInteger(reg) || reg < 0 || reg > 25000) {
+    return '当たり回数は 0〜25,000 の整数で入力してください';
+  }
+  if (!Number.isInteger(diff) || diff < -50000 || diff > 100000) {
+    return '差枚数は -50,000〜+100,000 の整数で入力してください';
+  }
+  if (games === 0 && (big > 0 || reg > 0)) {
+    return '総回転数が0Gのまま当たり回数が入力されています';
+  }
+  if (games === 0 && diff !== 0) {
+    return '総回転数が0Gのまま差枚数が入力されています';
+  }
   if (m && m.ruleType === 'comb' && games > 0 && (big + reg) > games) {
     return `BIG+REG (${big + reg}) が総回転数 (${games}G) を超えています`;
   }
@@ -2908,16 +3148,21 @@ function saveManualRecord(forceNextUnit) {
   const m = getCurrentMachine();
   const date = document.getElementById('inDate').value;
   const dayType = document.getElementById('inDayType').value;
-  if (!date) { showFormError('manualFormError', '稼働日を入力してください', 'inDate'); return; }
+  if (!isValidRealDateStr(date)) { showFormError('manualFormError', '稼働日を実在する日付（2000〜2099年）で入力してください', 'inDate'); return; }
 
-  const unitRaw = document.getElementById('inUnit').value;
+  const unitRaw = document.getElementById('inUnit').value.trim();
   if (unitRaw === '') { showFormError('manualFormError', '台番号を入力してください', 'inUnit'); return; }
-  const unit = Math.round(Number(unitRaw));
-  const games = Math.round(Number(document.getElementById('inGames').value) || 0);
-  const big = Math.round(Number(document.getElementById('inBig').value) || 0);
-  const reg = Math.round(Number(document.getElementById('inReg').value) || 0);
-  const diff = Math.round(Number(document.getElementById('inDiff').value) || 0);
+  const parseOptInt = (id) => {
+    const s = document.getElementById(id).value.trim();
+    return s === '' ? 0 : Number(s);
+  };
+  const unit = Number(unitRaw);
+  const games = parseOptInt('inGames');
+  const big = parseOptInt('inBig');
+  const reg = parseOptInt('inReg');
+  const diff = parseOptInt('inDiff');
   const memo = (document.getElementById('inMemo')?.value || '').trim();
+  if (memo.length > 200) { showFormError('manualFormError', 'メモは200文字以内で入力してください', 'inMemo'); return; }
 
   const err = validateRecordValues(unit, games, big, reg, diff, m);
   if (err) {
@@ -3126,8 +3371,8 @@ function renderDayRecords() {
       <td><span class="badge ${ev.status}">${ev.label}</span>${unfTag}</td>
       <td>
         <span class="row-act-wrap">
-          <button type="button" class="row-act-btn" onclick="editRecord('${r.id}')">編集</button>
-          <button type="button" class="row-act-btn danger" onclick="deleteRecord('${r.id}')">削除</button>
+          <button type="button" class="row-act-btn" onclick="editRecord('${escapeHtml(r.id)}')">編集</button>
+          <button type="button" class="row-act-btn danger" onclick="deleteRecord('${escapeHtml(r.id)}')">削除</button>
         </span>
       </td>
     </tr>`;
@@ -3232,7 +3477,9 @@ function setBulkRowField(idx, field, rawVal) {
   if (field === 'machineId') {
     r.machineId = String(rawVal);
   } else {
-    r[field] = Number(rawVal) || 0;
+    const s = String(rawVal ?? '').trim();
+    if (s === '') r[field] = (field === 'unit') ? NaN : 0;
+    else r[field] = Number(s);
   }
   revalidateBulkRow(idx);
 }
@@ -3269,11 +3516,11 @@ function renderBulkPreviewTable() {
           ${bulkParsedRows.map((r, idx) => `<tr>
             <td style="text-align:center;"><input type="checkbox" style="width:15px;height:15px;" ${r.checked ? 'checked' : ''} onchange="setBulkRowField(${idx},'checked',this.checked)"></td>
             ${mixedMode ? `<td><select class="reassign-sel" style="max-width:125px;" onchange="setBulkRowField(${idx},'machineId',this.value)">${state.machines.map(x => `<option value="${escapeHtml(x.id)}" ${x.id === r.machineId ? 'selected' : ''}>${escapeHtml(x.name)}</option>`).join('')}</select></td>` : ''}
-            <td><input type="number" inputmode="numeric" class="preview-input unit-in" value="${r.unit}" onchange="setBulkRowField(${idx},'unit',this.value)"></td>
-            <td><input type="number" inputmode="numeric" class="preview-input" value="${r.games}" onchange="setBulkRowField(${idx},'games',this.value)"></td>
-            <td><input type="number" inputmode="numeric" class="preview-input" value="${r.big}" onchange="setBulkRowField(${idx},'big',this.value)"></td>
-            <td><input type="number" inputmode="numeric" class="preview-input" value="${r.reg}" onchange="setBulkRowField(${idx},'reg',this.value)"></td>
-            <td><input type="number" inputmode="numeric" class="preview-input" value="${r.diff}" onchange="setBulkRowField(${idx},'diff',this.value)"></td>
+            <td><input type="number" inputmode="numeric" min="0" max="99999" class="preview-input unit-in" value="${isFinite(r.unit) ? r.unit : ''}" onchange="setBulkRowField(${idx},'unit',this.value)"></td>
+            <td><input type="number" inputmode="numeric" min="0" max="25000" class="preview-input" value="${isFinite(r.games) ? r.games : ''}" onchange="setBulkRowField(${idx},'games',this.value)"></td>
+            <td><input type="number" inputmode="numeric" min="0" max="25000" class="preview-input" value="${isFinite(r.big) ? r.big : ''}" onchange="setBulkRowField(${idx},'big',this.value)"></td>
+            <td><input type="number" inputmode="numeric" min="0" max="25000" class="preview-input" value="${isFinite(r.reg) ? r.reg : ''}" onchange="setBulkRowField(${idx},'reg',this.value)"></td>
+            <td><input type="number" inputmode="numeric" min="-50000" max="100000" class="preview-input" value="${isFinite(r.diff) ? r.diff : ''}" onchange="setBulkRowField(${idx},'diff',this.value)"></td>
             <td>${r.err ? `<span class="badge low">${escapeHtml(r.err)}</span>` : '<span class="badge high">OK</span>'}</td>
           </tr>`).join('')}
         </tbody>
@@ -3297,7 +3544,7 @@ function commitBulkRecords() {
   const date = document.getElementById('inDate').value;
   const dayType = document.getElementById('inDayType').value;
   const fmt = document.getElementById('bulkFormatSelect').value;
-  if (!date) { alert('稼働日を設定してください'); return; }
+  if (!isValidRealDateStr(date)) { alert('稼働日を実在する日付（2000〜2099年）で設定してください'); return; }
 
   const warns = [];
   if (date > todayStr()) warns.push(`稼働日 (${date}) が未来日です。`);
@@ -3472,8 +3719,17 @@ function interpSetting(val, arr) {
   return 1.0;
 }
 
+function findJugglerBaseSpec(machineName) {
+  if (!machineName) return null;
+  if (JUGGLER_BASE_SPECS[machineName]) return JUGGLER_BASE_SPECS[machineName];
+  const target = normStr(machineName);
+  if (!target) return null;
+  const hitKey = Object.keys(JUGGLER_BASE_SPECS).find(k => normStr(k) === target);
+  return hitKey ? JUGGLER_BASE_SPECS[hitKey] : null;
+}
+
 function estimateBaseSetting(machineName, comb, regProb) {
-  const spec = JUGGLER_BASE_SPECS[machineName];
+  const spec = findJugglerBaseSpec(machineName);
   if (!spec || !isFinite(comb)) return null;
   const sComb = interpSetting(comb, spec.comb);
   const sReg = isFinite(regProb) ? interpSetting(regProb, spec.reg) : sComb;
@@ -3936,7 +4192,9 @@ function calcClusters(recs, m, ranges) {
     for (let i = 1; i < highs.length; i++) {
       const prevIsl = getIslandIdForUnit(highs[i - 1], ranges);
       const curIsl = getIslandIdForUnit(highs[i], ranges);
-      const sameIsland = (prevIsl === null || curIsl === null || prevIsl === curIsl);
+      const sameIsland = (ranges && ranges.length > 0)
+        ? (prevIsl !== null && curIsl !== null && prevIsl === curIsl)
+        : true;
       if (highs[i] === highs[i - 1] + 1 && sameIsland) {
         run.push(highs[i]);
       } else {
@@ -4326,7 +4584,7 @@ function renderPredictTab() {
     let score = 45;
     const reasons = [];
 
-    score += (uSmoothedRate - basePriorRate) * TUNING_PRED.weightUnitRate + (highCnt > 0 ? uSmoothedRate * 10 : 0);
+    score += (uSmoothedRate - basePriorRate) * TUNING_PRED.weightUnitRate + Math.max(0, uSmoothedRate - basePriorRate) * 10;
     if (highCnt > 0) reasons.push(`台実績:高挙動${highCnt}/${valid.length}(補正${(uSmoothedRate * 100).toFixed(0)}%)`);
 
     score += Math.max(-10, Math.min(12, shrunkDiff / 180));
@@ -4417,13 +4675,20 @@ function checkIncomingHandoff() {
   const params = new URLSearchParams(window.location.search);
   if (params.get('from') !== 'estimator') return;
 
-  const machName = (params.get('machine') || '').trim();
-  const storeName = (params.get('store') || '').trim();
-  const unit = params.get('unit');
-  const games = params.get('games');
-  const big = params.get('big');
-  const reg = params.get('reg');
-  const diff = params.get('diff');
+  const machName = (params.get('machine') || '').trim().slice(0, 40);
+  const storeName = (params.get('store') || '').trim().slice(0, 40);
+  const parseBoundedInt = (val, minV, maxV) => {
+    if (val === null || val === '') return '';
+    const n = Number(val);
+    if (!isFinite(n)) return '';
+    const r = Math.round(n);
+    return (r >= minV && r <= maxV) ? String(r) : '';
+  };
+  const unit = parseBoundedInt(params.get('unit'), 0, 99999);
+  const games = parseBoundedInt(params.get('games'), 0, 25000);
+  const big = parseBoundedInt(params.get('big'), 0, 25000);
+  const reg = parseBoundedInt(params.get('reg'), 0, 25000);
+  const diff = parseBoundedInt(params.get('diff'), -50000, 100000);
 
   let restoredMachNote = '';
   if (machName) {
@@ -4456,7 +4721,7 @@ function checkIncomingHandoff() {
     const hitS = state.stores.find(s => normStr(s.name) === normStr(storeName));
     const curS = getCurrentStore();
     if (hitS && curS && hitS.id !== curS.id) {
-      storeSwitchHtml = `<div style="margin-top:6px;"><button type="button" id="handoffStoreSwitchBtn" class="small primary" onclick="switchStoreFromHandoff('${hitS.id}')">店舗を「${escapeHtml(hitS.name)}」へ切替</button></div>`;
+      storeSwitchHtml = `<div style="margin-top:6px;"><button type="button" id="handoffStoreSwitchBtn" class="small primary" onclick="switchStoreFromHandoff('${escapeHtml(hitS.id)}')">店舗を「${escapeHtml(hitS.name)}」へ切替</button></div>`;
     }
   }
 
@@ -4474,13 +4739,17 @@ function checkIncomingHandoff() {
 
 // === データ管理（単体JSON/CSV ＋ 両形式互換の全ツール一括バックアップ＆選択復元） ===
 function sanitizeLogObjForBundle(raw) {
-  if (!raw || typeof raw !== 'object' || typeof raw.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(raw.date) || typeof raw.machine !== 'string' || !raw.machine.trim()) return null;
+  if (!raw || typeof raw !== 'object' || !isValidRealDateStr(raw.date) || typeof raw.machine !== 'string' || !raw.machine.trim()) return null;
   const inM = Number(raw.inMedals), outM = Number(raw.outMedals);
   const lend = Number(raw.lendRate !== undefined ? raw.lendRate : raw.lend);
   const exch = Number(raw.exchangeRate !== undefined ? raw.exchangeRate : raw.exch);
-  if (!isFinite(inM) || inM < 0 || !isFinite(outM) || outM < 0) return null;
-  if (!isFinite(lend) || lend <= 0 || !isFinite(exch) || exch <= 0) return null;
-  return raw;
+  if (!isFinite(inM) || inM < 0 || inM > 100000 || !isFinite(outM) || outM < 0 || outM > 100000) return null;
+  if (!isFinite(lend) || lend < 10 || lend > 1000 || !isFinite(exch) || exch < 10 || exch > 1000) return null;
+  if (raw.myGames !== undefined && raw.myGames !== null && raw.myGames !== '') {
+    const mg = Number(raw.myGames);
+    if (!isFinite(mg) || mg < 0 || mg > 25000) return null;
+  }
+  return { ...raw, id: sanitizeSafeId(raw.id, 'log') };
 }
 
 function extractFullBundlePayload(parsed) {
@@ -4537,12 +4806,29 @@ function csvEsc(v) {
   return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 }
 
+function csvEscText(v) {
+  let s = String(v === null || v === undefined ? '' : v);
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return csvEsc(s);
+}
+
 function exportCSV() {
   const header = ['稼働日', '日区分', '店舗名', '機種名', '台番号', '総回転数', 'BIG/初当り', 'REG/ST', '差枚数', 'メモ'];
   const rows = state.records.map(r => {
     const st = state.stores.find(x => x.id === r.storeId);
     const m = state.machines.find(x => x.id === r.machineId);
-    return [r.date, DAY_TYPE_LABELS[r.dayType] || r.dayType, st ? st.name : r.storeId, m ? m.name : r.machineId, r.unit, r.games, r.big, r.reg, r.diff, r.memo || ''].map(csvEsc).join(',');
+    return [
+      csvEsc(r.date),
+      csvEscText(DAY_TYPE_LABELS[r.dayType] || r.dayType),
+      csvEscText(st ? st.name : r.storeId),
+      csvEscText(m ? m.name : r.machineId),
+      csvEsc(r.unit),
+      csvEsc(r.games),
+      csvEsc(r.big),
+      csvEsc(r.reg),
+      csvEsc(r.diff),
+      csvEscText(r.memo || '')
+    ].join(',');
   });
   const blob = new Blob(['\uFEFF' + header.join(',') + '\r\n' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
@@ -4574,16 +4860,19 @@ function handleImportJSON(e) {
         throw new Error('不正な予測データ形式です');
       }
 
+      const parsedMachMap = {};
+      (parsed.machines || []).forEach(pm => { if (pm && pm.id) parsedMachMap[String(pm.id)] = pm; });
       const validRecs = [];
       let skipped = 0;
       parsed.records.forEach(r => {
-        const clean = sanitizeRecord(r);
+        const clean = sanitizeRecord(r, parsedMachMap);
         if (clean) validRecs.push(clean);
         else skipped++;
       });
 
       if (importMode === 'replace') {
         saveUndoSnapshot('予測JSON上書き復元');
+        if (editingRecordId) cancelEditRecord();
         parsed.records = validRecs;
         localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
         loadState();
@@ -4592,30 +4881,46 @@ function handleImportJSON(e) {
         closeDataModal();
         showToast(skipped > 0 ? `上書き復元完了（破損 ${skipped}件スキップ）` : '予測データを上書き復元しました');
       } else {
+        saveUndoSnapshot('予測JSONマージ統合');
+        if (editingRecordId) cancelEditRecord();
         const storeIdMap = {};
         parsed.stores.forEach(ps => {
-          const hit = state.stores.find(s => normStr(s.name) === normStr(ps.name));
+          const sName = String(ps && ps.name || '').trim().slice(0, 40);
+          if (!sName) return;
+          const origKey = ps && ps.id ? String(ps.id) : '';
+          const safeOrigKey = origKey ? sanitizeSafeId(origKey, 's') : '';
+          const hit = state.stores.find(s => normStr(s.name) === normStr(sName));
           if (hit) {
-            storeIdMap[ps.id] = hit.id;
+            if (origKey) storeIdMap[origKey] = hit.id;
+            if (safeOrigKey) storeIdMap[safeOrigKey] = hit.id;
           } else {
             const nid = 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
-            state.stores.push({ id: nid, name: ps.name });
-            storeIdMap[ps.id] = nid;
+            state.stores.push({ id: nid, name: sName });
+            if (origKey) storeIdMap[origKey] = nid;
+            if (safeOrigKey) storeIdMap[safeOrigKey] = nid;
           }
         });
         const machIdMap = {};
         (parsed.machines || []).forEach(pm => {
-          const hit = state.machines.find(m => normStr(m.name) === normStr(pm.name));
+          const res = sanitizeMachineItem(pm);
+          if (!res) return;
+          const mItem = res.item;
+          const origKey = res.origId;
+          const hit = state.machines.find(m => normStr(m.name) === normStr(mItem.name));
           if (hit) {
-            machIdMap[pm.id] = hit.id;
+            if (origKey) machIdMap[origKey] = hit.id;
+            machIdMap[mItem.id] = hit.id;
           } else {
-            const nid = DEFAULT_MACHINES_LIST.some(d => d.id === pm.id) ? pm.id : ('m_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5));
-            state.machines.push({ ...pm, id: nid });
+            const defMatch = DEFAULT_MACHINES_LIST.find(d => d.id === mItem.id);
+            const nid = defMatch ? defMatch.id : ('m_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5));
+            state.machines.push({ ...mItem, id: nid });
             state.hiddenDefaultMachineIds = (state.hiddenDefaultMachineIds || []).filter(id => id !== nid);
-            machIdMap[pm.id] = nid;
+            if (origKey) machIdMap[origKey] = nid;
+            machIdMap[mItem.id] = nid;
           }
         });
 
+        const existingRecIds = new Set(state.records.map(x => x.id));
         let added = 0, updated = 0;
         validRecs.forEach(r => {
           const sid = storeIdMap[r.storeId] || r.storeId;
@@ -4626,6 +4931,8 @@ function handleImportJSON(e) {
             state.records[idx] = { ...state.records[idx], ...mapped, id: state.records[idx].id };
             updated++;
           } else {
+            while (existingRecIds.has(mapped.id)) mapped.id = sanitizeSafeId('', 'rec');
+            existingRecIds.add(mapped.id);
             state.records.push(mapped);
             added++;
           }
@@ -4665,7 +4972,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.15.0',
+    version: '2.18.2',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
@@ -4760,9 +5067,22 @@ function executeFullBundleRestore() {
   try {
     if (doPred) {
       saveUndoSnapshot('一括バックアップ復元');
+      if (editingRecordId) cancelEditRecord();
       const predCopy = JSON.parse(JSON.stringify(d.predictor));
+      const { stores: cStores, idMap: sMap } = sanitizeStoreList(predCopy.stores);
+      const { machines: cMachs, idMap: mMap } = sanitizeMachineList(predCopy.machines);
+      predCopy.stores = cStores;
+      predCopy.machines = cMachs;
+      const pMachMap = {};
+      cMachs.forEach(pm => { pMachMap[pm.id] = pm; });
       predCopy.records = (predCopy.records || []).map(r => {
-        const c = sanitizeRecord(r);
+        if (!r || typeof r !== 'object') { skipped++; return null; }
+        const remapped = {
+          ...r,
+          storeId: sMap[String(r.storeId || '')] || r.storeId,
+          machineId: mMap[String(r.machineId || '')] || r.machineId
+        };
+        const c = sanitizeRecord(remapped, pMachMap);
         if (!c) skipped++;
         return c;
       }).filter(Boolean);
@@ -4770,16 +5090,47 @@ function executeFullBundleRestore() {
       loadState();
     }
     if (doLog) {
+      const prevLog = readLocalJsonSafe(LOG_STORAGE_KEY);
+      if (prevLog && Array.isArray(prevLog.logs)) {
+        try {
+          localStorage.setItem(LOG_UNDO_STORAGE_KEY, JSON.stringify({
+            savedAt: Date.now(),
+            reason: '一括バックアップ復元(予測画面から)',
+            count: prevLog.logs.length,
+            bankCount: prevLog.medalBank ? Object.keys(prevLog.medalBank).length : 0,
+            data: prevLog
+          }));
+        } catch (e) {}
+      }
       const logCopy = JSON.parse(JSON.stringify(d.personalLog));
       logCopy.logs = (logCopy.logs || []).map(l => {
         const c = sanitizeLogObjForBundle(l);
         if (!c) skipped++;
         return c;
       }).filter(Boolean);
+      if (logCopy.medalBank && typeof logCopy.medalBank === 'object') {
+        const cleanBank = {};
+        Object.keys(logCopy.medalBank).forEach(k => {
+          const ck = String(k || '').trim().slice(0, 40);
+          if (ck && !FORBIDDEN_KEYS.has(ck)) cleanBank[ck] = logCopy.medalBank[k];
+        });
+        logCopy.medalBank = cleanBank;
+      }
       localStorage.setItem(LOG_STORAGE_KEY, JSON.stringify(logCopy));
     }
     if (doCust) {
-      localStorage.setItem(CUSTOM_MACHINES_KEY, JSON.stringify(d.customMachines));
+      const cleanCust = {};
+      Object.keys(d.customMachines || {}).forEach(k => {
+        if (FORBIDDEN_KEYS.has(k)) { skipped++; return; }
+        const item = d.customMachines[k];
+        if (isValidCustomMachineSpecForBundle(item)) {
+          const safeKey = sanitizeSafeId(k, 'custom');
+          cleanCust[safeKey.startsWith('custom_') ? safeKey : ('custom_' + safeKey)] = item;
+        } else {
+          skipped++;
+        }
+      });
+      localStorage.setItem(CUSTOM_MACHINES_KEY, JSON.stringify(cleanCust));
     }
     if (doPrefs && d.preferences) {
       if (Array.isArray(d.preferences.favMachines)) {
@@ -4894,6 +5245,15 @@ function loadSampleData(fromModal = false) {
 }
 
 function deleteSampleData() {
+  const sampleRecs = state.records.filter(r => String(r.id).startsWith('smp_rec_') || r.storeId === 's_sample');
+  const hasSampleStore = state.stores.some(s => s.id === 'smp_store_1' || s.id === 's_sample');
+  if (sampleRecs.length === 0 && !hasSampleStore) {
+    showToast('サンプルデータは存在しません');
+    return;
+  }
+  if (!confirm(`検証用サンプルデータ ${sampleRecs.length}件（サンプル店舗・設定含む）を削除しますか？`)) return;
+  saveUndoSnapshot('サンプルデータ削除');
+  if (editingRecordId) cancelEditRecord();
   const before = state.records.length;
   state.records = state.records.filter(r => !String(r.id).startsWith('smp_rec_') && r.storeId !== 's_sample');
   state.stores = state.stores.filter(s => s.id !== 'smp_store_1' && s.id !== 's_sample');
@@ -4971,6 +5331,7 @@ applyAutoDayType('predDate', 'predDayType', 'predAutoHint');
 bindFormErrorAutoClear('panel-input', 'manualFormError');
 bindFormErrorAutoClear('addStoreModal', 'addStoreError');
 bindFormErrorAutoClear('addMachineModal', 'addMachineError');
+bindFormErrorAutoClear('islandModal', 'islandModalError');
 checkIncomingHandoff();
 refreshAllViews();
 
