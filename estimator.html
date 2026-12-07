@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>設定期待度計算ツール v2.17.0</title>
+<title>設定期待度計算ツール v2.17.1</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -934,11 +934,11 @@
 <header>
   <div class="header-top">
     <div class="title-wrap">
-      <h1>設定期待度計算</h1>
-      <span class="ver-badge">v2.17.0</span>
+      <h1>設定期待度分析</h1>
+      <span class="ver-badge">v2.17.1</span>
     </div>
     <div class="header-right">
-      <button type="button" class="small" onclick="openOcrEstModal()">📷Judge</button>
+      <button type="button" class="small" onclick="openOcrEstModal()">📷写真判別</button>
       <button type="button" class="small adv-only" onclick="openCustomModal()">＋機種管理</button>
       <a class="help-link" href="help.html">ガイド</a>
     </div>
@@ -1030,17 +1030,17 @@
 
   <div class="card">
     <h2>
-      <span>1. 空き台・データカウンター値</span>
+      <span>1. データカウンター値（基本データ）</span>
       <span id="primarySlotTag" style="font-size:11px;color:var(--accent);font-weight:700;"></span>
     </h2>
     <div id="simpleSpecHint" class="spec-1line simple-only"></div>
     <div id="primaryFields"></div>
     <div class="field adv-only" id="cherryAccWrap" style="display:none; margin-top:10px; padding-top:8px; border-top:1px solid var(--border);">
-      <label><span>前任者のチェリー目押し精度（差枚ブドウ逆算の補正）</span></label>
+      <label><span>チェリー目押し精度（差枚ブドウ逆算の補正）</span></label>
       <select id="cherryAccSelect" onchange="onCherryAccChange()">
         <option value="1.0">完全奪取（100%・標準）</option>
-        <option value="0.7">やや取りこぼし（70%・一般稼働想定）</option>
-        <option value="0.35">適当打ち（35%・年配/フリー打ち想定）</option>
+        <option value="0.7">やや取りこぼし（70%・一部フリー打ち）</option>
+        <option value="0.35">適当打ち（35%・ほぼフリー打ち）</option>
       </select>
     </div>
   </div>
@@ -1072,7 +1072,7 @@
 
     <div class="summary-grid">
       <div class="sum-item sum-card">
-        <div class="s-lbl" id="sumLblHigh4">設定4以上 (Slot A)</div>
+        <div class="s-lbl" id="sumLblHigh4">設定4以上</div>
         <div class="s-val" id="sumHigh4">-</div>
       </div>
       <div class="sum-item sum-card">
@@ -1295,7 +1295,7 @@
 </div>
 
 <footer>
-  多機種対応・設定期待度計算ツール v2.17.0 ｜ 入力値・カスタム機種は端末内へ自動保存されます
+  多機種対応・設定期待度計算ツール v2.17.1 ｜ 入力値・カスタム機種は端末内へ自動保存されます
 </footer>
 
 <div id="machinePickerModal" class="modal-backdrop" onclick="if(event.target===this)closeMachinePicker()">
@@ -1391,7 +1391,7 @@
 
 <div id="customModal" class="modal-backdrop" onclick="if(event.target===this)closeCustomModal()">
   <div class="modal">
-    <h2>カスタム機種ビルダー（作成・共有）</h2>
+    <h2><span>カスタム機種の作成・管理</span><button type="button" class="small" onclick="closeCustomModal()">閉じる</button></h2>
     <div class="field" style="margin-bottom:10px;">
       <label>操作モード</label>
       <select id="cmSelect" onchange="onCustomSelectChange()"></select>
@@ -1411,7 +1411,7 @@
       <div class="field">
         <label>機種タイプ</label>
         <select id="cmType" onchange="renderCustomSpecInputs()">
-          <option value="at">スマスロ・AT機（初当たり）</option>
+          <option value="at">スマスロ・AT機（初当り）</option>
           <option value="a">Aタイプ（BIG / REG）</option>
         </select>
       </div>
@@ -1483,7 +1483,7 @@
 <div id="ocrEstModal" class="modal-backdrop">
   <div class="modal">
     <h2>
-<span id="ocrEstTitle">Snap Judge（簡易設定判別）</span>
+<span id="ocrEstTitle">写真で簡易判別（非保存）</span>
       <button type="button" class="small" onclick="closeOcrEstModal()">閉じる</button>
     </h2>
 
@@ -4990,7 +4990,7 @@ function renderAtCeilingSim(m, probs, expPayout) {
   }
 
   document.getElementById('atCeilingNote').textContent =
-    `※打ち切り幾何分布モデル（貸出${lend}枚/千円換算）。ゾーン偏り・有利区間優遇/冷遇は非考慮の目安値です。天井G数・コイン持ち・TYはスロットごとに自動記憶されます。`;
+    `※打ち切り幾何分布モデル（貸出${lend}枚/千円換算）。ゾーン偏り・有利区間優遇/冷遇は非考慮の目安値です。天井G数・コイン持ち・TYはタブごとに自動記憶されます。`;
   lastAtBorderSummary = lend === exch
     ? `打ち始め ${fmtBorderG(carryBorderG)}`
     : `打ち始め 持玉${fmtBorderG(carryBorderG)} / 現金${fmtBorderG(cashBorderG)}`;
@@ -5171,7 +5171,7 @@ function validateInputContradictions(m) {
     if (m.mode === 'kabaneri') {
       const b = getNum('bonus'), st = getNum('stHit');
       if (b !== null && st !== null && st > b) {
-        errs.push('ST初当たり回数がボーナス初当たり回数を超えています。');
+        errs.push('ST初当り回数がボーナス初当り回数を超えています。');
       }
     }
   }
@@ -6203,7 +6203,7 @@ function renderStatusShareCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v2.17.0 ｜ ベイズ推定による設定期待度', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v2.17.1 ｜ ベイズ推定による設定期待度', 38, H - 28);
 }
 
 function openShareStatusModal() {
@@ -6501,7 +6501,7 @@ function renderCustomSpecInputs(existing) {
     const atVals = existing && existing.mode === 'at_simple' ? existing.primary.find(f => f.id === 'atHit')?.denom : null;
     mainArea.innerHTML = `
       <div class="field" style="margin-bottom:10px;">
-        <label>AT/ボーナス初当たり確率 分母 (1/X) ※必須</label>
+        <label>AT/ボーナス初当り確率 分母 (1/X) ※必須</label>
         <div class="spec-grid">${mkGrid('cm_at', atVals, '320.0')}</div>
       </div>`;
   }
@@ -6596,10 +6596,10 @@ function saveCustomMachine() {
     ];
   } else {
     const at = readGridNums('cm_at', stages, 1.01, 100000);
-    if (!at) { showFormError('customModalError', '全設定の初当たり確率分母を 1.01 以上で入力してください', findFirstInvalidGridId('cm_at', stages, 1.01, 100000)); return; }
+    if (!at) { showFormError('customModalError', '全設定の初当り確率分母を 1.01 以上で入力してください', findFirstInvalidGridId('cm_at', stages, 1.01, 100000)); return; }
     primary = [
       { id: 'games', label: '通常時 総回転数 (G)', placeholder: '例: 3500' },
-      { id: 'atHit', label: '初当たり回数', denom: at, placeholder: '0' }
+      { id: 'atHit', label: '初当り回数', denom: at, placeholder: '0' }
     ];
   }
 
@@ -6651,7 +6651,7 @@ function saveCustomMachine() {
     primary,
     details,
     confirms,
-    note: '※カスタム機種ビルダーで登録されたユーザー定義データです。'
+    note: '※カスタム機種管理で登録されたユーザー定義データです。'
   };
 
   const tabs = ensureWorkTabs();

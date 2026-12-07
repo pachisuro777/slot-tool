@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>実戦収支＆期待値検証ログ v2.17.0</title>
+<title>実戦収支＆期待値検証ログ v2.17.1</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -579,8 +579,8 @@
 <header>
   <div class="header-top">
     <div class="title-wrap">
-      <h1>実戦収支ログ</h1>
-      <span class="ver-badge">v2.17.0</span>
+      <h1>実戦収支ログ管理</h1>
+      <span class="ver-badge">v2.17.1</span>
     </div>
     <div class="header-right">
       <button type="button" class="small primary" onclick="openDataModal()">データ管理</button>
@@ -603,7 +603,7 @@
     <button class="tab-btn active" data-tab="input" onclick="switchTab('input')">1. 実戦登録</button>
     <button class="tab-btn" data-tab="history" onclick="switchTab('history')">2. 履歴・照合</button>
     <button class="tab-btn" data-tab="stats" onclick="switchTab('stats')">3. 収支・期待値</button>
-    <button class="tab-btn adv-only" data-tab="extra" onclick="switchTab('extra')">4. チルト・共有</button>
+    <button class="tab-btn adv-only" data-tab="extra" onclick="switchTab('extra')">4. 振り返り・共有</button>
   </div>
 
   <!-- 1. 実戦登録 -->
@@ -1074,7 +1074,7 @@
 </div>
 
 <footer>
-  実戦収支＆期待値検証ログ v2.17.0 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
+  実戦収支＆期待値検証ログ v2.17.1 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
 </footer>
 
 <!-- 機種検索ピッカーモーダル -->
@@ -1119,7 +1119,7 @@
 <!-- 貯メダル台帳 登録・修正モーダル -->
 <div id="bankModal" class="modal-backdrop" onclick="if(event.target===this)closeBankModal()">
   <div class="modal">
-    <h2 id="bmTitle">貯メダル台帳の登録・修正</h2>
+    <h2><span id="bmTitle">貯メダル台帳の登録・修正</span><button type="button" class="small" onclick="closeBankModal()">閉じる</button></h2>
     <div id="bmStorePickWrap" class="bank-import-box">
       <div style="font-size:11px;font-weight:700;color:var(--accent);">登録済み店舗から1タップ選択（狙い台予測・実戦ログ共通）</div>
       <div class="quick-chip-row" id="bmStorePickChips" style="margin-top:5px;"></div>
@@ -1190,20 +1190,17 @@
 <!-- データ管理モーダル -->
 <div id="dataModal" class="modal-backdrop" onclick="if(event.target===this)closeDataModal()">
   <div class="modal">
-    <h2>個人収支データ管理</h2>
+    <h2><span>個人収支データ管理</span><button type="button" class="small" onclick="closeDataModal()">閉じる</button></h2>
     <div class="storage-info" id="storageInfoBox"></div>
-    <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px;">個人収支データ単体</div>
-    <div class="btn-row" style="flex-direction:column;margin-top:4px;">
-      <button class="primary" onclick="exportJSON()">収支JSONを書き出し（バックアップ用）</button>
-      <button onclick="exportCSV()">収支CSVを書き出し（Excel/表計算用）</button>
-      <button class="success" onclick="triggerImport('merge')">収支JSONをマージ読み込み</button>
-      <button class="success" onclick="triggerImport('replace')">収支JSONを上書き復元</button>
+    <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:4px;">個人収支データ単体</div>
+    <div class="btn-row" style="margin-top:4px;">
+      <button type="button" class="primary" onclick="exportJSON()">収支JSON書き出し</button>
+      <button type="button" onclick="exportCSV()">収支CSV書き出し</button>
+    </div>
+    <div class="btn-row" style="margin-top:8px;">
+      <button type="button" class="success" onclick="triggerImport('merge')">収支JSONマージ読込</button>
+      <button type="button" class="danger" onclick="triggerImport('replace')">収支JSON上書き復元</button>
       <input type="file" id="importFile" accept=".json,application/json" style="display:none;" onchange="handleImportJSON(event)">
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-        <button type="button" onclick="loadSampleLogs(true)">検証用サンプル投入</button>
-        <button type="button" onclick="deleteSampleLogs()">サンプルのみ削除</button>
-      </div>
-      <button type="button" class="danger" onclick="clearAllLogs()">個人収支データを全削除</button>
     </div>
 
     <!-- 全ツール一括バックアップ＆選択復元 -->
@@ -1238,7 +1235,7 @@
         </label>
         <div class="btn-row" style="margin-top:8px;">
           <button type="button" onclick="cancelFullBundleRestore()">キャンセル</button>
-          <button type="button" class="primary" onclick="executeFullBundleRestore()">選択領域を上書き復元</button>
+          <button type="button" class="danger" onclick="executeFullBundleRestore()">選択領域を上書き復元</button>
         </div>
       </div>
     </div>
@@ -1252,8 +1249,20 @@
       </div>
     </div>
 
+    <!-- 検証用サンプル・初期化 -->
+    <div class="bundle-box">
+      <div class="bundle-title" style="color:var(--muted);">検証用サンプル・初期化</div>
+      <div class="btn-row" style="margin-top:4px;">
+        <button type="button" onclick="loadSampleLogs(true)">検証用サンプル投入</button>
+        <button type="button" onclick="deleteSampleLogs()">サンプルのみ削除</button>
+      </div>
+      <div class="btn-row" style="margin-top:8px;">
+        <button type="button" class="danger" onclick="clearAllLogs()">個人収支データを全削除</button>
+      </div>
+    </div>
+
     <div class="btn-row">
-      <button onclick="closeDataModal()">閉じる</button>
+      <button type="button" onclick="closeDataModal()">閉じる</button>
     </div>
   </div>
 </div>

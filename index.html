@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>狙い台予測分析ツール v2.17.0</title>
+<title>狙い台予測分析ツール v2.17.1</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -576,7 +576,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析</h1>
-      <span class="ver-badge">v2.17.0</span>
+      <span class="ver-badge">v2.17.1</span>
     </div>
     <div class="header-right">
       <button type="button" class="small primary" onclick="openDataModal()">データ管理</button>
@@ -901,7 +901,7 @@
     <div id="trendAlertArea"></div>
 
     <div class="card">
-      <h2><span>前日挙動 → 翌日遷移分析（据え置き / 上げ狙い）<button type="button" class="q-btn" onclick="openGlossary('transition')">?</button></span></h2>
+      <h2><span>前日 → 翌日の挙動傾向（据え置き / 上げ狙い）<button type="button" class="q-btn" onclick="openGlossary('transition')">?</button></span></h2>
       <div class="table-wrap">
         <table>
           <thead>
@@ -1045,7 +1045,7 @@
 </div>
 
 <footer>
-  狙い台予測分析ツール v2.17.0 ｜ データは端末ブラウザ内（localStorage）に保存されます
+  狙い台予測分析ツール v2.17.1 ｜ データは端末ブラウザ内（localStorage）に保存されます
 </footer>
 
 <!-- 機種ピッカーモーダル -->
@@ -1387,8 +1387,8 @@
         <label class="bundle-row" id="brRowCustom"><input type="checkbox" id="brChkCustom"><span id="brLblCustom"></span></label>
         <label class="bundle-row" id="brRowPrefs"><input type="checkbox" id="brChkPrefs"><span id="brLblPrefs"></span></label>
         <div class="btn-row">
-          <button type="button" class="danger" onclick="executeFullBundleRestore()">選択領域を上書き復元</button>
           <button type="button" onclick="cancelFullBundleRestore()">キャンセル</button>
+          <button type="button" class="danger" onclick="executeFullBundleRestore()">選択領域を上書き復元</button>
         </div>
       </div>
     </div>
@@ -2778,7 +2778,7 @@ function updateInputLabels() {
   document.getElementById('thBaseDiff').textContent = isAT ? '中央値 / 平均' : '平均差枚';
   document.getElementById('thTailDiff').textContent = isAT ? '中央値差枚' : '平均差枚';
   document.getElementById('unfiredCardTitle').textContent = isAT
-    ? '初当たり良好・AT不発台の抽出＆翌日結果'
+    ? '初当り良好・AT不発台の抽出＆翌日結果'
     : 'REG先行・不発高設定台の抽出＆翌日結果';
   document.getElementById('thUnfiredKey').textContent = isAT ? '初当確率' : 'REG確率';
 }
