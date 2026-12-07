@@ -3,11 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>使い方ガイド＆更新履歴 v2.14.1</title>
+<title>使い方ガイド＆更新履歴 v2.17.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
+  @view-transition { navigation: auto; }
   :root {
     --bg: #0f172a;
     --card: #1e293b;
@@ -167,6 +168,15 @@
     text-align: center; color: var(--muted); font-size: 11px;
     margin-top: 24px; padding: 12px; border-top: 1px solid var(--border);
   }
+  button, a, summary {
+    touch-action: manipulation;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation: none !important;
+    }
+  }
 </style>
 </head>
 <body>
@@ -175,7 +185,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>使い方ガイド＆履歴</h1>
-      <span class="ver-badge">v2.14.1</span>
+      <span class="ver-badge">v2.17.0</span>
     </div>
     <div class="header-right">
       <a class="help-link" href="help.html">ガイド</a>
@@ -310,7 +320,7 @@
       <div class="detail-body">
         <ul>
           <li><strong>完全ローカル保存:</strong> 全データは端末内に保存され、外部サーバーへは送信されません。端末の故障やブラウザ履歴削除に備え、定期的にJSONバックアップを保存してください。</li>
-          <li><strong>全ツール一括バックアップ＆選択復元（自分用）:</strong> 狙い台予測および実戦収支の「データ管理」モーダルから、3領域（狙い台予測・実戦収支＆貯メダル台帳・カスタム機種）を1つの一括JSONファイルへ保存できます。復元時はチェックを入れた領域のみ上書き復元できます。</li>
+          <li><strong>全ツール一括バックアップ＆選択復元（自分用）:</strong> 狙い台予測および実戦収支の「データ管理」モーダル（または上部警告バナーの「一括バックアップ保存」）から、3領域（狙い台予測・実戦収支＆貯メダル台帳・カスタム機種）に加えて共通設定（★お気に入り機種・設定判別パネル開閉記憶）も1つの一括JSONファイルへ保存できます。復元時はチェックを入れた領域のみ上書き復元できます。</li>
           <li><strong>仲間内共有時のデータ分離:</strong> 仲間と店舗データを共有・分担入力する際は、必ず<strong>狙い台予測単体のJSON書き出し／マージ読み込み</strong>を使用してください。一括バックアップJSONには個人収支・貯メダル残高が含まれるため、他者へ送信しないでください。</li>
           <li><strong>実戦収支のJSONマージ:</strong> 複数端末で記録した収支JSONを統合する際、新規店舗の台帳残高はそのまま取り込みつつ、既存店舗（全角・半角・空白違いを自動吸収）に追加・更新されたログ分の増減のみ台帳へ整合反映します。</li>
           <li><strong>誤操作防止の1世代自動退避（Undo）:</strong> 狙い台予測および実戦収支で、上書き復元・全削除・機種統合・削除などの破壊的操作を実行する直前のデータを端末内へ1世代自動退避します。データ管理モーダル下部の「直前の状態へ戻す (Undo)」から直前の状態へ復旧できます（※ブラウザ保存容量の上限超過時は本体処理を優先し退避のみスキップします）。</li>
@@ -438,6 +448,44 @@
   <section id="panel-changelog" class="panel">
     <div class="card">
       <h2>バージョン履歴（主な変更点）</h2>
+
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag">全画面共通 v2.17.0</span>
+          <span class="ver-tag">PWA/ガイド v2.17.0</span>
+        </div>
+        <ul class="ver-list">
+          <li><strong>[全画面共通 v2.17.0・画面遷移アニメーション＆操作応答性の向上]</strong> ツール間の画面切替へ滑らかなフェード遷移（View Transitions・対応ブラウザ自動適用）を導入し、ボタン・タブ・入力要素のタップ応答性を改善しました。</li>
+          <li><strong>[3ツール共通 v2.17.0・モーダル演出＆背面スクロール防止]</strong> 全モーダルへ軽快なフェード＆スライド表示アニメーションと背面スクロール貫通防止を追加しました（OSの「視差効果を減らす」設定時は自動でアニメーションを抑制します）。</li>
+          <li><strong>[PWA/ガイド v2.17.0]</strong> ブラウザキャッシュ世代を v2.17.0 へ更新しました。</li>
+        </ul>
+      </div>
+
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag">3ツール共通 v2.16.0</span>
+          <span class="ver-tag">PWA/ガイド v2.16.0</span>
+        </div>
+        <ul class="ver-list">
+          <li><strong>[3ツール共通 v2.16.0・フォーム入力エラーのインライン表示化]</strong> 台情報登録・店舗追加・機種追加・実戦登録・貯メダル台帳・カスタム機種ビルダーの入力エラー通知を、ブラウザ標準ダイアログ（alert）からフォーム内のインラインエラー表示へ統一しました。エラー発生時は該当入力欄を赤枠強調してフォーカス移動し、数値を修正するとエラー表示が自動で消去されます。設定判別の送信前チェックも既存の警告欄への自動スクロール＋トースト通知へ改善しました。</li>
+          <li><strong>[PWA/ガイド v2.16.0]</strong> ブラウザキャッシュ世代を v2.16.0 へ更新しました。</li>
+        </ul>
+      </div>
+
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag">狙い台予測 v2.15.0</span>
+          <span class="ver-tag tool-log">実戦収支 v2.15.0</span>
+          <span class="ver-tag tool-est">設定判別 v2.15.0</span>
+          <span class="ver-tag">PWA/ガイド v2.15.0</span>
+        </div>
+        <ul class="ver-list">
+          <li><strong>[狙い台予測 v2.15.0・稼働日1タップ送り＆単体削除Undo保護]</strong> データ入力の稼働日カードへ「◀ 前日／今日／翌日 ▶」ボタンを追加し、連日データの登録・確認を1タップで切り替えられるようにしました。あわせて単体レコード削除時も1世代自動退避（Undo）の対象へ統一しています。</li>
+          <li><strong>[実戦収支 v2.15.0・履歴の店舗フィルタ追加]</strong> 「2. 履歴・照合」タブへ店舗フィルタを追加し、期間×店舗×機種の掛け合わせで過去実戦を絞り込めるようにしました。</li>
+          <li><strong>[3ツール共通 v2.15.0・一括バックアップ拡張＆警告バナー統一]</strong> 全ツール一括バックアップ＆選択復元の対象へ「共通設定（★お気に入り機種・設定判別パネル開閉記憶）」を追加しました（旧版バックアップとも後方互換）。また、狙い台予測・実戦収支の未バックアップ警告バナーを「一括バックアップ保存」ボタンへ統一しました。</li>
+          <li><strong>[3ツール共通 v2.15.0・入力補助＆PWA更新]</strong> 数値入力欄のモバイル数字キーボード指定（inputmode）を全画面で補完し、主要モーダルでのEnter確定に対応しました。ブラウザキャッシュ世代を v2.15.0 へ更新しています。</li>
+        </ul>
+      </div>
 
       <div class="ver-group">
         <div class="ver-head">
@@ -727,7 +775,7 @@
 </div>
 
 <footer>
-  パチスロ分析ツール群 使い方ガイド＆更新履歴 v2.14.1
+  パチスロ分析ツール群 使い方ガイド＆更新履歴 v2.17.0
 </footer>
 
 <script>

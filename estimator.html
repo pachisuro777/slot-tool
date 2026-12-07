@@ -3,11 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>設定期待度計算ツール v2.14.1</title>
+<title>設定期待度計算ツール v2.17.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
+  @view-transition { navigation: auto; }
   :root {
     --bg: #0f172a;
     --card: #1e293b;
@@ -528,6 +529,23 @@
     cursor: pointer; flex-shrink: 0; min-width: 24px; min-height: 24px;
   }
   .alert-close:active { opacity: 1; }
+  .form-error-box {
+    display: none;
+    background: var(--red-bg);
+    border: 1px solid rgba(239, 68, 68, 0.55);
+    color: #fecaca;
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-top: 8px;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .form-error-box.show { display: block; }
+  .form-error-box ul { margin: 4px 0 0 0; padding-left: 18px; }
+  .input-err {
+    border-color: var(--red) !important;
+    box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.45);
+  }
 
   .bar-row {
     display: grid; grid-template-columns: 52px 1fr 54px; align-items: center;
@@ -872,6 +890,39 @@
     text-align: center; color: var(--muted); font-size: 11px;
     margin-top: 20px; padding: 12px; border-top: 1px solid var(--border);
   }
+  button, a, select, input, summary, .file-btn, .tag-chip, .mp-item, .wtab-chip, .cal-cell, .cmp-row {
+    touch-action: manipulation;
+  }
+  body:has(.modal-backdrop.open) {
+    overflow: hidden;
+  }
+  .modal-backdrop, .modal {
+    overscroll-behavior: contain;
+  }
+  .modal-backdrop.open {
+    animation: modalFadeIn 0.15s ease-out;
+  }
+  .modal-backdrop.open .modal {
+    animation: modalSlideUp 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes modalFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes modalSlideUp {
+    from { opacity: 0; transform: translateY(10px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .modal-backdrop.open,
+    .modal-backdrop.open .modal {
+      animation: none !important;
+    }
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation: none !important;
+    }
+  }
 </style>
 <script src="machines-data.js"></script>
 <script src="tuning-config.js"></script>
@@ -884,7 +935,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>設定期待度計算</h1>
-      <span class="ver-badge">v2.14.1</span>
+      <span class="ver-badge">v2.17.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="openOcrEstModal()">📷Judge</button>
@@ -1244,7 +1295,7 @@
 </div>
 
 <footer>
-  多機種対応・設定期待度計算ツール v2.14.1 ｜ 入力値・カスタム機種は端末内へ自動保存されます
+  多機種対応・設定期待度計算ツール v2.17.0 ｜ 入力値・カスタム機種は端末内へ自動保存されます
 </footer>
 
 <div id="machinePickerModal" class="modal-backdrop" onclick="if(event.target===this)closeMachinePicker()">
@@ -1408,6 +1459,7 @@
       <div class="spec-grid" id="cmKoyakuGrid"></div>
     </div>
 
+    <div id="customModalError" class="form-error-box" role="alert"></div>
     <div class="btn-row">
       <button type="button" class="primary" onclick="saveCustomMachine()">この機種を保存</button>
       <button type="button" class="danger" id="cmDeleteBtn" style="display:none;" onclick="deleteCustomMachine()">削除</button>
@@ -3483,6 +3535,48 @@ function randNorm() {
   return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
 }
 
+function clearFormError(boxId) {
+  const box = document.getElementById(boxId);
+  if (!box) return;
+  box.classList.remove('show');
+  box.innerHTML = '';
+  const scope = box.closest('.modal') || box.closest('section') || box.closest('.card') || document;
+  scope.querySelectorAll('.input-err').forEach(el => el.classList.remove('input-err'));
+}
+
+function showFormError(boxId, messages, focusId) {
+  const box = document.getElementById(boxId);
+  const list = Array.isArray(messages) ? messages.filter(Boolean) : [messages].filter(Boolean);
+  if (!box || list.length === 0) return;
+  const scope = box.closest('.modal') || box.closest('section') || box.closest('.card') || document;
+  scope.querySelectorAll('.input-err').forEach(el => el.classList.remove('input-err'));
+  if (list.length === 1) {
+    box.innerHTML = `<strong>入力エラー:</strong> ${escapeHtml(list[0])}`;
+  } else {
+    box.innerHTML = `<strong>入力エラー（${list.length}件）:</strong><ul>${list.map(m => `<li>${escapeHtml(m)}</li>`).join('')}</ul>`;
+  }
+  box.classList.add('show');
+  if (focusId) {
+    const fEl = document.getElementById(focusId);
+    if (fEl) {
+      fEl.classList.add('input-err');
+      try { fEl.focus({ preventScroll: true }); } catch (e) { try { fEl.focus(); } catch (e2) {} }
+    }
+  }
+  try { box.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+}
+
+function bindFormErrorAutoClear(containerId, boxId) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  const handler = () => {
+    const box = document.getElementById(boxId);
+    if (box && box.classList.contains('show')) clearFormError(boxId);
+  };
+  container.addEventListener('input', handler);
+  container.addEventListener('change', handler);
+}
+
 function showToast(msg) {
   const el = document.getElementById('toast');
   el.textContent = msg;
@@ -3616,7 +3710,7 @@ function renderMachineUI() {
       ? `<button type="button" class="diff-helper-btn adv-only" onclick="toggleDiffHelper()">計算補助</button>`
       : '';
     const inputHtml = (f.id === 'diff')
-      ? `<div class="sign-input-row"><button type="button" class="sign-toggle-btn" title="プラス・マイナス反転" onclick="toggleDiffSign()">±</button><input type="number" id="in_${f.id}" placeholder="${f.placeholder || '0'}" value="${inputs[f.id] ?? ''}" oninput="onInput('${f.id}', this.value)"></div>`
+      ? `<div class="sign-input-row"><button type="button" class="sign-toggle-btn" title="プラス・マイナス反転" onclick="toggleDiffSign()">±</button><input type="number" id="in_${f.id}" inputmode="numeric" placeholder="${f.placeholder || '0'}" value="${inputs[f.id] ?? ''}" oninput="onInput('${f.id}', this.value)"></div>`
       : `<input type="number" id="in_${f.id}" inputmode="numeric" placeholder="${f.placeholder || '0'}" value="${inputs[f.id] ?? ''}" oninput="onInput('${f.id}', this.value)">`;
     return `<div class="field${advCls}" data-field-id="${f.id}">
       <label><span class="field-lbl-txt">${f.label}${reqBadge}</span><span class="field-lbl-meta"><span class="prob-hint" id="hint_${f.id}"></span>${extraBtn}</span></label>
@@ -5102,7 +5196,11 @@ function getExtremeInputWarnings() {
 function checkBeforeSend(m) {
   const errs = validateInputContradictions(m);
   if (errs.length > 0) {
-    alert('入力矛盾があるため送信できません:\n・' + errs.join('\n・'));
+    const alertEl = document.getElementById('alertArea');
+    if (alertEl) {
+      try { alertEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+    }
+    showToast('入力矛盾を修正してから送信してください');
     return false;
   }
   const warns = getExtremeInputWarnings();
@@ -6105,7 +6203,7 @@ function renderStatusShareCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v2.14.1 ｜ ベイズ推定による設定期待度', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v2.17.0 ｜ ベイズ推定による設定期待度', 38, H - 28);
 }
 
 function openShareStatusModal() {
@@ -6324,6 +6422,7 @@ function applyCustomImportCandidate(idx) {
 }
 
 function openCustomModal() {
+  clearFormError('customModalError');
   const sel = document.getElementById('cmSelect');
   const keys = Object.keys(customMachines);
   sel.innerHTML = '<option value="__new__">＋ 新しいカスタム機種を作成</option>' +
@@ -6334,10 +6433,12 @@ function openCustomModal() {
 }
 
 function closeCustomModal() {
+  clearFormError('customModalError');
   document.getElementById('customModal').classList.remove('open');
 }
 
 function onCustomSelectChange() {
+  clearFormError('customModalError');
   const key = document.getElementById('cmSelect').value;
   const isEdit = key !== '__new__' && !!customMachines[key];
   document.getElementById('cmDeleteBtn').style.display = isEdit ? 'inline-flex' : 'none';
@@ -6409,6 +6510,16 @@ function renderCustomSpecInputs(existing) {
   document.getElementById('cmKoyakuGrid').innerHTML = mkGrid('cm_koy', kField ? kField.denom : null, '任意');
 }
 
+function findFirstInvalidGridId(prefix, stages, minVal = 0.0001, maxVal = Infinity) {
+  for (const s of stages) {
+    const id = `${prefix}_${s}`;
+    const v = document.getElementById(id)?.value;
+    const n = Number(v);
+    if (v === '' || v === undefined || !isFinite(n) || n < minVal || n > maxVal) return id;
+  }
+  return `${prefix}_${stages[0]}`;
+}
+
 function readGridNums(prefix, stages, minVal = 0.0001, maxVal = Infinity) {
   const arr = [];
   for (const s of stages) {
@@ -6441,20 +6552,21 @@ function isValidCustomMachineSpec(item) {
 }
 
 function saveCustomMachine() {
+  clearFormError('customModalError');
   const name = document.getElementById('cmName').value.trim();
-  if (!name) { alert('機種名を入力してください'); return; }
+  if (!name) { showFormError('customModalError', '機種名を入力してください', 'cmName'); return; }
 
   const selVal = document.getElementById('cmSelect').value;
   const editKey = (selVal !== '__new__' && customMachines[selVal]) ? selVal : null;
   const targetNorm = normMachineName(name);
   const dupPreset = Object.values(MACHINES).find(m => normMachineName(m.name) === targetNorm);
   if (dupPreset) {
-    alert(`標準プリセットに同名機種「${dupPreset.name}」がすでに存在します（二重登録防止）。`);
+    showFormError('customModalError', `標準プリセットに同名機種「${dupPreset.name}」がすでに存在します（二重登録防止）。`, 'cmName');
     return;
   }
   const dupCustKey = Object.keys(customMachines).find(k => k !== editKey && normMachineName(customMachines[k].name) === targetNorm);
   if (dupCustKey) {
-    alert(`同じカスタム機種名「${customMachines[dupCustKey].name}」がすでに登録されています（二重登録防止）。`);
+    showFormError('customModalError', `同じカスタム機種名「${customMachines[dupCustKey].name}」がすでに登録されています（二重登録防止）。`, 'cmName');
     return;
   }
 
@@ -6462,7 +6574,7 @@ function saveCustomMachine() {
   const newMode = type === 'a' ? 'custom_a' : 'at_simple';
   const stages = Number(document.getElementById('cmStages').value) === 5 ? [1, 2, 4, 5, 6] : [1, 2, 3, 4, 5, 6];
   const payout = readGridNums('cm_pay', stages, 50, 200);
-  if (!payout) { alert('全設定の機械割(%)を 50〜200 の範囲で入力してください'); return; }
+  if (!payout) { showFormError('customModalError', '全設定の機械割(%)を 50〜200 の範囲で入力してください', findFirstInvalidGridId('cm_pay', stages, 50, 200)); return; }
 
   const priors = stages.length === 5
     ? { strict: [0.50, 0.36, 0.09, 0.035, 0.015], event: [0.25, 0.25, 0.22, 0.16, 0.12], flat: [0.2, 0.2, 0.2, 0.2, 0.2] }
@@ -6472,7 +6584,11 @@ function saveCustomMachine() {
   if (type === 'a') {
     const big = readGridNums('cm_big', stages, 1.01, 100000);
     const reg = readGridNums('cm_reg', stages, 1.01, 100000);
-    if (!big || !reg) { alert('全設定のBIG・REG確率分母を 1.01 以上で入力してください'); return; }
+    if (!big || !reg) {
+      const fId = !big ? findFirstInvalidGridId('cm_big', stages, 1.01, 100000) : findFirstInvalidGridId('cm_reg', stages, 1.01, 100000);
+      showFormError('customModalError', '全設定のBIG・REG確率分母を 1.01 以上で入力してください', fId);
+      return;
+    }
     primary = [
       { id: 'games', label: '総回転数 (G)', placeholder: '例: 4000' },
       { id: 'big', label: 'BIG回数', denom: big, placeholder: '0' },
@@ -6480,7 +6596,7 @@ function saveCustomMachine() {
     ];
   } else {
     const at = readGridNums('cm_at', stages, 1.01, 100000);
-    if (!at) { alert('全設定の初当たり確率分母を 1.01 以上で入力してください'); return; }
+    if (!at) { showFormError('customModalError', '全設定の初当たり確率分母を 1.01 以上で入力してください', findFirstInvalidGridId('cm_at', stages, 1.01, 100000)); return; }
     primary = [
       { id: 'games', label: '通常時 総回転数 (G)', placeholder: '例: 3500' },
       { id: 'atHit', label: '初当たり回数', denom: at, placeholder: '0' }
@@ -6493,7 +6609,8 @@ function saveCustomMachine() {
   if (kName || hasAnyKoyakuVal) {
     const kVals = readGridNums('cm_koy', stages, 1.01, 100000);
     if (!kName || !kVals) {
-      alert('任意小役を設定する場合は、小役名と全設定の確率分母（1.01以上）を入力してください（使わない場合はすべて空欄）');
+      const fId = !kName ? 'cmKoyakuName' : findFirstInvalidGridId('cm_koy', stages, 1.01, 100000);
+      showFormError('customModalError', '任意小役を設定する場合は、小役名と全設定の確率分母（1.01以上）を入力してください（使わない場合はすべて空欄）', fId);
       return;
     }
     details.push({ id: 'myGames', label: '小役カウント区間 回転数 (G)', isTrial: true, placeholder: '例: 1500' });
@@ -6657,6 +6774,7 @@ loadDraft();
 checkIncomingHandoff();
 updateMachineTriggerUI();
 document.querySelectorAll('.preset-btn[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === currentPreset));
+bindFormErrorAutoClear('customModal', 'customModalError');
 renderMachineUI();
 syncAtSimInputsFromState();
 recalc(currentUiMode === 'detail');

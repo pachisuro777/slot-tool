@@ -3,11 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>狙い台予測分析ツール v2.14.1</title>
+<title>狙い台予測分析ツール v2.17.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
+  @view-transition { navigation: auto; }
   :root {
     --bg: #0f172a;
     --card: #1e293b;
@@ -330,6 +331,23 @@
     cursor: pointer; flex-shrink: 0; min-width: 24px; min-height: 24px;
   }
   .alert-close:active { opacity: 1; }
+  .form-error-box {
+    display: none;
+    background: var(--red-bg);
+    border: 1px solid rgba(239, 68, 68, 0.55);
+    color: #fecaca;
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-top: 8px;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .form-error-box.show { display: block; }
+  .form-error-box ul { margin: 4px 0 0 0; padding-left: 18px; }
+  .input-err {
+    border-color: var(--red) !important;
+    box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.45);
+  }
 
   .verdict-box {
     border-radius: 9px; padding: 10px 12px; margin-bottom: 10px;
@@ -514,6 +532,39 @@
     text-align: center; color: var(--muted); font-size: 11px;
     margin-top: 20px; padding: 12px; border-top: 1px solid var(--border);
   }
+  button, a, select, input, summary, .file-btn, .tag-chip, .mp-item, .wtab-chip, .cal-cell, .cmp-row {
+    touch-action: manipulation;
+  }
+  body:has(.modal-backdrop.open) {
+    overflow: hidden;
+  }
+  .modal-backdrop, .modal {
+    overscroll-behavior: contain;
+  }
+  .modal-backdrop.open {
+    animation: modalFadeIn 0.15s ease-out;
+  }
+  .modal-backdrop.open .modal {
+    animation: modalSlideUp 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes modalFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes modalSlideUp {
+    from { opacity: 0; transform: translateY(10px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .modal-backdrop.open,
+    .modal-backdrop.open .modal {
+      animation: none !important;
+    }
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation: none !important;
+    }
+  }
 </style>
 <script src="machines-data.js"></script>
 <script src="tuning-config.js"></script>
@@ -525,7 +576,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析</h1>
-      <span class="ver-badge">v2.14.1</span>
+      <span class="ver-badge">v2.17.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small primary" onclick="openDataModal()">データ管理</button>
@@ -598,7 +649,14 @@
   <!-- タブ1：データ入力 -->
   <section id="panel-input" class="panel active">
     <div class="card">
-      <h2>稼働日・日区分</h2>
+      <h2>
+        <span>稼働日・日区分</span>
+        <span style="display:flex;gap:4px;align-items:center;">
+          <button type="button" class="small" onclick="shiftInputDate(-1)">◀ 前日</button>
+          <button type="button" class="small" onclick="setInputDateToday()">今日</button>
+          <button type="button" class="small" onclick="shiftInputDate(1)">翌日 ▶</button>
+        </span>
+      </h2>
       <div class="form-grid">
         <div class="field">
           <label>稼働日</label>
@@ -669,7 +727,7 @@
           <label>差枚数</label>
           <div class="sign-input-row">
             <button type="button" class="sign-toggle-btn" title="プラス・マイナス反転" onclick="toggleIndexDiffSign()">±</button>
-            <input type="number" id="inDiff" placeholder="例: 1500">
+            <input type="number" id="inDiff" inputmode="numeric" placeholder="例: 1500">
           </div>
         </div>
       </div>
@@ -677,6 +735,7 @@
         <label>メモ（任意）</label>
         <input type="text" id="inMemo" placeholder="例: 角台、並び挙動など">
       </div>
+      <div id="manualFormError" class="form-error-box" role="alert"></div>
       <div class="btn-row">
         <button type="button" class="primary" onclick="saveManualRecord(true)">保存して次の台へ (+1)</button>
         <button type="button" class="success" onclick="saveManualRecord(false)">この台を登録 / 更新</button>
@@ -986,7 +1045,7 @@
 </div>
 
 <footer>
-  狙い台予測分析ツール v2.14.1 ｜ データは端末ブラウザ内（localStorage）に保存されます
+  狙い台予測分析ツール v2.17.0 ｜ データは端末ブラウザ内（localStorage）に保存されます
 </footer>
 
 <!-- 機種ピッカーモーダル -->
@@ -1102,8 +1161,9 @@
     </div>
     <div class="field">
       <label>店舗名</label>
-      <input type="text" id="newStoreName" placeholder="例: ○○ホール駅前店">
+      <input type="text" id="newStoreName" placeholder="例: ○○ホール駅前店" onkeydown="if(event.key==='Enter'){event.preventDefault();confirmAddStore();}">
     </div>
+    <div id="addStoreError" class="form-error-box" role="alert"></div>
     <div class="btn-row">
       <button type="button" class="primary" onclick="confirmAddStore()">この店舗を追加</button>
     </div>
@@ -1136,29 +1196,30 @@
       </div>
       <div class="field">
         <label>最低回転数 (G)</label>
-        <input type="number" id="newMachMinG" value="3000">
+        <input type="number" id="newMachMinG" inputmode="numeric" value="3000">
       </div>
     </div>
     <div class="form-grid" id="newMachCombFields">
       <div class="field">
         <label>高挙動 合算基準 (1/X以下)</label>
-        <input type="number" id="newMachComb" value="135">
+        <input type="number" id="newMachComb" inputmode="numeric" value="135">
       </div>
       <div class="field">
         <label>高挙動 REG基準 (1/X以下)</label>
-        <input type="number" id="newMachReg" value="300">
+        <input type="number" id="newMachReg" inputmode="numeric" value="300">
       </div>
     </div>
     <div class="form-grid" id="newMachDiffFields" style="display:none;">
       <div class="field">
         <label>高挙動 差枚基準 (+枚以上)</label>
-        <input type="number" id="newMachDiff" value="1500">
+        <input type="number" id="newMachDiff" inputmode="numeric" value="1500">
       </div>
       <div class="field">
         <label>不発AT 初当り基準 (1/X以下)</label>
-        <input type="number" id="newMachFirst" value="300">
+        <input type="number" id="newMachFirst" inputmode="numeric" value="300">
       </div>
     </div>
+    <div id="addMachineError" class="form-error-box" role="alert"></div>
     <div class="btn-row">
       <button type="button" class="primary" onclick="confirmAddMachine()">この機種を追加</button>
     </div>
@@ -1198,7 +1259,7 @@
     <h2><span>島配置（角台・角2・並び判定）設定</span><button type="button" class="small" onclick="closeIslandModal()">閉じる</button></h2>
     <div class="field">
       <label>島ごとの台番号範囲（カンマ区切り・例: 101-106, 107-112）</label>
-      <input type="text" id="islandInput" placeholder="例: 101-104, 105-108">
+      <input type="text" id="islandInput" placeholder="例: 101-104, 105-108" onkeydown="if(event.key==='Enter'){event.preventDefault();saveIslandConfig();}">
     </div>
     <div style="font-size:11px;color:var(--muted);margin-top:6px;">
       ※設定すると別島をまたぐ並び誤検出を防ぎ、角台・角2の強さを正確に分析できます。
@@ -1315,7 +1376,7 @@
       <div style="font-size:12px;font-weight:700;color:#4ade80;margin-bottom:4px;">全ツール一括バックアップ＆選択復元（自分用）</div>
       <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">※個人収支・貯メダル残高を含むため他者へ送信しないでください。</div>
       <div class="btn-row" style="margin-top:0;">
-        <button type="button" class="primary" onclick="exportFullBundle()">全3領域を一括JSON保存</button>
+        <button type="button" class="primary" onclick="exportFullBundle()">全ツール＋設定を一括保存</button>
         <button type="button" class="success" onclick="document.getElementById('fullBundleFile').click()">一括JSONを選択復元</button>
         <input type="file" id="fullBundleFile" accept=".json,application/json" onchange="handleFullBundleFile(event)">
       </div>
@@ -1324,6 +1385,7 @@
         <label class="bundle-row" id="brRowPred"><input type="checkbox" id="brChkPred"><span id="brLblPred"></span></label>
         <label class="bundle-row" id="brRowLog"><input type="checkbox" id="brChkLog"><span id="brLblLog"></span></label>
         <label class="bundle-row" id="brRowCustom"><input type="checkbox" id="brChkCustom"><span id="brLblCustom"></span></label>
+        <label class="bundle-row" id="brRowPrefs"><input type="checkbox" id="brChkPrefs"><span id="brLblPrefs"></span></label>
         <div class="btn-row">
           <button type="button" class="danger" onclick="executeFullBundleRestore()">選択領域を上書き復元</button>
           <button type="button" onclick="cancelFullBundleRestore()">キャンセル</button>
@@ -1360,6 +1422,7 @@ const UNDO_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_predictor_undo
 const LOG_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_personal_log_v1_data';
 const CUSTOM_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_estimator_custom_machines_v1';
 const FAV_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_fav_machines_v1';
+const EST_FOLDS_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_est_folds_v1';
 const FULL_BUNDLE_TYPE = 'slot_tools_full_backup_v1';
 const FULL_BUNDLE_TYPE_ALT = 'neraidai_slot_tools_full_bundle_v1';
 
@@ -1507,6 +1570,48 @@ function fmtSign(n, unit = '') {
 function signClass(n) {
   if (n === null || n === undefined || isNaN(n) || n === 0) return '';
   return n > 0 ? 'num-pos' : 'num-neg';
+}
+
+function clearFormError(boxId) {
+  const box = document.getElementById(boxId);
+  if (!box) return;
+  box.classList.remove('show');
+  box.innerHTML = '';
+  const scope = box.closest('.modal') || box.closest('section') || box.closest('.card') || document;
+  scope.querySelectorAll('.input-err').forEach(el => el.classList.remove('input-err'));
+}
+
+function showFormError(boxId, messages, focusId) {
+  const box = document.getElementById(boxId);
+  const list = Array.isArray(messages) ? messages.filter(Boolean) : [messages].filter(Boolean);
+  if (!box || list.length === 0) return;
+  const scope = box.closest('.modal') || box.closest('section') || box.closest('.card') || document;
+  scope.querySelectorAll('.input-err').forEach(el => el.classList.remove('input-err'));
+  if (list.length === 1) {
+    box.innerHTML = `<strong>入力エラー:</strong> ${escapeHtml(list[0])}`;
+  } else {
+    box.innerHTML = `<strong>入力エラー（${list.length}件）:</strong><ul>${list.map(m => `<li>${escapeHtml(m)}</li>`).join('')}</ul>`;
+  }
+  box.classList.add('show');
+  if (focusId) {
+    const fEl = document.getElementById(focusId);
+    if (fEl) {
+      fEl.classList.add('input-err');
+      try { fEl.focus({ preventScroll: true }); } catch (e) { try { fEl.focus(); } catch (e2) {} }
+    }
+  }
+  try { box.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+}
+
+function bindFormErrorAutoClear(containerId, boxId) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  const handler = () => {
+    const box = document.getElementById(boxId);
+    if (box && box.classList.contains('show')) clearFormError(boxId);
+  };
+  container.addEventListener('input', handler);
+  container.addEventListener('change', handler);
 }
 
 function showToast(msg) {
@@ -1762,7 +1867,10 @@ function renderBackupAlert() {
   const lastAt = state.backupMeta && state.backupMeta.lastExportAt;
   const daysSince = lastAt ? Math.floor((Date.now() - lastAt) / 86400000) : null;
   if (state.records.length >= 20 && (changes >= 30 || (daysSince !== null && daysSince >= 14) || (!lastAt && changes >= 15))) {
-    area.innerHTML = `<div class="alert warn"><strong>バックアップ推奨:</strong> 未バックアップの変更が蓄積しています（${changes}件）。「データ管理」からJSON保存をおすすめします。</div>`;
+    area.innerHTML = `<div class="alert warn" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+      <span><strong>バックアップ推奨:</strong> 未バックアップの変更が蓄積しています（${changes}件）。</span>
+      <button type="button" class="small primary" onclick="exportFullBundle()">一括バックアップ保存</button>
+    </div>`;
   } else {
     area.innerHTML = '';
   }
@@ -1829,6 +1937,7 @@ function updateMachineInfoLink() {
 }
 
 function onStoreOrMachineChange() {
+  clearFormError('manualFormError');
   state.lastStoreId = getCurrentStoreId();
   state.lastMachineId = getCurrentMachineId();
   lastAddedUnit = null;
@@ -2164,6 +2273,7 @@ function launchDeleteMachineFromManage() {
 
 // === 店舗・機種管理 ===
 function openAddStoreModal() {
+  clearFormError('addStoreError');
   document.getElementById('newStoreName').value = '';
   const existingNorms = new Set(state.stores.map(s => normStr(s.name)));
   const seen = new Set();
@@ -2206,6 +2316,7 @@ function openAddStoreModal() {
   document.getElementById('addStoreModal').classList.add('open');
 }
 function closeAddStoreModal() {
+  clearFormError('addStoreError');
   document.getElementById('addStoreModal').classList.remove('open');
 }
 function applyStoreImportCandidate(idx) {
@@ -2214,10 +2325,11 @@ function applyStoreImportCandidate(idx) {
   document.getElementById('newStoreName').value = it.name;
 }
 function confirmAddStore() {
+  clearFormError('addStoreError');
   const name = document.getElementById('newStoreName').value.trim();
-  if (!name) { alert('店舗名を入力してください'); return; }
+  if (!name) { showFormError('addStoreError', '店舗名を入力してください', 'newStoreName'); return; }
   const dup = state.stores.find(s => normStr(s.name) === normStr(name));
-  if (dup) { alert(`同名店舗「${dup.name}」がすでに登録されています（二重登録防止）。`); return; }
+  if (dup) { showFormError('addStoreError', `同名店舗「${dup.name}」がすでに登録されています（二重登録防止）。`, 'newStoreName'); return; }
   const id = 's_' + Date.now();
   state.stores.push({ id, name });
   state.lastStoreId = id;
@@ -2286,6 +2398,7 @@ function restoreHiddenDefaultMachine(idx) {
 }
 
 function openAddMachineModal() {
+  clearFormError('addMachineError');
   document.getElementById('newMachName').value = '';
   document.getElementById('newMachRule').value = 'diff';
   document.getElementById('newMachMinG').value = '3000';
@@ -2356,6 +2469,7 @@ function openAddMachineModal() {
   document.getElementById('addMachineModal').classList.add('open');
 }
 function closeAddMachineModal() {
+  clearFormError('addMachineError');
   document.getElementById('addMachineModal').classList.remove('open');
 }
 function applyMachImportCandidate(idx) {
@@ -2369,10 +2483,11 @@ function applyMachImportCandidate(idx) {
   toggleNewMachRuleFields();
 }
 function confirmAddMachine() {
+  clearFormError('addMachineError');
   const name = document.getElementById('newMachName').value.trim();
-  if (!name) { alert('機種名を入力してください'); return; }
+  if (!name) { showFormError('addMachineError', '機種名を入力してください', 'newMachName'); return; }
   const dup = state.machines.find(m => normStr(m.name) === normStr(name));
-  if (dup) { alert(`同名機種「${dup.name}」がすでに登録されています（二重登録防止）。`); return; }
+  if (dup) { showFormError('addMachineError', `同名機種「${dup.name}」がすでに登録されています（二重登録防止）。`, 'newMachName'); return; }
   const id = 'm_' + Date.now();
   const ruleType = document.getElementById('newMachRule').value;
   state.machines.push({
@@ -2749,6 +2864,15 @@ function selectInputDate(dt) {
   onInputDateChange();
 }
 
+function shiftInputDate(delta) {
+  const cur = document.getElementById('inDate').value || todayStr();
+  selectInputDate(addDays(cur, delta));
+}
+
+function setInputDateToday() {
+  selectInputDate(todayStr());
+}
+
 function validateRecordValues(unit, games, big, reg, diff, m) {
   if (!isFinite(unit) || unit < 0) return '台番号を0以上の数値で入力してください';
   if (!isFinite(games) || games < 0) return '総回転数を0以上の数値で入力してください';
@@ -2778,15 +2902,16 @@ function toggleIndexDiffSign() {
 }
 
 function saveManualRecord(forceNextUnit) {
+  clearFormError('manualFormError');
   const sid = getCurrentStoreId();
   const mid = getCurrentMachineId();
   const m = getCurrentMachine();
   const date = document.getElementById('inDate').value;
   const dayType = document.getElementById('inDayType').value;
-  if (!date) { alert('稼働日を入力してください'); return; }
+  if (!date) { showFormError('manualFormError', '稼働日を入力してください', 'inDate'); return; }
 
   const unitRaw = document.getElementById('inUnit').value;
-  if (unitRaw === '') { alert('台番号を入力してください'); return; }
+  if (unitRaw === '') { showFormError('manualFormError', '台番号を入力してください', 'inUnit'); return; }
   const unit = Math.round(Number(unitRaw));
   const games = Math.round(Number(document.getElementById('inGames').value) || 0);
   const big = Math.round(Number(document.getElementById('inBig').value) || 0);
@@ -2795,7 +2920,14 @@ function saveManualRecord(forceNextUnit) {
   const memo = (document.getElementById('inMemo')?.value || '').trim();
 
   const err = validateRecordValues(unit, games, big, reg, diff, m);
-  if (err) { alert(err); return; }
+  if (err) {
+    let focusId = 'inGames';
+    if (err.includes('台番号')) focusId = 'inUnit';
+    else if (err.includes('差枚')) focusId = 'inDiff';
+    else if (err.includes('当たり') || err.includes('BIG') || err.includes('初当り')) focusId = 'inBig';
+    showFormError('manualFormError', err, focusId);
+    return;
+  }
 
   const warns = [];
   if (date > todayStr()) warns.push(`稼働日 (${date}) が未来日です。`);
@@ -2893,6 +3025,7 @@ function applyEditReassign() {
 }
 
 function cancelEditRecord() {
+  clearFormError('manualFormError');
   editingRecordId = null;
   document.getElementById('formTitle').textContent = '台情報登録';
   document.getElementById('cancelEditBtn').style.display = 'none';
@@ -2909,6 +3042,7 @@ function cancelEditRecord() {
 function deleteRecord(id) {
   const r = state.records.find(x => x.id === id);
   if (!r || !confirm(`#${r.unit} (${r.date}) のデータを削除しますか？`)) return;
+  saveUndoSnapshot(`台削除(#${r.unit} ${r.date})`);
   state.records = state.records.filter(x => x.id !== id);
   if (editingRecordId === id) cancelEditRecord();
   saveState(true);
@@ -3135,11 +3269,11 @@ function renderBulkPreviewTable() {
           ${bulkParsedRows.map((r, idx) => `<tr>
             <td style="text-align:center;"><input type="checkbox" style="width:15px;height:15px;" ${r.checked ? 'checked' : ''} onchange="setBulkRowField(${idx},'checked',this.checked)"></td>
             ${mixedMode ? `<td><select class="reassign-sel" style="max-width:125px;" onchange="setBulkRowField(${idx},'machineId',this.value)">${state.machines.map(x => `<option value="${escapeHtml(x.id)}" ${x.id === r.machineId ? 'selected' : ''}>${escapeHtml(x.name)}</option>`).join('')}</select></td>` : ''}
-            <td><input type="number" class="preview-input unit-in" value="${r.unit}" onchange="setBulkRowField(${idx},'unit',this.value)"></td>
-            <td><input type="number" class="preview-input" value="${r.games}" onchange="setBulkRowField(${idx},'games',this.value)"></td>
-            <td><input type="number" class="preview-input" value="${r.big}" onchange="setBulkRowField(${idx},'big',this.value)"></td>
-            <td><input type="number" class="preview-input" value="${r.reg}" onchange="setBulkRowField(${idx},'reg',this.value)"></td>
-            <td><input type="number" class="preview-input" value="${r.diff}" onchange="setBulkRowField(${idx},'diff',this.value)"></td>
+            <td><input type="number" inputmode="numeric" class="preview-input unit-in" value="${r.unit}" onchange="setBulkRowField(${idx},'unit',this.value)"></td>
+            <td><input type="number" inputmode="numeric" class="preview-input" value="${r.games}" onchange="setBulkRowField(${idx},'games',this.value)"></td>
+            <td><input type="number" inputmode="numeric" class="preview-input" value="${r.big}" onchange="setBulkRowField(${idx},'big',this.value)"></td>
+            <td><input type="number" inputmode="numeric" class="preview-input" value="${r.reg}" onchange="setBulkRowField(${idx},'reg',this.value)"></td>
+            <td><input type="number" inputmode="numeric" class="preview-input" value="${r.diff}" onchange="setBulkRowField(${idx},'diff',this.value)"></td>
             <td>${r.err ? `<span class="badge low">${escapeHtml(r.err)}</span>` : '<span class="badge high">OK</span>'}</td>
           </tr>`).join('')}
         </tbody>
@@ -4522,16 +4656,23 @@ function exportFullBundle() {
     try { localStorage.setItem(LOG_STORAGE_KEY, JSON.stringify(logData)); } catch (e) {}
   }
   const customData = readLocalJsonSafe(CUSTOM_MACHINES_KEY);
+  const favData = readLocalJsonSafe(FAV_MACHINES_KEY);
+  const foldsData = readLocalJsonSafe(EST_FOLDS_KEY);
+  const prefsObj = {
+    favMachines: Array.isArray(favData) ? favData : [],
+    estFolds: (foldsData && typeof foldsData === 'object' && !Array.isArray(foldsData)) ? foldsData : null
+  };
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.14.0',
+    version: '2.15.0',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
       predictor: state,
       personalLog: (logData && Array.isArray(logData.logs)) ? logData : null,
-      customMachines: (customData && typeof customData === 'object' && !Array.isArray(customData)) ? customData : null
+      customMachines: (customData && typeof customData === 'object' && !Array.isArray(customData)) ? customData : null,
+      preferences: prefsObj
     }
   };
 
@@ -4542,7 +4683,7 @@ function exportFullBundle() {
   a.download = `${IS_TEST_ENV ? 'test_' : ''}slot_tools_full_backup_${todayStr()}.json`;
   a.click();
   URL.revokeObjectURL(url);
-  showToast('全3領域の一括バックアップJSONを書き出しました');
+  showToast('全ツール＋共通設定の一括バックアップJSONを書き出しました');
 }
 
 function handleFullBundleFile(e) {
@@ -4560,6 +4701,8 @@ function handleFullBundleFile(e) {
       const hasPred = !!(d.predictor && Array.isArray(d.predictor.stores) && Array.isArray(d.predictor.records));
       const hasLog = !!(d.personalLog && Array.isArray(d.personalLog.logs));
       const hasCust = !!(d.customMachines && typeof d.customMachines === 'object' && !Array.isArray(d.customMachines));
+      const hasPrefs = !!(d.preferences && typeof d.preferences === 'object' && (Array.isArray(d.preferences.favMachines) || (d.preferences.estFolds && typeof d.preferences.estFolds === 'object')));
+      const favCnt = (hasPrefs && Array.isArray(d.preferences.favMachines)) ? d.preferences.favMachines.length : 0;
       const bankCnt = (hasLog && d.personalLog.medalBank && typeof d.personalLog.medalBank === 'object')
         ? Object.keys(d.personalLog.medalBank).length : 0;
 
@@ -4573,6 +4716,7 @@ function handleFullBundleFile(e) {
       setRow('brRowPred', 'brChkPred', 'brLblPred', hasPred, hasPred ? `狙い台予測（${d.predictor.stores.length}店舗 / ${d.predictor.records.length}件）` : '狙い台予測（未含有）');
       setRow('brRowLog', 'brChkLog', 'brLblLog', hasLog, hasLog ? `実戦収支＆貯メダル台帳（${d.personalLog.logs.length}件 / ${bankCnt}店舗）` : '実戦収支＆貯メダル台帳（未含有）');
       setRow('brRowCustom', 'brChkCustom', 'brLblCustom', hasCust, hasCust ? `設定判別 カスタム機種（${Object.keys(d.customMachines).length}機種）` : '設定判別 カスタム機種（未含有）');
+      setRow('brRowPrefs', 'brChkPrefs', 'brLblPrefs', hasPrefs, hasPrefs ? `共通設定（★お気に入り${favCnt}件・パネル記憶）` : '共通設定（未含有・旧版バックアップ）');
 
       const expStr = parsed.exportedAt ? parsed.exportedAt.slice(0, 10) : '日付不明';
       const envMismatch = (typeof parsed.isTestEnv === 'boolean' && parsed.isTestEnv !== IS_TEST_ENV);
@@ -4598,10 +4742,12 @@ function executeFullBundleRestore() {
   const doPred = document.getElementById('brChkPred').checked && !document.getElementById('brChkPred').disabled;
   const doLog = document.getElementById('brChkLog').checked && !document.getElementById('brChkLog').disabled;
   const doCust = document.getElementById('brChkCustom').checked && !document.getElementById('brChkCustom').disabled;
+  const doPrefs = document.getElementById('brChkPrefs').checked && !document.getElementById('brChkPrefs').disabled;
   const targets = [];
   if (doPred) targets.push('狙い台予測');
   if (doLog) targets.push('実戦収支＆貯メダル台帳');
   if (doCust) targets.push('設定判別 カスタム機種');
+  if (doPrefs) targets.push('共通設定（★お気に入り・パネル記憶）');
   if (targets.length === 0) { alert('復元する領域を1つ以上選択してください'); return; }
 
   const meta = pendingFullBundle.meta || {};
@@ -4634,6 +4780,15 @@ function executeFullBundleRestore() {
     }
     if (doCust) {
       localStorage.setItem(CUSTOM_MACHINES_KEY, JSON.stringify(d.customMachines));
+    }
+    if (doPrefs && d.preferences) {
+      if (Array.isArray(d.preferences.favMachines)) {
+        localStorage.setItem(FAV_MACHINES_KEY, JSON.stringify(d.preferences.favMachines));
+        loadFavMachines();
+      }
+      if (d.preferences.estFolds && typeof d.preferences.estFolds === 'object' && !Array.isArray(d.preferences.estFolds)) {
+        localStorage.setItem(EST_FOLDS_KEY, JSON.stringify(d.preferences.estFolds));
+      }
     }
     populateSelectors();
     refreshAllViews();
@@ -4813,6 +4968,9 @@ document.getElementById('inDate').value = todayStr();
 document.getElementById('predDate').value = addDays(todayStr(), 1);
 applyAutoDayType('inDate', 'inDayType', 'autoDayTypeHint');
 applyAutoDayType('predDate', 'predDayType', 'predAutoHint');
+bindFormErrorAutoClear('panel-input', 'manualFormError');
+bindFormErrorAutoClear('addStoreModal', 'addStoreError');
+bindFormErrorAutoClear('addMachineModal', 'addMachineError');
 checkIncomingHandoff();
 refreshAllViews();
 
