@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>実戦収支＆期待値検証ログ v2.17.1</title>
+<title>実戦収支ログ管理ツール v2.17.1</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -1074,7 +1074,7 @@
 </div>
 
 <footer>
-  実戦収支＆期待値検証ログ v2.17.1 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
+  実戦収支ログ管理ツール v2.17.1 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
 </footer>
 
 <!-- 機種検索ピッカーモーダル -->
@@ -1253,7 +1253,7 @@
     <div class="bundle-box">
       <div class="bundle-title" style="color:var(--muted);">検証用サンプル・初期化</div>
       <div class="btn-row" style="margin-top:4px;">
-        <button type="button" onclick="loadSampleLogs(true)">検証用サンプル投入</button>
+        <button type="button" onclick="loadSampleLogs(true)">検証用サンプルを投入</button>
         <button type="button" onclick="deleteSampleLogs()">サンプルのみ削除</button>
       </div>
       <div class="btn-row" style="margin-top:8px;">
@@ -1623,7 +1623,7 @@ function evalSharedRecord(rec, machine) {
     const dLim = machine ? (Number(machine.diffThreshold) || 1500) : 1500;
     isHigh = diff !== null && diff >= dLim;
   }
-  return { status: isHigh ? 'high' : 'low', label: isHigh ? '高挙動' : '低～中', isAt, comb, firstHit, diff };
+  return { status: isHigh ? 'high' : 'low', label: isHigh ? '高挙動' : '低〜中', isAt, comb, firstHit, diff };
 }
 
 function normStr(s) {
