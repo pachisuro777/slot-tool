@@ -3386,8 +3386,8 @@ function renderStats() {
     <div class="stat-box adv-only"><div class="val ${signClass(expCount > 0 ? totalLuckDiff : null)}">${expCount > 0 ? fmtSign(totalLuckDiff, '枚') : '-'}</div><div class="lbl">総ヒキ乖離 (運)</div></div>
     <div class="stat-box adv-only"><div class="val ${signClass(actualHourly)}">${actualHourly !== null ? fmtSign(actualHourly, '円/h') : '-'}</div><div class="lbl">実時給 (${totalHours > 0 ? totalHours.toFixed(1) + 'h' : '時間未入力'})</div></div>
     <div class="stat-box adv-only"><div class="val ${signClass(expHourly)}">${expHourly !== null ? fmtSign(expHourly, '円/h') : '-'}</div><div class="lbl">理論期待時給${gPerHour ? ` (${gPerHour}G/h)` : ''}</div></div>
-    <div class="stat-box adv-only"><div class="val ${maxDdDiff < 0 ? 'num-neg' : 'num-zero'}">${maxDdDiff < 0 ? fmtSign(maxDdDiff, '枚') : '0枚'}</div><div class="lbl">最大ドローダウン (差枚)</div></div>
-    <div class="stat-box adv-only"><div class="val ${maxDdYen < 0 ? 'num-neg' : 'num-zero'}">${maxDdYen < 0 ? fmtSign(maxDdYen, '円') : '0円'}</div><div class="lbl">最大ドローダウン (円)</div></div>
+    <div class="stat-box adv-only"><div class="val ${maxDdDiff < 0 ? 'num-neg' : 'num-zero'}">${maxDdDiff < 0 ? fmtSign(maxDdDiff, '枚') : '0枚'}</div><div class="lbl">最大落ち込み幅 (差枚)</div></div>
+    <div class="stat-box adv-only"><div class="val ${maxDdYen < 0 ? 'num-neg' : 'num-zero'}">${maxDdYen < 0 ? fmtSign(maxDdYen, '円') : '0円'}</div><div class="lbl">最大落ち込み幅 (円)</div></div>
     <div class="stat-box adv-only"><div class="val" style="color:var(--accent);">${totalGames > 0 ? (100 + (totalDiff / (totalGames * 3)) * 100).toFixed(1) + '%' : '-'}</div><div class="lbl">実機械割 (${totalGames.toLocaleString()}G)</div></div>
   `;
 
