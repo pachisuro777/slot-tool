@@ -459,6 +459,10 @@
   }
   .start-g-row input { width: 104px; padding: 6px 8px; font-size: 14px; }
 
+  .primary-action-row {
+    display: flex; align-items: center; justify-content: flex-end;
+    margin: -2px 0 8px 0;
+  }
   .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .form-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -1049,6 +1053,9 @@
       <span id="primarySlotTag" style="font-size:11px;color:var(--accent);font-weight:700;"></span>
     </h2>
     <div id="simpleSpecHint" class="spec-1line simple-only"></div>
+    <div class="primary-action-row">
+      <button type="button" class="small" id="clearPrimaryBtn" onclick="clearPrimaryInputs()">入力クリア</button>
+    </div>
     <div id="primaryFields"></div>
     <div class="field adv-only" id="cherryAccWrap" style="display:none; margin-top:10px; padding-top:8px; border-top:1px solid var(--border);">
       <label><span>チェリー目押し精度（差枚ブドウ逆算の補正）</span></label>
@@ -3690,6 +3697,50 @@ function setPreset(p) {
   document.querySelectorAll('.preset-btn[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === p));
   recalc(currentUiMode === 'detail');
   saveDraft();
+}
+
+function clearPrimaryInputs() {
+  clearHandoffBanner(true);
+  const m = getMachine(currentMachineKey);
+  const isSimple = currentUiMode === 'simple';
+  const targetFields = m.primary.filter(f => !isSimple || REQUIRED_PRIMARY_IDS.includes(f.id));
+  const dhIds = (!isSimple && m.mode === 'juggler') ? ['dhCashK', 'dhInMedals', 'dhOutMedals'] : [];
+
+  const hasPrimary = targetFields.some(f => {
+    const el = document.getElementById('in_' + f.id);
+    const val = inputs[f.id];
+    const hasVal = val !== undefined && val !== '' && val !== null;
+    const hasDom = !!(el && (el.value !== '' || (el.validity && el.validity.badInput)));
+    return hasVal || hasDom;
+  });
+  const hasDh = dhIds.some(id => {
+    const el = document.getElementById(id);
+    return !!(el && (el.value !== '' || (el.validity && el.validity.badInput)));
+  });
+
+  if (!hasPrimary && !hasDh) {
+    showToast('入力はすでに空です');
+    return;
+  }
+
+  ocTapHistory = [];
+  targetFields.forEach(f => {
+    delete inputs[f.id];
+    const el = document.getElementById('in_' + f.id);
+    if (el) el.value = '';
+  });
+  dhIds.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  if (dhIds.length > 0) updateDiffHelperPreview();
+
+  recalc(currentUiMode === 'detail');
+  const firstEl = document.getElementById('in_games');
+  if (firstEl) {
+    try { firstEl.focus({ preventScroll: true }); } catch (e) { try { firstEl.focus(); } catch (e2) {} }
+  }
+  showToast(isSimple ? '入力内容をクリアしました' : 'データカウンター値をクリアしました');
 }
 
 function resetInputs() {
