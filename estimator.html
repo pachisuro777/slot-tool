@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>設定期待度分析ツール v2.18.5</title>
+<title>設定期待度分析ツール v2.18.6</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -419,12 +419,12 @@
 
   .diff-helper-btn {
     padding: 3px 8px; font-size: 11px; font-weight: 700;
-    border-radius: 6px; background: var(--card-alt);
-    border: 1px solid var(--border); color: var(--text);
+    border-radius: 6px; background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.55); color: var(--accent);
   }
   .diff-helper-btn.open {
-    background: rgba(56, 189, 248, 0.16);
-    border-color: var(--accent); color: var(--accent);
+    background: var(--accent-dark);
+    border-color: var(--accent); color: #fff;
   }
   .inline-act-btn {
     padding: 3px 8px; font-size: 11px; font-weight: 700;
@@ -469,7 +469,7 @@
   @media (max-width: 420px) {
     .field[data-field-id="diff"] label { font-size: 11px; }
     .field[data-field-id="diff"] .prob-hint { font-size: 10px; }
-    .field[data-field-id="diff"] .diff-helper-btn { padding: 2px 6px; font-size: 10px; }
+    .field[data-field-id="diff"] .diff-helper-btn { padding: 3px 7px; font-size: 11px; }
   }
 
   .counter-row { display: flex; gap: 5px; align-items: center; }
@@ -949,7 +949,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>設定期待度分析</h1>
-      <span class="ver-badge">v2.18.5</span>
+      <span class="ver-badge">v2.18.6</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="openOcrEstModal()">📷写真判別</button>
@@ -1310,7 +1310,7 @@
 </div>
 
 <footer>
-  多機種対応・設定期待度分析ツール v2.18.5 ｜ 入力値・カスタム機種は端末内へ自動保存されます
+  多機種対応・設定期待度分析ツール v2.18.6 ｜ 入力値・カスタム機種は端末内へ自動保存されます
 </footer>
 
 <div id="machinePickerModal" class="modal-backdrop" onclick="if(event.target===this)closeMachinePicker()">
@@ -6535,7 +6535,7 @@ function renderStatusShareCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v2.18.5 ｜ ベイズ推定による設定期待度', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v2.18.6 ｜ ベイズ推定による設定期待度', 38, H - 28);
 }
 
 function openShareStatusModal() {

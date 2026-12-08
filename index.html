@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>狙い台予測分析ツール v2.18.5</title>
+<title>狙い台予測分析ツール v2.18.6</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -576,7 +576,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析</h1>
-      <span class="ver-badge">v2.18.5</span>
+      <span class="ver-badge">v2.18.6</span>
     </div>
     <div class="header-right">
       <button type="button" class="small primary" onclick="openDataModal()">データ管理</button>
@@ -681,6 +681,7 @@
         <span id="formTitle">台情報登録</span>
         <span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
           <button type="button" class="small primary" onclick="openBulkModal()">スマート一括取込 / 画像OCR</button>
+          <button type="button" class="small" id="clearManualBtn" onclick="clearManualInputs()">入力クリア</button>
           <button type="button" class="small" id="cancelEditBtn" style="display:none;" onclick="cancelEditRecord()">編集キャンセル</button>
         </span>
       </h2>
@@ -1046,7 +1047,7 @@
 </div>
 
 <footer>
-  狙い台予測分析ツール v2.18.5 ｜ データは端末ブラウザ内（localStorage）に保存されます
+  狙い台予測分析ツール v2.18.6 ｜ データは端末ブラウザ内（localStorage）に保存されます
 </footer>
 
 <!-- 機種ピッカーモーダル -->
@@ -3358,6 +3359,8 @@ function saveManualRecord(forceNextUnit) {
     editingRecordId = null;
     document.getElementById('formTitle').textContent = '台情報登録';
     document.getElementById('cancelEditBtn').style.display = 'none';
+    const clrBtn = document.getElementById('clearManualBtn');
+    if (clrBtn) clrBtn.style.display = 'inline-flex';
     const rBox = document.getElementById('editReassignBox');
     if (rBox) rBox.classList.remove('show');
     showToast(`#${unit} のデータを更新しました`);
@@ -3409,6 +3412,8 @@ function editRecord(id) {
   if (document.getElementById('inMemo')) document.getElementById('inMemo').value = r.memo || '';
   document.getElementById('formTitle').textContent = `#${r.unit} を編集中`;
   document.getElementById('cancelEditBtn').style.display = 'inline-flex';
+  const clrBtn = document.getElementById('clearManualBtn');
+  if (clrBtn) clrBtn.style.display = 'none';
 
   const rBox = document.getElementById('editReassignBox');
   const rSel = document.getElementById('editReassignSelect');
@@ -3438,11 +3443,39 @@ function applyEditReassign() {
   cancelEditRecord();
 }
 
+function clearManualInputs() {
+  const ids = ['inUnit', 'inGames', 'inBig', 'inReg', 'inDiff', 'inMemo'];
+  const hasAny = ids.some(id => {
+    const el = document.getElementById(id);
+    if (!el) return false;
+    return el.value !== '' || (el.validity && el.validity.badInput);
+  });
+  const errBox = document.getElementById('manualFormError');
+  const hasErr = !!(errBox && errBox.classList.contains('show'));
+  if (!hasAny && !hasErr) {
+    showToast('入力はすでに空です');
+    return;
+  }
+  clearFormError('manualFormError');
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  clearHandoffBanner();
+  const uEl = document.getElementById('inUnit');
+  if (uEl) {
+    try { uEl.focus({ preventScroll: true }); } catch (e) { try { uEl.focus(); } catch (e2) {} }
+  }
+  showToast('入力内容をクリアしました');
+}
+
 function cancelEditRecord() {
   clearFormError('manualFormError');
   editingRecordId = null;
   document.getElementById('formTitle').textContent = '台情報登録';
   document.getElementById('cancelEditBtn').style.display = 'none';
+  const clrBtn = document.getElementById('clearManualBtn');
+  if (clrBtn) clrBtn.style.display = 'inline-flex';
   const rBox = document.getElementById('editReassignBox');
   if (rBox) rBox.classList.remove('show');
   document.getElementById('inUnit').value = '';
@@ -5206,7 +5239,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.18.5',
+    version: '2.18.6',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
