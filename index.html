@@ -256,13 +256,21 @@
   .target-machine-bar {
     display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
     background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.4);
-    border-radius: 8px; padding: 6px 10px; margin-bottom: 8px; font-size: 12px;
+    border-radius: 8px; padding: 6px 10px; margin-bottom: 10px; font-size: 12px;
   }
   .manual-toolbar {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-    margin-bottom: 8px; font-size: 11px; color: var(--muted);
+    display: flex; flex-direction: column; gap: 8px;
+    margin-bottom: 10px; font-size: 11px; color: var(--muted);
   }
-  .manual-toolbar select { width: auto; padding: 4px 8px; font-size: 11px; }
+  .manual-order-row {
+    display: flex; align-items: center; gap: 6px; width: 100%;
+  }
+  .manual-order-row select {
+    flex: 1; min-width: 0; max-width: 280px; padding: 4px 8px; font-size: 11px;
+  }
+  .manual-next-row {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
   .inline-chk {
     display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text); cursor: pointer;
   }
@@ -681,7 +689,6 @@
         <span id="formTitle">台情報登録</span>
         <span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
           <button type="button" class="small primary" onclick="openBulkModal()">スマート一括取込 / 画像OCR</button>
-          <button type="button" class="small" id="clearManualBtn" onclick="clearManualInputs()">入力クリア</button>
           <button type="button" class="small" id="cancelEditBtn" style="display:none;" onclick="cancelEditRecord()">編集キャンセル</button>
         </span>
       </h2>
@@ -695,15 +702,16 @@
         <button type="button" class="small primary" onclick="applyEditReassign()">移動</button>
       </div>
       <div class="manual-toolbar">
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          <span>項目順:</span>
+        <div class="manual-order-row">
+          <span style="flex-shrink:0;">項目順:</span>
           <select id="manualOrderSelect" onchange="onManualOrderChange()">
             <option value="u_g_b_r_d">標準 (台番→総G→BIG→REG→差枚)</option>
             <option value="u_b_r_g_d">サイトセブン系 (台番→BIG→REG→総G→差枚)</option>
             <option value="u_g_b_d_r">AT簡易 (台番→総G→初当→差枚→ST)</option>
           </select>
+          <button type="button" class="small" id="clearManualBtn" style="flex-shrink:0;margin-left:auto;" onclick="clearManualInputs()">入力クリア</button>
         </div>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div class="manual-next-row">
           <label class="inline-chk"><input type="checkbox" id="autoNextUnitChk" onchange="onAutoNextUnitToggle()"> 登録後に次番(+1)自動セット</label>
           <button type="button" class="small" onclick="applyNextUnitPlusOne()">+1 次番</button>
         </div>
