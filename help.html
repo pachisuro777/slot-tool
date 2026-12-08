@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>使い方ガイド＆更新履歴 v2.18.6</title>
+<title>使い方ガイド＆更新履歴 v2.18.7</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -185,7 +185,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>使い方ガイド＆履歴</h1>
-      <span class="ver-badge">v2.18.6</span>
+      <span class="ver-badge">v2.18.7</span>
     </div>
     <div class="header-right">
       <a class="help-link" href="help.html">ガイド</a>
@@ -378,7 +378,7 @@
               <li><strong>要素別 寄与度分解・確信度＆配分モデル依存度（詳細モード）:</strong> 追加の入力なしで、BIG・REG・ブドウ・初当り等の各要素が高設定／低設定のどちらへ寄与しているかをバー表示し（BIG先行の騙し台警告付き）、期待割の事後ブレ幅・低設定残存率・通常日/特定日の配分依存度を可視化します。</li>
               <li><strong>2,000G未満の序盤分析（機種タイプ別最適化）:</strong> Aタイプでは500G〜1,999Gで高設定下側確率による早期撤退候補判定（シンプル／詳細両対応）、1,000G・1,500G撤退ライン先回り表示（低設定回避率・誤捨て率のトレードオフ併記）、ジャグラー専用の小役/ボーナス分離評価を提供します。AT機は統計的特性を踏まえ残り検証コスト目安のみ表示します。</li>
               <li><strong>片手小役カウンター（画面消灯防止・BIG/REG・内訳REG連動対応）:</strong> 稼働中のタップ入力に加え、「画面消灯防止」トグル（対応端末で自動表示）でスリープを防げます。モーダル閉鎖時に自動解放されるためバッテリー消費を抑えます（詳細モード）。</li>
-              <li><strong>打ち始めG数メモ＆朝一0G同期ボタン:</strong> 詳細枠で途中稼働の打ち始めGからの差分を1タップで自力G数へ反映できるほか、朝一稼働時は「朝一0G（総Gを自力へ）」ボタンで総回転数を自力G数へ同期できます（自動上書きなし）。</li>
+              <li><strong>打ち始めG数メモ＆朝一0G同期ボタン:</strong> 詳細枠および片手小役カウンター内の双方から打ち始めG数を入力・同期でき、途中稼働の差分を1タップで自力G数へ反映できます。朝一稼働時は「朝一0G同期」ボタンで総回転数を自力G数へ同期できます（自動上書きなし）。</li>
               <li><strong>ツール間データ送信＆換金ギャップ考慮（残り稼働予定連動）:</strong> 判定結果下部の「収支記録へ →」および「狙い台予測へ →」ボタンから他ツールへ数値を引き継げます。換金ギャップは20スロ・5スロ各種に加え、残り稼働予定（1,000G〜5,000G）を切り替えられ、実質ボーダー・見切りG数・ひとこと判定・複数台比較表へ連動反映されます（詳細モード）。</li>
             </ul>
           </li>
@@ -448,6 +448,16 @@
   <section id="panel-changelog" class="panel">
     <div class="card">
       <h2>バージョン履歴（主な変更点）</h2>
+
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag tool-est">設定判別 v2.18.7</span>
+          <span class="ver-tag">PWA/ガイド v2.18.7</span>
+        </div>
+        <ul class="ver-list">
+          <li><strong>[設定判別 v2.18.7]</strong> 片手小役カウンター内の同期行へ「打ち始めG」入力欄を併設し、詳細枠と双方向同期させました（メイン画面の縦幅を変えずに、カウンター内で打ち始めG入力〜差分反映・朝一0G同期まで完結可能）。あわせて打ち始めG単独入力時のタブ保護・範囲外/逆転時の赤枠ガードを追加し、キャッシュ世代を v2.18.7 へ更新しています。</li>
+        </ul>
+      </div>
 
       <div class="ver-group">
         <div class="ver-head">
@@ -871,7 +881,7 @@
 </div>
 
 <footer>
-  パチスロ分析ツール群 使い方ガイド＆更新履歴 v2.18.6
+  パチスロ分析ツール群 使い方ガイド＆更新履歴 v2.18.7
 </footer>
 
 <script>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>設定期待度分析ツール v2.18.6</title>
+<title>設定期待度分析ツール v2.18.7</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -819,10 +819,19 @@
   .oc-games-row span { font-size: 11px; color: var(--muted); flex: 1; white-space: nowrap; }
   .oc-games-row input { width: 92px; padding: 6px 8px; font-size: 14px; font-weight: 700; text-align: right; }
   .oc-sync-row {
-    display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
     padding-top: 6px; border-top: 1px dashed var(--border);
   }
-  .oc-sync-hint { font-size: 10px; color: var(--muted); margin-right: auto; }
+  .oc-start-wrap {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11px; color: var(--muted); white-space: nowrap;
+  }
+  .oc-start-wrap input {
+    width: 74px; padding: 4px 6px; font-size: 14px; font-weight: 700; text-align: right;
+  }
+  .oc-sync-btns {
+    display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-left: auto;
+  }
   .oc-pad-grid {
     display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
   }
@@ -963,7 +972,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>設定期待度分析</h1>
-      <span class="ver-badge">v2.18.6</span>
+      <span class="ver-badge">v2.18.7</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="openOcrEstModal()">📷写真判別</button>
@@ -1327,7 +1336,7 @@
 </div>
 
 <footer>
-  多機種対応・設定期待度分析ツール v2.18.6 ｜ 入力値・カスタム機種は端末内へ自動保存されます
+  多機種対応・設定期待度分析ツール v2.18.7 ｜ 入力値・カスタム機種は端末内へ自動保存されます
 </footer>
 
 <div id="machinePickerModal" class="modal-backdrop" onclick="if(event.target===this)closeMachinePicker()">
@@ -1412,9 +1421,14 @@
         <button type="button" class="small" onclick="addOcMyGames(500)">+500</button>
       </div>
       <div class="oc-sync-row" id="ocSyncRow" style="display:none;">
-        <span class="oc-sync-hint" id="ocSyncHint">自力Gへ明示反映:</span>
-        <button type="button" class="inline-act-btn" onclick="applyMorningZeroSync()">朝一0G同期</button>
-        <button type="button" class="inline-act-btn green" id="ocApplyStartDiffBtn" style="display:none;" onclick="applyStartGamesDiff()"></button>
+        <label class="oc-start-wrap" for="ocStartGamesInput">
+          <span>打ち始めG</span>
+          <input type="number" id="ocStartGamesInput" inputmode="numeric" min="0" max="15000" placeholder="0" oninput="onOcStartGamesInput(this.value)">
+        </label>
+        <div class="oc-sync-btns">
+          <button type="button" class="inline-act-btn" onclick="applyMorningZeroSync()">朝一0G同期</button>
+          <button type="button" class="inline-act-btn green" id="ocApplyStartDiffBtn" style="display:none;" onclick="applyStartGamesDiff()"></button>
+        </div>
       </div>
     </div>
     <div class="oc-pad-grid" id="ocPadGrid"></div>
@@ -2192,7 +2206,8 @@ function hasSlotData(m, tabObj, simpleOnly) {
 
 function isSlotEmpty(m, tabObj) {
   const lbl = (tabObj && tabObj.label || '').trim();
-  return !lbl && !hasSlotData(m, tabObj, false);
+  const sg = (tabObj && tabObj.startGames !== undefined && tabObj.startGames !== null) ? String(tabObj.startGames).trim() : '';
+  return !lbl && !sg && !hasSlotData(m, tabObj, false);
 }
 
 function isSlotStale(m, tabObj) {
@@ -3232,6 +3247,18 @@ function renderSlotTabsAndCompare() {
 function onStartGamesInput(val) {
   const slot = getActiveSlot();
   slot.startGames = val;
+  const ocSEl = document.getElementById('ocStartGamesInput');
+  if (ocSEl && document.activeElement !== ocSEl) ocSEl.value = val;
+  markActiveSlotTouched();
+  updateStartGamesHelper();
+  saveDraft();
+}
+
+function onOcStartGamesInput(val) {
+  const slot = getActiveSlot();
+  slot.startGames = val;
+  const sEl = document.getElementById('in_startGames');
+  if (sEl && document.activeElement !== sEl) sEl.value = val;
   markActiveSlotTouched();
   updateStartGamesHelper();
   saveDraft();
@@ -3249,6 +3276,8 @@ function applyMorningZeroSync() {
   markActiveSlotTouched();
   const sEl = document.getElementById('in_startGames');
   if (sEl) sEl.value = '0';
+  const ocSEl = document.getElementById('ocStartGamesInput');
+  if (ocSEl) ocSEl.value = '0';
   const mEl = document.getElementById('in_myGames');
   if (mEl) mEl.value = String(Math.round(totG));
   const ocMyEl = document.getElementById('ocMyGamesInput');
@@ -3259,16 +3288,27 @@ function applyMorningZeroSync() {
 
 function getStartGamesDiffInfo() {
   const slot = getActiveSlot();
+  const sEl = document.getElementById('in_startGames');
+  const ocSEl = document.getElementById('ocStartGamesInput');
+  const badDom = !!((sEl && sEl.validity && sEl.validity.badInput) || (ocSEl && ocSEl.validity && ocSEl.validity.badInput));
+  if (badDom) {
+    return { valid: false, bad: true, startG: null, diff: 0, same: false };
+  }
   const sVal = slot.startGames;
   const totG = getNum('games') || 0;
-  if (sVal === '' || sVal === null || sVal === undefined || isNaN(Number(sVal))) {
-    return { valid: false, startG: null, diff: 0, same: false };
+  if (sVal === '' || sVal === null || sVal === undefined) {
+    return { valid: false, bad: false, startG: null, diff: 0, same: false };
   }
-  const startG = Math.max(0, Math.round(Number(sVal)));
+  const num = Number(sVal);
+  if (!isFinite(num) || !Number.isInteger(num) || num < 0 || num > 15000) {
+    return { valid: false, bad: true, startG: null, diff: 0, same: false };
+  }
+  const startG = num;
   const diff = Math.round(totG) - startG;
   const curMy = getNum('myGames');
   return {
     valid: totG > 0 && diff > 0,
+    bad: false,
     startG,
     diff,
     same: curMy === diff
@@ -3279,15 +3319,23 @@ function updateStartGamesHelper() {
   const info = getStartGamesDiffInfo();
   const btn = document.getElementById('applyStartDiffBtn');
   const sEl = document.getElementById('in_startGames');
+  const ocSEl = document.getElementById('ocStartGamesInput');
   const totG = getNum('games') || 0;
-  const startExceeds = info.startG !== null && totG > 0 && info.startG > totG;
-  if (sEl) sEl.classList.toggle('input-err', startExceeds);
+  const startExceeds = !info.bad && info.startG !== null && totG > 0 && info.startG > totG;
+  const hasErr = info.bad || startExceeds;
+  if (sEl) sEl.classList.toggle('input-err', hasErr);
+  if (ocSEl) ocSEl.classList.toggle('input-err', hasErr);
   if (btn) {
     if (info.valid) {
       btn.style.display = 'inline-flex';
       btn.disabled = false;
       btn.textContent = info.same ? `自力G一致済 (${info.diff.toLocaleString()}G)` : `差分 ${info.diff.toLocaleString()}G を自力Gへ反映`;
       btn.className = info.same ? 'inline-act-btn' : 'inline-act-btn green';
+    } else if (info.bad) {
+      btn.style.display = 'inline-flex';
+      btn.disabled = true;
+      btn.textContent = '0〜15,000の整数で入力';
+      btn.className = 'inline-act-btn';
     } else if (startExceeds) {
       btn.style.display = 'inline-flex';
       btn.disabled = true;
@@ -3299,18 +3347,26 @@ function updateStartGamesHelper() {
     }
   }
   const ocBtn = document.getElementById('ocApplyStartDiffBtn');
-  const ocHint = document.getElementById('ocSyncHint');
   if (ocBtn) {
     if (info.valid) {
       ocBtn.style.display = 'inline-flex';
+      ocBtn.disabled = false;
       ocBtn.textContent = info.same ? `差分一致済 (${info.diff.toLocaleString()}G)` : `差分 ${info.diff.toLocaleString()}G 反映`;
       ocBtn.className = info.same ? 'inline-act-btn' : 'inline-act-btn green';
+    } else if (info.bad) {
+      ocBtn.style.display = 'inline-flex';
+      ocBtn.disabled = true;
+      ocBtn.textContent = '0〜15,000整数';
+      ocBtn.className = 'inline-act-btn';
+    } else if (startExceeds) {
+      ocBtn.style.display = 'inline-flex';
+      ocBtn.disabled = true;
+      ocBtn.textContent = '打ち始め > 総G';
+      ocBtn.className = 'inline-act-btn';
     } else {
       ocBtn.style.display = 'none';
+      ocBtn.disabled = false;
     }
-  }
-  if (ocHint) {
-    ocHint.textContent = info.startG !== null ? `打ち始め ${info.startG.toLocaleString()}G:` : '自力Gへ明示反映:';
   }
 }
 
@@ -5991,6 +6047,8 @@ function renderOneHandCounterBody() {
     syncRow.style.display = 'flex';
     const ocIn = document.getElementById('ocMyGamesInput');
     if (document.activeElement !== ocIn) ocIn.value = inputs.myGames ?? '';
+    const ocStartIn = document.getElementById('ocStartGamesInput');
+    if (ocStartIn && document.activeElement !== ocStartIn) ocStartIn.value = getActiveSlot().startGames ?? '';
     updateStartGamesHelper();
   } else {
     gRow.style.display = 'none';
@@ -6596,7 +6654,7 @@ function renderStatusShareCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v2.18.6 ｜ ベイズ推定による設定期待度', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v2.18.7 ｜ ベイズ推定による設定期待度', 38, H - 28);
 }
 
 function openShareStatusModal() {
