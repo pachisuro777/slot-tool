@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>管理者チューニング＆診断 v2.18.3</title>
+<title>管理者チューニング＆診断 v2.18.4</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -204,7 +204,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>管理者モード</h1>
-      <span class="ver-badge">ADMIN v2.18.3</span>
+      <span class="ver-badge">ADMIN v2.18.4</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" id="logoutBtn" style="display:none;" onclick="logoutAdmin()">ロックして戻る</button>
@@ -330,7 +330,7 @@
 </div>
 
 <footer>
-  管理者チューニング＆診断ツール v2.18.3 ｜ テスト適用値はこの端末内のみに保存されます
+  管理者チューニング＆診断ツール v2.18.4 ｜ テスト適用値はこの端末内のみに保存されます
 </footer>
 
 <div id="toast" class="toast"></div>
@@ -495,8 +495,24 @@ function resetSectionInputs(sec) {
   showToast('入力欄を標準値へ戻しました（「テスト適用」で反映）');
 }
 
+function hasBadParamInput() {
+  if (!window.SlotTuningConfig) return false;
+  for (const sec of ['est', 'pred']) {
+    for (const k of Object.keys(window.SlotTuningConfig.schema[sec])) {
+      const el = document.getElementById(`pin_${sec}_${k}`);
+      if (el && el.validity && el.validity.badInput) {
+        alert(`「${window.SlotTuningConfig.schema[sec][k].label}」に不正な文字が含まれています。`);
+        el.focus();
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 function applyTestOverride() {
   if (!window.SlotTuningConfig) return;
+  if (hasBadParamInput()) return;
   const raw = readAllParamInputs();
   const res = window.SlotTuningConfig.saveOverride(IS_TEST_ENV, raw);
   if (!res.ok) {
@@ -522,9 +538,15 @@ function clearTestOverride() {
 
 function exportTuningConfigFile() {
   if (!window.SlotTuningConfig) return;
+  if (hasBadParamInput()) return;
   const raw = readAllParamInputs();
   const clamped = window.SlotTuningConfig.clampConfig(raw, window.SlotTuningConfig.defaults);
   const pinVal = (document.getElementById('exportPinInput').value || '').trim();
+  if (pinVal !== '' && !/^[0-9A-Za-z_-]{1,12}$/.test(pinVal)) {
+    alert('書き出し用 PIN は半角英数字・_・- の1〜12文字で入力してください（空欄なら現行PINを維持）。');
+    document.getElementById('exportPinInput').focus();
+    return;
+  }
   const src = window.SlotTuningConfig.generateConfigJsSource(clamped, pinVal || undefined);
   const blob = new Blob([src], { type: 'application/javascript;charset=utf-8' });
   const url = URL.createObjectURL(blob);
@@ -576,7 +598,7 @@ function isValidCustomSpecDiag(item) {
   for (const f of item.primary) {
     if (f && f.denom) {
       if (!Array.isArray(f.denom) || f.denom.length !== n) return false;
-      if (f.denom.some(d => !isFinite(Number(d)) || Number(d) < 1.01 || Number(d) > 100000)) return false;
+      if (f.denom.some(d => !isFinite(Number(d)) || Number(d) < 10 || Number(d) > 100000)) return false;
     }
   }
   if (item.mode === 'custom_a') {
@@ -670,7 +692,12 @@ function runReadOnlyDiagnostics() {
         orphanRecs.push(`${r.date || '?'} #${r.unit} (store=${r.storeId}, machine=${r.machineId})`);
       }
       const rg = Number(r.games), rd = Number(r.diff || 0), rb = Number(r.big || 0), rr = Number(r.reg || 0);
-      if (!isValidDateStr(r.date) || !isFinite(rg) || rg < 0 || rg > 25000 || rd < -50000 || rd > 100000 || (rg === 0 && (rb > 0 || rr > 0 || rd !== 0)) || (rg > 0 && (rb > rg || rr > rg))) {
+      const rMach = (pred.machines || []).find(mx => mx && mx.id === r.machineId);
+      const isComb = rMach && rMach.ruleType === 'comb';
+      const badBasic = !isValidDateStr(r.date) || !isFinite(rg) || rg <= 0 || rg > 15000 || rd < -25000 || rd > 25000 || rd < -3 * rg || rb < 0 || rr < 0 || rb > rg || rr > rg;
+      const badComb = isComb && (rb > 200 || rr > 200 || (rb + rr) > 300 || (rb + rr) > rg || (rg >= 200 && (rb + rr) > rg / 15) || rd > rb * 350 + rr * 150 + 1000);
+      const badAt = !isComb && (rb > 300 || rr > 500 || (rg >= 200 && rb > rg / 15));
+      if (badBasic || badComb || badAt) {
         badRecs.push(`${r.date || '?'} #${r.unit} (G=${r.games}, B=${r.big}, R=${r.reg}, 差枚=${r.diff})`);
       }
       const k = `${r.storeId}_${r.machineId}_${r.date}_${r.unit}`;
@@ -700,10 +727,15 @@ function runReadOnlyDiagnostics() {
     (logD.logs || []).forEach(l => {
       const inM = l ? Number(l.inMedals) : -1;
       const outM = l ? Number(l.outMedals) : -1;
+      const mg = (l && l.myGames) ? Number(l.myGames) : 0;
+      const hrs = (l && l.hours !== null && l.hours !== undefined && l.hours !== '') ? Number(l.hours) : null;
       const lendR = l ? Number(l.lendRate !== undefined ? l.lendRate : l.lend) : 0;
       const exchR = l ? Number(l.exchangeRate !== undefined ? l.exchangeRate : l.exch) : 0;
-      if (!l || !isValidDateStr(l.date) || !isFinite(inM) || inM < 0 || inM > 100000 || !isFinite(outM) || outM < 0 || outM > 100000 || !isFinite(lendR) || lendR < 10 || lendR > 1000 || !isFinite(exchR) || exchR < 10 || exchR > 1000 || (l.expPayout !== null && l.expPayout !== undefined && (Number(l.expPayout) < 50 || Number(l.expPayout) > 200))) {
-        badLogs.push(`${l ? l.date : '?'} ${l ? l.machine : '?'} (in=${l ? l.inMedals : '?'}, out=${l ? l.outMedals : '?'})`);
+      const badSpeed = (hrs !== null && mg > 0 && mg > hrs * 1100 + 100);
+      const badDiff = (mg > 0 && (outM - inM) < -3 * mg) || Math.abs(outM - inM) > 25000;
+      const badEmpty = (inM === 0 && outM === 0 && mg === 0);
+      if (!l || !isValidDateStr(l.date) || !isFinite(inM) || inM < 0 || inM > 30000 || !isFinite(outM) || outM < 0 || outM > 30000 || mg < 0 || mg > 15000 || badEmpty || badDiff || badSpeed || !isFinite(lendR) || lendR < 10 || lendR > 1000 || !isFinite(exchR) || exchR < 10 || exchR > 1000 || (l.expPayout !== null && l.expPayout !== undefined && (Number(l.expPayout) < 50 || Number(l.expPayout) > 200))) {
+        badLogs.push(`${l ? l.date : '?'} ${l ? l.machine : '?'} (in=${l ? l.inMedals : '?'}, out=${l ? l.outMedals : '?'}, G=${mg})`);
       }
     });
     if (badLogs.length > 0) findings.push({ cls: 'warn', title: `実戦収支: 異常値ログ ${badLogs.length}件`, items: badLogs.slice(0, 8) });

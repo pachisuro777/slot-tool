@@ -1,7 +1,7 @@
 (function (global) {
   'use strict';
 
-  const VERSION = '2.18.3';
+  const VERSION = '2.18.4';
   const ADMIN_PIN = '7777';
 
   const SCHEMA = {
@@ -92,6 +92,19 @@
         out[sec][k] = clampNum(secRaw[k], meta.min, meta.max, defVal);
       });
     });
+    // パラメータ間の論理的整合（大小関係の自動補正）
+    if (out.est.earlyEventAlpha > out.est.earlyStrictAlpha) {
+      out.est.earlyEventAlpha = out.est.earlyStrictAlpha;
+    }
+    if (out.est.earlyCutoffRegP > out.est.earlyCutoffRegCombCap) {
+      out.est.earlyCutoffRegP = out.est.earlyCutoffRegCombCap;
+    }
+    if (out.est.atSigmaStandard < out.est.atSigmaMild) {
+      out.est.atSigmaStandard = out.est.atSigmaMild;
+    }
+    if (out.est.atSigmaWild < out.est.atSigmaStandard) {
+      out.est.atSigmaWild = out.est.atSigmaStandard;
+    }
     return out;
   }
 
