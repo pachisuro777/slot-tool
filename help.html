@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>使い方ガイド＆更新履歴 v2.18.2</title>
+<title>使い方ガイド＆更新履歴 v2.18.5</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -185,7 +185,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>使い方ガイド＆履歴</h1>
-      <span class="ver-badge">v2.18.2</span>
+      <span class="ver-badge">v2.18.5</span>
     </div>
     <div class="header-right">
       <a class="help-link" href="help.html">ガイド</a>
@@ -448,6 +448,42 @@
   <section id="panel-changelog" class="panel">
     <div class="card">
       <h2>バージョン履歴（主な変更点）</h2>
+
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag">3ツール共通 v2.18.5</span>
+          <span class="ver-tag">PWA/ガイド v2.18.5</span>
+        </div>
+        <ul class="ver-list">
+          <li><strong>[設定判別 v2.18.5]</strong> ジャグラーの逆算ブドウが算出範囲外で除外された際にヒント欄および警告で「逆算範囲外（数値確認）」を明示表示（入力ブロックなし）。片手小役カウンターへレイアウト崩れなしの「1手戻す（直前1タップUndo・内訳REG連動対応）」を追加しました。</li>
+          <li><strong>[狙い台予測 v2.18.5]</strong> スマート一括取込の同一バッチ内・重複台番検知（警告バッジ＋確認）およびプレビュー直接編集時の不正文字（badInput）ガードを追加し、既存台データの編集中に店舗・機種を切り替える際の破棄確認を実装しました。</li>
+          <li><strong>[実戦収支＆3ツール共通 v2.18.5]</strong> 実戦収支へ完全一致ログの二重登録確認と、台移動時の「前台回収枚数 1タップ入力補助ボタン」を追加。全3ツールへ複数タブ同時利用時の別タブ更新通知バナー（storageイベント）を実装し、キャッシュ世代を v2.18.5 へ更新しました。</li>
+        </ul>
+      </div>
+
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag">全ツール共通 v2.18.4</span>
+          <span class="ver-tag">管理/PWA/ガイド v2.18.4</span>
+        </div>
+        <ul class="ver-list">
+          <li><strong>[物理限界・異常確率バリデーション統一 v2.18.4]</strong> 全ツール共通で1日回転数上限を 15,000G、差枚数上下限を ±25,000枚（±19,000枚超で警告）、1G最大3枚投入に基づく差枚下限（-3×G数）、Aタイプボーナス獲得上限、当たり回数上限（Aタイプ BIG/REG各200・合算300、AT初当り300・ST500）、200G以上の異常高確率（1/15.0未満を禁止・500G以上1/50.0未満を警告）、および数値欄の不正文字（badInput）検知を一括導入しました。</li>
+          <li><strong>[狙い台予測 v2.18.4]</strong> 0G空レコード登録のハード禁止、台情報入力中のリアルタイムエラー表示、機種付け替え時の再検証、一括取込の小数分裂・負数台番ガード、機種追加のREG/合算基準矛盾チェック、特定日ルールの不正トークン検証、島配置の区画重複チェックを追加しました。</li>
+          <li><strong>[設定判別・実戦収支・管理画面 v2.18.4]</strong> 設定判別の写真簡易判別への同一ルール適用・東京喰種の上位CZ包含チェック・ブドウ上限・AT現在ハマり＞天井警告・片手カウンター上限キャップを実装。実戦収支では0G/0枚空ログのハード禁止、投資/回収上限30,000枚、稼働時速の物理上限、貯メダル残高不足・再プレイ上限超過時の保存前確認を追加し、管理者画面のパラメータ大小関係整合・PIN検証・診断基準を同期しました。キャッシュ世代を v2.18.4 へ更新しています。</li>
+        </ul>
+      </div>
+
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag">共通基盤・QR/OCR v2.18.3</span>
+          <span class="ver-tag">管理/PWA/ガイド v2.18.3</span>
+        </div>
+        <ul class="ver-list">
+          <li><strong>[オフラインQRエンジン v2.18.3・長文URL読取バグ修正]</strong> 詳細小役等を含む長めの共有URL（QR Version 7〜10）で、タイミングパターン上のアライメントパターンが欠落して読み取り不能になっていた不具合を修正しました。あわせて最適マスク選定へ ISO/IEC 18004 Rule 3（ファインダー様パターン検出）を追加しています。</li>
+          <li><strong>[OCRエンジン v2.18.3・再試行ハング修正＆堅牢化]</strong> 通信失敗後のOCR再実行時にスクリプト読込が永久待機する不具合を解消し、同時実行排他ロック・空Canvasガード・25MBサイズ上限・カンマ/小数点数値の分裂防止を追加しました。</li>
+          <li><strong>[チューニング・管理診断・機種マスター v2.18.3]</strong> 設定書き出し時のPIN文字列サニタイズ強化と公開オブジェクトからの生PIN露出削除、管理者診断の実在日・カスタム機種・上下限チェックの本体同期、および機種マスター内の「初当り」表記統一を実施しました。ブラウザキャッシュ世代を v2.18.3 へ更新しています。</li>
+        </ul>
+      </div>
 
       <div class="ver-group">
         <div class="ver-head">
@@ -823,7 +859,7 @@
 </div>
 
 <footer>
-  パチスロ分析ツール群 使い方ガイド＆更新履歴 v2.18.2
+  パチスロ分析ツール群 使い方ガイド＆更新履歴 v2.18.5
 </footer>
 
 <script>

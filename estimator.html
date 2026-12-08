@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>設定期待度分析ツール v2.18.2</title>
+<title>設定期待度分析ツール v2.18.5</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -776,6 +776,11 @@
     margin-bottom: 10px;
   }
   .oc-toggle-group { display: flex; gap: 5px; flex-wrap: wrap; margin-left: auto; }
+  .oc-undo-btn {
+    padding: 6px 8px; font-size: 11px; font-weight: 700; border-radius: 8px;
+    background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.55); color: #fde68a;
+    max-width: 148px; overflow: hidden; text-overflow: ellipsis;
+  }
   .oc-minus-toggle, .oc-link-toggle, .oc-wake-toggle {
     padding: 6px 8px; font-size: 11px; font-weight: 700; border-radius: 8px;
     background: var(--bg); border: 1px solid var(--border); color: var(--muted);
@@ -944,7 +949,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>設定期待度分析</h1>
-      <span class="ver-badge">v2.18.2</span>
+      <span class="ver-badge">v2.18.5</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="openOcrEstModal()">📷写真判別</button>
@@ -968,6 +973,7 @@
     </div>
   </div>
 
+  <div id="syncAlertBanner"></div>
   <div id="handoffBanner"></div>
   <div id="machineStatusBanner"></div>
 
@@ -1304,7 +1310,7 @@
 </div>
 
 <footer>
-  多機種対応・設定期待度分析ツール v2.18.2 ｜ 入力値・カスタム機種は端末内へ自動保存されます
+  多機種対応・設定期待度分析ツール v2.18.5 ｜ 入力値・カスタム機種は端末内へ自動保存されます
 </footer>
 
 <div id="machinePickerModal" class="modal-backdrop" onclick="if(event.target===this)closeMachinePicker()">
@@ -1368,7 +1374,7 @@
       <div class="sum-item"><div class="s-lbl">期待機械割</div><div class="s-val" id="ocPayout" style="font-size:15px;">-</div></div>
     </div>
     <div class="oc-mode-bar">
-      <span style="font-size:11px;color:var(--muted);" id="ocModeHint">タップで +1 カウント</span>
+      <button type="button" class="oc-undo-btn" id="ocUndoBtn" onclick="undoOcTap()" disabled>1手戻す</button>
       <div class="oc-toggle-group">
         <button type="button" class="oc-wake-toggle" id="ocWakeToggle" style="display:none;" onclick="toggleOcWakeLock()">画面消灯防止: OFF</button>
         <button type="button" class="oc-link-toggle active" id="ocRegLinkToggle" style="display:none;" onclick="toggleOcRegLinkMode()">内訳REG連動: ON</button>
@@ -1378,13 +1384,13 @@
     <div class="oc-games-panel">
       <div class="oc-games-row">
         <span>総回転数 (G)</span>
-        <input type="number" id="ocTotalGamesInput" inputmode="numeric" min="0" max="25000" placeholder="0" oninput="onOcTotalGamesInput(this.value)">
+        <input type="number" id="ocTotalGamesInput" inputmode="numeric" min="0" max="15000" placeholder="0" oninput="onOcTotalGamesInput(this.value)">
         <button type="button" class="small" onclick="addOcTotalGames(100)">+100</button>
         <button type="button" class="small" onclick="addOcTotalGames(500)">+500</button>
       </div>
       <div class="oc-games-row" id="ocGamesRow" style="display:none;">
         <span>自力G数</span>
-        <input type="number" id="ocMyGamesInput" inputmode="numeric" min="0" max="25000" placeholder="0" oninput="onOcMyGamesInput(this.value)">
+        <input type="number" id="ocMyGamesInput" inputmode="numeric" min="0" max="15000" placeholder="0" oninput="onOcMyGamesInput(this.value)">
         <button type="button" class="small" onclick="addOcMyGames(100)">+100</button>
         <button type="button" class="small" onclick="addOcMyGames(500)">+500</button>
       </div>
@@ -1700,6 +1706,7 @@ const GLOSSARY = {
 let currentUiMode = 'detail';
 let customMachines = {};
 let ocMinusMode = false;
+let ocTapHistory = [];
 let ocRegLinkMode = true;
 let ocWakeLock = null;
 let ocWakeDesired = false;
@@ -2530,6 +2537,7 @@ function selectMachineFromPicker(key) {
 }
 
 function applyCurrentTabToUI(shouldRunMc) {
+  ocTapHistory = [];
   syncGlobalsFromActiveTab();
   lastAtBorderSummary = '';
   lastAtMcSummary = '';
@@ -2663,7 +2671,10 @@ function saveDraft() {
     if (ggSel) draftStore.gapGames = Number(ggSel.value) || 3000;
     const sRem = document.getElementById('simRemGames');
     if (sRem) draftStore.simRemGames = Number(sRem.value) || 2000;
-    localStorage.setItem(EST_STORAGE_KEY, JSON.stringify(draftStore));
+    const serialized = JSON.stringify(draftStore);
+    if (localStorage.getItem(EST_STORAGE_KEY) !== serialized) {
+      localStorage.setItem(EST_STORAGE_KEY, serialized);
+    }
   } catch (e) {}
 }
 
@@ -2757,7 +2768,7 @@ function checkIncomingHandoff() {
             const num = Number(v);
             if (isFinite(num)) {
               const r = Math.round(num);
-              const ok = (id === 'diff') ? (r >= -50000 && r <= 100000) : (r >= 0 && r <= 25000);
+              const ok = (id === 'diff') ? (r >= -25000 && r <= 25000) : (r >= 0 && r <= 15000);
               if (ok) {
                 sl.inputs[id] = String(r);
                 if (!REQUIRED_PRIMARY_IDS.includes(id)) hasAdvParam = true;
@@ -2774,7 +2785,7 @@ function checkIncomingHandoff() {
             const [idxStr, valStr] = pair.split(':');
             const idx = Number(idxStr);
             const val = Number(valStr);
-            if (Number.isInteger(idx) && idx >= 0 && idx < detailFields.length && valStr !== '' && isFinite(val) && val >= 0 && val <= 25000) {
+            if (Number.isInteger(idx) && idx >= 0 && idx < detailFields.length && valStr !== '' && isFinite(val) && val >= 0 && val <= 15000) {
               sl.inputs[detailFields[idx].id] = String(Math.round(val));
               restoredDetailCount++;
             }
@@ -3250,13 +3261,24 @@ function getStartGamesDiffInfo() {
 function updateStartGamesHelper() {
   const info = getStartGamesDiffInfo();
   const btn = document.getElementById('applyStartDiffBtn');
+  const sEl = document.getElementById('in_startGames');
+  const totG = getNum('games') || 0;
+  const startExceeds = info.startG !== null && totG > 0 && info.startG > totG;
+  if (sEl) sEl.classList.toggle('input-err', startExceeds);
   if (btn) {
     if (info.valid) {
       btn.style.display = 'inline-flex';
+      btn.disabled = false;
       btn.textContent = info.same ? `自力G一致済 (${info.diff.toLocaleString()}G)` : `差分 ${info.diff.toLocaleString()}G を自力Gへ反映`;
       btn.className = info.same ? 'inline-act-btn' : 'inline-act-btn green';
+    } else if (startExceeds) {
+      btn.style.display = 'inline-flex';
+      btn.disabled = true;
+      btn.textContent = `打ち始め(${info.startG.toLocaleString()}G) > 総G(${totG.toLocaleString()}G)`;
+      btn.className = 'inline-act-btn';
     } else {
       btn.style.display = 'none';
+      btn.disabled = false;
     }
   }
   const ocBtn = document.getElementById('ocApplyStartDiffBtn');
@@ -3345,9 +3367,26 @@ function updateDiffHelperPreview() {
 }
 
 function applyDiffHelper() {
-  const inM = Math.min(100000, Math.max(0, Math.round(Number(document.getElementById('dhInMedals')?.value) || 0)));
-  const outM = Math.min(100000, Math.max(0, Math.round(Number(document.getElementById('dhOutMedals')?.value) || 0)));
-  const diff = Math.max(-50000, Math.min(100000, outM - inM));
+  const inEl = document.getElementById('dhInMedals');
+  const outEl = document.getElementById('dhOutMedals');
+  const kEl = document.getElementById('dhCashK');
+  if ((inEl && inEl.validity && inEl.validity.badInput) || (outEl && outEl.validity && outEl.validity.badInput) || (kEl && kEl.validity && kEl.validity.badInput)) {
+    showToast('差枚補助に不正な文字が含まれています');
+    return;
+  }
+  const inRaw = (inEl?.value || '').trim();
+  const outRaw = (outEl?.value || '').trim();
+  const inM = inRaw === '' ? 0 : Number(inRaw);
+  const outM = outRaw === '' ? 0 : Number(outRaw);
+  if (!Number.isInteger(inM) || inM < 0 || inM > 30000 || !Number.isInteger(outM) || outM < 0 || outM > 30000) {
+    showToast('投資・持ちメダルは 0〜30,000 の整数で入力してください');
+    return;
+  }
+  const diff = outM - inM;
+  if (diff < -25000 || diff > 25000) {
+    showToast('計算結果の差枚数が -25,000〜+25,000枚 の範囲外です');
+    return;
+  }
   inputs.diff = String(diff);
   markActiveSlotTouched();
   const diffEl = document.getElementById('in_diff');
@@ -3672,6 +3711,7 @@ function resetInputs() {
   fresh.id = tab.id;
   fresh.preset = tab.preset;
   draftStore.workTabs[currentTabIdx] = fresh;
+  ocTapHistory = [];
   syncGlobalsFromActiveTab();
   diffHelperOpen = false;
   renderMachineUI();
@@ -3768,9 +3808,10 @@ function renderMachineUI() {
     const extraBtn = (f.id === 'diff' && m.mode === 'juggler')
       ? `<button type="button" id="diffHelperToggleBtn" class="diff-helper-btn adv-only ${diffHelperOpen ? 'open' : ''}" onclick="toggleDiffHelper()">${diffHelperOpen ? '計算補助▴' : '計算補助▾'}</button>`
       : '';
+    const maxAttr = f.id === 'games' ? 15000 : ((m.mode === 'juggler' || m.mode === 'custom_a') ? 200 : 300);
     const inputHtml = (f.id === 'diff')
-      ? `<div class="sign-input-row"><button type="button" class="sign-toggle-btn" title="プラス・マイナス反転" onclick="toggleDiffSign()">±</button><input type="number" id="in_${f.id}" inputmode="numeric" min="-50000" max="100000" placeholder="${f.placeholder || '0'}" value="${inputs[f.id] ?? ''}" oninput="onInput('${f.id}', this.value)"></div>`
-      : `<input type="number" id="in_${f.id}" inputmode="numeric" min="0" max="25000" placeholder="${f.placeholder || '0'}" value="${inputs[f.id] ?? ''}" oninput="onInput('${f.id}', this.value)">`;
+      ? `<div class="sign-input-row"><button type="button" class="sign-toggle-btn" title="プラス・マイナス反転" onclick="toggleDiffSign()">±</button><input type="number" id="in_${f.id}" inputmode="numeric" min="-25000" max="25000" placeholder="${f.placeholder || '0'}" value="${inputs[f.id] ?? ''}" oninput="onInput('${f.id}', this.value)"></div>`
+      : `<input type="number" id="in_${f.id}" inputmode="numeric" min="0" max="${maxAttr}" placeholder="${f.placeholder || '0'}" value="${inputs[f.id] ?? ''}" oninput="onInput('${f.id}', this.value)">`;
     return `<div class="field${advCls}" data-field-id="${f.id}">
       <label><span class="field-lbl-txt">${f.label}${reqBadge}</span><span class="field-lbl-meta"><span class="prob-hint" id="hint_${f.id}"></span>${extraBtn}</span></label>
       ${inputHtml}
@@ -3789,11 +3830,11 @@ function renderMachineUI() {
           </div>
           <div class="diff-helper-cell">
             <span>総投資(枚)</span>
-            <input type="number" id="dhInMedals" inputmode="numeric" min="0" max="100000" placeholder="例: 460" oninput="updateDiffHelperPreview()">
+            <input type="number" id="dhInMedals" inputmode="numeric" min="0" max="30000" placeholder="例: 460" oninput="updateDiffHelperPreview()">
           </div>
           <div class="diff-helper-cell">
             <span>現在持ちメダル(枚)</span>
-            <input type="number" id="dhOutMedals" inputmode="numeric" min="0" max="100000" placeholder="例: 1200" oninput="updateDiffHelperPreview()">
+            <input type="number" id="dhOutMedals" inputmode="numeric" min="0" max="30000" placeholder="例: 1200" oninput="updateDiffHelperPreview()">
           </div>
         </div>
         <div class="diff-helper-foot">
@@ -3819,7 +3860,7 @@ function renderMachineUI() {
         <div class="start-g-box">
           <div style="font-size:11px;color:var(--muted);">打ち始めG数メモ（自力G計算補助・自動上書きなし）</div>
           <div class="start-g-row">
-            <input type="number" id="in_startGames" inputmode="numeric" min="0" max="25000" placeholder="例: 2500" value="${slot.startGames ?? ''}" oninput="onStartGamesInput(this.value)">
+            <input type="number" id="in_startGames" inputmode="numeric" min="0" max="15000" placeholder="例: 2500" value="${slot.startGames ?? ''}" oninput="onStartGamesInput(this.value)">
             <button type="button" class="inline-act-btn" onclick="applyMorningZeroSync()">朝一0G（総Gを自力へ）</button>
             <button type="button" class="inline-act-btn green" id="applyStartDiffBtn" style="display:none;" onclick="applyStartGamesDiff()"></button>
           </div>
@@ -3830,7 +3871,7 @@ function renderMachineUI() {
       if (f.isTrial) {
         return `<div class="field" style="margin-bottom:10px;">
           <label><span>${f.label}</span></label>
-          <input type="number" id="in_${f.id}" inputmode="numeric" min="0" max="25000" placeholder="${f.placeholder || '0'}" value="${inputs[f.id] ?? ''}" oninput="onInput('${f.id}', this.value)">
+          <input type="number" id="in_${f.id}" inputmode="numeric" min="0" max="15000" placeholder="${f.placeholder || '0'}" value="${inputs[f.id] ?? ''}" oninput="onInput('${f.id}', this.value)">
         </div>`;
       }
       const minusBtn = `<button type="button" class="step-btn minus" onclick="stepInput('${f.id}', -1)">-1</button>`;
@@ -3838,7 +3879,7 @@ function renderMachineUI() {
       return `<div class="field" style="margin-bottom:10px;">
         <label><span>${f.label}</span><span class="prob-hint" id="hint_${f.id}"></span></label>
         <div class="counter-row">
-          <input type="number" id="in_${f.id}" inputmode="numeric" min="0" max="25000" placeholder="0" value="${inputs[f.id] ?? ''}" oninput="onInput('${f.id}', this.value)">
+          <input type="number" id="in_${f.id}" inputmode="numeric" min="0" max="15000" placeholder="0" value="${inputs[f.id] ?? ''}" oninput="onInput('${f.id}', this.value)">
           ${minusBtn}${btns}
         </div>
       </div>`;
@@ -3879,6 +3920,7 @@ function toggleDiffSign() {
 
 function onInput(id, val) {
   clearHandoffBanner(true);
+  ocTapHistory = [];
   inputs[id] = val;
   markActiveSlotTouched();
   recalc(false);
@@ -3886,8 +3928,9 @@ function onInput(id, val) {
 
 function stepInput(id, delta) {
   clearHandoffBanner(true);
+  ocTapHistory = [];
   const cur = Number(inputs[id]) || 0;
-  const next = Math.max(0, cur + delta);
+  const next = Math.max(0, Math.min(15000, cur + delta));
   inputs[id] = String(next);
   markActiveSlotTouched();
   const el = document.getElementById('in_' + id);
@@ -3933,8 +3976,20 @@ function updateHints(m) {
     const el = document.getElementById('hint_' + f.id);
     if (!el) return;
     if (f.id === 'diff' && m.mode === 'juggler') {
-      const est = estimateJugglerGrape(m, g, getNum('big'), getNum('reg'), getNum('diff'), getCherryAccuracy());
-      el.textContent = est ? `逆算ブドウ 1/${est.denom.toFixed(2)}` : '';
+      const bVal = getNum('big');
+      const rVal = getNum('reg');
+      const dVal = getNum('diff');
+      const est = estimateJugglerGrape(m, g, bVal, rVal, dVal, getCherryAccuracy());
+      if (est) {
+        el.textContent = `逆算ブドウ 1/${est.denom.toFixed(2)}`;
+        el.classList.remove('num-warn');
+      } else if (g > 0 && bVal !== null && rVal !== null && dVal !== null) {
+        el.textContent = '逆算範囲外（数値確認）';
+        el.classList.add('num-warn');
+      } else {
+        el.textContent = '';
+        el.classList.remove('num-warn');
+      }
       return;
     }
     const v = getNum(f.id);
@@ -5070,10 +5125,13 @@ function renderAtCeilingSim(m, probs, expPayout) {
   const borderBar = document.getElementById('atBorderBar');
   if (borderBar) {
     borderBar.style.display = 'block';
+    const curOverWarn = curG > ceilG
+      ? `<div style="color:#fca5a5;margin-bottom:4px;"><strong>注意:</strong> 現在ハマり (${curG.toLocaleString()}G) が天井 (${ceilG.toLocaleString()}G) を超えています。天井G数を確認してください。</div>`
+      : '';
     if (lend === exch) {
-      borderBar.innerHTML = `<strong>打ち始めプラス目安 (等価):</strong> ${fmtBorderG(carryBorderG)} <span style="font-size:11px;color:var(--muted);">（現設定分布・TY目安${Math.round(usedTy)}枚）</span>`;
+      borderBar.innerHTML = `${curOverWarn}<strong>打ち始めプラス目安 (等価):</strong> ${fmtBorderG(carryBorderG)} <span style="font-size:11px;color:var(--muted);">（現設定分布・TY目安${Math.round(usedTy)}枚）</span>`;
     } else {
-      borderBar.innerHTML = `<strong>打ち始めプラス目安:</strong> 持ちメダル <strong>${fmtBorderG(carryBorderG)}</strong> ／ 現金(${lend}/${exch}) <strong>${fmtBorderG(cashBorderG)}</strong>`;
+      borderBar.innerHTML = `${curOverWarn}<strong>打ち始めプラス目安:</strong> 持ちメダル <strong>${fmtBorderG(carryBorderG)}</strong> ／ 現金(${lend}/${exch}) <strong>${fmtBorderG(cashBorderG)}</strong>`;
     }
   }
 
@@ -5183,8 +5241,29 @@ function runAtMonteCarlo() {
   updateAtSimFoldSummary();
 }
 
+function collectBadDomInputs(m, idPrefix, isSimple) {
+  const errs = [];
+  m.primary.forEach(f => {
+    if (isSimple && !REQUIRED_PRIMARY_IDS.includes(f.id)) return;
+    const el = document.getElementById(idPrefix + f.id);
+    if (el && el.validity && el.validity.badInput) {
+      errs.push(`「${f.label}」に不正な文字が含まれています。`);
+    }
+  });
+  if (!isSimple && idPrefix === 'in_') {
+    (m.details || []).forEach(f => {
+      const el = document.getElementById(idPrefix + f.id);
+      if (el && el.validity && el.validity.badInput) {
+        errs.push(`「${f.label}」に不正な文字が含まれています。`);
+      }
+    });
+  }
+  return errs;
+}
+
 function validateInputsObj(m, srcInputs, isSimple) {
   const errs = [];
+  const isAType = (m.mode === 'juggler' || m.mode === 'custom_a');
   const games = getNumFrom(srcInputs, 'games');
   const myGames = isSimple ? null : getNumFrom(srcInputs, 'myGames');
 
@@ -5197,9 +5276,12 @@ function validateInputsObj(m, srcInputs, isSimple) {
       return;
     }
     if (f.id === 'diff') {
-      if (v < -50000 || v > 100000) errs.push(`「${f.label}」は -50,000〜+100,000枚 の範囲で入力してください。`);
+      if (v < -25000 || v > 25000) errs.push(`「${f.label}」は -25,000〜+25,000枚 の範囲で入力してください。`);
+    } else if (f.id === 'games') {
+      if (v < 0 || v > 15000) errs.push(`「${f.label}」は 0〜15,000 の範囲で入力してください。`);
     } else {
-      if (v < 0 || v > 25000) errs.push(`「${f.label}」は 0〜25,000 の範囲で入力してください。`);
+      const maxHit = isAType ? 200 : 300;
+      if (v < 0 || v > maxHit) errs.push(`「${f.label}」は 0〜${maxHit} の整数で入力してください。`);
     }
   });
 
@@ -5207,8 +5289,8 @@ function validateInputsObj(m, srcInputs, isSimple) {
     (m.details || []).forEach(f => {
       const v = getNumFrom(srcInputs, f.id);
       if (v === null) return;
-      if (!Number.isInteger(v) || v < 0 || v > 25000) {
-        errs.push(`「${f.label}」は 0〜25,000 の整数で入力してください。`);
+      if (!Number.isInteger(v) || v < 0 || v > 15000) {
+        errs.push(`「${f.label}」は 0〜15,000 の整数で入力してください。`);
       }
     });
   }
@@ -5232,11 +5314,27 @@ function validateInputsObj(m, srcInputs, isSimple) {
   }
 
   if (gEff > 0) {
-    if (m.mode === 'juggler' || m.mode === 'custom_a') {
-      const b = Math.max(0, getNumFrom(srcInputs, 'big') || 0);
-      const r = Math.max(0, getNumFrom(srcInputs, 'reg') || 0);
+    if (!isSimple && diffVal !== null && Number.isInteger(diffVal) && diffVal < -3 * gEff) {
+      errs.push(`差枚数 (${diffVal > 0 ? '+' : ''}${diffVal.toLocaleString()}枚) が総回転数の物理的下限 (-${(3 * gEff).toLocaleString()}枚) を下回っています。`);
+    }
+    if (isAType) {
+      const bRaw = getNumFrom(srcInputs, 'big');
+      const rRaw = getNumFrom(srcInputs, 'reg');
+      const b = Math.max(0, bRaw || 0);
+      const r = Math.max(0, rRaw || 0);
+      if (b + r > 300) {
+        errs.push(`BIG＋REG合計 (${b + r}回) が上限 (300回) を超えています。`);
+      }
       if (b + r > gEff) {
         errs.push(`BIG＋REG合計 (${b + r}回) が総回転数 (${gEff}G) を超えています。`);
+      } else if (gEff >= 200 && (b + r) > gEff / 15) {
+        errs.push(`BIG＋REG合算 (1/${(gEff / (b + r)).toFixed(1)}) が異常値です（200G以上では1/15.0未満は計算できません）。`);
+      }
+      if (!isSimple && diffVal !== null && Number.isInteger(diffVal) && bRaw !== null && rRaw !== null) {
+        const maxADiff = b * 350 + r * 150 + 1000;
+        if (diffVal > maxADiff) {
+          errs.push(`差枚数 (+${diffVal.toLocaleString()}枚) がAタイプのボーナス獲得上限目安 (+${maxADiff.toLocaleString()}枚) を超えています。`);
+        }
       }
     } else {
       m.primary.forEach(f => {
@@ -5245,6 +5343,8 @@ function validateInputsObj(m, srcInputs, isSimple) {
         const v = getNumFrom(srcInputs, f.id);
         if (v !== null && v > gEff) {
           errs.push(`「${f.label}」(${v}回) が総回転数 (${gEff}G) を超えています。`);
+        } else if (v !== null && gEff >= 200 && v > gEff / 15) {
+          errs.push(`「${f.label}」(1/${(gEff / v).toFixed(1)}) が異常値です（200G以上では1/15.0未満は計算できません）。`);
         }
       });
     }
@@ -5273,6 +5373,10 @@ function validateInputsObj(m, srcInputs, isSimple) {
         }
       });
       if (m.mode === 'juggler') {
+        const grapeVal = getNumFrom(srcInputs, 'grape');
+        if (mgEff >= 50 && grapeVal !== null && grapeVal > mgEff / 2) {
+          errs.push(`ブドウ回数 (${grapeVal}回 / 1/${(mgEff / grapeVal).toFixed(2)}) が異常値です（50G以上では1/2.0未満は計算できません）。`);
+        }
         const sRaw = getNumFrom(srcInputs, 'soloReg');
         const cRaw = getNumFrom(srcInputs, 'cherReg');
         const sR = Math.max(0, sRaw || 0);
@@ -5284,6 +5388,13 @@ function validateInputsObj(m, srcInputs, isSimple) {
           errs.push(`自力REG内訳の合計 (${sR + cR}回) が総REG回数 (${totReg}回) を超えています。`);
         } else if (sRaw !== null && cRaw !== null && totReg !== null && gEff > mgEff && (totReg - (sR + cR)) > (gEff - mgEff)) {
           errs.push(`前任区間のREG回数 (${totReg - (sR + cR)}回) が前任回転数 (${gEff - mgEff}G) を超えています。`);
+        }
+      }
+      if (m.mode === 'tokyoghoul') {
+        const czHit = getNumFrom(srcInputs, 'czHit');
+        const rizeCz = getNumFrom(srcInputs, 'rizeCz');
+        if (czHit !== null && rizeCz !== null && rizeCz > czHit) {
+          errs.push(`上位CZ「大喰いの利世」(${rizeCz}回) がCZ合算回数 (${czHit}回) を超えています。`);
         }
       }
     }
@@ -5311,10 +5422,12 @@ function validateInputsObj(m, srcInputs, isSimple) {
 }
 
 function validateInputContradictions(m) {
-  return validateInputsObj(m, inputs, currentUiMode === 'simple');
+  const isSimple = currentUiMode === 'simple';
+  return [...collectBadDomInputs(m, 'in_', isSimple), ...validateInputsObj(m, inputs, isSimple)];
 }
 
 function getExtremeInputWarnings() {
+  const m = getMachine(currentMachineKey);
   const isSimple = currentUiMode === 'simple';
   const warns = [];
   const games = getNum('games');
@@ -5323,7 +5436,21 @@ function getExtremeInputWarnings() {
     const myGames = getNum('myGames');
     const diff = getNum('diff');
     if (myGames !== null && myGames > 12000) warns.push(`自力G数が ${Math.round(myGames).toLocaleString()}G と非常に大きいです（桁ミス確認）。`);
-    if (diff !== null && Math.abs(diff) > 30000) warns.push(`差枚数が ${diff > 0 ? '+' : ''}${Math.round(diff).toLocaleString()}枚 と極端です（桁ミス確認）。`);
+    if (diff !== null && Math.abs(diff) > 19000) warns.push(`差枚数が ${diff > 0 ? '+' : ''}${Math.round(diff).toLocaleString()}枚 とコンプリート上限目安(±19,000枚)を超えています（桁ミス確認）。`);
+  }
+  if (games !== null && games >= 500) {
+    if (m.mode === 'juggler' || m.mode === 'custom_a') {
+      const tot = (getNum('big') || 0) + (getNum('reg') || 0);
+      if (tot > 0 && (games / tot) < 50) {
+        warns.push(`BIG+REG合算が 1/${(games / tot).toFixed(1)} と異常に軽いです（桁ミス確認）。`);
+      }
+    } else {
+      const f = m.primary.find(x => x.denom && REQUIRED_PRIMARY_IDS.includes(x.id));
+      const v = f ? getNum(f.id) : null;
+      if (v !== null && v > 0 && (games / v) < 50) {
+        warns.push(`「${f.label}」が 1/${(games / v).toFixed(1)} と異常に軽いです（連チャン総数の誤入力・桁ミス確認）。`);
+      }
+    }
   }
   return warns;
 }
@@ -5347,7 +5474,7 @@ function checkBeforeSend(m) {
   return true;
 }
 
-function recalc(shouldRunMc) {
+function recalc(shouldRunMc, skipSave = false) {
   const m = getMachine(currentMachineKey);
   const isSimple = currentUiMode === 'simple';
   syncPrimaryGridLayout(m);
@@ -5409,7 +5536,7 @@ function recalc(shouldRunMc) {
     if (document.getElementById('oneHandModal').classList.contains('open')) {
       renderOneHandCounterBody();
     }
-    saveDraft();
+    if (!skipSave) saveDraft();
     return;
   }
 
@@ -5434,6 +5561,12 @@ function recalc(shouldRunMc) {
 
   const extremeWarns = getExtremeInputWarnings();
   let alerts = extremeWarns.map(msg => `<div class="alert warn"><strong>桁ミス注意:</strong> ${escapeHtml(msg)}</div>`);
+  if (!isSimple && m.mode === 'juggler' && games > 0 && !(myGames > 0 && getNum('grape') !== null)) {
+    const bV = getNum('big'), rV = getNum('reg'), dV = getNum('diff');
+    if (bV !== null && rV !== null && dV !== null && !estimateJugglerGrape(m, games, bV, rV, dV, getCherryAccuracy())) {
+      alerts.push('<div class="alert warn"><strong>逆算ブドウ範囲外:</strong> 入力された差枚数・BIG/REG回数から逆算されるブドウ回数が範囲外のため、逆算ブドウは計算から除外しています（差枚・BIG/REGの入力値を確認してください）。</div>');
+    }
+  }
 
   if (!isSimple) {
     if (games <= 0 && myGames <= 0 && !hasRateInput) {
@@ -5540,7 +5673,7 @@ function recalc(shouldRunMc) {
   if (document.getElementById('oneHandModal').classList.contains('open')) {
     renderOneHandCounterBody();
   }
-  saveDraft();
+  if (!skipSave) saveDraft();
 }
 
 function updateOcWakeUI() {
@@ -5601,6 +5734,7 @@ document.addEventListener('visibilitychange', () => {
 
 function openOneHandCounter() {
   ocMinusMode = false;
+  ocTapHistory = [];
   updateOcMinusUI();
   updateOcRegLinkUI();
   updateOcWakeUI();
@@ -5640,10 +5774,38 @@ function updateOcRegLinkUI() {
 
 function updateOcMinusUI() {
   const btn = document.getElementById('ocMinusToggle');
-  const hint = document.getElementById('ocModeHint');
   btn.classList.toggle('active', ocMinusMode);
   btn.textContent = ocMinusMode ? '修正(-1): ON' : '修正(-1): OFF';
-  hint.textContent = ocMinusMode ? 'タップで -1 減算します' : 'タップで +1 カウント';
+}
+
+function updateOcUndoUI() {
+  const btn = document.getElementById('ocUndoBtn');
+  if (!btn) return;
+  if (ocTapHistory.length === 0) {
+    btn.disabled = true;
+    btn.textContent = '1手戻す';
+  } else {
+    const last = ocTapHistory[ocTapHistory.length - 1];
+    btn.disabled = false;
+    btn.textContent = `1手戻す(${last.label})`;
+  }
+}
+
+function undoOcTap() {
+  if (ocTapHistory.length === 0) return;
+  const last = ocTapHistory.pop();
+  inputs[last.id] = last.prevVal;
+  const el = document.getElementById('in_' + last.id);
+  if (el) el.value = last.prevVal;
+  if (last.linkedReg) {
+    inputs.reg = last.prevReg;
+    const regEl = document.getElementById('in_reg');
+    if (regEl) regEl.value = last.prevReg;
+  }
+  markActiveSlotTouched();
+  recalc(false);
+  updateOcUndoUI();
+  showToast(`「${last.label}」の${last.delta > 0 ? '+1' : '-1'}を取り消しました`);
 }
 
 function onOcTotalGamesInput(val) {
@@ -5656,7 +5818,7 @@ function onOcTotalGamesInput(val) {
 
 function addOcTotalGames(delta) {
   const cur = Number(inputs.games) || 0;
-  const next = Math.max(0, cur + delta);
+  const next = Math.max(0, Math.min(15000, cur + delta));
   inputs.games = String(next);
   markActiveSlotTouched();
   const mainEl = document.getElementById('in_games');
@@ -5676,7 +5838,7 @@ function onOcMyGamesInput(val) {
 
 function addOcMyGames(delta) {
   const cur = Number(inputs.myGames) || 0;
-  const next = Math.max(0, cur + delta);
+  const next = Math.max(0, Math.min(15000, cur + delta));
   inputs.myGames = String(next);
   markActiveSlotTouched();
   const mainEl = document.getElementById('in_myGames');
@@ -5688,20 +5850,38 @@ function addOcMyGames(delta) {
 
 function tapOcPad(id) {
   const delta = ocMinusMode ? -1 : 1;
+  const prevRaw = inputs[id] !== undefined ? String(inputs[id]) : '';
   const prevVal = Number(inputs[id]) || 0;
   if (delta < 0 && prevVal <= 0) return;
 
   const m = getMachine(currentMachineKey);
   const shouldLinkReg = (m.mode === 'juggler' && ocRegLinkMode && (id === 'soloReg' || id === 'cherReg'));
 
-  const nextVal = Math.max(0, prevVal + delta);
+  const padCap = (id === 'big' || id === 'reg' || id === 'soloReg' || id === 'cherReg') ? 200 : 15000;
+  const nextVal = Math.max(0, Math.min(padCap, prevVal + delta));
+  const prevRegRaw = inputs.reg !== undefined ? String(inputs.reg) : '';
+  const prevReg = Number(inputs.reg) || 0;
+  const nextReg = shouldLinkReg ? Math.max(0, Math.min(200, prevReg + delta)) : prevReg;
+  if (nextVal === prevVal && (!shouldLinkReg || nextReg === prevReg)) return;
+
+  const lblMap = { big: '総BIG', reg: '総REG' };
+  const detF = (m.details || []).find(f => f.id === id);
+  const padLbl = lblMap[id] || (detF ? detF.label.replace(/\(推定値\)|回数/g, '').trim() : id);
+  ocTapHistory.push({
+    id,
+    prevVal: prevRaw,
+    linkedReg: shouldLinkReg && nextReg !== prevReg,
+    prevReg: prevRegRaw,
+    label: padLbl,
+    delta
+  });
+  if (ocTapHistory.length > 20) ocTapHistory.shift();
+
   inputs[id] = String(nextVal);
   const el = document.getElementById('in_' + id);
   if (el) el.value = nextVal;
 
   if (shouldLinkReg) {
-    const prevReg = Number(inputs.reg) || 0;
-    const nextReg = Math.max(0, prevReg + delta);
     inputs.reg = String(nextReg);
     const regEl = document.getElementById('in_reg');
     if (regEl) regEl.value = nextReg;
@@ -5721,6 +5901,7 @@ function renderOneHandCounterBody() {
   document.getElementById('ocTitle').textContent = `片手カウンター｜${m.name} (${disp})`;
   updateOcRegLinkUI();
   updateOcWakeUI();
+  updateOcUndoUI();
 
   if (s) {
     document.getElementById('ocHigh4').textContent = (s.p4plus * 100).toFixed(1) + '%';
@@ -5934,7 +6115,7 @@ function renderOcrEstInputFields(m) {
     const full = (idx === 0 && fields.length % 2 === 1) ? 'style="grid-column:1/-1;"' : '';
     return `<div class="field" ${full}>
       <label>${f.label}</label>
-      <input type="number" id="ocrIn_${f.id}" inputmode="numeric" min="0" max="25000" placeholder="${f.placeholder || '0'}" value="${ocrEstTempInputs[f.id] ?? ''}" oninput="onOcrEstInput('${f.id}', this.value)">
+      <input type="number" id="ocrIn_${f.id}" inputmode="numeric" min="0" max="${f.id === 'games' ? 15000 : ((m.mode === 'juggler' || m.mode === 'custom_a') ? 200 : 300)}" placeholder="${f.placeholder || '0'}" value="${ocrEstTempInputs[f.id] ?? ''}" oninput="onOcrEstInput('${f.id}', this.value)">
     </div>`;
   }).join('');
 }
@@ -6037,38 +6218,12 @@ function recalcOcrEst() {
   const errEl = document.getElementById('ocrEstErr');
   const games = getNumFrom(ocrEstTempInputs, 'games') || 0;
 
-  let errMsg = '';
-  for (const f of fields) {
-    const v = getNumFrom(ocrEstTempInputs, f.id);
-    if (v !== null && (!Number.isInteger(v) || v < 0 || v > 25000)) {
-      errMsg = `「${f.label}」は 0〜25,000 の整数で入力してください。`;
-      break;
-    }
-  }
-  if (!errMsg && games === 0) {
-    const hasHit = fields.some(f => f.id !== 'games' && (getNumFrom(ocrEstTempInputs, f.id) || 0) > 0);
-    if (hasHit) errMsg = '総回転数が0Gのまま当たり回数が入力されています。';
-  }
-  if (!errMsg && games > 0) {
-    if (m.mode === 'juggler' || m.mode === 'custom_a') {
-      const b = getNumFrom(ocrEstTempInputs, 'big') || 0;
-      const r = getNumFrom(ocrEstTempInputs, 'reg') || 0;
-      if (b + r > games) errMsg = `BIG＋REG合計 (${b + r}) が総回転数 (${games}) を超えています。`;
-    } else {
-      for (const f of fields) {
-        if (f.id === 'games') continue;
-        const v = getNumFrom(ocrEstTempInputs, f.id);
-        if (v !== null && v > games) { errMsg = `「${f.label}」(${v}) が総回転数 (${games}) を超えています。`; break; }
-      }
-      if (!errMsg && m.mode === 'kabaneri') {
-        const b = getNumFrom(ocrEstTempInputs, 'bonus');
-        const st = getNumFrom(ocrEstTempInputs, 'stHit');
-        if (b !== null && st !== null && st > b) errMsg = 'ST回数がボーナス回数を超えています。';
-      }
-    }
-  }
-
-  errEl.innerHTML = errMsg ? `<div class="alert danger">${escapeHtml(errMsg)}</div>` : '';
+  const ocrErrs = [
+    ...collectBadDomInputs(m, 'ocrIn_', false),
+    ...validateInputsObj(m, ocrEstTempInputs, false)
+  ];
+  const errMsg = ocrErrs.length > 0 ? ocrErrs[0] : '';
+  errEl.innerHTML = ocrErrs.map(msg => `<div class="alert danger">${escapeHtml(msg)}</div>`).join('');
 
   if (errMsg || games <= 0) {
     document.getElementById('ocrEstP4').textContent = '-';
@@ -6101,9 +6256,9 @@ function recalcOcrEst() {
 
 function getShareUnitNumber() {
   const el = document.getElementById('shareUnitInput');
-  if (!el || el.value === '') return null;
+  if (!el || el.value === '' || (el.validity && el.validity.badInput)) return null;
   const n = Number(el.value);
-  return (!isNaN(n) && n >= 0) ? Math.round(n) : null;
+  return (isFinite(n) && Number.isInteger(n) && n >= 0 && n <= 99999) ? n : null;
 }
 
 function buildStatusShareUrl(unitOpt) {
@@ -6380,7 +6535,7 @@ function renderStatusShareCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v2.18.2 ｜ ベイズ推定による設定期待度', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v2.18.5 ｜ ベイズ推定による設定期待度', 38, H - 28);
 }
 
 function openShareStatusModal() {
@@ -6730,7 +6885,7 @@ function isValidCustomMachineSpec(item) {
   for (const f of item.primary) {
     if (f && f.denom) {
       if (!Array.isArray(f.denom) || f.denom.length !== n) return false;
-      if (f.denom.some(d => !isFinite(Number(d)) || Number(d) < 1.01 || Number(d) > 100000)) return false;
+      if (f.denom.some(d => !isFinite(Number(d)) || Number(d) < 10 || Number(d) > 100000)) return false;
     }
   }
   if (item.mode === 'custom_a') {
@@ -6787,11 +6942,11 @@ function saveCustomMachine() {
 
   let primary = [];
   if (type === 'a') {
-    const big = readGridNums('cm_big', stages, 1.01, 100000);
-    const reg = readGridNums('cm_reg', stages, 1.01, 100000);
+    const big = readGridNums('cm_big', stages, 10, 100000);
+    const reg = readGridNums('cm_reg', stages, 10, 100000);
     if (!big || !reg) {
-      const fId = !big ? findFirstInvalidGridId('cm_big', stages, 1.01, 100000) : findFirstInvalidGridId('cm_reg', stages, 1.01, 100000);
-      showFormError('customModalError', '全設定のBIG・REG確率分母を 1.01〜100,000 の範囲で入力してください', fId);
+      const fId = !big ? findFirstInvalidGridId('cm_big', stages, 10, 100000) : findFirstInvalidGridId('cm_reg', stages, 10, 100000);
+      showFormError('customModalError', '全設定のBIG・REG確率分母を 10〜100,000 の範囲で入力してください', fId);
       return;
     }
     for (let i = 0; i < stages.length; i++) {
@@ -6806,8 +6961,8 @@ function saveCustomMachine() {
       { id: 'reg', label: 'REG回数', denom: reg, placeholder: '0' }
     ];
   } else {
-    const at = readGridNums('cm_at', stages, 1.01, 100000);
-    if (!at) { showFormError('customModalError', '全設定の初当り確率分母を 1.01 以上で入力してください', findFirstInvalidGridId('cm_at', stages, 1.01, 100000)); return; }
+    const at = readGridNums('cm_at', stages, 10, 100000);
+    if (!at) { showFormError('customModalError', '全設定の初当り確率分母を 10〜100,000 の範囲で入力してください', findFirstInvalidGridId('cm_at', stages, 10, 100000)); return; }
     primary = [
       { id: 'games', label: '通常時 総回転数 (G)', placeholder: '例: 3500' },
       { id: 'atHit', label: '初当り回数', denom: at, placeholder: '0' }
@@ -7029,6 +7184,39 @@ document.addEventListener('keydown', (e) => {
   for (const [id, fn] of order) {
     const el = document.getElementById(id);
     if (el && el.classList.contains('open')) { fn(); break; }
+  }
+});
+
+function clearCrossTabSyncBanner() {
+  const el = document.getElementById('syncAlertBanner');
+  if (el) el.innerHTML = '';
+}
+function showCrossTabSyncBanner() {
+  const el = document.getElementById('syncAlertBanner');
+  if (!el) return;
+  el.innerHTML = `<div class="alert warn alert-dismissible">
+    <div class="alert-body" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+      <span><strong>別タブで更新されました:</strong> このまま操作すると別タブの変更を上書きする可能性があります。</span>
+      <button type="button" class="small primary" onclick="reloadFromCrossTabSync()">最新を読み込む</button>
+    </div>
+    <button type="button" class="alert-close" title="閉じる" onclick="clearCrossTabSyncBanner()">×</button>
+  </div>`;
+}
+function reloadFromCrossTabSync() {
+  ocTapHistory = [];
+  loadFavMachines();
+  loadCustomMachines();
+  loadDraft();
+  updateMachineTriggerUI();
+  renderMachineUI();
+  syncAtSimInputsFromState();
+  recalc(currentUiMode === 'detail', true);
+  clearCrossTabSyncBanner();
+  showToast('別タブの最新データを読み込みました');
+}
+window.addEventListener('storage', (e) => {
+  if (e && (e.key === EST_STORAGE_KEY || e.key === CUSTOM_MACHINES_KEY)) {
+    showCrossTabSyncBanner();
   }
 });
 

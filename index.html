@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>狙い台予測分析ツール v2.18.2</title>
+<title>狙い台予測分析ツール v2.18.5</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -576,7 +576,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析</h1>
-      <span class="ver-badge">v2.18.2</span>
+      <span class="ver-badge">v2.18.5</span>
     </div>
     <div class="header-right">
       <button type="button" class="small primary" onclick="openDataModal()">データ管理</button>
@@ -591,6 +591,7 @@
 </header>
 
 <div class="container">
+  <div id="syncAlertBanner"></div>
   <div id="backupAlertArea"></div>
   <div id="handoffBanner"></div>
 
@@ -713,21 +714,21 @@
         </div>
         <div class="field" id="field_games" data-fid="g">
           <label>総回転数 (G)</label>
-          <input type="number" id="inGames" inputmode="numeric" min="0" max="25000" placeholder="例: 6500">
+          <input type="number" id="inGames" inputmode="numeric" min="1" max="15000" placeholder="例: 6500">
         </div>
         <div class="field" id="field_big" data-fid="b">
           <label id="lblBig">BIG回数</label>
-          <input type="number" id="inBig" inputmode="numeric" min="0" max="25000" placeholder="0">
+          <input type="number" id="inBig" inputmode="numeric" min="0" max="300" placeholder="0">
         </div>
         <div class="field" id="field_reg" data-fid="r">
           <label id="lblReg">REG回数</label>
-          <input type="number" id="inReg" inputmode="numeric" min="0" max="25000" placeholder="0">
+          <input type="number" id="inReg" inputmode="numeric" min="0" max="500" placeholder="0">
         </div>
         <div class="field" id="field_diff" data-fid="d">
           <label>差枚数</label>
           <div class="sign-input-row">
             <button type="button" class="sign-toggle-btn" title="プラス・マイナス反転" onclick="toggleIndexDiffSign()">±</button>
-            <input type="number" id="inDiff" inputmode="numeric" min="-50000" max="100000" placeholder="例: 1500">
+            <input type="number" id="inDiff" inputmode="numeric" min="-25000" max="25000" placeholder="例: 1500">
           </div>
         </div>
       </div>
@@ -1045,7 +1046,7 @@
 </div>
 
 <footer>
-  狙い台予測分析ツール v2.18.2 ｜ データは端末ブラウザ内（localStorage）に保存されます
+  狙い台予測分析ツール v2.18.5 ｜ データは端末ブラウザ内（localStorage）に保存されます
 </footer>
 
 <!-- 機種ピッカーモーダル -->
@@ -1212,7 +1213,7 @@
     <div class="form-grid" id="newMachDiffFields" style="display:none;">
       <div class="field">
         <label>高挙動 差枚基準 (+枚以上)</label>
-        <input type="number" id="newMachDiff" inputmode="numeric" min="-50000" max="50000" value="1500">
+        <input type="number" id="newMachDiff" inputmode="numeric" min="-25000" max="25000" value="1500">
       </div>
       <div class="field">
         <label>不発AT 初当り基準 (1/X以下)</label>
@@ -1247,6 +1248,7 @@
       </label>
     </div>
     <div style="font-size:11px;color:var(--muted);">※祝日・新台入替日は自動判定されないため、該当日は日区分から手動変更してください。</div>
+    <div id="specialRuleError" class="form-error-box" role="alert"></div>
     <div class="btn-row">
       <button type="button" class="primary" onclick="saveSpecialRule()">ルールを保存</button>
     </div>
@@ -1711,7 +1713,7 @@ function isValidCustomMachineSpecForBundle(item) {
   for (const f of item.primary) {
     if (f && f.denom) {
       if (!Array.isArray(f.denom) || f.denom.length !== n) return false;
-      if (f.denom.some(d => !isFinite(Number(d)) || Number(d) < 1.01 || Number(d) > 100000)) return false;
+      if (f.denom.some(d => !isFinite(Number(d)) || Number(d) < 10 || Number(d) > 100000)) return false;
     }
   }
   if (item.mode === 'custom_a') {
@@ -1832,13 +1834,20 @@ function sanitizeRecord(r, machineMapOpt) {
   const diff = (r.diff === '' || r.diff === null || r.diff === undefined) ? 0 : Number(r.diff);
   if (!isFinite(unit) || !isFinite(games) || !isFinite(big) || !isFinite(reg) || !isFinite(diff)) return null;
   const u = Math.round(unit), g = Math.round(games), b = Math.round(big), rg = Math.round(reg), d = Math.round(diff);
-  if (u < 0 || u > 99999 || g < 0 || g > 25000 || b < 0 || b > 25000 || rg < 0 || rg > 25000 || d < -50000 || d > 100000) {
+  if (u < 0 || u > 99999 || g <= 0 || g > 15000 || b < 0 || b > 300 || rg < 0 || rg > 500 || d < -25000 || d > 25000) {
     return null;
   }
-  if (g === 0 && (b > 0 || rg > 0 || d !== 0)) return null;
-  if (g > 0 && (b > g || rg > g)) return null;
+  if (b > g || rg > g) return null;
+  if (d < -3 * g) return null;
   const machObj = machineMapOpt ? machineMapOpt[String(r.machineId)] : null;
-  if (machObj && machObj.ruleType === 'comb' && g > 0 && (b + rg) > g) return null;
+  if (machObj && machObj.ruleType === 'comb') {
+    if (b > 200 || rg > 200 || (b + rg) > 300 || (b + rg) > g) return null;
+    if (g >= 200 && (b + rg) > g / 15) return null;
+    if (d > b * 350 + rg * 150 + 1000) return null;
+  } else if (machObj && machObj.ruleType === 'diff') {
+    if (/カバネリ/.test(machObj.name || '') && rg > b) return null;
+    if (g >= 200 && b > g / 15) return null;
+  }
   return {
     id: sanitizeSafeId(r.id, 'rec'),
     storeId: sanitizeSafeId(r.storeId, 's'),
@@ -2091,7 +2100,14 @@ function updateMachineInfoLink() {
   }
 }
 
-function onStoreOrMachineChange() {
+function onStoreOrMachineChange(skipEditConfirm) {
+  if (editingRecordId && !skipEditConfirm) {
+    if (!confirm('編集中の台データがあります。変更を破棄して店舗・機種を切り替えますか？')) {
+      const sSel = document.getElementById('storeSelect');
+      if (sSel && state.lastStoreId) sSel.value = state.lastStoreId;
+      return;
+    }
+  }
   if (editingRecordId) cancelEditRecord();
   clearFormError('manualFormError');
   state.lastStoreId = getCurrentStoreId();
@@ -2231,9 +2247,13 @@ function toggleFavMachineByIdx(idx, e) {
 }
 
 function selectMachineFromPicker(mid) {
-  state.lastMachineId = mid;
   closeMachinePicker();
-  onStoreOrMachineChange();
+  if (mid === state.lastMachineId) return;
+  if (editingRecordId) {
+    if (!confirm('編集中の台データがあります。変更を破棄して機種を切り替えますか？')) return;
+  }
+  state.lastMachineId = mid;
+  onStoreOrMachineChange(true);
 }
 
 // === 機種データ統合モーダル ===
@@ -2648,6 +2668,16 @@ function confirmAddMachine() {
   const dup = state.machines.find(m => normStr(m.name) === normStr(name));
   if (dup) { showFormError('addMachineError', `同名機種「${dup.name}」がすでに登録されています（二重登録防止）。`, 'newMachName'); return; }
 
+  const checkBadNum = (id, lbl) => {
+    const el = document.getElementById(id);
+    if (el && el.validity && el.validity.badInput) {
+      showFormError('addMachineError', `${lbl}に不正な文字が含まれています`, id);
+      return true;
+    }
+    return false;
+  };
+  if (checkBadNum('newMachMinG', '最低回転数')) return;
+
   const ruleType = document.getElementById('newMachRule').value;
   const minGStr = document.getElementById('newMachMinG').value.trim();
   const minG = Number(minGStr);
@@ -2658,6 +2688,7 @@ function confirmAddMachine() {
 
   let combTh = 135, regTh = 300, diffTh = 1500, firstTh = 300;
   if (ruleType === 'comb') {
+    if (checkBadNum('newMachComb', '合算基準') || checkBadNum('newMachReg', 'REG基準')) return;
     const combStr = document.getElementById('newMachComb').value.trim();
     const regStr = document.getElementById('newMachReg').value.trim();
     combTh = Number(combStr);
@@ -2670,13 +2701,18 @@ function confirmAddMachine() {
       showFormError('addMachineError', '高挙動 REG基準は 0（指定なし）または 100〜1,500 の数値で入力してください', 'newMachReg');
       return;
     }
+    if (regTh > 0 && regTh < combTh) {
+      showFormError('addMachineError', `REG基準 (1/${regTh}) は合算基準 (1/${combTh}) 以上の分母にしてください`, 'newMachReg');
+      return;
+    }
   } else {
+    if (checkBadNum('newMachDiff', '差枚基準') || checkBadNum('newMachFirst', '初当り基準')) return;
     const diffStr = document.getElementById('newMachDiff').value.trim();
     const firstStr = document.getElementById('newMachFirst').value.trim();
     diffTh = Number(diffStr);
     firstTh = firstStr === '' ? 0 : Number(firstStr);
-    if (diffStr === '' || !Number.isInteger(diffTh) || diffTh < -50000 || diffTh > 50000) {
-      showFormError('addMachineError', '高挙動 差枚基準は -50,000〜+50,000 の整数で入力してください', 'newMachDiff');
+    if (diffStr === '' || !Number.isInteger(diffTh) || diffTh < -25000 || diffTh > 25000) {
+      showFormError('addMachineError', '高挙動 差枚基準は -25,000〜+25,000 の整数で入力してください', 'newMachDiff');
       return;
     }
     if (!isFinite(firstTh) || (firstTh !== 0 && (firstTh < 50 || firstTh > 2000))) {
@@ -2771,6 +2807,7 @@ function applyAutoDayType(dateElId, selectElId, hintElId) {
 }
 
 function openSpecialRuleModal() {
+  clearFormError('specialRuleError');
   const st = getCurrentStore();
   const r = getStoreRule(st.id);
   document.getElementById('srTitle').textContent = `特定日ルール｜${st.name}`;
@@ -2781,17 +2818,38 @@ function openSpecialRuleModal() {
   document.getElementById('specialRuleModal').classList.add('open');
 }
 function closeSpecialRuleModal() {
+  clearFormError('specialRuleError');
   document.getElementById('specialRuleModal').classList.remove('open');
 }
 function saveSpecialRule() {
+  clearFormError('specialRuleError');
   const st = getCurrentStore();
-  const parseNums = (str, min, max) => [...new Set(
-    String(str || '').replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
-      .split(/[,、\s]+/).map(x => Number(x)).filter(n => Number.isInteger(n) && n >= min && n <= max)
-  )].sort((a, b) => a - b);
+  const parseStrictNums = (raw, min, max, label, focusId) => {
+    const norm = String(raw || '').replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).trim();
+    if (!norm) return { ok: true, list: [] };
+    const tokens = norm.split(/[,、\s]+/).filter(Boolean);
+    const out = [];
+    for (const tk of tokens) {
+      if (!/^\d+$/.test(tk)) {
+        showFormError('specialRuleError', `${label}に不正な値「${tk}」が含まれています（${min}〜${max}の整数をカンマ区切りで入力）`, focusId);
+        return { ok: false, list: [] };
+      }
+      const n = Number(tk);
+      if (n < min || n > max) {
+        showFormError('specialRuleError', `${label}の「${tk}」は範囲外です（${min}〜${max}の整数で入力してください）`, focusId);
+        return { ok: false, list: [] };
+      }
+      out.push(n);
+    }
+    return { ok: true, list: [...new Set(out)].sort((a, b) => a - b) };
+  };
+  const dRes = parseStrictNums(document.getElementById('srLastDigits').value, 0, 9, '○のつく日', 'srLastDigits');
+  if (!dRes.ok) return;
+  const fRes = parseStrictNums(document.getElementById('srFixedDays').value, 1, 31, '毎月の固定日', 'srFixedDays');
+  if (!fRes.ok) return;
   state.specialRules[st.id] = {
-    lastDigits: parseNums(document.getElementById('srLastDigits').value, 0, 9),
-    fixedDays: parseNums(document.getElementById('srFixedDays').value, 1, 31),
+    lastDigits: dRes.list,
+    fixedDays: fRes.list,
     zoromeDay: document.getElementById('srZoromeDay').checked,
     zoromeMonthDay: document.getElementById('srZoromeMonthDay').checked
   };
@@ -2843,6 +2901,7 @@ function saveIslandConfig() {
       showFormError('islandModalError', '島範囲は1〜50区画の間で「101-106, 107-112」形式で入力してください', 'islandInput');
       return;
     }
+    const parsedRanges = [];
     for (const part of parts) {
       const m = part.match(/^(\d+)\s*[-~〜]\s*(\d+)$/);
       if (!m) {
@@ -2856,6 +2915,14 @@ function saveIslandConfig() {
       }
       if (Math.abs(b - a) > 200) {
         showFormError('islandModalError', `1つの島の範囲幅が広すぎます（200台以内にしてください：${part}）`, 'islandInput');
+        return;
+      }
+      parsedRanges.push([Math.min(a, b), Math.max(a, b), part]);
+    }
+    parsedRanges.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+    for (let i = 1; i < parsedRanges.length; i++) {
+      if (parsedRanges[i][0] <= parsedRanges[i - 1][1]) {
+        showFormError('islandModalError', `島範囲が重複しています（${parsedRanges[i - 1][2]} と ${parsedRanges[i][2]}）`, 'islandInput');
         return;
       }
     }
@@ -3105,12 +3172,12 @@ function setInputDateToday() {
 
 function validateRecordValues(unit, games, big, reg, diff, m) {
   if (!Number.isInteger(unit) || unit < 0 || unit > 99999) return '台番号は 0〜99,999 の整数で入力してください';
-  if (!Number.isInteger(games) || games < 0 || games > 25000) return '総回転数は 0〜25,000 の整数で入力してください';
-  if (!Number.isInteger(big) || big < 0 || big > 25000 || !Number.isInteger(reg) || reg < 0 || reg > 25000) {
-    return '当たり回数は 0〜25,000 の整数で入力してください';
+  if (!Number.isInteger(games) || games < 0 || games > 15000) return '総回転数は 1〜15,000 の整数で入力してください';
+  if (!Number.isInteger(big) || big < 0 || !Number.isInteger(reg) || reg < 0) {
+    return '当たり回数は 0 以上の整数で入力してください';
   }
-  if (!Number.isInteger(diff) || diff < -50000 || diff > 100000) {
-    return '差枚数は -50,000〜+100,000 の整数で入力してください';
+  if (!Number.isInteger(diff) || diff < -25000 || diff > 25000) {
+    return '差枚数は -25,000〜+25,000 の整数で入力してください';
   }
   if (games === 0 && (big > 0 || reg > 0)) {
     return '総回転数が0Gのまま当たり回数が入力されています';
@@ -3118,13 +3185,109 @@ function validateRecordValues(unit, games, big, reg, diff, m) {
   if (games === 0 && diff !== 0) {
     return '総回転数が0Gのまま差枚数が入力されています';
   }
-  if (m && m.ruleType === 'comb' && games > 0 && (big + reg) > games) {
-    return `BIG+REG (${big + reg}) が総回転数 (${games}G) を超えています`;
+  if (games === 0) {
+    return '総回転数は 1〜15,000 の整数で入力してください（0Gの空データは登録できません）';
   }
-  if (m && m.ruleType === 'diff' && games > 0 && (big > games || reg > games)) {
-    return `初当り/ST回数が総回転数 (${games}G) を超えています`;
+  if (diff < -3 * games) {
+    return `差枚数 (${fmtSign(diff, '枚')}) が総回転数の物理的下限 (${fmtSign(-3 * games, '枚')}) を下回っています`;
+  }
+  if (m && m.ruleType === 'comb') {
+    if (big > 200 || reg > 200) {
+      return 'AタイプのBIG・REG回数は 0〜200 の整数で入力してください';
+    }
+    if ((big + reg) > 300) {
+      return `BIG+REG合計 (${big + reg}回) が上限 (300回) を超えています`;
+    }
+    if ((big + reg) > games) {
+      return `BIG+REG (${big + reg}) が総回転数 (${games}G) を超えています`;
+    }
+    if (games >= 200 && (big + reg) > games / 15) {
+      return `BIG+REG合算 (1/${(games / (big + reg)).toFixed(1)}) が異常値です（200G以上では1/15.0未満は登録できません）`;
+    }
+    const maxADiff = big * 350 + reg * 150 + 1000;
+    if (diff > maxADiff) {
+      return `差枚数 (${fmtSign(diff, '枚')}) がAタイプのボーナス獲得上限目安 (${fmtSign(maxADiff, '枚')}) を超えています`;
+    }
+  } else {
+    if (big > 300) {
+      return 'AT機の初当り回数は 0〜300 の整数で入力してください';
+    }
+    if (reg > 500) {
+      return 'ST / RUSH回数は 0〜500 の整数で入力してください';
+    }
+    if (big > games || reg > games) {
+      return `初当り/ST回数が総回転数 (${games}G) を超えています`;
+    }
+    if (m && /カバネリ/.test(m.name || '') && reg > big) {
+      return `ST初当り回数 (${reg}) がボーナス初当り回数 (${big}) を超えています`;
+    }
+    if (games >= 200 && big > games / 15) {
+      return `初当り確率 (1/${(games / big).toFixed(1)}) が異常値です（200G以上では1/15.0未満は登録できません）`;
+    }
   }
   return null;
+}
+
+function getRecordWarnings(games, big, reg, diff, m) {
+  const warns = [];
+  if (games > 12000) warns.push(`総回転数が ${games.toLocaleString()}G と極端です（桁ミス確認）。`);
+  if (Math.abs(diff) > 19000) warns.push(`差枚数が ${fmtSign(diff, '枚')} とコンプリート上限目安(±19,000枚)を超えています（桁ミス確認）。`);
+  if (m && m.ruleType === 'comb' && games >= 500 && (big + reg) > 0 && (games / (big + reg)) < 50) {
+    warns.push(`BIG+REG合算が 1/${(games / (big + reg)).toFixed(1)} と異常に軽いです（桁ミス確認）。`);
+  } else if (m && m.ruleType === 'diff' && games >= 500 && big > 0 && (games / big) < 50) {
+    warns.push(`初当り確率が 1/${(games / big).toFixed(1)} と異常に軽いです（連チャン総数の誤入力・桁ミス確認）。`);
+  }
+  return warns;
+}
+
+function getFirstBadNumberInput(idLabelPairs) {
+  for (const [id, lbl] of idLabelPairs) {
+    const el = document.getElementById(id);
+    if (el && el.validity && el.validity.badInput) {
+      return { id, msg: `${lbl}に不正な文字が含まれています` };
+    }
+  }
+  return null;
+}
+
+function validateManualFormLive() {
+  const m = getCurrentMachine();
+  const bad = getFirstBadNumberInput([
+    ['inUnit', '台番号'], ['inGames', '総回転数'], ['inBig', m && m.ruleType === 'diff' ? '初当り回数' : 'BIG回数'],
+    ['inReg', m && m.ruleType === 'diff' ? 'ST/RUSH回数' : 'REG回数'], ['inDiff', '差枚数']
+  ]);
+  if (bad) {
+    showFormError('manualFormError', bad.msg, null);
+    return;
+  }
+  const uRaw = document.getElementById('inUnit').value.trim();
+  const gRaw = document.getElementById('inGames').value.trim();
+  const bRaw = document.getElementById('inBig').value.trim();
+  const rRaw = document.getElementById('inReg').value.trim();
+  const dRaw = document.getElementById('inDiff').value.trim();
+  if (uRaw === '' && gRaw === '' && bRaw === '' && rRaw === '' && dRaw === '') {
+    clearFormError('manualFormError');
+    return;
+  }
+  if (uRaw !== '') {
+    const uNum = Number(uRaw);
+    if (!Number.isInteger(uNum) || uNum < 0 || uNum > 99999) {
+      showFormError('manualFormError', '台番号は 0〜99,999 の整数で入力してください', null);
+      return;
+    }
+  }
+  if (gRaw === '' && bRaw === '' && rRaw === '' && dRaw === '') {
+    clearFormError('manualFormError');
+    return;
+  }
+  const unit = uRaw === '' ? 0 : Number(uRaw);
+  const games = gRaw === '' ? 0 : Number(gRaw);
+  const big = bRaw === '' ? 0 : Number(bRaw);
+  const reg = rRaw === '' ? 0 : Number(rRaw);
+  const diff = dRaw === '' ? 0 : Number(dRaw);
+  const err = validateRecordValues(unit, games, big, reg, diff, m);
+  if (err) showFormError('manualFormError', err, null);
+  else clearFormError('manualFormError');
 }
 
 function toggleIndexDiffSign() {
@@ -3150,6 +3313,12 @@ function saveManualRecord(forceNextUnit) {
   const dayType = document.getElementById('inDayType').value;
   if (!isValidRealDateStr(date)) { showFormError('manualFormError', '稼働日を実在する日付（2000〜2099年）で入力してください', 'inDate'); return; }
 
+  const bad = getFirstBadNumberInput([
+    ['inUnit', '台番号'], ['inGames', '総回転数'], ['inBig', m && m.ruleType === 'diff' ? '初当り回数' : 'BIG回数'],
+    ['inReg', m && m.ruleType === 'diff' ? 'ST/RUSH回数' : 'REG回数'], ['inDiff', '差枚数']
+  ]);
+  if (bad) { showFormError('manualFormError', bad.msg, bad.id); return; }
+
   const unitRaw = document.getElementById('inUnit').value.trim();
   if (unitRaw === '') { showFormError('manualFormError', '台番号を入力してください', 'inUnit'); return; }
   const parseOptInt = (id) => {
@@ -3169,6 +3338,7 @@ function saveManualRecord(forceNextUnit) {
     let focusId = 'inGames';
     if (err.includes('台番号')) focusId = 'inUnit';
     else if (err.includes('差枚')) focusId = 'inDiff';
+    else if (err.includes('ST')) focusId = 'inReg';
     else if (err.includes('当たり') || err.includes('BIG') || err.includes('初当り')) focusId = 'inBig';
     showFormError('manualFormError', err, focusId);
     return;
@@ -3176,8 +3346,7 @@ function saveManualRecord(forceNextUnit) {
 
   const warns = [];
   if (date > todayStr()) warns.push(`稼働日 (${date}) が未来日です。`);
-  if (games > 12000) warns.push(`総回転数が ${games.toLocaleString()}G と極端です（桁ミス確認）。`);
-  if (Math.abs(diff) > 30000) warns.push(`差枚数が ${fmtSign(diff, '枚')} と極端です（桁ミス確認）。`);
+  warns.push(...getRecordWarnings(games, big, reg, diff, m));
   if (warns.length > 0 && !confirm('以下の確認事項があります。このまま登録しますか？\n・' + warns.join('\n・'))) return;
 
   const wasEditing = !!editingRecordId;
@@ -3301,6 +3470,12 @@ function reassignRecordMachine(recId, newMachineId) {
   const r = state.records.find(x => x.id === recId);
   const dstM = state.machines.find(m => m.id === newMachineId);
   if (!r || !dstM || r.machineId === newMachineId) return;
+
+  const vErr = validateRecordValues(r.unit, r.games, r.big, r.reg, r.diff, dstM);
+  if (vErr) {
+    alert(`移動先「${dstM.name}」のルールと数値が矛盾するため移動できません。\n理由: ${vErr}`);
+    return;
+  }
 
   const dupIdx = state.records.findIndex(x => x.id !== recId && x.storeId === r.storeId && x.machineId === newMachineId && x.date === r.date && x.unit === r.unit);
   if (dupIdx >= 0) {
@@ -3428,55 +3603,100 @@ function parseBulkLines(text, fmt, mixedMode) {
     let clean = trimmed.replace(/1\s*\/\s*\d+(?:\.\d+)?/g, ' ');
     clean = clean.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
       .replace(/[－−ー]/g, '-').replace(/[＋]/g, '+').replace(/,/g, '');
-    const nums = (clean.match(/[+-]?\d+/g) || []).map(Number);
+    const nums = (clean.match(/[+-]?\d+(?:\.\d+)?/g) || []).map(Number);
     if (nums.length < 3) return;
     let unit = 0, games = 0, big = 0, reg = 0, diff = 0;
     if (fmt === 'site7') {
-      unit = Math.abs(nums[0]);
-      big = nums[1] || 0;
-      reg = nums[2] || 0;
-      games = nums[3] || 0;
-      diff = nums[4] || 0;
+      unit = nums[0];
+      big = nums[1] !== undefined ? nums[1] : 0;
+      reg = nums[2] !== undefined ? nums[2] : 0;
+      games = nums[3] !== undefined ? nums[3] : 0;
+      diff = nums[4] !== undefined ? nums[4] : 0;
     } else if (fmt === 'at_simple') {
-      unit = Math.abs(nums[0]);
-      games = nums[1] || 0;
-      big = nums[2] || 0;
+      unit = nums[0];
+      games = nums[1] !== undefined ? nums[1] : 0;
+      big = nums[2] !== undefined ? nums[2] : 0;
       reg = 0;
-      diff = nums[3] || 0;
+      diff = nums[3] !== undefined ? nums[3] : 0;
     } else {
-      unit = Math.abs(nums[0]);
-      games = nums[1] || 0;
-      big = nums[2] || 0;
-      reg = nums[3] || 0;
-      diff = nums[4] || 0;
+      unit = nums[0];
+      games = nums[1] !== undefined ? nums[1] : 0;
+      big = nums[2] !== undefined ? nums[2] : 0;
+      reg = nums[3] !== undefined ? nums[3] : 0;
+      diff = nums[4] !== undefined ? nums[4] : 0;
     }
     const mid = mixedMode ? detectMachineIdFromLine(trimmed, curMid) : curMid;
     const m = state.machines.find(x => x.id === mid) || getCurrentMachine();
     const err = validateRecordValues(unit, games, big, reg, diff, m);
-    rows.push({ checked: true, machineId: mid, unit, games, big, reg, diff, err });
+    rows.push({ checked: true, machineId: mid, unit, games, big, reg, diff, err, badFields: {} });
   });
   return rows;
+}
+
+function getBulkBatchDupKeys() {
+  const cntMap = {};
+  bulkParsedRows.forEach(r => {
+    if (!r.checked || !Number.isInteger(r.unit)) return;
+    const k = `${r.machineId}_${r.unit}`;
+    cntMap[k] = (cntMap[k] || 0) + 1;
+  });
+  return new Set(Object.keys(cntMap).filter(k => cntMap[k] >= 2));
+}
+
+function updateBulkPreviewStatuses() {
+  const dupKeySet = getBulkBatchDupKeys();
+  const hasErr = bulkParsedRows.some(r => r.checked && !!r.err);
+  const dupNote = dupKeySet.size > 0 ? `／<strong style="color:#fbbf24;">同一バッチ内重複 ${dupKeySet.size}組あり</strong>` : '';
+  const headEl = document.getElementById('bulkPreviewHeader');
+  if (headEl) {
+    headEl.innerHTML = `解析結果: ${bulkParsedRows.length}台（直接修正・チェック解除可${hasErr ? '／赤行の矛盾を修正してください' : ''}${dupNote}）`;
+  }
+  bulkParsedRows.forEach((r, idx) => {
+    const td = document.getElementById('bulkRowStatus_' + idx);
+    if (!td) return;
+    const isDup = r.checked && Number.isInteger(r.unit) && dupKeySet.has(`${r.machineId}_${r.unit}`);
+    td.innerHTML = r.err
+      ? `<span class="badge low">${escapeHtml(r.err)}</span>`
+      : (isDup ? '<span class="badge unfired">バッチ重複</span>' : '<span class="badge high">OK</span>');
+  });
+  updateBulkCommitButtonState();
 }
 
 function revalidateBulkRow(idx) {
   const r = bulkParsedRows[idx];
   if (!r) return;
-  const m = state.machines.find(x => x.id === r.machineId) || getCurrentMachine();
-  r.err = validateRecordValues(r.unit, r.games, r.big, r.reg, r.diff, m);
-  renderBulkPreviewTable();
+  const badMsgs = r.badFields ? Object.values(r.badFields).filter(Boolean) : [];
+  if (badMsgs.length > 0) {
+    r.err = badMsgs[0];
+  } else {
+    const m = state.machines.find(x => x.id === r.machineId) || getCurrentMachine();
+    r.err = validateRecordValues(r.unit, r.games, r.big, r.reg, r.diff, m);
+  }
+  updateBulkPreviewStatuses();
 }
 
-function setBulkRowField(idx, field, rawVal) {
+function setBulkRowField(idx, field, rawVal, inputEl) {
   const r = bulkParsedRows[idx];
   if (!r) return;
+  if (!r.badFields) r.badFields = {};
   if (field === 'checked') {
     r.checked = !!rawVal;
-    updateBulkCommitButtonState();
+    updateBulkPreviewStatuses();
     return;
   }
   if (field === 'machineId') {
     r.machineId = String(rawVal);
   } else {
+    if (inputEl && inputEl.validity && inputEl.validity.badInput) {
+      const lbls = { unit: '台番号', games: '総回転数', big: 'BIG/初当り', reg: 'REG/ST', diff: '差枚数' };
+      r[field] = NaN;
+      r.badFields[field] = `${lbls[field] || field}に不正な文字が含まれています`;
+      inputEl.classList.add('input-err');
+      revalidateBulkRow(idx);
+      return;
+    }
+    delete r.badFields[field];
+    if (inputEl) inputEl.classList.remove('input-err');
     const s = String(rawVal ?? '').trim();
     if (s === '') r[field] = (field === 'unit') ? NaN : 0;
     else r[field] = Number(s);
@@ -3499,10 +3719,8 @@ function renderBulkPreviewTable() {
     updateBulkCommitButtonState();
     return;
   }
-  const hasErr = bulkParsedRows.some(r => r.checked && !!r.err);
-  updateBulkCommitButtonState();
   area.innerHTML = `
-    <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">解析結果: ${bulkParsedRows.length}台（直接修正・チェック解除可${hasErr ? '／赤行の矛盾を修正してください' : ''}）</div>
+    <div id="bulkPreviewHeader" style="font-size:11px;color:var(--muted);margin-bottom:4px;"></div>
     <div class="table-wrap" style="max-height:220px;overflow-y:auto;">
       <table>
         <thead>
@@ -3514,19 +3732,20 @@ function renderBulkPreviewTable() {
         </thead>
         <tbody>
           ${bulkParsedRows.map((r, idx) => `<tr>
-            <td style="text-align:center;"><input type="checkbox" style="width:15px;height:15px;" ${r.checked ? 'checked' : ''} onchange="setBulkRowField(${idx},'checked',this.checked)"></td>
-            ${mixedMode ? `<td><select class="reassign-sel" style="max-width:125px;" onchange="setBulkRowField(${idx},'machineId',this.value)">${state.machines.map(x => `<option value="${escapeHtml(x.id)}" ${x.id === r.machineId ? 'selected' : ''}>${escapeHtml(x.name)}</option>`).join('')}</select></td>` : ''}
-            <td><input type="number" inputmode="numeric" min="0" max="99999" class="preview-input unit-in" value="${isFinite(r.unit) ? r.unit : ''}" onchange="setBulkRowField(${idx},'unit',this.value)"></td>
-            <td><input type="number" inputmode="numeric" min="0" max="25000" class="preview-input" value="${isFinite(r.games) ? r.games : ''}" onchange="setBulkRowField(${idx},'games',this.value)"></td>
-            <td><input type="number" inputmode="numeric" min="0" max="25000" class="preview-input" value="${isFinite(r.big) ? r.big : ''}" onchange="setBulkRowField(${idx},'big',this.value)"></td>
-            <td><input type="number" inputmode="numeric" min="0" max="25000" class="preview-input" value="${isFinite(r.reg) ? r.reg : ''}" onchange="setBulkRowField(${idx},'reg',this.value)"></td>
-            <td><input type="number" inputmode="numeric" min="-50000" max="100000" class="preview-input" value="${isFinite(r.diff) ? r.diff : ''}" onchange="setBulkRowField(${idx},'diff',this.value)"></td>
-            <td>${r.err ? `<span class="badge low">${escapeHtml(r.err)}</span>` : '<span class="badge high">OK</span>'}</td>
+            <td style="text-align:center;"><input type="checkbox" style="width:15px;height:15px;" ${r.checked ? 'checked' : ''} onchange="setBulkRowField(${idx},'checked',this.checked,this)"></td>
+            ${mixedMode ? `<td><select class="reassign-sel" style="max-width:125px;" onchange="setBulkRowField(${idx},'machineId',this.value,this)">${state.machines.map(x => `<option value="${escapeHtml(x.id)}" ${x.id === r.machineId ? 'selected' : ''}>${escapeHtml(x.name)}</option>`).join('')}</select></td>` : ''}
+            <td><input type="number" inputmode="numeric" min="0" max="99999" class="preview-input unit-in" value="${isFinite(r.unit) ? r.unit : ''}" oninput="setBulkRowField(${idx},'unit',this.value,this)" onchange="setBulkRowField(${idx},'unit',this.value,this)"></td>
+            <td><input type="number" inputmode="numeric" min="1" max="15000" class="preview-input" value="${isFinite(r.games) ? r.games : ''}" oninput="setBulkRowField(${idx},'games',this.value,this)" onchange="setBulkRowField(${idx},'games',this.value,this)"></td>
+            <td><input type="number" inputmode="numeric" min="0" max="300" class="preview-input" value="${isFinite(r.big) ? r.big : ''}" oninput="setBulkRowField(${idx},'big',this.value,this)" onchange="setBulkRowField(${idx},'big',this.value,this)"></td>
+            <td><input type="number" inputmode="numeric" min="0" max="500" class="preview-input" value="${isFinite(r.reg) ? r.reg : ''}" oninput="setBulkRowField(${idx},'reg',this.value,this)" onchange="setBulkRowField(${idx},'reg',this.value,this)"></td>
+            <td><input type="number" inputmode="numeric" min="-25000" max="25000" class="preview-input" value="${isFinite(r.diff) ? r.diff : ''}" oninput="setBulkRowField(${idx},'diff',this.value,this)" onchange="setBulkRowField(${idx},'diff',this.value,this)"></td>
+            <td id="bulkRowStatus_${idx}"></td>
           </tr>`).join('')}
         </tbody>
       </table>
     </div>
   `;
+  updateBulkPreviewStatuses();
 }
 
 function previewBulkText() {
@@ -3548,8 +3767,13 @@ function commitBulkRecords() {
 
   const warns = [];
   if (date > todayStr()) warns.push(`稼働日 (${date}) が未来日です。`);
-  const extreme = targets.filter(r => r.games > 12000 || Math.abs(r.diff) > 30000);
-  if (extreme.length > 0) warns.push(`極端な数値（12,000G超または±30,000枚超）を含む行が ${extreme.length}件 あります。`);
+  const extreme = targets.filter(r => {
+    const rm = state.machines.find(x => x.id === r.machineId) || getCurrentMachine();
+    return getRecordWarnings(r.games, r.big, r.reg, r.diff, rm).length > 0;
+  });
+  if (extreme.length > 0) warns.push(`極端な数値（12,000G超・±19,000枚超・異常高確率等）を含む行が ${extreme.length}件 あります。`);
+  const batchDupKeys = getBulkBatchDupKeys();
+  if (batchDupKeys.size > 0) warns.push(`今回の一括データ内に同一台番の重複が ${batchDupKeys.size}組 あります（下の行で上書きされます）。`);
   const dupUnits = targets.filter(r => state.records.some(x => x.storeId === sid && x.machineId === r.machineId && x.date === date && x.unit === r.unit));
   if (dupUnits.length > 0) warns.push(`同一日・同一台番の既存データ ${dupUnits.length}件 を上書きします。`);
   if (warns.length > 0 && !confirm('確認:\n・' + warns.join('\n・') + '\n\n登録を実行しますか？')) return;
@@ -4685,10 +4909,10 @@ function checkIncomingHandoff() {
     return (r >= minV && r <= maxV) ? String(r) : '';
   };
   const unit = parseBoundedInt(params.get('unit'), 0, 99999);
-  const games = parseBoundedInt(params.get('games'), 0, 25000);
-  const big = parseBoundedInt(params.get('big'), 0, 25000);
-  const reg = parseBoundedInt(params.get('reg'), 0, 25000);
-  const diff = parseBoundedInt(params.get('diff'), -50000, 100000);
+  const games = parseBoundedInt(params.get('games'), 1, 15000);
+  const big = parseBoundedInt(params.get('big'), 0, 300);
+  const reg = parseBoundedInt(params.get('reg'), 0, 500);
+  const diff = parseBoundedInt(params.get('diff'), -25000, 25000);
 
   let restoredMachNote = '';
   if (machName) {
@@ -4743,11 +4967,21 @@ function sanitizeLogObjForBundle(raw) {
   const inM = Number(raw.inMedals), outM = Number(raw.outMedals);
   const lend = Number(raw.lendRate !== undefined ? raw.lendRate : raw.lend);
   const exch = Number(raw.exchangeRate !== undefined ? raw.exchangeRate : raw.exch);
-  if (!isFinite(inM) || inM < 0 || inM > 100000 || !isFinite(outM) || outM < 0 || outM > 100000) return null;
+  if (!isFinite(inM) || inM < 0 || inM > 30000 || !isFinite(outM) || outM < 0 || outM > 30000) return null;
+  if (Math.abs(outM - inM) > 25000) return null;
   if (!isFinite(lend) || lend < 10 || lend > 1000 || !isFinite(exch) || exch < 10 || exch > 1000) return null;
-  if (raw.myGames !== undefined && raw.myGames !== null && raw.myGames !== '') {
-    const mg = Number(raw.myGames);
-    if (!isFinite(mg) || mg < 0 || mg > 25000) return null;
+  const mg = (raw.myGames !== undefined && raw.myGames !== null && raw.myGames !== '') ? Number(raw.myGames) : 0;
+  if (!isFinite(mg) || mg < 0 || mg > 15000) return null;
+  if (inM === 0 && outM === 0 && mg === 0) return null;
+  if (mg > 0 && (outM - inM) < -3 * mg) return null;
+  if (raw.hours !== undefined && raw.hours !== null && raw.hours !== '') {
+    const h = Number(raw.hours);
+    if (!isFinite(h) || h < 0.1 || h > 24) return null;
+    if (mg > 0 && mg > h * 1100 + 100) return null;
+  }
+  if (raw.expPayout !== undefined && raw.expPayout !== null && raw.expPayout !== '') {
+    const ep = Number(raw.expPayout);
+    if (!isFinite(ep) || ep < 50 || ep > 200) return null;
   }
   return { ...raw, id: sanitizeSafeId(raw.id, 'log') };
 }
@@ -4972,7 +5206,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.18.2',
+    version: '2.18.5',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
@@ -5328,9 +5562,15 @@ document.getElementById('inDate').value = todayStr();
 document.getElementById('predDate').value = addDays(todayStr(), 1);
 applyAutoDayType('inDate', 'inDayType', 'autoDayTypeHint');
 applyAutoDayType('predDate', 'predDayType', 'predAutoHint');
-bindFormErrorAutoClear('panel-input', 'manualFormError');
+(function bindManualLiveValidation() {
+  const el = document.getElementById('panel-input');
+  if (!el) return;
+  el.addEventListener('input', validateManualFormLive);
+  el.addEventListener('change', validateManualFormLive);
+})();
 bindFormErrorAutoClear('addStoreModal', 'addStoreError');
 bindFormErrorAutoClear('addMachineModal', 'addMachineError');
+bindFormErrorAutoClear('specialRuleModal', 'specialRuleError');
 bindFormErrorAutoClear('islandModal', 'islandModalError');
 checkIncomingHandoff();
 refreshAllViews();
@@ -5352,6 +5592,39 @@ document.addEventListener('keydown', (e) => {
   for (const [id, fn] of order) {
     const el = document.getElementById(id);
     if (el && el.classList.contains('open')) { fn(); break; }
+  }
+});
+
+function clearCrossTabSyncBanner() {
+  const el = document.getElementById('syncAlertBanner');
+  if (el) el.innerHTML = '';
+}
+function showCrossTabSyncBanner() {
+  const el = document.getElementById('syncAlertBanner');
+  if (!el) return;
+  el.innerHTML = `<div class="alert warn alert-dismissible">
+    <div class="alert-body" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+      <span><strong>別タブで更新されました:</strong> このまま登録すると別タブの変更を上書きする可能性があります。</span>
+      <button type="button" class="small primary" onclick="reloadFromCrossTabSync()">最新を読み込む</button>
+    </div>
+    <button type="button" class="alert-close" title="閉じる" onclick="clearCrossTabSyncBanner()">×</button>
+  </div>`;
+}
+function reloadFromCrossTabSync() {
+  if (editingRecordId) {
+    if (!confirm('編集中の台データがあります。破棄して別タブの最新データを読み込みますか？')) return;
+    cancelEditRecord();
+  }
+  loadFavMachines();
+  loadState();
+  populateSelectors();
+  refreshAllViews();
+  clearCrossTabSyncBanner();
+  showToast('別タブの最新データを読み込みました');
+}
+window.addEventListener('storage', (e) => {
+  if (e && e.key === STORAGE_KEY) {
+    showCrossTabSyncBanner();
   }
 });
 
