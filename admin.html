@@ -3,11 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>管理者チューニング＆診断 v2.13.0</title>
+<title>管理者チューニング＆診断 v2.18.3</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
+  @view-transition { navigation: auto; }
   :root {
     --bg: #0f172a;
     --card: #1e293b;
@@ -184,6 +185,15 @@
     text-align: center; color: var(--muted); font-size: 11px;
     margin-top: 20px; padding: 12px; border-top: 1px solid var(--border);
   }
+  button, a, input {
+    touch-action: manipulation;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation: none !important;
+    }
+  }
 </style>
 <script src="machines-data.js"></script>
 <script src="tuning-config.js"></script>
@@ -194,7 +204,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>管理者モード</h1>
-      <span class="ver-badge">ADMIN v2.13.0</span>
+      <span class="ver-badge">ADMIN v2.18.3</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" id="logoutBtn" style="display:none;" onclick="logoutAdmin()">ロックして戻る</button>
@@ -257,7 +267,7 @@
         <div class="param-row" style="margin-bottom:10px;">
           <div class="param-top">
             <span class="param-lbl">書き出し用 PIN コード（空欄なら現行維持）</span>
-            <span class="param-meta">※静的ファイル内のソフトロック用</span>
+            <span class="param-meta">※英数字・_- 12文字以内（静的ファイル内のソフトロック用）</span>
           </div>
           <div class="param-input-wrap">
             <input type="text" id="exportPinInput" inputmode="numeric" maxlength="12" placeholder="変更時のみ入力">
@@ -320,7 +330,7 @@
 </div>
 
 <footer>
-  管理者チューニング＆診断ツール v2.13.0 ｜ テスト適用値はこの端末内のみに保存されます
+  管理者チューニング＆診断ツール v2.18.3 ｜ テスト適用値はこの端末内のみに保存されます
 </footer>
 
 <div id="toast" class="toast"></div>
@@ -351,6 +361,7 @@ function normStr(s) {
   return String(s || '')
     .replace(/[０-９Ａ-Ｚａ-ｚ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
     .replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60))
+    .replace(/Ⅵ/g, '6').replace(/Ⅴ/g, '5').replace(/Ⅳ/g, '4').replace(/Ⅲ/g, '3').replace(/Ⅱ/g, '2').replace(/Ⅰ/g, '1')
     .replace(/[\s （）()・\-_]/g, '')
     .toLowerCase();
 }
@@ -540,7 +551,49 @@ function byteSizeOf(str) {
 }
 
 function isValidDateStr(s) {
-  return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(new Date(s + 'T00:00:00').getTime());
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const [y, m, d] = s.split('-').map(Number);
+  if (y < 2000 || y > 2099 || m < 1 || m > 12 || d < 1 || d > 31) return false;
+  const dt = new Date(y, m - 1, d);
+  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+}
+
+function isValidCustomSpecDiag(item) {
+  if (!item || typeof item !== 'object') return false;
+  if (typeof item.name !== 'string' || !item.name.trim() || item.name.trim().length > 60) return false;
+  if (!['custom_a', 'at_simple'].includes(item.mode)) return false;
+  if (!Array.isArray(item.settings) || !Array.isArray(item.payout)) return false;
+  const n = item.settings.length;
+  if (n < 2 || n > 6 || item.payout.length !== n) return false;
+  if (item.settings.some(s => !Number.isInteger(Number(s)) || Number(s) < 1 || Number(s) > 6)) return false;
+  if (item.payout.some(p => !isFinite(Number(p)) || Number(p) < 50 || Number(p) > 200)) return false;
+  if (!item.priors || typeof item.priors !== 'object') return false;
+  for (const pk of ['strict', 'event', 'flat']) {
+    const arr = item.priors[pk];
+    if (!Array.isArray(arr) || arr.length !== n || arr.some(v => !isFinite(Number(v)) || Number(v) <= 0)) return false;
+  }
+  if (!Array.isArray(item.primary) || item.primary.length < 2) return false;
+  for (const f of item.primary) {
+    if (f && f.denom) {
+      if (!Array.isArray(f.denom) || f.denom.length !== n) return false;
+      if (f.denom.some(d => !isFinite(Number(d)) || Number(d) < 1.01 || Number(d) > 100000)) return false;
+    }
+  }
+  if (item.mode === 'custom_a') {
+    const bf = item.primary.find(f => f && f.id === 'big' && Array.isArray(f.denom));
+    const rf = item.primary.find(f => f && f.id === 'reg' && Array.isArray(f.denom));
+    if (!bf || !rf) return false;
+    for (let i = 0; i < n; i++) {
+      if ((1 / Number(bf.denom[i]) + 1 / Number(rf.denom[i])) >= 0.99) return false;
+    }
+  }
+  for (const f of (item.details || [])) {
+    if (f && f.denom) {
+      if (!Array.isArray(f.denom) || f.denom.length !== n) return false;
+      if (f.denom.some(d => !isFinite(Number(d)) || Number(d) < 1.01 || Number(d) > 100000)) return false;
+    }
+  }
+  return true;
 }
 
 function runReadOnlyDiagnostics() {
@@ -616,8 +669,9 @@ function runReadOnlyDiagnostics() {
       if (!storeIds.has(r.storeId) || !machIds.has(r.machineId)) {
         orphanRecs.push(`${r.date || '?'} #${r.unit} (store=${r.storeId}, machine=${r.machineId})`);
       }
-      if (!isValidDateStr(r.date) || Number(r.games) < 0 || Number(r.games) > 12000 || Math.abs(Number(r.diff) || 0) > 30000) {
-        badRecs.push(`${r.date || '?'} #${r.unit} (G=${r.games}, 差枚=${r.diff})`);
+      const rg = Number(r.games), rd = Number(r.diff || 0), rb = Number(r.big || 0), rr = Number(r.reg || 0);
+      if (!isValidDateStr(r.date) || !isFinite(rg) || rg < 0 || rg > 25000 || rd < -50000 || rd > 100000 || (rg === 0 && (rb > 0 || rr > 0 || rd !== 0)) || (rg > 0 && (rb > rg || rr > rg))) {
+        badRecs.push(`${r.date || '?'} #${r.unit} (G=${r.games}, B=${r.big}, R=${r.reg}, 差枚=${r.diff})`);
       }
       const k = `${r.storeId}_${r.machineId}_${r.date}_${r.unit}`;
       if (seenKeys.has(k)) dupKeys.push(`${r.date} #${r.unit}`);
@@ -644,7 +698,11 @@ function runReadOnlyDiagnostics() {
 
     const badLogs = [];
     (logD.logs || []).forEach(l => {
-      if (!l || !isValidDateStr(l.date) || Number(l.inMedals) < 0 || Number(l.outMedals) < 0 || (l.expPayout !== null && l.expPayout !== undefined && (Number(l.expPayout) < 50 || Number(l.expPayout) > 200))) {
+      const inM = l ? Number(l.inMedals) : -1;
+      const outM = l ? Number(l.outMedals) : -1;
+      const lendR = l ? Number(l.lendRate !== undefined ? l.lendRate : l.lend) : 0;
+      const exchR = l ? Number(l.exchangeRate !== undefined ? l.exchangeRate : l.exch) : 0;
+      if (!l || !isValidDateStr(l.date) || !isFinite(inM) || inM < 0 || inM > 100000 || !isFinite(outM) || outM < 0 || outM > 100000 || !isFinite(lendR) || lendR < 10 || lendR > 1000 || !isFinite(exchR) || exchR < 10 || exchR > 1000 || (l.expPayout !== null && l.expPayout !== undefined && (Number(l.expPayout) < 50 || Number(l.expPayout) > 200))) {
         badLogs.push(`${l ? l.date : '?'} ${l ? l.machine : '?'} (in=${l ? l.inMedals : '?'}, out=${l ? l.outMedals : '?'})`);
       }
     });
@@ -659,8 +717,8 @@ function runReadOnlyDiagnostics() {
     const badCust = [];
     Object.keys(cust).forEach(k => {
       const m = cust[k];
-      if (!m || !Array.isArray(m.settings) || !Array.isArray(m.payout) || m.settings.length !== m.payout.length) {
-        badCust.push(`${k} (${m ? m.name : '不明'})`);
+      if (!isValidCustomSpecDiag(m)) {
+        badCust.push(`${k} (${m && m.name ? m.name : '不明'})`);
       }
     });
     if (badCust.length > 0) findings.push({ cls: 'warn', title: `カスタム機種: スペック不整合 ${badCust.length}件`, items: badCust });

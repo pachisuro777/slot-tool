@@ -10,6 +10,8 @@
   let workerInstance = null;
   let workerInitPromise = null;
   let activeProgressCallback = null;
+  let isRecognizing = false;
+  const MAX_IMAGE_FILE_BYTES = 25 * 1024 * 1024;
 
   function loadScriptOnce(url) {
     return new Promise((resolve, reject) => {
@@ -19,15 +21,25 @@
           resolve();
           return;
         }
-        existing.addEventListener('load', () => resolve(), { once: true });
-        existing.addEventListener('error', () => reject(new Error(`読込失敗: ${url}`)), { once: true });
-        return;
+        if (existing.dataset.loading === '1') {
+          existing.addEventListener('load', () => resolve(), { once: true });
+          existing.addEventListener('error', () => reject(new Error(`読込失敗: ${url}`)), { once: true });
+          return;
+        }
+        existing.remove();
       }
       const s = document.createElement('script');
       s.src = url;
       s.async = true;
-      s.onload = () => resolve();
-      s.onerror = () => reject(new Error(`読込失敗: ${url}`));
+      s.dataset.loading = '1';
+      s.onload = () => {
+        s.dataset.loading = '0';
+        resolve();
+      };
+      s.onerror = () => {
+        s.remove();
+        reject(new Error(`読込失敗: ${url}`));
+      };
       document.head.appendChild(s);
     });
   }
@@ -87,6 +99,10 @@
     return new Promise((resolve, reject) => {
       if (!file || !file.type || !file.type.startsWith('image/')) {
         reject(new Error('画像ファイルを選択してください'));
+        return;
+      }
+      if (typeof file.size === 'number' && file.size > MAX_IMAGE_FILE_BYTES) {
+        reject(new Error('画像サイズが大きすぎます（25MB以下の画像を選択してください）'));
         return;
       }
       const reader = new FileReader();
@@ -151,6 +167,7 @@
   }
 
   function applyBinaryFilterToCanvas(canvas, opts) {
+    if (!canvas || !canvas.width || !canvas.height) return;
     const o = opts || {};
     const invert = !!o.invert;
     const thresh = Math.max(30, Math.min(230, Number(o.thresh) || 140));
@@ -439,9 +456,16 @@
   }
 
   async function recognizeCanvas(canvas, opts) {
+    if (!canvas || !canvas.width || !canvas.height) {
+      throw new Error('解析対象の画像が空です');
+    }
+    if (isRecognizing) {
+      throw new Error('別のOCR解析を実行中です。完了までお待ちください');
+    }
     const o = opts || {};
     const whitelistMode = o.whitelistMode || 'num';
     const t0 = Date.now();
+    isRecognizing = true;
     activeProgressCallback = typeof o.onProgress === 'function' ? o.onProgress : null;
     try {
       const worker = await ensureWorker();
@@ -467,23 +491,27 @@
       };
     } finally {
       activeProgressCallback = null;
+      isRecognizing = false;
     }
   }
 
   function extractNumbers(rawText) {
     if (!rawText) return [];
-    const normalized = String(rawText)
+    let normalized = String(rawText)
       .replace(/[０-９＋－\u2212ー]/g, (s) => {
         if (s === '＋') return '+';
         if (s === '－' || s === '\u2212' || s === 'ー') return '-';
         return String.fromCharCode(s.charCodeAt(0) - 0xFEE0);
       })
-      .replace(/1\s*\/\s*\d+(?:\.\d+)?/g, ' ')
-      .replace(/(\d),(\d{3})/g, '$1$2');
+      .replace(/1\s*\/\s*\d+(?:\.\d+)?/g, ' ');
 
-    const matches = normalized.match(/[+-]?\d+/g);
+    while (/(\d),(\d{3})(?!\d)/.test(normalized)) {
+      normalized = normalized.replace(/(\d),(\d{3})(?!\d)/g, '$1$2');
+    }
+
+    const matches = normalized.match(/[+-]?\d+(?:\.\d+)?/g);
     if (!matches) return [];
-    return matches.map((m) => Number(m)).filter((n) => isFinite(n));
+    return matches.map((m) => Math.round(Number(m))).filter((n) => isFinite(n));
   }
 
   function cleanTextForBulk(rawText) {

@@ -1,7 +1,7 @@
 (function (global) {
   'use strict';
 
-  const VERSION = '2.9.0';
+  const VERSION = '2.18.3';
   const ADMIN_PIN = '7777';
 
   const SCHEMA = {
@@ -222,7 +222,7 @@
 
   function generateConfigJsSource(newConfig, pinOverride) {
     const safeCfg = clampConfig(newConfig, DEFAULTS);
-    const usePin = String(pinOverride || ADMIN_PIN).replace(/['"\\]/g, '') || ADMIN_PIN;
+    const usePin = String(pinOverride || ADMIN_PIN).replace(/[^0-9A-Za-z_-]/g, '').slice(0, 12) || ADMIN_PIN;
     const schemaJson = JSON.stringify(SCHEMA, null, 2).replace(/\n/g, '\n  ');
     const defaultsJson = JSON.stringify(safeCfg, null, 2).replace(/\n/g, '\n  ');
     return [
@@ -262,7 +262,6 @@
       '',
       '  global.SlotTuningConfig = {',
       '    version: VERSION,',
-      '    adminPin: ADMIN_PIN,',
       '    schema: SCHEMA,',
       '    defaults: DEFAULTS,',
       '    getOverrideStorageKey,',
@@ -283,7 +282,6 @@
 
   global.SlotTuningConfig = {
     version: VERSION,
-    adminPin: ADMIN_PIN,
     schema: SCHEMA,
     defaults: DEFAULTS,
     getOverrideStorageKey,

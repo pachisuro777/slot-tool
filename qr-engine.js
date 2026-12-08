@@ -1,5 +1,5 @@
 /**
- * SLOT TOOLS 共通オフラインQRコード生成エンジン (v2.4.0)
+ * SLOT TOOLS 共通オフラインQRコード生成エンジン (v2.18.3)
  * QR Code Model 2 / Byte Mode / Error Correction Level L / Version 1-10 (最大271バイト)
  * 外部ライブラリ・通信不要（完全オフライン動作）
  */
@@ -314,6 +314,26 @@
         }
       }
     }
+    // Rule 3: ファインダー様パターン (1:1:3:1:1 + 4白モジュール)
+    const matchP = (arr, idx) => (
+      (arr[idx]===1 && arr[idx+1]===0 && arr[idx+2]===1 && arr[idx+3]===1 && arr[idx+4]===1 && arr[idx+5]===0 && arr[idx+6]===1 &&
+       arr[idx+7]===0 && arr[idx+8]===0 && arr[idx+9]===0 && arr[idx+10]===0) ||
+      (arr[idx]===0 && arr[idx+1]===0 && arr[idx+2]===0 && arr[idx+3]===0 &&
+       arr[idx+4]===1 && arr[idx+5]===0 && arr[idx+6]===1 && arr[idx+7]===1 && arr[idx+8]===1 && arr[idx+9]===0 && arr[idx+10]===1)
+    );
+    for (let r = 0; r < sz; r++) {
+      const row = m.mod[r];
+      for (let c = 0; c <= sz - 11; c++) {
+        if (matchP(row, c)) pen += 40;
+      }
+    }
+    const colBuf = new Int8Array(sz);
+    for (let c = 0; c < sz; c++) {
+      for (let r = 0; r < sz; r++) colBuf[r] = m.mod[r][c];
+      for (let r = 0; r <= sz - 11; r++) {
+        if (matchP(colBuf, r)) pen += 40;
+      }
+    }
     // Rule 4: 黒比率の偏り
     let dark = 0;
     for (let r = 0; r < sz; r++) {
@@ -343,13 +363,13 @@
     // Dark module
     setFunc(base, size - 8, 8, true);
 
-    // アライメントパターン
+    // アライメントパターン（3隅のファインダー重複のみ除外。行6・列6のタイミング上は規格通り配置）
     const coords = VERSION_SPECS[version][6];
+    const lastIdx = coords.length - 1;
     for (let i = 0; i < coords.length; i++) {
       for (let j = 0; j < coords.length; j++) {
-        const r = coords[i], c = coords[j];
-        if (base.func[r][c]) continue;
-        placeAlignment(base, r, c);
+        if ((i === 0 && j === 0) || (i === 0 && j === lastIdx) || (i === lastIdx && j === 0)) continue;
+        placeAlignment(base, coords[i], coords[j]);
       }
     }
 
