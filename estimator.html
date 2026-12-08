@@ -459,9 +459,19 @@
   }
   .start-g-row input { width: 104px; padding: 6px 8px; font-size: 14px; }
 
-  .primary-action-row {
-    display: flex; align-items: center; justify-content: flex-end;
-    margin: -2px 0 8px 0;
+  .card h2.primary-card-head {
+    align-items: center; flex-wrap: nowrap; gap: 8px;
+  }
+  .primary-head-left {
+    display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1;
+  }
+  .primary-slot-tag {
+    font-size: 11px; color: var(--accent); font-weight: 700; line-height: 1.3;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .primary-slot-tag:empty { display: none; }
+  @media (max-width: 420px) {
+    .card h2.primary-card-head { font-size: 13px; }
   }
   .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .form-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -1048,14 +1058,14 @@
   </div>
 
   <div class="card">
-    <h2>
-      <span>1. データカウンター値（基本データ）</span>
-      <span id="primarySlotTag" style="font-size:11px;color:var(--accent);font-weight:700;"></span>
+    <h2 class="primary-card-head">
+      <span class="primary-head-left">
+        <span>1. データカウンター値（基本データ）</span>
+        <span id="primarySlotTag" class="primary-slot-tag"></span>
+      </span>
+      <button type="button" class="small" id="clearPrimaryBtn" style="flex-shrink:0;" onclick="clearPrimaryInputs()">入力クリア</button>
     </h2>
     <div id="simpleSpecHint" class="spec-1line simple-only"></div>
-    <div class="primary-action-row">
-      <button type="button" class="small" id="clearPrimaryBtn" onclick="clearPrimaryInputs()">入力クリア</button>
-    </div>
     <div id="primaryFields"></div>
     <div class="field adv-only" id="cherryAccWrap" style="display:none; margin-top:10px; padding-top:8px; border-top:1px solid var(--border);">
       <label><span>チェリー目押し精度（差枚ブドウ逆算の補正）</span></label>
