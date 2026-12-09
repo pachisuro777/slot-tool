@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>実戦収支ログ管理ツール v2.19.2</title>
+<title>実戦収支ログ管理ツール v2.19.3</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -471,6 +471,58 @@
   }
   .sub-tab.active { background: var(--accent-dark); color: #fff; border-color: var(--accent); }
 
+  .fold-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin: 4px 0 8px 0; padding: 0 2px;
+  }
+  .fold-bar-lbl { font-size: 11px; font-weight: 700; color: var(--muted); }
+  details.fold-panel {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 0; margin-bottom: 10px; overflow: hidden;
+  }
+  details.fold-panel > summary {
+    padding: 11px 13px; font-size: 13px; font-weight: 700; color: var(--text);
+    list-style: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    user-select: none;
+  }
+  details.fold-panel > summary::-webkit-details-marker { display: none; }
+  details.fold-panel > summary::after {
+    content: "▸"; font-size: 15px; color: var(--muted); flex-shrink: 0;
+  }
+  details.fold-panel[open] > summary::after {
+    content: "▾"; color: var(--accent);
+  }
+  .fold-sum-main {
+    display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1;
+  }
+  .fold-sum-title {
+    font-size: 13px; font-weight: 800; color: var(--accent); line-height: 1.25;
+  }
+  .fold-sum-title.amber { color: var(--amber); }
+  .fold-sum-title.green { color: #4ade80; }
+  .fold-sum-line {
+    font-size: 11px; font-weight: 600; color: var(--muted); line-height: 1.3;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .fold-body {
+    padding: 0 13px 13px 13px; border-top: 1px solid rgba(51, 65, 85, 0.8);
+  }
+  .fold-sub-section {
+    padding-top: 11px;
+  }
+  .fold-sub-sep {
+    margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border);
+  }
+  .fold-sub-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    flex-wrap: wrap; margin-bottom: 8px;
+  }
+  .fold-sub-head h3 {
+    margin: 0; font-size: 13px; font-weight: 700; color: var(--text);
+    display: flex; align-items: center; gap: 4px;
+  }
+
   .chart-wrap {
     width: 100%; overflow-x: auto; background: var(--bg);
     border: 1px solid var(--border); border-radius: 8px; padding: 8px;
@@ -624,7 +676,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>実戦収支ログ管理</h1>
-      <span class="ver-badge">v2.19.2</span>
+      <span class="ver-badge">v2.19.3</span>
     </div>
     <div class="header-right">
       <button type="button" class="small primary" onclick="openDataModal()">データ管理</button>
@@ -920,179 +972,251 @@
       <div class="stat-boxes" id="summaryBoxes"></div>
     </div>
 
-    <!-- 店舗別 貯メダル残高（台帳・詳細モード専用） -->
-    <div class="card adv-only">
-      <h2>
-        <span>店舗別 貯メダル残高（台帳）</span>
-        <button type="button" class="small primary" onclick="openBankModal('')">＋残高を手動登録</button>
-      </h2>
-      <p style="font-size:11px;color:var(--muted);margin-top:0;">
-        実戦登録の「再プレイ／貯メダルする」に連動して自動増減します。「換金」は残高からの精算のみを行い、実戦収支へ二重計上しません。
-      </p>
-      <div class="stat-boxes" id="bankSummaryBoxes" style="grid-template-columns: repeat(2, 1fr);"></div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>店舗名 (レート・上限)</th>
-              <th>現在残高</th>
-              <th>換金目安</th>
-              <th>更新日</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody id="medalBankBody"></tbody>
-        </table>
-      </div>
+    <div class="fold-bar" id="logFoldControlBar">
+      <span class="fold-bar-lbl">詳細レポート（タップで展開・開閉記憶）</span>
+      <button type="button" class="small" id="logFoldToggleAllBtn" onclick="toggleAllLogFoldPanels()">すべて開く ▼</button>
     </div>
 
-    <div class="card">
-      <h2>月間収支カレンダー</h2>
-      <div class="cal-head">
-        <button type="button" class="small" onclick="changeCalMonth(-1)">← 前月</button>
-        <div class="cal-title" id="calTitle">-</div>
-        <button type="button" class="small" onclick="changeCalMonth(1)">翌月 →</button>
-      </div>
-      <div class="cal-grid" id="calGrid"></div>
-      <div id="calDetailArea"></div>
-    </div>
-
-    <!-- 月別収支サマリー（詳細モード専用） -->
-    <div class="card adv-only">
-      <h2>月別収支サマリー（月次推移）</h2>
-      <p style="font-size:11px;color:var(--muted);margin-top:0;">
-        上部のレートフィルタに連動した月ごとの成績推移です。実時給は稼働時間が入力された実戦から算出します。
-      </p>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>年月</th>
-              <th>戦数(勝率)</th>
-              <th>合計差枚</th>
-              <th>現金収支</th>
-              <th>理論期待差枚</th>
-              <th>実時給</th>
-            </tr>
-          </thead>
-          <tbody id="monthlyStatsBody"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>
-        <span>店舗別・機種別 成績集計</span>
-        <div class="sub-tabs">
-          <button type="button" class="sub-tab active" id="rankBtnStore" onclick="setRankMode('store')">店舗別</button>
-          <button type="button" class="sub-tab" id="rankBtnMachine" onclick="setRankMode('machine')">機種別</button>
+    <!-- パネル1：店舗別 貯メダル残高（台帳） -->
+    <details class="fold-panel" id="foldLogBank" data-fold-key="bank" ontoggle="onLogFoldPanelToggle('bank', this.open)">
+      <summary>
+        <div class="fold-sum-main">
+          <span class="fold-sum-title">店舗別 貯メダル残高（台帳）</span>
+          <span class="fold-sum-line" id="foldLogBankSummary">-</span>
         </div>
-      </h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th id="rankColLabel">店舗名</th>
-              <th>戦数(勝率)</th>
-              <th>合計差枚</th>
-              <th>合計円収支</th>
-              <th>理論期待差枚</th>
-              <th>平均期待割</th>
-            </tr>
-          </thead>
-          <tbody id="entityStatsBody"></tbody>
-        </table>
+      </summary>
+      <div class="fold-body">
+        <div class="fold-sub-section">
+          <div class="fold-sub-head">
+            <h3>貯メダル台帳管理</h3>
+            <button type="button" class="small primary" onclick="openBankModal('')">＋残高を手動登録</button>
+          </div>
+          <p style="font-size:11px;color:var(--muted);margin-top:0;">
+            実戦登録の「再プレイ／貯メダルする」に連動して自動増減します。「換金」は残高からの精算のみを行い、実戦収支へ二重計上しません。
+          </p>
+          <div class="stat-boxes" id="bankSummaryBoxes" style="grid-template-columns: repeat(2, 1fr);"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>店舗名 (レート・上限)</th>
+                  <th>現在残高</th>
+                  <th>換金目安</th>
+                  <th>更新日</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="medalBankBody"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
-    </div>
+    </details>
 
-    <div class="card adv-only">
-      <h2><span>累計 実差枚 vs 理論期待差枚 グラフ<button type="button" class="q-btn" onclick="openGlossary('expected')">?</button></span></h2>
-      <p style="font-size:11px; color:var(--muted); margin-top:0;">
-        自力回転数と期待機械割が入力された実戦のみを時系列で集計しています。緑線（理論）が右肩上がりなら立ち回りは合理的です。
-      </p>
-      <div class="legend-row">
-        <span><span class="legend-dot" style="background:#38bdf8;"></span>実差枚（結果）</span>
-        <span><span class="legend-dot" style="background:#22c55e;"></span>理論期待差枚（実力目安）</span>
+    <!-- パネル2：月間収支カレンダー＆月別推移 -->
+    <details class="fold-panel" id="foldLogCal" data-fold-key="calendar" ontoggle="onLogFoldPanelToggle('calendar', this.open)">
+      <summary>
+        <div class="fold-sum-main">
+          <span class="fold-sum-title green">月間収支カレンダー＆月別推移</span>
+          <span class="fold-sum-line" id="foldLogCalSummary">-</span>
+        </div>
+      </summary>
+      <div class="fold-body">
+        <div class="fold-sub-section">
+          <div class="fold-sub-head"><h3>月間収支カレンダー</h3></div>
+          <div class="cal-head">
+            <button type="button" class="small" onclick="changeCalMonth(-1)">← 前月</button>
+            <div class="cal-title" id="calTitle">-</div>
+            <button type="button" class="small" onclick="changeCalMonth(1)">翌月 →</button>
+          </div>
+          <div class="cal-grid" id="calGrid"></div>
+          <div id="calDetailArea"></div>
+        </div>
+        <div class="fold-sub-section fold-sub-sep">
+          <div class="fold-sub-head"><h3>月別収支サマリー（月次推移）</h3></div>
+          <p style="font-size:11px;color:var(--muted);margin-top:0;">
+            上部のレートフィルタに連動した月ごとの成績推移です。実時給は稼働時間が入力された実戦から算出します。
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>年月</th>
+                  <th>戦数(勝率)</th>
+                  <th>合計差枚</th>
+                  <th>現金収支</th>
+                  <th>理論期待差枚</th>
+                  <th>実時給</th>
+                </tr>
+              </thead>
+              <tbody id="monthlyStatsBody"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
-      <div class="chart-wrap" id="dualChartWrap"></div>
-    </div>
+    </details>
 
-    <div class="card adv-only">
-      <h2><span>立ち回り4象限分析（期待値 × 実戦結果）<button type="button" class="q-btn" onclick="openGlossary('quad')">?</button></span></h2>
-      <p style="font-size:11px; color:var(--muted); margin-top:0;">
-        ※事後データから算出した期待機械割には「出た台ほど高く判定される事後バイアス」が含まれる点に留意してください。
-      </p>
-      <div class="quad-grid" id="quadrantGrid"></div>
-    </div>
-
-    <!-- ジャグラー限定：BIG / REG ヒキ乖離（運の分解・詳細モード専用） -->
-    <div class="card adv-only" id="jugglerLuckCard" style="display:none;">
-      <h2>BIG / REG ヒキ乖離（運の分解・ジャグラー対応機種）</h2>
-      <p style="font-size:11px; color:var(--muted); margin-top:0;">
-        自力G数・期待機械割・自力BIG/REGが入力されたジャグラー系実戦から、推定設定の理論回数に対するヒキの偏りを枚数換算します。
-      </p>
-      <div class="stat-boxes" id="jugglerLuckSummary"></div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>機種名</th>
-              <th>総自力G</th>
-              <th>BIG(実/理)</th>
-              <th>BIG乖離</th>
-              <th>REG(実/理)</th>
-              <th>REG乖離</th>
-              <th>合計枚数</th>
-            </tr>
-          </thead>
-          <tbody id="jugglerLuckBody"></tbody>
-        </table>
+    <!-- パネル3：店舗別・機種別 成績集計 -->
+    <details class="fold-panel" id="foldLogEntity" data-fold-key="entity" ontoggle="onLogFoldPanelToggle('entity', this.open)">
+      <summary>
+        <div class="fold-sum-main">
+          <span class="fold-sum-title">店舗別・機種別 成績集計</span>
+          <span class="fold-sum-line" id="foldLogEntitySummary">-</span>
+        </div>
+      </summary>
+      <div class="fold-body">
+        <div class="fold-sub-section">
+          <div class="fold-sub-head">
+            <h3>成績ランキング</h3>
+            <div class="sub-tabs">
+              <button type="button" class="sub-tab active" id="rankBtnStore" onclick="setRankMode('store')">店舗別</button>
+              <button type="button" class="sub-tab" id="rankBtnMachine" onclick="setRankMode('machine')">機種別</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th id="rankColLabel">店舗名</th>
+                  <th>戦数(勝率)</th>
+                  <th>合計差枚</th>
+                  <th>合計円収支</th>
+                  <th>理論期待差枚</th>
+                  <th>平均期待割</th>
+                </tr>
+              </thead>
+              <tbody id="entityStatsBody"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
-      <p id="jugglerLuckSkipNote" style="font-size:11px; color:var(--muted); margin:6px 0 0 0; display:none;"></p>
-    </div>
+    </details>
 
-    <!-- AT機限定：荒波度・資金管理レポート（詳細モード専用） -->
-    <div class="card adv-only" id="atVolatilityCard" style="display:none;">
-      <h2><span>荒波度・資金管理レポート（AT機限定）<button type="button" class="q-btn" onclick="openGlossary('sd')">?</button></span></h2>
-      <p style="font-size:11px; color:var(--muted); margin-top:0;">
-        AT機実戦の投資額と収支の標準偏差（1σ＝ブレ幅の目安）を集計し、必要軍資金の把握に役立てます。
-      </p>
-      <div class="stat-boxes" id="atVolatilitySummary"></div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>機種名</th>
-              <th>戦数</th>
-              <th>平均投資</th>
-              <th>最大投資</th>
-              <th>標準偏差(1σ)</th>
-              <th>最大差枚</th>
-            </tr>
-          </thead>
-          <tbody id="atVolatilityBody"></tbody>
-        </table>
+    <!-- パネル4：期待値検証（累計2本線グラフ・4象限分析） -->
+    <details class="fold-panel" id="foldLogExpected" data-fold-key="expected" ontoggle="onLogFoldPanelToggle('expected', this.open)">
+      <summary>
+        <div class="fold-sum-main">
+          <span class="fold-sum-title green">期待値検証（累計2本線グラフ・4象限分析）</span>
+          <span class="fold-sum-line" id="foldLogExpectedSummary">-</span>
+        </div>
+      </summary>
+      <div class="fold-body">
+        <div class="fold-sub-section">
+          <div class="fold-sub-head">
+            <h3><span>累計 実差枚 vs 理論期待差枚 グラフ<button type="button" class="q-btn" onclick="openGlossary('expected')">?</button></span></h3>
+          </div>
+          <p style="font-size:11px; color:var(--muted); margin-top:0;">
+            自力回転数と期待機械割が入力された実戦のみを時系列で集計しています。緑線（理論）が右肩上がりなら立ち回りは合理的です。
+          </p>
+          <div class="legend-row">
+            <span><span class="legend-dot" style="background:#38bdf8;"></span>実差枚（結果）</span>
+            <span><span class="legend-dot" style="background:#22c55e;"></span>理論期待差枚（実力目安）</span>
+          </div>
+          <div class="chart-wrap" id="dualChartWrap"></div>
+        </div>
+        <div class="fold-sub-section fold-sub-sep">
+          <div class="fold-sub-head">
+            <h3><span>立ち回り4象限分析（期待値 × 実戦結果）<button type="button" class="q-btn" onclick="openGlossary('quad')">?</button></span></h3>
+          </div>
+          <p style="font-size:11px; color:var(--muted); margin-top:0;">
+            ※事後データから算出した期待機械割には「出た台ほど高く判定される事後バイアス」が含まれる点に留意してください。
+          </p>
+          <div class="quad-grid" id="quadrantGrid"></div>
+        </div>
       </div>
-    </div>
+    </details>
 
-    <div class="card adv-only">
-      <h2>着席理由タグ別 成績集計</h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>タグ</th>
-              <th>回数</th>
-              <th>合計差枚</th>
-              <th>合計円収支</th>
-              <th>平均期待割</th>
-              <th>理論期待差枚</th>
-            </tr>
-          </thead>
-          <tbody id="tagStatsBody"></tbody>
-        </table>
+    <!-- パネル5：着席理由タグ別 成績集計 -->
+    <details class="fold-panel" id="foldLogTags" data-fold-key="tags" ontoggle="onLogFoldPanelToggle('tags', this.open)">
+      <summary>
+        <div class="fold-sum-main">
+          <span class="fold-sum-title">着席理由タグ別 成績集計</span>
+          <span class="fold-sum-line" id="foldLogTagsSummary">-</span>
+        </div>
+      </summary>
+      <div class="fold-body">
+        <div class="fold-sub-section">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>タグ</th>
+                  <th>回数</th>
+                  <th>合計差枚</th>
+                  <th>合計円収支</th>
+                  <th>平均期待割</th>
+                  <th>理論期待差枚</th>
+                </tr>
+              </thead>
+              <tbody id="tagStatsBody"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
-    </div>
+    </details>
+
+    <!-- パネル6：機種タイプ別レポート（ジャグラー乖離・AT荒波度） -->
+    <details class="fold-panel" id="foldLogTypeReport" data-fold-key="typeReport" style="display:none;" ontoggle="onLogFoldPanelToggle('typeReport', this.open)">
+      <summary>
+        <div class="fold-sum-main">
+          <span class="fold-sum-title amber">機種タイプ別レポート（ジャグラー乖離・AT荒波度）</span>
+          <span class="fold-sum-line" id="foldLogTypeReportSummary">-</span>
+        </div>
+      </summary>
+      <div class="fold-body">
+        <!-- ジャグラー限定：BIG / REG ヒキ乖離 -->
+        <div class="fold-sub-section" id="jugglerLuckCard" style="display:none;">
+          <div class="fold-sub-head"><h3>BIG / REG ヒキ乖離（運の分解・ジャグラー対応機種）</h3></div>
+          <p style="font-size:11px; color:var(--muted); margin-top:0;">
+            自力G数・期待機械割・自力BIG/REGが入力されたジャグラー系実戦から、推定設定の理論回数に対するヒキの偏りを枚数換算します。
+          </p>
+          <div class="stat-boxes" id="jugglerLuckSummary"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>機種名</th>
+                  <th>総自力G</th>
+                  <th>BIG(実/理)</th>
+                  <th>BIG乖離</th>
+                  <th>REG(実/理)</th>
+                  <th>REG乖離</th>
+                  <th>合計枚数</th>
+                </tr>
+              </thead>
+              <tbody id="jugglerLuckBody"></tbody>
+            </table>
+          </div>
+          <p id="jugglerLuckSkipNote" style="font-size:11px; color:var(--muted); margin:6px 0 0 0; display:none;"></p>
+        </div>
+
+        <!-- AT機限定：荒波度・資金管理レポート -->
+        <div class="fold-sub-section" id="atVolatilityCard" style="display:none;">
+          <div class="fold-sub-head">
+            <h3><span>荒波度・資金管理レポート（AT機限定）<button type="button" class="q-btn" onclick="openGlossary('sd')">?</button></span></h3>
+          </div>
+          <p style="font-size:11px; color:var(--muted); margin-top:0;">
+            AT機実戦の投資額と収支の標準偏差（1σ＝ブレ幅の目安）を集計し、必要軍資金の把握に役立てます。
+          </p>
+          <div class="stat-boxes" id="atVolatilitySummary"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>機種名</th>
+                  <th>戦数</th>
+                  <th>平均投資</th>
+                  <th>最大投資</th>
+                  <th>標準偏差(1σ)</th>
+                  <th>最大差枚</th>
+                </tr>
+              </thead>
+              <tbody id="atVolatilityBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </details>
   </section>
 
   <!-- 4. チルト分析・閉店答え合わせ・スコアカード（詳細モード専用） -->
@@ -1173,7 +1297,7 @@
 </div>
 
 <footer>
-  <div>実戦収支ログ管理ツール v2.19.2</div>
+  <div>実戦収支ログ管理ツール v2.19.3</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1377,6 +1501,7 @@ const PRED_UNDO_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_predictor
 const CUSTOM_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_estimator_custom_machines_v1';
 const FAV_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_fav_machines_v1';
 const EST_FOLDS_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_est_folds_v1';
+const LOG_FOLDS_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_log_folds_v1';
 const FULL_BUNDLE_TYPE = 'slot_tools_full_backup_v1';
 const FULL_BUNDLE_TYPE_ALT = 'neraidai_slot_tools_full_bundle_v1';
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
@@ -1470,6 +1595,87 @@ let calMonth = _now.getMonth() + 1;
 let calSelectedDate = '';
 let rankMode = 'store';
 let rateFilter = 'all';
+
+const LOG_FOLD_PANEL_IDS = {
+  bank: 'foldLogBank',
+  calendar: 'foldLogCal',
+  entity: 'foldLogEntity',
+  expected: 'foldLogExpected',
+  tags: 'foldLogTags',
+  typeReport: 'foldLogTypeReport'
+};
+let logFoldState = { bank: false, calendar: false, entity: false, expected: false, tags: false, typeReport: false };
+
+function loadLogFoldStates() {
+  const def = { bank: false, calendar: false, entity: false, expected: false, tags: false, typeReport: false };
+  try {
+    const raw = localStorage.getItem(LOG_FOLDS_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (p && typeof p === 'object') {
+        Object.keys(def).forEach(k => { def[k] = !!p[k]; });
+      }
+    }
+  } catch (e) {}
+  logFoldState = def;
+  Object.keys(LOG_FOLD_PANEL_IDS).forEach(k => {
+    const el = document.getElementById(LOG_FOLD_PANEL_IDS[k]);
+    if (el) el.open = !!logFoldState[k];
+  });
+  updateLogFoldToggleAllBtn();
+}
+
+function saveLogFoldStates() {
+  try {
+    localStorage.setItem(LOG_FOLDS_KEY, JSON.stringify(logFoldState));
+  } catch (e) {}
+}
+
+function onLogFoldPanelToggle(key, isOpen) {
+  if (!Object.prototype.hasOwnProperty.call(logFoldState, key)) return;
+  if (logFoldState[key] === !!isOpen) {
+    updateLogFoldToggleAllBtn();
+    return;
+  }
+  logFoldState[key] = !!isOpen;
+  saveLogFoldStates();
+  updateLogFoldToggleAllBtn();
+}
+
+function getVisibleLogFoldKeys() {
+  return Object.keys(LOG_FOLD_PANEL_IDS).filter(k => {
+    const el = document.getElementById(LOG_FOLD_PANEL_IDS[k]);
+    return el && el.style.display !== 'none';
+  });
+}
+
+function updateLogFoldToggleAllBtn() {
+  const btn = document.getElementById('logFoldToggleAllBtn');
+  if (!btn) return;
+  const vis = getVisibleLogFoldKeys();
+  const anyClosed = vis.some(k => {
+    const el = document.getElementById(LOG_FOLD_PANEL_IDS[k]);
+    return el && !el.open;
+  });
+  btn.textContent = anyClosed ? 'すべて開く ▼' : 'すべて閉じる ▲';
+}
+
+function toggleAllLogFoldPanels() {
+  const vis = getVisibleLogFoldKeys();
+  if (vis.length === 0) return;
+  const anyClosed = vis.some(k => {
+    const el = document.getElementById(LOG_FOLD_PANEL_IDS[k]);
+    return el && !el.open;
+  });
+  const targetOpen = anyClosed;
+  vis.forEach(k => {
+    logFoldState[k] = targetOpen;
+    const el = document.getElementById(LOG_FOLD_PANEL_IDS[k]);
+    if (el) el.open = targetOpen;
+  });
+  saveLogFoldStates();
+  updateLogFoldToggleAllBtn();
+}
 
 function openGlossary(key) {
   const item = GLOSSARY[key];
@@ -2295,6 +2501,12 @@ function renderMedalBankCard() {
     <div class="stat-box"><div class="val" style="color:var(--accent);">${totMedals.toLocaleString()}枚</div><div class="lbl">全店舗 貯メダル合計 (${entries.length}店)</div></div>
     <div class="stat-box"><div class="val num-pos">約${totYen.toLocaleString()}円</div><div class="lbl">換金目安合計</div></div>
   `;
+  const foldBankSum = document.getElementById('foldLogBankSummary');
+  if (foldBankSum) {
+    foldBankSum.innerHTML = entries.length === 0
+      ? '台帳未登録（開いて手動登録可）'
+      : `全${entries.length}店舗 合計 <strong style="color:var(--accent);">${totMedals.toLocaleString()}枚</strong>（換金目安 <span class="num-pos">約${totYen.toLocaleString()}円</span>）`;
+  }
 
   if (entries.length === 0) {
     tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:12px;">貯メダル台帳はまだ空です（実戦登録で「貯メダルする」を選ぶか、右上のボタンから登録できます）</td></tr>';
@@ -3821,12 +4033,14 @@ function renderStats() {
     document.getElementById('summaryBoxes').innerHTML = '';
     document.getElementById('dualChartWrap').innerHTML = '<div style="text-align:center;color:var(--muted);padding:18px;font-size:12px;">データなし</div>';
     document.getElementById('quadrantGrid').innerHTML = '';
-    document.getElementById('tagStatsBody').innerHTML = '';
-    document.getElementById('entityStatsBody').innerHTML = '';
+    document.getElementById('tagStatsBody').innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:12px;">データがありません</td></tr>';
+    document.getElementById('entityStatsBody').innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:12px;">データがありません</td></tr>';
     renderCalendar(logs);
     renderMonthlyStats([]);
-    renderJugglerLuckReport([]);
-    renderAtVolatilityReport([]);
+    renderEntityStats([]);
+    renderQuadrants([]);
+    renderTagStats([]);
+    updateTypeReportFold(renderJugglerLuckReport([]), renderAtVolatilityReport([]));
     return;
   }
 
@@ -3911,8 +4125,24 @@ function renderStats() {
   renderDualLineChart(expLogs);
   renderQuadrants(expLogs);
   renderTagStats(logs);
-  renderJugglerLuckReport(logs);
-  renderAtVolatilityReport(logs);
+  updateTypeReportFold(renderJugglerLuckReport(logs), renderAtVolatilityReport(logs));
+}
+
+function updateTypeReportFold(jRes, aRes) {
+  const foldEl = document.getElementById('foldLogTypeReport');
+  const sumEl = document.getElementById('foldLogTypeReportSummary');
+  const atEl = document.getElementById('atVolatilityCard');
+  const showJ = !!(jRes && jRes.visible);
+  const showA = !!(aRes && aRes.visible);
+  if (atEl) atEl.classList.toggle('fold-sub-sep', showJ && showA);
+  if (foldEl) foldEl.style.display = (showJ || showA) ? 'block' : 'none';
+  if (sumEl) {
+    const parts = [];
+    if (showJ && jRes.summaryHtml) parts.push(jRes.summaryHtml);
+    if (showA && aRes.summaryHtml) parts.push(aRes.summaryHtml);
+    sumEl.innerHTML = parts.length > 0 ? parts.join(' ／ ') : '-';
+  }
+  updateLogFoldToggleAllBtn();
 }
 
 function changeCalMonth(delta) {
@@ -3940,6 +4170,19 @@ function renderCalendar(sourceLogs) {
   const mDiff = monthLogs.reduce((s, l) => s + l.actualDiff, 0);
   const mYen = monthLogs.reduce((s, l) => s + l.yen, 0);
   titleEl.innerHTML = `${calYear}年${calMonth}月 <span style="font-size:12px;" class="${signClass(mDiff)}">(${fmtSign(mDiff, '枚')} / ${fmtSign(mYen, '円')})</span>`;
+
+  const foldCalSum = document.getElementById('foldLogCalSummary');
+  if (foldCalSum) {
+    if (baseLogs.length === 0) {
+      foldCalSum.textContent = '対象ログなし';
+    } else {
+      const monthCnt = new Set(baseLogs.map(l => (l.date || '').slice(0, 7)).filter(Boolean)).size;
+      const curMonthTxt = monthLogs.length > 0
+        ? `${calYear}年${calMonth}月 <span class="${signClass(mDiff)}">${fmtSign(mDiff, '枚')}</span> (${fmtSign(mYen, '円')})`
+        : `${calYear}年${calMonth}月 稼働なし`;
+      foldCalSum.innerHTML = `${curMonthTxt} ／ 集計 ${monthCnt}ヶ月`;
+    }
+  }
 
   const byDay = {};
   monthLogs.forEach(l => {
@@ -3999,10 +4242,23 @@ function setRankMode(mode) {
 
 function renderEntityStats(logs) {
   const tbody = document.getElementById('entityStatsBody');
+  const foldSum = document.getElementById('foldLogEntitySummary');
   if (!tbody) return;
+  if (!logs || logs.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:12px;">データがありません</td></tr>';
+    if (foldSum) foldSum.textContent = '対象ログなし';
+    return;
+  }
+
+  const storeDiffMap = {}, machDiffMap = {};
   const map = {};
   logs.forEach(l => {
-    const key = rankMode === 'store' ? (l.store || '未設定ホール') : (l.machine || '不明');
+    const sKey = l.store || '未設定ホール';
+    const mKey = l.machine || '不明';
+    storeDiffMap[sKey] = (storeDiffMap[sKey] || 0) + l.actualDiff;
+    machDiffMap[mKey] = (machDiffMap[mKey] || 0) + l.actualDiff;
+
+    const key = rankMode === 'store' ? sKey : mKey;
     if (!map[key]) map[key] = { key, n: 0, wins: 0, diff: 0, yen: 0, expWeightedSum: 0, expGames: 0, expN: 0, expDiffSum: 0 };
     const b = map[key];
     b.n++;
@@ -4012,6 +4268,15 @@ function renderEntityStats(logs) {
     if (l.expPayout !== null && l.myGames > 0) { b.expWeightedSum += l.expPayout * l.myGames; b.expGames += l.myGames; b.expN++; }
     if (l.expectedDiff !== null && l.myGames > 0) { b.expDiffSum += l.expectedDiff; }
   });
+
+  if (foldSum) {
+    const topStore = Object.entries(storeDiffMap).sort((a, b) => b[1] - a[1])[0];
+    const topMach = Object.entries(machDiffMap).sort((a, b) => b[1] - a[1])[0];
+    const parts = [];
+    if (topStore) parts.push(`店舗TOP: ${escapeHtml(topStore[0])} (<span class="${signClass(topStore[1])}">${fmtSign(topStore[1], '枚')}</span>)`);
+    if (topMach) parts.push(`機種TOP: ${escapeHtml(topMach[0])} (<span class="${signClass(topMach[1])}">${fmtSign(topMach[1], '枚')}</span>)`);
+    foldSum.innerHTML = parts.join(' ／ ');
+  }
 
   const rows = Object.values(map).sort((a, b) => b.diff - a.diff);
   tbody.innerHTML = rows.map(b => {
@@ -4088,6 +4353,16 @@ function renderQuadrants(expLogs) {
     q[key].diff += l.actualDiff;
   });
 
+  const foldExpSum = document.getElementById('foldLogExpectedSummary');
+  if (foldExpSum) {
+    if (expLogs.length === 0) {
+      foldExpSum.textContent = '自力G・期待割入力ログなし';
+    } else {
+      const expPosPct = Math.round(((q.pp.n + q.pm.n) / expLogs.length) * 100);
+      foldExpSum.innerHTML = `期待＋稼働率 <span class="${expPosPct >= 50 ? 'num-pos' : 'num-neg'}">${expPosPct}%</span>（理想${q.pp.n} / 下振れ${q.pm.n} / ヒキ勝${q.mp.n} / 要改善${q.mm.n}）`;
+    }
+  }
+
   document.getElementById('quadrantGrid').innerHTML = `
     <div class="quad-cell quad-good">
       <div class="quad-title" style="color:#4ade80;">期待値プラス × 勝ち</div>
@@ -4113,6 +4388,12 @@ function renderQuadrants(expLogs) {
 }
 
 function renderTagStats(logs) {
+  const foldTagSum = document.getElementById('foldLogTagsSummary');
+  if (!logs || logs.length === 0) {
+    document.getElementById('tagStatsBody').innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:12px;">データがありません</td></tr>';
+    if (foldTagSum) foldTagSum.textContent = '対象ログなし';
+    return;
+  }
   const map = {};
   logs.forEach(l => {
     const tags = (l.tags && l.tags.length > 0) ? l.tags : ['タグなし'];
@@ -4128,6 +4409,10 @@ function renderTagStats(logs) {
   });
 
   const rows = Object.values(map).sort((a, b) => b.n - a.n);
+  if (foldTagSum && rows.length > 0) {
+    const top = rows[0];
+    foldTagSum.innerHTML = `最多: ${escapeHtml(top.tag)} (${top.n}回 <span class="${signClass(top.diff)}">${fmtSign(top.diff, '枚')}</span>) ／ 全${rows.length}タグ`;
+  }
   document.getElementById('tagStatsBody').innerHTML = rows.map(b => `<tr>
     <td><strong>${escapeHtml(b.tag)}</strong></td>
     <td>${b.n}回</td>
@@ -4180,7 +4465,7 @@ function findJugglerLuckSpecEntry(machineName) {
 function renderJugglerLuckReport(logs) {
   const card = document.getElementById('jugglerLuckCard');
   const skipNoteEl = document.getElementById('jugglerLuckSkipNote');
-  if (!card) return;
+  if (!card) return { visible: false, summaryHtml: '' };
 
   const allWithBR = logs.filter(l =>
     l.myGames > 0 &&
@@ -4193,7 +4478,7 @@ function renderJugglerLuckReport(logs) {
 
   if (targets.length === 0) {
     card.style.display = 'none';
-    return;
+    return { visible: false, summaryHtml: '' };
   }
   card.style.display = 'block';
 
@@ -4277,6 +4562,10 @@ function renderJugglerLuckReport(logs) {
       skipNoteEl.style.display = 'none';
     }
   }
+  return {
+    visible: true,
+    summaryHtml: `ジャグラー乖離 <span class="${signClass(totBonusMedals)}">${fmtSign(totBonusMedals, '枚')}</span>`
+  };
 }
 
 // === AT機限定：荒波度・資金管理レポート ===
@@ -4315,12 +4604,12 @@ function investYenOf(l) {
 
 function renderAtVolatilityReport(logs) {
   const card = document.getElementById('atVolatilityCard');
-  if (!card) return;
+  if (!card) return { visible: false, summaryHtml: '' };
 
   const atLogs = logs.filter(isATMachineLog);
   if (atLogs.length === 0) {
     card.style.display = 'none';
-    return;
+    return { visible: false, summaryHtml: '' };
   }
   card.style.display = 'block';
 
@@ -4372,6 +4661,10 @@ function renderAtVolatilityReport(logs) {
       <td class="${signClass(maxD)}">${fmtSign(maxD, '枚')}</td>
     </tr>`;
   }).join('');
+  const atSumHtml = sdAll !== null
+    ? `AT 1σ ±${Math.round(sdAll).toLocaleString()}枚 (最大投資 ${maxInvM.toLocaleString()}枚)`
+    : `AT 最大投資 ${maxInvM.toLocaleString()}枚 (${atLogs.length}戦)`;
+  return { visible: true, summaryHtml: atSumHtml };
 }
 
 // === 4. 閉店答え合わせ・チルト分析・スコアカード ===
@@ -4981,7 +5274,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.19.2',
+    version: '2.19.3',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
@@ -5243,6 +5536,7 @@ if (window.SlotTuningConfig && window.SlotTuningConfig.initAdminEntry) {
 loadFavMachines();
 loadSharedData();
 loadLogState();
+loadLogFoldStates();
 populateDatalists();
 bindFormErrorAutoClear('panel-input', 'logFormError');
 bindFormErrorAutoClear('bankModal', 'bankModalError');
