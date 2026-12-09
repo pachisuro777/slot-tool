@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>狙い台予測分析ツール v2.18.6</title>
+<title>狙い台予測分析ツール v2.19.1</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -266,10 +266,13 @@
     display: flex; align-items: center; gap: 6px; width: 100%;
   }
   .manual-order-row select {
-    flex: 1; min-width: 0; max-width: 280px; padding: 4px 8px; font-size: 11px;
+    flex: 1; min-width: 0; max-width: 320px; padding: 4px 8px; font-size: 11px;
   }
   .manual-next-row {
-    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+  }
+  .manual-next-btns {
+    display: inline-flex; align-items: center; gap: 6px; margin-left: auto; flex-shrink: 0;
   }
   .inline-chk {
     display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text); cursor: pointer;
@@ -488,6 +491,33 @@
   }
   .radio-row input[type="radio"] { width: auto; }
 
+  .bulk-custom-box {
+    display: none; background: var(--bg); border: 1px solid rgba(56, 189, 248, 0.4);
+    border-radius: 8px; padding: 9px 10px; margin-bottom: 8px;
+  }
+  .bulk-custom-box.open { display: block; }
+  .bulk-col-seq {
+    display: flex; flex-wrap: wrap; gap: 4px; align-items: center;
+    background: var(--card); border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 7px; min-height: 34px; margin: 5px 0 7px 0;
+  }
+  .bulk-col-pill {
+    display: inline-flex; align-items: center; gap: 3px;
+    font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+    background: rgba(56, 189, 248, 0.16); color: var(--accent);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+  }
+  .bulk-col-pill.skip {
+    background: rgba(148, 163, 184, 0.14); color: var(--muted); border-color: var(--border);
+  }
+  .bulk-col-btns { display: flex; flex-wrap: wrap; gap: 5px; }
+  .bulk-col-btns button { padding: 4px 7px; font-size: 11px; }
+  .bulk-custom-err {
+    display: none; font-size: 11px; color: #fecaca;
+    background: var(--red-bg); border: 1px solid rgba(239, 68, 68, 0.5);
+    border-radius: 6px; padding: 6px 8px; margin-top: 6px; line-height: 1.4;
+  }
+  .bulk-custom-err.show { display: block; }
   .ocr-preset-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; }
   .preset-btn {
     padding: 7px 4px; font-size: 11px; text-align: center;
@@ -537,7 +567,7 @@
   }
   .toast.show { opacity: 1; }
   footer {
-    text-align: center; color: var(--muted); font-size: 11px;
+    text-align: center; color: var(--muted); font-size: 11px; line-height: 1.6;
     margin-top: 20px; padding: 12px; border-top: 1px solid var(--border);
   }
   button, a, select, input, summary, .file-btn, .tag-chip, .mp-item, .wtab-chip, .cal-cell, .cmp-row {
@@ -584,7 +614,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析</h1>
-      <span class="ver-badge">v2.18.6</span>
+      <span class="ver-badge">v2.19.1</span>
     </div>
     <div class="header-right">
       <button type="button" class="small primary" onclick="openDataModal()">データ管理</button>
@@ -709,11 +739,13 @@
             <option value="u_b_r_g_d">サイトセブン系 (台番→BIG→REG→総G→差枚)</option>
             <option value="u_g_b_d_r">AT簡易 (台番→総G→初当→差枚→ST)</option>
           </select>
-          <button type="button" class="small" id="clearManualBtn" style="flex-shrink:0;margin-left:auto;" onclick="clearManualInputs()">入力クリア</button>
         </div>
         <div class="manual-next-row">
           <label class="inline-chk"><input type="checkbox" id="autoNextUnitChk" onchange="onAutoNextUnitToggle()"> 登録後に次番(+1)自動セット</label>
-          <button type="button" class="small" onclick="applyNextUnitPlusOne()">+1 次番</button>
+          <span class="manual-next-btns">
+            <button type="button" class="small" onclick="applyNextUnitPlusOne()">+1 次番</button>
+            <button type="button" class="small" id="clearManualBtn" onclick="clearManualInputs()">入力クリア</button>
+          </span>
         </div>
       </div>
       <div class="form-grid-5" id="manualFieldsGrid">
@@ -1055,7 +1087,8 @@
 </div>
 
 <footer>
-  狙い台予測分析ツール v2.18.6 ｜ データは端末ブラウザ内（localStorage）に保存されます
+  <div>狙い台予測分析ツール v2.19.1</div>
+  <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
 <!-- 機種ピッカーモーダル -->
@@ -1135,6 +1168,10 @@
     <h2><span id="mmModalTitle">機種の管理</span><button type="button" class="small" onclick="closeMachineManageModal()">閉じる</button></h2>
     <div id="mmModalInfo" style="font-size:12px;color:var(--muted);margin-bottom:6px;"></div>
     <div class="manage-menu-list">
+      <button type="button" class="manage-menu-btn" onclick="launchEditRuleFromManage()">
+        <span>高挙動の判定基準を編集</span>
+        <span class="manage-menu-sub" id="mmRuleSub">-</span>
+      </button>
       <button type="button" class="manage-menu-btn" onclick="launchIslandFromManage()">
         <span>島配置（角台・並び判定）を設定</span>
         <span class="manage-menu-sub" id="mmIslandSub">未設定</span>
@@ -1149,6 +1186,55 @@
           <span style="font-size:11px;opacity:0.9;">削除</span>
         </button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- 既存機種の判定基準編集モーダル -->
+<div id="editMachineRuleModal" class="modal-backdrop" onclick="if(event.target===this)closeEditMachineRuleModal()">
+  <div class="modal" style="max-width:440px;">
+    <h2><span>高挙動の判定基準を編集</span><button type="button" class="small" onclick="closeEditMachineRuleModal()">閉じる</button></h2>
+    <div id="emrTargetInfo" style="font-size:12px;color:var(--accent);font-weight:700;margin-bottom:8px;"></div>
+    <div class="form-grid" style="margin-bottom:8px;">
+      <div class="field">
+        <label>判定方式</label>
+        <select id="emrRule" onchange="toggleEditMachRuleFields()">
+          <option value="comb">Aタイプ（合算・REG）</option>
+          <option value="diff">AT機（差枚・初当り）</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>最低回転数 (G)</label>
+        <input type="number" id="emrMinG" inputmode="numeric" min="500" max="12000" value="3000">
+      </div>
+    </div>
+    <div class="form-grid" id="emrCombFields">
+      <div class="field">
+        <label>高挙動 合算基準 (1/X以下)</label>
+        <input type="number" id="emrComb" inputmode="numeric" min="50" max="500" value="135">
+      </div>
+      <div class="field">
+        <label>高挙動 REG基準 (1/X以下・0で不問)</label>
+        <input type="number" id="emrReg" inputmode="numeric" min="0" max="1500" value="300">
+      </div>
+    </div>
+    <div class="form-grid" id="emrDiffFields" style="display:none;">
+      <div class="field">
+        <label>高挙動 差枚基準 (+枚以上)</label>
+        <input type="number" id="emrDiff" inputmode="numeric" min="-25000" max="25000" value="1500">
+      </div>
+      <div class="field">
+        <label>不発AT 初当り基準 (1/X以下・0で無効)</label>
+        <input type="number" id="emrFirst" inputmode="numeric" min="0" max="2000" value="300">
+      </div>
+    </div>
+    <div style="font-size:11px;color:var(--muted);margin-top:6px;">
+      ※変更すると過去の登録データの高挙動・不発台判定にも即座に反映されます（登録済みの数値自体は変更されません）。
+    </div>
+    <div id="editMachineRuleError" class="form-error-box" role="alert"></div>
+    <div class="btn-row">
+      <button type="button" id="emrResetDefaultBtn" style="display:none;" onclick="resetEditMachRuleToDefault()">標準基準へ戻す</button>
+      <button type="button" class="primary" onclick="saveMachineRuleEdit()">この基準を保存</button>
     </div>
   </div>
 </div>
@@ -1288,11 +1374,39 @@
     <h2><span>スマート一括取込</span><button type="button" class="small" onclick="closeBulkModal()">閉じる</button></h2>
     <div class="field" style="margin-bottom:8px;">
       <label>列順プリセット（店舗×機種ごとに自動記憶）</label>
-      <select id="bulkFormatSelect" onchange="previewBulkText()">
+      <select id="bulkFormatSelect" onchange="onBulkFormatChange()">
         <option value="std">標準（台番 / 総G / BIG / REG / 差枚）</option>
         <option value="site7">サイトセブン系（台番 / BIG / REG / 総G / 差枚）</option>
         <option value="at_simple">AT機簡易（台番 / 総G / 初当り / 差枚）</option>
+        <option value="custom">任意列順（カスタム）</option>
       </select>
+    </div>
+    <div class="bulk-custom-box" id="bulkCustomColsBox">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:11px;">
+        <strong style="color:var(--accent);">任意列順の設定（左から順に指定・最大12列）</strong>
+        <span style="display:inline-flex;gap:4px;flex-wrap:wrap;">
+          <button type="button" class="small" onclick="applyBulkCustomPreset('8col')">8項目サイト用</button>
+          <button type="button" class="small" onclick="applyBulkCustomPreset('a_nodiff')">差枚なしA</button>
+        </span>
+      </div>
+      <div class="bulk-col-seq" id="bulkCustomColSeq"></div>
+      <div class="bulk-col-btns">
+        <button type="button" onclick="addBulkCustomCol('u')">+ 台番</button>
+        <button type="button" onclick="addBulkCustomCol('g')">+ 総G</button>
+        <button type="button" onclick="addBulkCustomCol('b')">+ BIG/初</button>
+        <button type="button" onclick="addBulkCustomCol('r')">+ REG/ST</button>
+        <button type="button" onclick="addBulkCustomCol('d')">+ 差枚</button>
+        <button type="button" onclick="addBulkCustomCol('-')">+ 無視</button>
+        <button type="button" onclick="popBulkCustomCol()">←1列戻す</button>
+        <button type="button" class="danger" onclick="clearBulkCustomCols()">クリア</button>
+      </div>
+      <div style="margin-top:6px;">
+        <label class="inline-chk"><input type="checkbox" id="bulkCustomDashZeroChk" checked onchange="previewBulkText()"> 単独の「-」「―」を空列(0)として数える（AT列欠損のズレ防止）</label>
+      </div>
+      <div style="font-size:10px;color:var(--muted);margin-top:4px;">
+        ※確率表記（1/xxx）は自動で除外されるため列に含めません。未指定の項目（差枚等）は0扱いになります。
+      </div>
+      <div class="bulk-custom-err" id="bulkCustomErr" role="alert"></div>
     </div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
       <label class="inline-chk"><input type="checkbox" id="bulkMixedModeChk" onchange="previewBulkText()"> 混在モード（行単位で機種を自動照合・個別指定）</label>
@@ -1498,6 +1612,7 @@ let state = {
   islands: {},
   specialRules: {},
   bulkFormatByKey: {},
+  bulkCustomColsByKey: {},
   manualOrderByKey: {},
   autoNextUnit: false,
   lastStoreId: 's1',
@@ -1514,6 +1629,8 @@ let editingRecordId = null;
 let lastAddedUnit = null;
 let suppressNextUnitOnce = true;
 let bulkParsedRows = [];
+let bulkCustomCols = ['u', 'g', 'b', 'r', 'd'];
+const BULK_COL_LABELS = { u: '台番', g: '総G', b: 'BIG/初', r: 'REG/ST', d: '差枚', '-': '無視' };
 let importMode = 'merge';
 let pendingFullBundle = null;
 let storeImportCandidates = [];
@@ -1930,6 +2047,7 @@ function loadState() {
       islands,
       specialRules,
       bulkFormatByKey: (parsed.bulkFormatByKey && typeof parsed.bulkFormatByKey === 'object') ? parsed.bulkFormatByKey : {},
+      bulkCustomColsByKey: (parsed.bulkCustomColsByKey && typeof parsed.bulkCustomColsByKey === 'object') ? parsed.bulkCustomColsByKey : {},
       manualOrderByKey: (parsed.manualOrderByKey && typeof parsed.manualOrderByKey === 'object') ? parsed.manualOrderByKey : {},
       autoNextUnit: !!parsed.autoNextUnit,
       lastStoreId: stores.some(s => s.id === lastSid) ? lastSid : stores[0].id,
@@ -2375,7 +2493,7 @@ function executeMachineMerge() {
 
   const suffixSrc = '_' + srcId;
   const suffixDst = '_' + dstId;
-  ['islands', 'bulkFormatByKey', 'manualOrderByKey'].forEach(prop => {
+  ['islands', 'bulkFormatByKey', 'bulkCustomColsByKey', 'manualOrderByKey'].forEach(prop => {
     if (!state[prop]) return;
     Object.keys(state[prop]).forEach(k => {
       if (k.endsWith(suffixSrc)) {
@@ -2428,6 +2546,18 @@ function launchDeleteStoreFromManage() {
   deleteCurrentStore();
 }
 
+function formatMachineRuleShort(m) {
+  if (!m) return '-';
+  const mg = Number(m.minGames) || 3000;
+  if (m.ruleType === 'diff') {
+    const dTh = (m.diffThreshold !== undefined && m.diffThreshold !== null && m.diffThreshold !== '') ? Number(m.diffThreshold) : 1500;
+    return `${mg.toLocaleString()}G〜 / 差枚${fmtSign(dTh)}`;
+  }
+  const cTh = Number(m.combThreshold) || 135;
+  const rTh = Number(m.regThreshold) || 0;
+  return `${mg.toLocaleString()}G〜 / 合算${cTh}${rTh > 0 ? '・REG' + rTh : ''}`;
+}
+
 function openMachineManageModal() {
   const m = getCurrentMachine();
   if (!m) return;
@@ -2437,11 +2567,142 @@ function openMachineManageModal() {
   const isl = state.islands[islandKey(sid, m.id)] || '';
   document.getElementById('mmModalTitle').textContent = `機種管理｜${m.name}`;
   document.getElementById('mmModalInfo').textContent = `自店データ: ${cntStore}件 ／ 全店合計: ${cntAll}件（${m.ruleType === 'diff' ? 'AT機' : 'Aタイプ'}）`;
+  document.getElementById('mmRuleSub').textContent = formatMachineRuleShort(m);
   document.getElementById('mmIslandSub').textContent = isl ? isl : '未設定';
   document.getElementById('machineManageModal').classList.add('open');
 }
 function closeMachineManageModal() {
   document.getElementById('machineManageModal').classList.remove('open');
+}
+function launchEditRuleFromManage() {
+  closeMachineManageModal();
+  openEditMachineRuleModal();
+}
+function toggleEditMachRuleFields() {
+  const rule = document.getElementById('emrRule').value;
+  document.getElementById('emrCombFields').style.display = rule === 'comb' ? 'grid' : 'none';
+  document.getElementById('emrDiffFields').style.display = rule === 'diff' ? 'grid' : 'none';
+}
+function openEditMachineRuleModal() {
+  clearFormError('editMachineRuleError');
+  const m = getCurrentMachine();
+  if (!m) return;
+  document.getElementById('emrTargetInfo').textContent = `対象機種: ${m.name}`;
+  document.getElementById('emrRule').value = m.ruleType === 'diff' ? 'diff' : 'comb';
+  document.getElementById('emrMinG').value = String(Number(m.minGames) || 3000);
+  document.getElementById('emrComb').value = String(Number(m.combThreshold) || 135);
+  document.getElementById('emrReg').value = String(Number(m.regThreshold) || 0);
+  const dVal = (m.diffThreshold !== undefined && m.diffThreshold !== null && m.diffThreshold !== '') ? Number(m.diffThreshold) : 1500;
+  document.getElementById('emrDiff').value = String(isFinite(dVal) ? dVal : 1500);
+  document.getElementById('emrFirst').value = String(Number(m.firstHitThreshold) || 0);
+  toggleEditMachRuleFields();
+  const hasDef = DEFAULT_MACHINES_LIST.some(d => d.id === m.id);
+  document.getElementById('emrResetDefaultBtn').style.display = hasDef ? 'inline-flex' : 'none';
+  document.getElementById('editMachineRuleModal').classList.add('open');
+}
+function closeEditMachineRuleModal() {
+  clearFormError('editMachineRuleError');
+  document.getElementById('editMachineRuleModal').classList.remove('open');
+}
+function resetEditMachRuleToDefault() {
+  const m = getCurrentMachine();
+  if (!m) return;
+  const def = DEFAULT_MACHINES_LIST.find(d => d.id === m.id);
+  if (!def) return;
+  clearFormError('editMachineRuleError');
+  document.getElementById('emrRule').value = def.ruleType === 'diff' ? 'diff' : 'comb';
+  document.getElementById('emrMinG').value = String(def.minGames ?? 3000);
+  document.getElementById('emrComb').value = String(def.combThreshold ?? 135);
+  document.getElementById('emrReg').value = String(def.regThreshold ?? 300);
+  document.getElementById('emrDiff').value = String(def.diffThreshold ?? 1500);
+  document.getElementById('emrFirst').value = String(def.firstHitThreshold ?? 300);
+  toggleEditMachRuleFields();
+  showToast('標準の判定基準をフォームへ戻しました（「この基準を保存」で確定）');
+}
+function saveMachineRuleEdit() {
+  clearFormError('editMachineRuleError');
+  const m = getCurrentMachine();
+  if (!m) return;
+
+  const checkBadNum = (id, lbl) => {
+    const el = document.getElementById(id);
+    if (el && el.validity && el.validity.badInput) {
+      showFormError('editMachineRuleError', `${lbl}に不正な文字が含まれています`, id);
+      return true;
+    }
+    return false;
+  };
+  if (checkBadNum('emrMinG', '最低回転数')) return;
+
+  const ruleType = document.getElementById('emrRule').value === 'diff' ? 'diff' : 'comb';
+  const minGStr = document.getElementById('emrMinG').value.trim();
+  const minG = Number(minGStr);
+  if (minGStr === '' || !Number.isInteger(minG) || minG < 500 || minG > 12000) {
+    showFormError('editMachineRuleError', '最低回転数は 500〜12,000 の整数で入力してください', 'emrMinG');
+    return;
+  }
+
+  let combTh = m.combThreshold || 135;
+  let regTh = m.regThreshold || 0;
+  let diffTh = (m.diffThreshold !== undefined && m.diffThreshold !== null) ? m.diffThreshold : 1500;
+  let firstTh = m.firstHitThreshold || 0;
+
+  if (ruleType === 'comb') {
+    if (checkBadNum('emrComb', '合算基準') || checkBadNum('emrReg', 'REG基準')) return;
+    const combStr = document.getElementById('emrComb').value.trim();
+    const regStr = document.getElementById('emrReg').value.trim();
+    combTh = Number(combStr);
+    regTh = regStr === '' ? 0 : Number(regStr);
+    if (combStr === '' || !isFinite(combTh) || combTh < 50 || combTh > 500) {
+      showFormError('editMachineRuleError', '高挙動 合算基準は 50〜500 の数値で入力してください', 'emrComb');
+      return;
+    }
+    if (!isFinite(regTh) || (regTh !== 0 && (regTh < 100 || regTh > 1500))) {
+      showFormError('editMachineRuleError', '高挙動 REG基準は 0（不問）または 100〜1,500 の数値で入力してください', 'emrReg');
+      return;
+    }
+    if (regTh > 0 && regTh < combTh) {
+      showFormError('editMachineRuleError', `REG基準 (1/${regTh}) は合算基準 (1/${combTh}) 以上の分母にしてください`, 'emrReg');
+      return;
+    }
+  } else {
+    if (checkBadNum('emrDiff', '差枚基準') || checkBadNum('emrFirst', '初当り基準')) return;
+    const diffStr = document.getElementById('emrDiff').value.trim();
+    const firstStr = document.getElementById('emrFirst').value.trim();
+    diffTh = Number(diffStr);
+    firstTh = firstStr === '' ? 0 : Number(firstStr);
+    if (diffStr === '' || !Number.isInteger(diffTh) || diffTh < -25000 || diffTh > 25000) {
+      showFormError('editMachineRuleError', '高挙動 差枚基準は -25,000〜+25,000 の整数で入力してください', 'emrDiff');
+      return;
+    }
+    if (!isFinite(firstTh) || (firstTh !== 0 && (firstTh < 50 || firstTh > 2000))) {
+      showFormError('editMachineRuleError', '不発AT 初当り基準は 0（無効）または 50〜2,000 の数値で入力してください', 'emrFirst');
+      return;
+    }
+  }
+
+  const recCnt = state.records.filter(r => r.machineId === m.id).length;
+  if (m.ruleType !== ruleType && recCnt > 0) {
+    if (!confirm(`この機種には既に ${recCnt}件 のデータが登録されています。
+判定方式を「${m.ruleType === 'diff' ? 'AT機' : 'Aタイプ'}」から「${ruleType === 'diff' ? 'AT機' : 'Aタイプ'}」へ変更しますか？`)) {
+      return;
+    }
+  }
+
+  saveUndoSnapshot(`判定基準編集(${m.name})`);
+  m.ruleType = ruleType;
+  m.minGames = minG;
+  m.combThreshold = combTh;
+  m.regThreshold = regTh;
+  m.diffThreshold = diffTh;
+  m.firstHitThreshold = firstTh;
+
+  saveState(true);
+  closeEditMachineRuleModal();
+  updateMachineTriggerUI();
+  syncManualOrderForContext();
+  refreshAllViews();
+  showToast(`「${m.name}」の判定基準を保存しました`);
 }
 function launchIslandFromManage() {
   closeMachineManageModal();
@@ -2535,7 +2796,7 @@ function deleteCurrentStore() {
   state.stores = state.stores.filter(s => s.id !== st.id);
   state.records = state.records.filter(r => r.storeId !== st.id);
   delete state.specialRules[st.id];
-  ['islands', 'bulkFormatByKey', 'manualOrderByKey'].forEach(prop => {
+  ['islands', 'bulkFormatByKey', 'bulkCustomColsByKey', 'manualOrderByKey'].forEach(prop => {
     if (!state[prop]) return;
     Object.keys(state[prop]).forEach(k => { if (k.startsWith(st.id + '_')) delete state[prop][k]; });
   });
@@ -2759,7 +3020,7 @@ function deleteCurrentMachine() {
   if (editingRecordId) cancelEditRecord();
   state.machines = state.machines.filter(x => x.id !== m.id);
   state.records = state.records.filter(r => r.machineId !== m.id);
-  ['islands', 'bulkFormatByKey', 'manualOrderByKey'].forEach(prop => {
+  ['islands', 'bulkFormatByKey', 'bulkCustomColsByKey', 'manualOrderByKey'].forEach(prop => {
     if (!state[prop]) return;
     Object.keys(state[prop]).forEach(k => { if (k.endsWith('_' + m.id)) delete state[prop][k]; });
   });
@@ -3603,11 +3864,111 @@ function goNextDayPredict() {
 }
 
 // === スマート一括取込（混在モード・直接修正対応）＆画像OCR ===
+function sanitizeBulkCustomConfig(raw) {
+  const validCodes = new Set(['u', 'g', 'b', 'r', 'd', '-']);
+  const srcCols = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.cols) ? raw.cols : null);
+  const dashZero = (raw && typeof raw === 'object' && !Array.isArray(raw) && typeof raw.dashZero === 'boolean') ? raw.dashZero : true;
+  if (!srcCols) return { cols: ['u', 'g', 'b', 'r', 'd'], dashZero: true };
+  const seen = new Set();
+  const cols = [];
+  srcCols.forEach(c => {
+    if (cols.length >= 12 || !validCodes.has(c)) return;
+    if (c !== '-' && seen.has(c)) return;
+    if (c !== '-') seen.add(c);
+    cols.push(c);
+  });
+  return { cols, dashZero };
+}
+
+function renderBulkCustomColSeq() {
+  const seqEl = document.getElementById('bulkCustomColSeq');
+  const errEl = document.getElementById('bulkCustomErr');
+  if (!seqEl) return;
+  if (bulkCustomCols.length === 0) {
+    seqEl.innerHTML = '<span style="font-size:11px;color:var(--muted);">下のボタンから左の列順に並べてください（最低「台番」と「総G」が必要）</span>';
+  } else {
+    seqEl.innerHTML = bulkCustomCols.map((c, i) =>
+      `<span class="bulk-col-pill ${c === '-' ? 'skip' : ''}">${i + 1}:${BULK_COL_LABELS[c] || c}</span>`
+    ).join('');
+  }
+  const hasU = bulkCustomCols.includes('u');
+  const hasG = bulkCustomCols.includes('g');
+  if (errEl) {
+    if (!hasU || !hasG) {
+      const miss = [];
+      if (!hasU) miss.push('台番');
+      if (!hasG) miss.push('総G');
+      errEl.textContent = `列順に「${miss.join('・')}」を追加してください（必須）。`;
+      errEl.classList.add('show');
+    } else {
+      errEl.textContent = '';
+      errEl.classList.remove('show');
+    }
+  }
+}
+
+function syncBulkCustomBoxUI() {
+  const fmt = document.getElementById('bulkFormatSelect')?.value || 'std';
+  const box = document.getElementById('bulkCustomColsBox');
+  if (box) box.classList.toggle('open', fmt === 'custom');
+  if (fmt === 'custom') renderBulkCustomColSeq();
+}
+
+function onBulkFormatChange() {
+  syncBulkCustomBoxUI();
+  previewBulkText();
+}
+
+function addBulkCustomCol(code) {
+  if (bulkCustomCols.length >= 12) {
+    showToast('列順は最大12列まで指定できます');
+    return;
+  }
+  if (code !== '-' && bulkCustomCols.includes(code)) {
+    showToast(`「${BULK_COL_LABELS[code]}」はすでに列順に含まれています`);
+    return;
+  }
+  bulkCustomCols.push(code);
+  renderBulkCustomColSeq();
+  previewBulkText();
+}
+
+function popBulkCustomCol() {
+  if (bulkCustomCols.length === 0) return;
+  bulkCustomCols.pop();
+  renderBulkCustomColSeq();
+  previewBulkText();
+}
+
+function clearBulkCustomCols() {
+  bulkCustomCols = [];
+  renderBulkCustomColSeq();
+  previewBulkText();
+}
+
+function applyBulkCustomPreset(name) {
+  if (name === '8col') {
+    bulkCustomCols = ['u', 'b', 'r', '-', 'g', '-', '-'];
+    const dz = document.getElementById('bulkCustomDashZeroChk');
+    if (dz) dz.checked = true;
+  } else if (name === 'a_nodiff') {
+    bulkCustomCols = ['u', 'g', 'b', 'r'];
+  }
+  renderBulkCustomColSeq();
+  previewBulkText();
+}
+
 function openBulkModal() {
   const key = islandKey(getCurrentStoreId(), getCurrentMachineId());
   const m = getCurrentMachine();
   const savedFmt = state.bulkFormatByKey[key] || (m && m.ruleType === 'diff' ? 'at_simple' : 'std');
-  document.getElementById('bulkFormatSelect').value = savedFmt;
+  const fSel = document.getElementById('bulkFormatSelect');
+  fSel.value = Array.from(fSel.options).some(o => o.value === savedFmt) ? savedFmt : 'std';
+  const savedCustom = sanitizeBulkCustomConfig(state.bulkCustomColsByKey && state.bulkCustomColsByKey[key]);
+  bulkCustomCols = [...savedCustom.cols];
+  const dz = document.getElementById('bulkCustomDashZeroChk');
+  if (dz) dz.checked = savedCustom.dashZero;
+  syncBulkCustomBoxUI();
   document.getElementById('bulkMixedModeChk').checked = false;
   document.getElementById('bulkTextarea').value = '';
   document.getElementById('bulkPreviewArea').innerHTML = '';
@@ -3636,6 +3997,20 @@ function detectMachineIdFromLine(rawLine, fallbackMid) {
 
 function parseBulkLines(text, fmt, mixedMode) {
   const curMid = getCurrentMachineId();
+  const isCustom = (fmt === 'custom');
+  let uIdx = 0, gIdx = 1, bIdx = 2, rIdx = 3, dIdx = 4;
+  let dashZero = false;
+  if (isCustom) {
+    uIdx = bulkCustomCols.indexOf('u');
+    gIdx = bulkCustomCols.indexOf('g');
+    bIdx = bulkCustomCols.indexOf('b');
+    rIdx = bulkCustomCols.indexOf('r');
+    dIdx = bulkCustomCols.indexOf('d');
+    if (uIdx < 0 || gIdx < 0) return [];
+    const dz = document.getElementById('bulkCustomDashZeroChk');
+    dashZero = !!(dz && dz.checked);
+  }
+  const minReqNums = isCustom ? (Math.max(uIdx, gIdx) + 1) : 3;
   const lines = String(text || '').split(/\r?\n/);
   const rows = [];
   lines.forEach(raw => {
@@ -3644,10 +4019,19 @@ function parseBulkLines(text, fmt, mixedMode) {
     let clean = trimmed.replace(/1\s*\/\s*\d+(?:\.\d+)?/g, ' ');
     clean = clean.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
       .replace(/[－−ー]/g, '-').replace(/[＋]/g, '+').replace(/,/g, '');
+    if (isCustom && dashZero) {
+      clean = clean.replace(/(^|\s)[-―─]+(?=\s|$)/g, '$10');
+    }
     const nums = (clean.match(/[+-]?\d+(?:\.\d+)?/g) || []).map(Number);
-    if (nums.length < 3) return;
+    if (nums.length < minReqNums) return;
     let unit = 0, games = 0, big = 0, reg = 0, diff = 0;
-    if (fmt === 'site7') {
+    if (isCustom) {
+      unit = nums[uIdx];
+      games = nums[gIdx];
+      big = (bIdx >= 0 && nums[bIdx] !== undefined) ? nums[bIdx] : 0;
+      reg = (rIdx >= 0 && nums[rIdx] !== undefined) ? nums[rIdx] : 0;
+      diff = (dIdx >= 0 && nums[dIdx] !== undefined) ? nums[dIdx] : 0;
+    } else if (fmt === 'site7') {
       unit = nums[0];
       big = nums[1] !== undefined ? nums[1] : 0;
       reg = nums[2] !== undefined ? nums[2] : 0;
@@ -3819,7 +4203,13 @@ function commitBulkRecords() {
   if (dupUnits.length > 0) warns.push(`同一日・同一台番の既存データ ${dupUnits.length}件 を上書きします。`);
   if (warns.length > 0 && !confirm('確認:\n・' + warns.join('\n・') + '\n\n登録を実行しますか？')) return;
 
-  state.bulkFormatByKey[islandKey(sid, getCurrentMachineId())] = fmt;
+  const fmtKey = islandKey(sid, getCurrentMachineId());
+  state.bulkFormatByKey[fmtKey] = fmt;
+  if (fmt === 'custom') {
+    if (!state.bulkCustomColsByKey) state.bulkCustomColsByKey = {};
+    const dz = document.getElementById('bulkCustomDashZeroChk');
+    state.bulkCustomColsByKey[fmtKey] = { cols: [...bulkCustomCols], dashZero: !!(dz && dz.checked) };
+  }
   targets.forEach(r => {
     const idx = state.records.findIndex(x => x.storeId === sid && x.machineId === r.machineId && x.date === date && x.unit === r.unit);
     if (idx >= 0) {
@@ -5247,7 +5637,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.18.6',
+    version: '2.19.1',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
@@ -5534,7 +5924,7 @@ function deleteSampleData() {
   state.stores = state.stores.filter(s => s.id !== 'smp_store_1' && s.id !== 's_sample');
   ['smp_store_1', 's_sample'].forEach(sid => {
     if (state.specialRules) delete state.specialRules[sid];
-    ['islands', 'bulkFormatByKey', 'manualOrderByKey'].forEach(prop => {
+    ['islands', 'bulkFormatByKey', 'bulkCustomColsByKey', 'manualOrderByKey'].forEach(prop => {
       if (!state[prop]) return;
       Object.keys(state[prop]).forEach(k => {
         if (k.startsWith(sid + '_')) delete state[prop][k];
@@ -5563,6 +5953,7 @@ function clearAllData() {
     islands: {},
     specialRules: {},
     bulkFormatByKey: {},
+    bulkCustomColsByKey: {},
     manualOrderByKey: {},
     autoNextUnit: false,
     lastStoreId: 's1',
@@ -5611,6 +6002,7 @@ applyAutoDayType('predDate', 'predDayType', 'predAutoHint');
 })();
 bindFormErrorAutoClear('addStoreModal', 'addStoreError');
 bindFormErrorAutoClear('addMachineModal', 'addMachineError');
+bindFormErrorAutoClear('editMachineRuleModal', 'editMachineRuleError');
 bindFormErrorAutoClear('specialRuleModal', 'specialRuleError');
 bindFormErrorAutoClear('islandModal', 'islandModalError');
 checkIncomingHandoff();
@@ -5625,6 +6017,7 @@ document.addEventListener('keydown', (e) => {
     ['machineManageModal', closeMachineManageModal],
     ['mergeMachineModal', closeMergeMachineModal],
     ['addStoreModal', closeAddStoreModal],
+    ['editMachineRuleModal', closeEditMachineRuleModal],
     ['addMachineModal', closeAddMachineModal],
     ['specialRuleModal', closeSpecialRuleModal],
     ['islandModal', closeIslandModal],

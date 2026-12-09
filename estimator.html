@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>設定期待度分析ツール v2.18.7</title>
+<title>設定期待度分析ツール v2.19.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -286,7 +286,8 @@
     border: 1px solid var(--border); border-radius: 999px;
     max-width: 165px; overflow: hidden; text-overflow: ellipsis;
   }
-  .quick-chip.active {
+  .quick-chip.active,
+  .quick-chip:active {
     background: rgba(56, 189, 248, 0.16); color: var(--accent); border-color: var(--accent);
   }
   .custom-import-box {
@@ -707,6 +708,34 @@
   .gap-controls {
     display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
   }
+  .gap-custom-rate-row {
+    display: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+    background: var(--card); border: 1px solid rgba(56, 189, 248, 0.4);
+    border-radius: 6px; padding: 8px; margin-bottom: 8px;
+  }
+  .gap-custom-rate-row.open { display: grid; }
+  .gap-custom-cell { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .gap-custom-cell span { font-size: 10px; color: var(--muted); }
+  .gap-custom-cell input { padding: 5px 7px; font-size: 13px; }
+  .gap-cash-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 8px; font-size: 11px; color: var(--muted);
+  }
+  .gap-cash-ctrls {
+    display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-left: auto;
+  }
+  .gap-cash-ctrls select { width: auto; padding: 4px 8px; font-size: 11px; }
+  .gap-cash-custom-wrap {
+    display: none; align-items: center; gap: 4px;
+  }
+  .gap-cash-custom-wrap.open { display: inline-flex; }
+  .gap-cash-custom-wrap input { width: 68px; padding: 4px 6px; font-size: 12px; text-align: right; }
+  .gap-custom-err {
+    display: none; font-size: 11px; color: #fecaca;
+    background: var(--red-bg); border: 1px solid rgba(239, 68, 68, 0.5);
+    border-radius: 6px; padding: 6px 8px; margin-bottom: 8px; line-height: 1.4;
+  }
+  .gap-custom-err.show { display: block; }
   .whatif-table {
     width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 4px;
   }
@@ -924,7 +953,7 @@
   }
   .toast.show { opacity: 1; }
   footer {
-    text-align: center; color: var(--muted); font-size: 11px;
+    text-align: center; color: var(--muted); font-size: 11px; line-height: 1.6;
     margin-top: 20px; padding: 12px; border-top: 1px solid var(--border);
   }
   button, a, select, input, summary, .file-btn, .tag-chip, .mp-item, .wtab-chip, .cal-cell, .cmp-row {
@@ -972,7 +1001,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>設定期待度分析</h1>
-      <span class="ver-badge">v2.18.7</span>
+      <span class="ver-badge">v2.19.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="openOcrEstModal()">📷写真判別</button>
@@ -1202,7 +1231,7 @@
                 <option value="3000" selected>残3,000G (標準)</option>
                 <option value="5000">残5,000G (終日)</option>
               </select>
-              <select id="gapRateSelect" onchange="recalc(false)">
+              <select id="gapRateSelect" onchange="onGapRateSelectChange()">
                 <option value="46_46">等価 (46貸/46換)</option>
                 <option value="50_50">等価 (50貸/50換)</option>
                 <option value="46_51.2">46貸 / 51.2換 (約5.1枚)</option>
@@ -1210,9 +1239,38 @@
                 <option value="46_56">46貸 / 56換 (約5.6枚)</option>
                 <option value="200_200">5スロ等価 (200/200)</option>
                 <option value="184_200">5スロ非等価 (184/200)</option>
+                <option value="custom">任意入力 (カスタム)</option>
               </select>
             </div>
           </div>
+          <div class="gap-custom-rate-row" id="gapCustomRateRow">
+            <div class="gap-custom-cell">
+              <span>貸出 (枚/千円・10〜1000)</span>
+              <input type="number" step="0.1" id="gapCustomLend" inputmode="decimal" min="10" max="1000" placeholder="例: 46" value="46" oninput="onGapCustomInput()">
+            </div>
+            <div class="gap-custom-cell">
+              <span>交換 (枚/千円・10〜1000)</span>
+              <input type="number" step="0.1" id="gapCustomExch" inputmode="decimal" min="10" max="1000" placeholder="例: 53.1" value="52" oninput="onGapCustomInput()">
+            </div>
+          </div>
+          <div class="gap-cash-row">
+            <span>想定現金投資額</span>
+            <div class="gap-cash-ctrls">
+              <select id="gapCashSelect" onchange="onGapCashSelectChange()">
+                <option value="auto" selected>標準 (20スロ1万 / 低貸2,500円)</option>
+                <option value="5">5,000円</option>
+                <option value="10">10,000円</option>
+                <option value="20">20,000円</option>
+                <option value="30">30,000円</option>
+                <option value="custom">任意入力 (カスタム)</option>
+              </select>
+              <span class="gap-cash-custom-wrap" id="gapCashCustomWrap">
+                <input type="number" step="0.5" id="gapCustomCashK" inputmode="decimal" min="0.5" max="100" placeholder="10" value="10" oninput="onGapCustomInput()">
+                <span>千円</span>
+              </span>
+            </div>
+          </div>
+          <div class="gap-custom-err" id="gapCustomErr" role="alert"></div>
           <div class="gap-grid" id="gapGrid"></div>
           <div class="gap-note" id="gapNote"></div>
         </div>
@@ -1336,7 +1394,8 @@
 </div>
 
 <footer>
-  多機種対応・設定期待度分析ツール v2.18.7 ｜ 入力値・カスタム機種は端末内へ自動保存されます
+  <div>設定期待度分析ツール v2.19.0</div>
+  <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
 <div id="machinePickerModal" class="modal-backdrop" onclick="if(event.target===this)closeMachinePicker()">
@@ -1785,6 +1844,10 @@ let draftStore = {
   activeTabId: '',
   workTabs: [],
   gapRate: '46_52',
+  gapCustomLend: '46',
+  gapCustomExch: '52',
+  gapCashMode: 'auto',
+  gapCustomCashK: '10',
   gapGames: 3000,
   simRemGames: 2000
 };
@@ -2275,8 +2338,7 @@ function renderRecentMachineChips() {
   }
   wrap.style.display = 'flex';
   wrap.innerHTML = valid.map((k, idx) => {
-    const cls = k === currentMachineKey ? 'quick-chip active' : 'quick-chip';
-    return `<button type="button" class="${cls}" onclick="selectRecentMachineByIdx(${idx})">${escapeHtml(getMachine(k).name)}</button>`;
+    return `<button type="button" class="quick-chip" onclick="selectRecentMachineByIdx(${idx})">${escapeHtml(getMachine(k).name)}</button>`;
   }).join('');
 }
 
@@ -2660,6 +2722,10 @@ function loadDraft() {
           activeTabId: parsed.activeTabId || tabs[0].id,
           workTabs: tabs,
           gapRate: parsed.gapRate || '46_52',
+          gapCustomLend: parsed.gapCustomLend !== undefined ? String(parsed.gapCustomLend) : '46',
+          gapCustomExch: parsed.gapCustomExch !== undefined ? String(parsed.gapCustomExch) : '52',
+          gapCashMode: ['auto', '5', '10', '20', '30', 'custom'].includes(parsed.gapCashMode) ? parsed.gapCashMode : 'auto',
+          gapCustomCashK: parsed.gapCustomCashK !== undefined ? String(parsed.gapCustomCashK) : '10',
           gapGames: parsed.gapGames || 3000,
           simRemGames: parsed.simRemGames || 2000
         };
@@ -2674,7 +2740,21 @@ function loadDraft() {
   recordRecentMachine(currentMachineKey);
 
   const gSel = document.getElementById('gapRateSelect');
-  if (gSel && draftStore.gapRate) gSel.value = draftStore.gapRate;
+  if (gSel && draftStore.gapRate) {
+    gSel.value = Array.from(gSel.options).some(o => o.value === draftStore.gapRate) ? draftStore.gapRate : '46_52';
+  }
+  const gcLend = document.getElementById('gapCustomLend');
+  if (gcLend) gcLend.value = draftStore.gapCustomLend ?? '46';
+  const gcExch = document.getElementById('gapCustomExch');
+  if (gcExch) gcExch.value = draftStore.gapCustomExch ?? '52';
+  const gCashSel = document.getElementById('gapCashSelect');
+  if (gCashSel) {
+    const cm = draftStore.gapCashMode || 'auto';
+    gCashSel.value = Array.from(gCashSel.options).some(o => o.value === cm) ? cm : 'auto';
+  }
+  const gcCash = document.getElementById('gapCustomCashK');
+  if (gcCash) gcCash.value = draftStore.gapCustomCashK ?? '10';
+  syncGapCustomUI();
   const ggSel = document.getElementById('gapGamesSelect');
   if (ggSel && draftStore.gapGames) ggSel.value = String(draftStore.gapGames);
   const sRem = document.getElementById('simRemGames');
@@ -2699,6 +2779,14 @@ function saveDraft() {
 
     const gSel = document.getElementById('gapRateSelect');
     if (gSel) draftStore.gapRate = gSel.value;
+    const gcLend = document.getElementById('gapCustomLend');
+    if (gcLend) draftStore.gapCustomLend = gcLend.value;
+    const gcExch = document.getElementById('gapCustomExch');
+    if (gcExch) draftStore.gapCustomExch = gcExch.value;
+    const gCashSel = document.getElementById('gapCashSelect');
+    if (gCashSel) draftStore.gapCashMode = gCashSel.value;
+    const gcCash = document.getElementById('gapCustomCashK');
+    if (gcCash) draftStore.gapCustomCashK = gcCash.value;
     const ggSel = document.getElementById('gapGamesSelect');
     if (ggSel) draftStore.gapGames = Number(ggSel.value) || 3000;
     const sRem = document.getElementById('simRemGames');
@@ -3402,10 +3490,135 @@ function toggleDiffHelper() {
   }
 }
 
+function syncGapCustomUI() {
+  const gSel = document.getElementById('gapRateSelect');
+  const rateRow = document.getElementById('gapCustomRateRow');
+  if (rateRow && gSel) {
+    rateRow.classList.toggle('open', gSel.value === 'custom');
+  }
+  const cSel = document.getElementById('gapCashSelect');
+  const cashWrap = document.getElementById('gapCashCustomWrap');
+  if (cashWrap && cSel) {
+    cashWrap.classList.toggle('open', cSel.value === 'custom');
+  }
+}
+
+function getEffectiveGapParams() {
+  const gSel = document.getElementById('gapRateSelect');
+  const rateVal = gSel ? gSel.value : '46_52';
+  let lend = 46, exch = 52;
+  let rateInvalid = false;
+  const errs = [];
+
+  const lendEl = document.getElementById('gapCustomLend');
+  const exchEl = document.getElementById('gapCustomExch');
+  if (lendEl) lendEl.classList.remove('input-err');
+  if (exchEl) exchEl.classList.remove('input-err');
+
+  if (rateVal === 'custom') {
+    const lBad = !!(lendEl && lendEl.validity && lendEl.validity.badInput);
+    const eBad = !!(exchEl && exchEl.validity && exchEl.validity.badInput);
+    const lRaw = lendEl ? lendEl.value.trim() : '';
+    const eRaw = exchEl ? exchEl.value.trim() : '';
+    const lNum = Number(lRaw);
+    const eNum = Number(eRaw);
+    const lOk = !lBad && lRaw !== '' && isFinite(lNum) && lNum >= 10 && lNum <= 1000;
+    const eOk = !eBad && eRaw !== '' && isFinite(eNum) && eNum >= 10 && eNum <= 1000;
+    if (lOk && eOk) {
+      lend = Math.round(lNum * 10) / 10;
+      exch = Math.round(eNum * 10) / 10;
+    } else {
+      rateInvalid = true;
+      if (!lOk && lendEl) lendEl.classList.add('input-err');
+      if (!eOk && exchEl) exchEl.classList.add('input-err');
+      errs.push('任意レートは貸出・交換とも 10〜1,000（枚/千円）で入力してください（現在は標準 46/52 で仮計算中）。');
+    }
+  } else {
+    const parts = rateVal.split('_').map(Number);
+    if (parts.length === 2 && parts[0] > 0 && parts[1] > 0) {
+      lend = parts[0];
+      exch = parts[1];
+    }
+  }
+
+  const isLowRate = lend > 100;
+  const defaultCashK = isLowRate ? 2.5 : 10;
+  const cSel = document.getElementById('gapCashSelect');
+  const cashMode = cSel ? cSel.value : 'auto';
+  const cashEl = document.getElementById('gapCustomCashK');
+  if (cashEl) cashEl.classList.remove('input-err');
+
+  let cashK = defaultCashK;
+  let cashInvalid = false;
+  if (cashMode === 'custom') {
+    const cBad = !!(cashEl && cashEl.validity && cashEl.validity.badInput);
+    const cRaw = cashEl ? cashEl.value.trim() : '';
+    const cNum = Number(cRaw);
+    if (!cBad && cRaw !== '' && isFinite(cNum) && cNum >= 0.5 && cNum <= 100) {
+      cashK = Math.round(cNum * 10) / 10;
+    } else {
+      cashInvalid = true;
+      if (cashEl) cashEl.classList.add('input-err');
+      errs.push(`想定現金投資額は 0.5〜100 千円（500円〜10万円）で入力してください（現在は標準 ${Math.round(defaultCashK * 1000).toLocaleString()}円 で仮計算中）。`);
+    }
+  } else if (cashMode !== 'auto') {
+    const cNum = Number(cashMode);
+    if (isFinite(cNum) && cNum >= 0.5 && cNum <= 100) cashK = cNum;
+  }
+
+  const invertedRate = lend > exch;
+  const errEl = document.getElementById('gapCustomErr');
+  if (errEl) {
+    if (errs.length > 0) {
+      errEl.textContent = errs.join(' ');
+      errEl.classList.add('show');
+    } else {
+      errEl.textContent = '';
+      errEl.classList.remove('show');
+    }
+  }
+
+  const cashYen = Math.round(cashK * 1000);
+  const cashLabel = `現金${cashYen.toLocaleString()}円投資`;
+  return {
+    lend, exch, cashK, cashYen, cashLabel,
+    isCustomRate: rateVal === 'custom',
+    isCustomCash: cashMode !== 'auto',
+    rateInvalid, cashInvalid, invertedRate
+  };
+}
+
+function onGapRateSelectChange() {
+  const gSel = document.getElementById('gapRateSelect');
+  if (gSel && gSel.value === 'custom') {
+    const lEl = document.getElementById('gapCustomLend');
+    const eEl = document.getElementById('gapCustomExch');
+    if (lEl && lEl.value.trim() === '') lEl.value = '46';
+    if (eEl && eEl.value.trim() === '') eEl.value = '52';
+  }
+  syncGapCustomUI();
+  recalc(false);
+}
+
+function onGapCashSelectChange() {
+  const cSel = document.getElementById('gapCashSelect');
+  if (cSel && cSel.value === 'custom') {
+    const cEl = document.getElementById('gapCustomCashK');
+    if (cEl && cEl.value.trim() === '') {
+      const lend = getCurrentLendRate();
+      cEl.value = lend > 100 ? '2.5' : '10';
+    }
+  }
+  syncGapCustomUI();
+  recalc(false);
+}
+
+function onGapCustomInput() {
+  recalc(false);
+}
+
 function getCurrentLendRate() {
-  const val = document.getElementById('gapRateSelect')?.value || '46_52';
-  const [lend] = val.split('_').map(Number);
-  return lend > 0 ? lend : 46;
+  return getEffectiveGapParams().lend;
 }
 
 function syncDiffHelperLendLabel() {
@@ -3663,13 +3876,11 @@ function getGapSimGames() {
 }
 
 function getGapBorderPayout() {
-  const gapVal = document.getElementById('gapRateSelect')?.value || '46_52';
-  const [lendG, exchG] = gapVal.split('_').map(Number);
-  if (!lendG || !exchG || lendG === exchG) return 100.0;
+  const gp = getEffectiveGapParams();
+  if (!gp.lend || !gp.exch || gp.lend >= gp.exch) return 100.0;
   const simG = getGapSimGames();
-  const cashK = lendG > 100 ? 2.5 : 10;
-  const gapLoss = Math.round((lendG * cashK / lendG - lendG * cashK / exchG) * 1000);
-  return 100 + (((gapLoss / 1000) * exchG) / (simG * 3)) * 100;
+  const gapLoss = Math.max(0, Math.round((gp.lend * gp.cashK / gp.lend - gp.lend * gp.cashK / gp.exch) * 1000));
+  return 100 + (((gapLoss / 1000) * gp.exch) / (simG * 3)) * 100;
 }
 
 function calcATypeRetreatGames(m, priorArr, allowed, srcInputs, cherryAcc, borderPayout) {
@@ -4718,8 +4929,7 @@ function renderEarlyAnalysisBox(m, effPreset, expPayout, borderPayout, games, ea
 
   const isAType = (m.mode === 'juggler' || m.mode === 'custom_a');
   const rem2k = Math.max(0, 2000 - games);
-  const gapVal = document.getElementById('gapRateSelect')?.value || '46_52';
-  const [lend, exch] = gapVal.split('_').map(Number);
+  const { lend, exch } = getEffectiveGapParams();
   const expDiff2k = Math.round(rem2k * 3 * (expPayout - 100) / 100);
   const expYen2k = exch > 0 ? Math.round((expDiff2k / exch) * 1000) : 0;
 
@@ -4935,20 +5145,18 @@ function renderVerdictBox(m, games, myGames, hasRateInput, contradictions, p4plu
 }
 
 function renderGapBox(expPayout) {
-  const val = document.getElementById('gapRateSelect').value || '46_52';
-  const [lend, exch] = val.split('_').map(Number);
+  const gp = getEffectiveGapParams();
+  const { lend, exch, cashK, cashLabel, invertedRate } = gp;
   syncDiffHelperLendLabel();
 
   const simGames = getGapSimGames();
   const expDiffMedals = simGames * 3 * (expPayout - 100) / 100;
 
-  const isLowRate = lend > 100;
-  const cashUnitsK = isLowRate ? 2.5 : 10;
-  const cashLabel = isLowRate ? '現金2,500円投資' : '現金1万円投資';
-
   const replayYen = Math.round((expDiffMedals / exch) * 1000);
-  const cashInvestMedals = lend * cashUnitsK;
-  const gapLossYen = Math.round((cashInvestMedals / lend - cashInvestMedals / exch) * 1000);
+  const cashInvestMedals = lend * cashK;
+  const gapLossYen = invertedRate
+    ? 0
+    : Math.max(0, Math.round((cashInvestMedals / lend - cashInvestMedals / exch) * 1000));
   const cashNetYen = replayYen - gapLossYen;
 
   const borderMedals = (gapLossYen / 1000) * exch;
@@ -4968,7 +5176,9 @@ function renderGapBox(expPayout) {
   `;
 
   const noteEl = document.getElementById('gapNote');
-  if (lend === exch) {
+  if (invertedRate) {
+    noteEl.innerHTML = `<strong style="color:#fbbf24;">注意:</strong> 貸出(${lend}枚)が交換(${exch}枚)を上回っています（等価超え）。左右の入力を確認してください（ギャップ0円・ボーダー100.0%扱い）。`;
+  } else if (lend === exch) {
     noteEl.textContent = '等価交換のため換金ギャップはありません（実質ボーダー: 100.0%）。';
   } else {
     const statusTxt = expPayout >= borderPayout
@@ -5163,8 +5373,7 @@ function renderAtCeilingSim(m, probs, expPayout) {
   const medalsPerG = 50 / coinHold;
   const denoms = getAtPrimaryDenoms(m);
 
-  const gapVal = document.getElementById('gapRateSelect').value || '46_52';
-  const [lend, exch] = gapVal.split('_').map(Number);
+  const { lend, exch } = getEffectiveGapParams();
 
   let ceilProb = 0;
   let expGames = 0;
@@ -6654,7 +6863,7 @@ function renderStatusShareCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v2.18.7 ｜ ベイズ推定による設定期待度', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v2.19.0 ｜ ベイズ推定による設定期待度', 38, H - 28);
 }
 
 function openShareStatusModal() {

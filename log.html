@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>実戦収支ログ管理ツール v2.18.5</title>
+<title>実戦収支ログ管理ツール v2.19.2</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -323,6 +323,50 @@
     background: rgba(56, 189, 248, 0.2); color: var(--accent);
     border-color: var(--accent);
   }
+  .tag-chip.custom { border-style: dashed; }
+  .tag-chip.selected.custom { border-style: solid; }
+  .tag-head-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-bottom: 6px;
+  }
+  .custom-tag-editor {
+    display: none; margin-top: 8px; padding: 9px 10px;
+    background: var(--bg); border: 1px solid rgba(56, 189, 248, 0.4);
+    border-radius: 8px;
+  }
+  .custom-tag-editor.open { display: block; }
+  .custom-tag-add-row { display: flex; gap: 6px; align-items: center; }
+  .custom-tag-add-row input { flex: 1; padding: 6px 8px; font-size: 13px; }
+  .custom-tag-manage-list {
+    display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px;
+  }
+  .custom-tag-item {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; font-weight: 600; padding: 3px 7px; border-radius: 999px;
+    background: var(--card); border: 1px solid var(--border); color: var(--text);
+  }
+  .custom-tag-del {
+    background: transparent; border: none; color: #fca5a5;
+    padding: 0 2px; font-size: 13px; font-weight: 800; line-height: 1; cursor: pointer;
+  }
+  .custom-period-row {
+    display: none; background: var(--bg); border: 1px solid rgba(56, 189, 248, 0.4);
+    border-radius: 8px; padding: 8px 10px; margin-bottom: 10px;
+  }
+  .custom-period-row.open { display: block; }
+  .custom-period-inputs {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+  }
+  .custom-period-actions {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    flex-wrap: wrap; margin-top: 7px; font-size: 10px; color: var(--muted);
+  }
+  .custom-inline-err {
+    display: none; font-size: 11px; color: #fecaca;
+    background: var(--red-bg); border: 1px solid rgba(239, 68, 68, 0.5);
+    border-radius: 6px; padding: 6px 8px; margin-top: 6px; line-height: 1.4;
+  }
+  .custom-inline-err.show { display: block; }
 
   .btn-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
   .btn-row button { flex: 1; min-width: 110px; padding: 10px; font-size: 13px; }
@@ -534,8 +578,8 @@
   .toast.show { opacity: 1; }
 
   footer {
-    text-align: center; color: var(--muted); font-size: 11px;
-    margin-top: 24px; padding: 12px; border-top: 1px solid var(--border);
+    text-align: center; color: var(--muted); font-size: 11px; line-height: 1.6;
+    margin-top: 20px; padding: 12px; border-top: 1px solid var(--border);
   }
   button, a, select, input, summary, .file-btn, .tag-chip, .mp-item, .wtab-chip, .cal-cell, .cmp-row {
     touch-action: manipulation;
@@ -580,7 +624,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>実戦収支ログ管理</h1>
-      <span class="ver-badge">v2.18.5</span>
+      <span class="ver-badge">v2.19.2</span>
     </div>
     <div class="header-right">
       <button type="button" class="small primary" onclick="openDataModal()">データ管理</button>
@@ -770,8 +814,20 @@
 
       <!-- 着席理由タグ -->
       <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
-        <div style="font-size:12px; color:var(--muted); margin-bottom:6px;">着席理由タグ（複数選択可）</div>
+        <div class="tag-head-row">
+          <span style="font-size:12px; color:var(--muted);">着席理由タグ（複数選択可）</span>
+          <button type="button" class="small" id="toggleCustomTagBtn" onclick="toggleCustomTagEditor()">＋タグ追加・管理</button>
+        </div>
         <div class="tag-grid" id="tagGrid"></div>
+        <div class="custom-tag-editor" id="customTagEditor">
+          <div class="custom-tag-add-row">
+            <input type="text" id="newCustomTagInput" maxlength="16" placeholder="新しいタグ名（例: リセット狙い / 取材日）" onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomTag();}">
+            <button type="button" class="small primary" onclick="addCustomTag()">追加</button>
+          </div>
+          <div class="custom-inline-err" id="customTagErr" role="alert"></div>
+          <div class="custom-tag-manage-list" id="customTagManageList"></div>
+          <div style="font-size:10px;color:var(--muted);margin-top:6px;">※最大15件・16文字以内。追加タグを削除しても過去ログの記録やタグ別成績には残ります（標準7タグはチルト分析連動のため固定）。</div>
+        </div>
       </div>
 
       <div class="field" style="margin-top:10px;">
@@ -801,10 +857,11 @@
       <div class="form-grid-3" style="margin-bottom:10px;">
         <div class="field">
           <label>期間フィルタ</label>
-          <select id="filterPeriod" onchange="renderHistory()">
+          <select id="filterPeriod" onchange="onFilterPeriodChange()">
             <option value="all">全期間</option>
             <option value="month">今月</option>
             <option value="30d">直近30日</option>
+            <option value="custom">任意期間 (開始〜終了)</option>
           </select>
         </div>
         <div class="field">
@@ -819,6 +876,26 @@
             <option value="">すべての機種</option>
           </select>
         </div>
+      </div>
+      <div class="custom-period-row" id="filterCustomDateRow">
+        <div class="custom-period-inputs">
+          <div class="field">
+            <label>開始日（空欄＝下限なし）</label>
+            <input type="date" id="filterStartDate" min="2000-01-01" max="2099-12-31" onchange="renderHistory()">
+          </div>
+          <div class="field">
+            <label>終了日（空欄＝上限なし）</label>
+            <input type="date" id="filterEndDate" min="2000-01-01" max="2099-12-31" onchange="renderHistory()">
+          </div>
+        </div>
+        <div class="custom-period-actions">
+          <span>過去の特定月・遠征期間などで絞り込み</span>
+          <span style="display:inline-flex;gap:5px;">
+            <button type="button" class="small" onclick="applyPrevMonthRange('filter')">先月をセット</button>
+            <button type="button" class="small" onclick="clearCustomPeriodRange('filter')">クリア</button>
+          </span>
+        </div>
+        <div class="custom-inline-err" id="filterDateErr" role="alert"></div>
       </div>
       <div id="historyList"></div>
     </div>
@@ -1053,12 +1130,33 @@
     <div class="card">
       <h2>
         <span>共有用スコアカード（金額・店舗名 非表示）</span>
-        <select id="cardPeriod" style="width:auto;padding:4px 8px;font-size:12px;" onchange="renderScoreCard()">
+        <select id="cardPeriod" style="width:auto;padding:4px 8px;font-size:12px;" onchange="onCardPeriodChange()">
           <option value="all">全期間</option>
           <option value="month">今月</option>
           <option value="30d">直近30日</option>
+          <option value="custom">任意期間 (開始〜終了)</option>
         </select>
       </h2>
+      <div class="custom-period-row" id="cardCustomDateRow">
+        <div class="custom-period-inputs">
+          <div class="field">
+            <label>開始日（空欄＝下限なし）</label>
+            <input type="date" id="cardStartDate" min="2000-01-01" max="2099-12-31" onchange="renderScoreCard()">
+          </div>
+          <div class="field">
+            <label>終了日（空欄＝上限なし）</label>
+            <input type="date" id="cardEndDate" min="2000-01-01" max="2099-12-31" onchange="renderScoreCard()">
+          </div>
+        </div>
+        <div class="custom-period-actions">
+          <span>任意期間でスコアカード画像を生成</span>
+          <span style="display:inline-flex;gap:5px;">
+            <button type="button" class="small" onclick="applyPrevMonthRange('card')">先月をセット</button>
+            <button type="button" class="small" onclick="clearCustomPeriodRange('card')">クリア</button>
+          </span>
+        </div>
+        <div class="custom-inline-err" id="cardDateErr" role="alert"></div>
+      </div>
       <p style="font-size:11px; color:var(--muted); margin-top:0;">
         現金収支（円）や店舗名は一切含めず、差枚・期待値・立ち回り指標だけを画像化します。仲間への共有や振り返りに使えます。
       </p>
@@ -1075,7 +1173,8 @@
 </div>
 
 <footer>
-  実戦収支ログ管理ツール v2.18.5 ｜ 個人収支データは端末内の独立領域に保存されます（狙い台予測ツールとは分離）
+  <div>実戦収支ログ管理ツール v2.19.2</div>
+  <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
 <!-- 機種検索ピッカーモーダル -->
@@ -1338,12 +1437,17 @@ const DEFAULT_MACHINES = (window.SlotMachinesData && Array.isArray(window.SlotMa
   ? window.SlotMachinesData.DEFAULT_MACHINE_NAMES
   : DEFAULT_MACHINES_FALLBACK;
 
+const MAX_CUSTOM_TAGS = 15;
+const MAX_TAG_LEN = 16;
+
 let logState = {
   lastRates: { lend: 46, exchange: 52, investType: 'cash', outType: 'cash' },
   logs: [],
   medalBank: {},
+  customTags: [],
   backupMeta: { lastExportAt: null, changes: 0 }
 };
+let renderedTagList = [];
 
 let selectedTags = new Set();
 let importMode = 'merge';
@@ -1532,7 +1636,7 @@ function sanitizeLogObj(item) {
     myReg,
     expectedDiff: m.expectedDiff,
     luckDiff: m.luckDiff,
-    tags: Array.isArray(item.tags) ? item.tags.map(String) : [],
+    tags: Array.isArray(item.tags) ? [...new Set(item.tags.map(t => String(t || '').trim().slice(0, 20)).filter(Boolean))].slice(0, 20) : [],
     memo: typeof item.memo === 'string' ? item.memo.slice(0, 200) : ''
   };
 }
@@ -1566,6 +1670,22 @@ function normalizeSingleBankEntry(b) {
   };
 }
 
+function sanitizeCustomTagList(raw) {
+  if (!Array.isArray(raw)) return [];
+  const builtInNorms = new Set(REASON_TAGS.map(normStr));
+  const seen = new Set();
+  const out = [];
+  raw.forEach(item => {
+    if (out.length >= MAX_CUSTOM_TAGS) return;
+    const t = String(item || '').trim().slice(0, MAX_TAG_LEN);
+    const nt = normStr(t);
+    if (!t || t === 'タグなし' || !nt || builtInNorms.has(nt) || seen.has(nt)) return;
+    seen.add(nt);
+    out.push(t);
+  });
+  return out;
+}
+
 function normalizeLoadedLogState(parsed) {
   if (!parsed.lastRates) parsed.lastRates = { lend: 46, exchange: 52, investType: 'cash', outType: 'cash' };
   if (!parsed.lastRates.outType) parsed.lastRates.outType = 'cash';
@@ -1578,6 +1698,7 @@ function normalizeLoadedLogState(parsed) {
     cleanBank[cleanK] = normEntry;
   });
   parsed.medalBank = cleanBank;
+  parsed.customTags = sanitizeCustomTagList(parsed.customTags);
   parsed.logs = Array.isArray(parsed.logs) ? parsed.logs.map(sanitizeLogObj).filter(Boolean) : [];
   if (!parsed.backupMeta) parsed.backupMeta = { lastExportAt: null, changes: 0 };
   return parsed;
@@ -1650,6 +1771,7 @@ function restoreLogUndoSnapshot() {
   logState = restored;
   saveLogState();
   populateDatalists();
+  renderTagChips();
   updateLivePreview();
   refreshViews();
   closeDataModal();
@@ -2517,20 +2639,120 @@ function selectRecentStore(idx) {
   updateLivePreview();
 }
 
+function getCustomTags() {
+  if (!Array.isArray(logState.customTags)) logState.customTags = [];
+  return logState.customTags;
+}
+
 function renderTagChips() {
   const grid = document.getElementById('tagGrid');
-  grid.innerHTML = REASON_TAGS.map((t, idx) => {
-    const cls = selectedTags.has(t) ? 'tag-chip selected' : 'tag-chip';
+  if (!grid) return;
+  const customSet = new Set(getCustomTags());
+  const all = [...REASON_TAGS, ...getCustomTags()];
+  selectedTags.forEach(t => {
+    if (!all.includes(t)) all.push(t);
+  });
+  renderedTagList = all;
+  grid.innerHTML = all.map((t, idx) => {
+    const isSel = selectedTags.has(t);
+    const isCust = customSet.has(t) || !REASON_TAGS.includes(t);
+    const cls = `tag-chip${isSel ? ' selected' : ''}${isCust ? ' custom' : ''}`;
     return `<span class="${cls}" onclick="toggleTagByIdx(${idx})">${escapeHtml(t)}</span>`;
   }).join('');
+  renderCustomTagManager();
 }
 
 function toggleTagByIdx(idx) {
-  const tag = REASON_TAGS[idx];
+  const tag = renderedTagList[idx];
   if (!tag) return;
   if (selectedTags.has(tag)) selectedTags.delete(tag);
   else selectedTags.add(tag);
   renderTagChips();
+}
+
+function toggleCustomTagEditor() {
+  const ed = document.getElementById('customTagEditor');
+  const btn = document.getElementById('toggleCustomTagBtn');
+  if (!ed) return;
+  const open = !ed.classList.contains('open');
+  ed.classList.toggle('open', open);
+  if (btn) btn.textContent = open ? 'タグ管理を閉じる' : '＋タグ追加・管理';
+  const errEl = document.getElementById('customTagErr');
+  if (errEl) { errEl.textContent = ''; errEl.classList.remove('show'); }
+  if (open) {
+    renderCustomTagManager();
+    const inp = document.getElementById('newCustomTagInput');
+    if (inp) { try { inp.focus({ preventScroll: true }); } catch (e) {} }
+  }
+}
+
+function renderCustomTagManager() {
+  const listEl = document.getElementById('customTagManageList');
+  if (!listEl) return;
+  const list = getCustomTags();
+  if (list.length === 0) {
+    listEl.innerHTML = '<span style="font-size:11px;color:var(--muted);">追加済みカスタムタグはありません</span>';
+    return;
+  }
+  listEl.innerHTML = list.map((t, idx) =>
+    `<span class="custom-tag-item"><span>${escapeHtml(t)}</span><button type="button" class="custom-tag-del" title="削除" onclick="deleteCustomTagByIdx(${idx})">×</button></span>`
+  ).join('');
+}
+
+function showCustomTagError(msg) {
+  const errEl = document.getElementById('customTagErr');
+  if (!errEl) return;
+  if (msg) {
+    errEl.textContent = msg;
+    errEl.classList.add('show');
+  } else {
+    errEl.textContent = '';
+    errEl.classList.remove('show');
+  }
+}
+
+function addCustomTag() {
+  showCustomTagError('');
+  const inp = document.getElementById('newCustomTagInput');
+  const raw = (inp ? inp.value : '').trim();
+  if (!raw) { showCustomTagError('追加するタグ名を入力してください'); return; }
+  if (raw.length > MAX_TAG_LEN) { showCustomTagError(`タグ名は${MAX_TAG_LEN}文字以内で入力してください`); return; }
+  if (raw === 'タグなし') { showCustomTagError('「タグなし」は予約語のため登録できません'); return; }
+  const curList = getCustomTags();
+  if (curList.length >= MAX_CUSTOM_TAGS) {
+    showCustomTagError(`カスタムタグは最大${MAX_CUSTOM_TAGS}件まで登録できます（不要なタグを削除してください）`);
+    return;
+  }
+  const nRaw = normStr(raw);
+  const dupBuiltIn = REASON_TAGS.find(t => normStr(t) === nRaw);
+  if (dupBuiltIn) {
+    showCustomTagError(`標準タグ「${dupBuiltIn}」と重複しています`);
+    return;
+  }
+  const dupCustom = curList.find(t => normStr(t) === nRaw);
+  if (dupCustom) {
+    showCustomTagError(`カスタムタグ「${dupCustom}」はすでに登録されています`);
+    return;
+  }
+  curList.push(raw);
+  selectedTags.add(raw);
+  if (inp) inp.value = '';
+  saveLogState();
+  renderTagChips();
+  showToast(`着席理由タグ「${raw}」を追加しました`);
+}
+
+function deleteCustomTagByIdx(idx) {
+  const curList = getCustomTags();
+  const target = curList[idx];
+  if (!target) return;
+  if (!confirm(`カスタムタグ「${target}」を選択候補から削除しますか？
+※過去にこのタグで保存した実戦ログやタグ別成績はそのまま残ります。`)) return;
+  curList.splice(idx, 1);
+  selectedTags.delete(target);
+  saveLogState();
+  renderTagChips();
+  showToast(`カスタムタグ「${target}」を削除しました`);
 }
 
 function syncRatePresetActive(lend, exch) {
@@ -3279,13 +3501,93 @@ function deleteLog(id) {
   showToast('削除しました');
 }
 
-function filterLogsByPeriod(logs, period) {
+function getCustomPeriodState(prefix) {
+  const sEl = document.getElementById(prefix + 'StartDate');
+  const eEl = document.getElementById(prefix + 'EndDate');
+  const errEl = document.getElementById(prefix + 'DateErr');
+  const sRaw = sEl ? sEl.value.trim() : '';
+  const eRaw = eEl ? eEl.value.trim() : '';
+  const sValid = !sRaw || isValidDateStr(sRaw);
+  const eValid = !eRaw || isValidDateStr(eRaw);
+  let err = '';
+  if (!sValid || !eValid) {
+    err = '実在する日付（2000〜2099年）を指定してください。';
+  } else if (sRaw && eRaw && sRaw > eRaw) {
+    err = '開始日が終了日より後になっています（日付の前後を確認してください）。';
+  }
+  if (errEl) {
+    if (err) {
+      errEl.textContent = err;
+      errEl.classList.add('show');
+    } else {
+      errEl.textContent = '';
+      errEl.classList.remove('show');
+    }
+  }
+  if (sEl) sEl.classList.toggle('input-err', !!err);
+  if (eEl) eEl.classList.toggle('input-err', !!err);
+  return { start: sRaw, end: eRaw, err };
+}
+
+function formatCustomPeriodLabel(start, end) {
+  const fmt = (d) => d.replace(/-/g, '/');
+  if (start && end) {
+    if (start.slice(0, 4) === end.slice(0, 4)) {
+      return `${fmt(start)}〜${fmt(end).slice(5)}`;
+    }
+    return `${fmt(start)}〜${fmt(end)}`;
+  }
+  if (start) return `${fmt(start)}以降`;
+  if (end) return `〜${fmt(end)}`;
+  return '任意期間(全期間)';
+}
+
+function onFilterPeriodChange() {
+  const period = document.getElementById('filterPeriod')?.value || 'all';
+  const row = document.getElementById('filterCustomDateRow');
+  if (row) row.classList.toggle('open', period === 'custom');
+  renderHistory();
+}
+
+function onCardPeriodChange() {
+  const period = document.getElementById('cardPeriod')?.value || 'all';
+  const row = document.getElementById('cardCustomDateRow');
+  if (row) row.classList.toggle('open', period === 'custom');
+  renderScoreCard();
+}
+
+function applyPrevMonthRange(prefix) {
+  const now = new Date();
+  const firstPrev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const lastPrev = new Date(now.getFullYear(), now.getMonth(), 0);
+  const sEl = document.getElementById(prefix + 'StartDate');
+  const eEl = document.getElementById(prefix + 'EndDate');
+  if (sEl) sEl.value = formatDateLocal(firstPrev);
+  if (eEl) eEl.value = formatDateLocal(lastPrev);
+  if (prefix === 'filter') renderHistory();
+  else renderScoreCard();
+}
+
+function clearCustomPeriodRange(prefix) {
+  const sEl = document.getElementById(prefix + 'StartDate');
+  const eEl = document.getElementById(prefix + 'EndDate');
+  if (sEl) sEl.value = '';
+  if (eEl) eEl.value = '';
+  if (prefix === 'filter') renderHistory();
+  else renderScoreCard();
+}
+
+function filterLogsByPeriod(logs, period, startDate, endDate) {
   const now = new Date();
   const curMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   const cutoffDate = new Date(now.getTime() - 30 * 86400000);
   const cutoff30 = formatDateLocal(cutoffDate);
   if (period === 'month') return logs.filter(l => l.date.startsWith(curMonth));
   if (period === '30d') return logs.filter(l => l.date >= cutoff30);
+  if (period === 'custom') {
+    if (startDate && endDate && startDate > endDate) return [];
+    return logs.filter(l => (!startDate || l.date >= startDate) && (!endDate || l.date <= endDate));
+  }
   return [...logs];
 }
 
@@ -3374,7 +3676,15 @@ function renderHistory() {
   const sFilter = document.getElementById('filterStore') ? document.getElementById('filterStore').value : '';
   const mFilter = document.getElementById('filterMachine').value;
 
-  let list = filterLogsByPeriod(logState.logs, period);
+  let list;
+  if (period === 'custom') {
+    const rng = getCustomPeriodState('filter');
+    list = rng.err ? [] : filterLogsByPeriod(logState.logs, 'custom', rng.start, rng.end);
+  } else {
+    const errEl = document.getElementById('filterDateErr');
+    if (errEl) { errEl.textContent = ''; errEl.classList.remove('show'); }
+    list = filterLogsByPeriod(logState.logs, period);
+  }
   if (sFilter) list = list.filter(l => l.store === sFilter);
   if (mFilter) list = list.filter(l => l.machine === mFilter);
   list.sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
@@ -4172,8 +4482,22 @@ function drawRoundRect(ctx, x, y, w, h, r) {
 
 function renderScoreCard() {
   const period = document.getElementById('cardPeriod').value;
-  const periodLabel = period === 'month' ? '今月' : (period === '30d' ? '直近30日' : '全期間');
-  const logs = filterLogsByPeriod(logState.logs, period);
+  let periodLabel = period === 'month' ? '今月' : (period === '30d' ? '直近30日' : '全期間');
+  let logs;
+  if (period === 'custom') {
+    const rng = getCustomPeriodState('card');
+    if (rng.err) {
+      periodLabel = '期間指定エラー';
+      logs = [];
+    } else {
+      periodLabel = formatCustomPeriodLabel(rng.start, rng.end);
+      logs = filterLogsByPeriod(logState.logs, 'custom', rng.start, rng.end);
+    }
+  } else {
+    const errEl = document.getElementById('cardDateErr');
+    if (errEl) { errEl.textContent = ''; errEl.classList.remove('show'); }
+    logs = filterLogsByPeriod(logState.logs, period);
+  }
 
   let totalDiff = 0, totalGames = 0, diffWithGames = 0, wins = 0;
   let totalExpDiff = 0, totalLuckDiff = 0, expN = 0, expPosN = 0;
@@ -4549,6 +4873,9 @@ function handleImportJSON(e) {
         showToast(skipped > 0 ? `上書き復元完了（破損 ${skipped}件スキップ）` : '収支データを上書き復元しました');
       } else {
         saveLogUndoSnapshot('収支JSONマージ統合');
+        if (Array.isArray(parsed.customTags) && parsed.customTags.length > 0) {
+          logState.customTags = sanitizeCustomTagList([...getCustomTags(), ...parsed.customTags]);
+        }
         if (!logState.medalBank || typeof logState.medalBank !== 'object') logState.medalBank = {};
         const importedNewBankStoreNorms = new Set();
         if (parsed.medalBank && typeof parsed.medalBank === 'object') {
@@ -4602,7 +4929,7 @@ function handleImportJSON(e) {
         saveLogState();
         populateDatalists();
         if (document.getElementById('editId').value) resetForm();
-        else updateLivePreview();
+        else { renderTagChips(); updateLivePreview(); }
         refreshViews();
         closeDataModal();
         const bankNote = bankAdjusted > 0 ? ` / 台帳反映${bankAdjusted}件` : '';
@@ -4654,7 +4981,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.18.5',
+    version: '2.19.2',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
@@ -4898,6 +5225,7 @@ function clearAllLogs() {
     lastRates: { lend: 46, exchange: 52, investType: 'cash', outType: 'cash' },
     logs: [],
     medalBank: {},
+    customTags: [],
     backupMeta: { lastExportAt: null, changes: 0 }
   };
   saveLogState();
@@ -4960,6 +5288,7 @@ function reloadFromCrossTabSync() {
   loadSharedData();
   loadLogState();
   populateDatalists();
+  renderTagChips();
   updateLivePreview();
   refreshViews();
   clearCrossTabSyncBanner();
