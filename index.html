@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>狙い台予測分析ツール v2.19.1</title>
+<title>狙い台予測分析ツール v2.19.4</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -269,10 +269,13 @@
     flex: 1; min-width: 0; max-width: 320px; padding: 4px 8px; font-size: 11px;
   }
   .manual-next-row {
-    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
   }
-  .manual-next-btns {
-    display: inline-flex; align-items: center; gap: 6px; margin-left: auto; flex-shrink: 0;
+  .manual-next-left {
+    display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  }
+  .manual-clear-btn {
+    margin-left: auto; flex-shrink: 0;
   }
   .inline-chk {
     display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text); cursor: pointer;
@@ -614,7 +617,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析</h1>
-      <span class="ver-badge">v2.19.1</span>
+      <span class="ver-badge">v2.19.4</span>
     </div>
     <div class="header-right">
       <button type="button" class="small primary" onclick="openDataModal()">データ管理</button>
@@ -741,11 +744,11 @@
           </select>
         </div>
         <div class="manual-next-row">
-          <label class="inline-chk"><input type="checkbox" id="autoNextUnitChk" onchange="onAutoNextUnitToggle()"> 登録後に次番(+1)自動セット</label>
-          <span class="manual-next-btns">
+          <span class="manual-next-left">
+            <label class="inline-chk"><input type="checkbox" id="autoNextUnitChk" onchange="onAutoNextUnitToggle()"> 登録後に次番(+1)自動セット</label>
             <button type="button" class="small" onclick="applyNextUnitPlusOne()">+1 次番</button>
-            <button type="button" class="small" id="clearManualBtn" onclick="clearManualInputs()">入力クリア</button>
           </span>
+          <button type="button" class="small manual-clear-btn" id="clearManualBtn" onclick="clearManualInputs()">入力クリア</button>
         </div>
       </div>
       <div class="form-grid-5" id="manualFieldsGrid">
@@ -1087,7 +1090,7 @@
 </div>
 
 <footer>
-  <div>狙い台予測分析ツール v2.19.1</div>
+  <div>狙い台予測分析ツール v2.19.4</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -5637,7 +5640,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.19.1',
+    version: '2.19.4',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
