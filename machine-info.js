@@ -1,4 +1,4 @@
-/* machine-info.js v2.20.2 - 共通「台情報（スペック一覧・時給目安・回数早見・現在値連動・外部検索）」モーダル */
+/* machine-info.js v2.20.3 - 共通「台情報（スペック一覧・時給目安・回数早見・現在値連動・外部検索）」モーダル */
 (function (global) {
   'use strict';
 
@@ -294,7 +294,7 @@
     backdrop.innerHTML = [
       '<div class="modal">',
       '  <h2>',
-      '    <span id="miModalTitle" style="min-width:0;overflow:hidden;text-overflow:ellipsis;">台情報</span>',
+      '    <span id="miModalTitle" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;">台情報</span>',
       '    <button type="button" class="small" id="miCloseBtn">閉じる</button>',
       '  </h2>',
       '  <div id="miModalBody"></div>',

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>設定期待度分析ツール v2.20.1</title>
+<title>設定期待度分析ツール v2.20.3</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -1002,7 +1002,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>設定期待度分析</h1>
-      <span class="ver-badge">v2.20.1</span>
+      <span class="ver-badge">v2.20.3</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="openOcrEstModal()">📷写真判別</button>
@@ -1395,7 +1395,7 @@
 </div>
 
 <footer>
-  <div>設定期待度分析ツール v2.20.1</div>
+  <div>設定期待度分析ツール v2.20.3</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1425,7 +1425,7 @@
 <div id="glossaryModal" class="modal-backdrop" onclick="if(event.target===this)closeGlossary()">
   <div class="modal" style="max-width:400px;">
     <h2>
-      <span id="glossTitle">用語解説</span>
+      <span id="glossTitle" style="font-size:14px;min-width:0;">用語解説</span>
       <button type="button" class="small" onclick="closeGlossary()">閉じる</button>
     </h2>
     <p id="glossBody" style="margin:0;font-size:13px;line-height:1.65;color:var(--text);"></p>
@@ -1451,7 +1451,7 @@
 <div id="oneHandModal" class="modal-backdrop" onclick="if(event.target===this)closeOneHandCounter()">
   <div class="modal">
     <h2>
-      <span id="ocTitle">片手小役カウンター</span>
+      <span id="ocTitle" style="font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">片手小役カウンター</span>
       <button type="button" class="small" onclick="closeOneHandCounter()">閉じる</button>
     </h2>
     <div class="oc-summary">
@@ -3197,7 +3197,6 @@ function renderSlotTabsAndCompare() {
     }
   }
 
-  const curDisp = slotDisplayName(currentTabIdx, curTab);
   const cntLbl = document.getElementById('workTabCountLbl');
   if (cntLbl) {
     cntLbl.textContent = tabs.length === 1
@@ -6239,8 +6238,8 @@ function tapOcPad(id) {
 function renderOneHandCounterBody() {
   const m = getMachine(currentMachineKey);
   const s = window._lastSummary;
-  const disp = slotDisplayName(currentTabIdx, getActiveSlot());
-  document.getElementById('ocTitle').textContent = `片手カウンター｜${m.name} (${disp})`;
+  const slotLbl = (getActiveSlot().label || '').trim();
+  document.getElementById('ocTitle').textContent = `片手｜${shortMachineName(m.name)}${slotLbl ? ` (${slotLbl})` : ''}`;
   updateOcRegLinkUI();
   updateOcWakeUI();
   updateOcUndoUI();
@@ -6879,7 +6878,7 @@ function renderStatusShareCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v2.20.1 ｜ ベイズ推定による設定期待度', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v2.20.3 ｜ ベイズ推定による設定期待度', 38, H - 28);
 }
 
 function openShareStatusModal() {
