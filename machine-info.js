@@ -1,4 +1,4 @@
-/* machine-info.js v2.20.1 - 共通「台情報（スペック一覧・時給目安・回数早見・現在値連動・外部検索）」モーダル */
+/* machine-info.js v2.20.2 - 共通「台情報（スペック一覧・時給目安・回数早見・現在値連動・外部検索）」モーダル */
 (function (global) {
   'use strict';
 
@@ -245,6 +245,7 @@
       '.mi-cur-tag.high { background: var(--green-bg); color: #4ade80; border: 1px solid rgba(34,197,94,0.45); }',
       '.mi-cur-tag.mid { background: rgba(56,189,248,0.16); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.45); }',
       '.mi-cur-tag.low { background: var(--red-bg); color: #fca5a5; border: 1px solid rgba(239,68,68,0.45); }',
+      '.mi-cur-note { font-size: 10px; color: var(--muted); margin-top: 4px; line-height: 1.4; }',
       '.mi-sec-title { font-size: 12px; font-weight: 800; color: var(--accent); margin: 0 0 6px 0; }',
       '.mi-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 6px; }',
       '.mi-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 0; }',
@@ -493,8 +494,9 @@
       if (curSummaryItems.length > 0) {
         html.push(
           '<div class="mi-cur-box">'
-          + '<div class="mi-cur-head">現在の入力値と照合（' + curG.toLocaleString() + 'G）</div>'
+          + '<div class="mi-cur-head">現在の実測水準（単純照合・' + curG.toLocaleString() + 'G）</div>'
           + '<div class="mi-cur-items">' + curSummaryItems.join('') + '</div>'
+          + '<div class="mi-cur-note">※実測確率に近い公表値の単純照合です。回転数やホール配分を加味した判断はメイン画面のベイズ推定を参照してください。</div>'
           + '</div>'
         );
       }

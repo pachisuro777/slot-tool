@@ -1,4 +1,4 @@
-const CACHE_NAME = 'slot-tools-v2.20.1';
+const CACHE_NAME = 'slot-tools-v2.20.2';
 const PRECACHE_URLS = [
   './',
   './index.html',

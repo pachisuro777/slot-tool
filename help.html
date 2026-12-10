@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>使い方ガイド＆更新履歴 v2.20.1</title>
+<title>使い方ガイド＆更新履歴 v2.20.2</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -185,7 +185,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>使い方ガイド＆履歴</h1>
-      <span class="ver-badge">v2.20.1</span>
+      <span class="ver-badge">v2.20.2</span>
     </div>
     <div class="header-right">
       <a class="help-link" href="help.html">ガイド</a>
@@ -291,7 +291,7 @@
             </ul>
           </li>
           <li><strong>モード遷移時のデータ保護:</strong> 詳細モードで入力した詳細小役や差枚はシンプルモードへ切り替えても消去されず保持されますが、シンプルモード中の計算・共有には混ざらないよう分離しています。詳細モードへ戻せば元のデータがそのまま復活します。</li>
-          <li><strong>用語解説（? ボタン）＆台情報（スペック＆検索）:</strong> 専門用語の解説ポップアップに加え、設定判別の「台情報・スペック」および狙い台予測の「台情報」ボタンから、選択中機種の設定別スペック一覧（BIG/REG/合算/初当り・機械割＆等価時給目安・獲得目安/天井目安・折りたたみ式の「設定4基準の回転数別回数目安」および詳細小役確率）をオフラインで即確認できます。設定判別で数値を入力済みの状態から開くと、現在の実測確率に近い設定セルが自動ハイライトされます。さらに詳しい情報が必要な場合は、モーダル下部から「解析・打ち方 ↗」「演出・プレミア・示唆 ↗」の2ボタンでGoogle検索を開けます。</li>
+          <li><strong>用語解説（? ボタン）＆台情報（スペック＆検索）:</strong> 専門用語の解説ポップアップに加え、設定判別の「台情報・スペック」および狙い台予測の「台情報」ボタンから、選択中機種の設定別スペック一覧（BIG/REG/合算/初当り・機械割＆等価時給目安・獲得目安/天井目安・折りたたみ式の「設定4基準の回転数別回数目安」および詳細小役確率）をオフラインで即確認できます。設定判別で数値を入力済みの状態から開くと、現在の実測確率に近い設定セルが自動ハイライトされます（※公表値との単純照合であり、回転数やホール配分を加味した押し引き判断はメイン画面のベイズ推定を参照してください）。さらに詳しい情報が必要な場合は、モーダル下部から「解析・打ち方 ↗」「演出・プレミア・示唆 ↗」の2ボタンでGoogle検索を開けます。</li>
         </ul>
       </div>
     </details>
@@ -449,6 +449,15 @@
   <section id="panel-changelog" class="panel">
     <div class="card">
       <h2>バージョン履歴（主な変更点）</h2>
+
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag">共通台情報/PWA v2.20.2</span>
+        </div>
+        <ul class="ver-list">
+          <li><strong>[台情報モーダル注記補強・PWA更新 v2.20.2]</strong> 設定判別で数値入力済み時に表示される上部照合枠の見出しを「現在の実測水準（単純照合）」へ改め、枠内に「実測確率に近い公表値の単純照合であり、回転数やホール配分を加味した判断はメイン画面のベイズ推定を参照する」旨の1行注記を追加しました。あわせてキャッシュ世代を v2.20.2 へ更新しています。</li>
+        </ul>
+      </div>
 
       <div class="ver-group">
         <div class="ver-head">
@@ -971,7 +980,7 @@
 </div>
 
 <footer>
-  <div>使い方ガイド＆更新履歴 v2.20.1</div>
+  <div>使い方ガイド＆更新履歴 v2.20.2</div>
   <div>パチスロ分析ツール群（データはすべて端末内に自動保存）</div>
 </footer>
 
