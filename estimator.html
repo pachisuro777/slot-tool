@@ -809,6 +809,10 @@
   .spec-cell span { font-size: 10px; color: var(--muted); }
   .spec-cell input { padding: 6px 7px; font-size: 13px; }
 
+  .oc-target-bar {
+    font-size: 12px; font-weight: 700; color: var(--accent);
+    margin: -4px 0 8px 0; line-height: 1.4;
+  }
   .oc-summary {
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
     background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
@@ -1451,9 +1455,10 @@
 <div id="oneHandModal" class="modal-backdrop" onclick="if(event.target===this)closeOneHandCounter()">
   <div class="modal">
     <h2>
-      <span id="ocTitle" style="font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">片手小役カウンター</span>
+      <span id="ocTitle">片手小役カウンター</span>
       <button type="button" class="small" onclick="closeOneHandCounter()">閉じる</button>
     </h2>
+    <div id="ocTargetInfo" class="oc-target-bar"></div>
     <div class="oc-summary">
       <div class="sum-item"><div class="s-lbl">設定4以上</div><div class="s-val" id="ocHigh4" style="font-size:15px;">-</div></div>
       <div class="sum-item"><div class="s-lbl">設定5・6</div><div class="s-val" id="ocHigh56" style="font-size:15px;">-</div></div>
@@ -6239,7 +6244,8 @@ function renderOneHandCounterBody() {
   const m = getMachine(currentMachineKey);
   const s = window._lastSummary;
   const slotLbl = (getActiveSlot().label || '').trim();
-  document.getElementById('ocTitle').textContent = `片手｜${shortMachineName(m.name)}${slotLbl ? ` (${slotLbl})` : ''}`;
+  const tgtEl = document.getElementById('ocTargetInfo');
+  if (tgtEl) tgtEl.textContent = `対象: ${m.name}${slotLbl ? ` (${slotLbl})` : ''}`;
   updateOcRegLinkUI();
   updateOcWakeUI();
   updateOcUndoUI();
