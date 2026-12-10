@@ -1,4 +1,4 @@
-/* machines-data.js v2.18.3 - 3ツール共通 標準40機種マスター＆表記統一 */
+/* machines-data.js v2.20.0 - 3ツール共通 標準40機種マスター（全機種スペック・天井・ベース再照合済） */
 (function (global) {
   'use strict';
 
@@ -289,7 +289,7 @@
       },
       mode: 'tokyoghoul',
       predictor: { id: 'm4', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, firstHitThreshold: 330, minGames: 3000 },
-      atSpec: { ceiling: 1000, coinHold: 33.0, vol: 'wild' },
+      atSpec: { ceiling: 1200, coinHold: 31.0, vol: 'wild' },
       primary: [
         { id: 'games', label: '通常時 総回転数 (G)', placeholder: '例: 3500' },
         { id: 'atHit', label: 'AT初当り回数', denom: [394.4, 380.5, 357.0, 325.9, 291.2, 261.3], placeholder: '0' },
@@ -326,7 +326,7 @@
       },
       mode: 'kabaneri',
       predictor: { id: 'm3', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, firstHitThreshold: 220, minGames: 3000 },
-      atSpec: { ceiling: 1000, coinHold: 33.0, vol: 'mild' },
+      atSpec: { ceiling: 996, coinHold: 31.4, vol: 'mild' },
       primary: [
         { id: 'games', label: '通常時 総回転数 (G)', placeholder: '例: 3200' },
         { id: 'bonus', label: 'ボーナス初当り回数（エピ＋駿城）', denom: [254.2, 242.3, 239.6, 214.0, 203.2, 195.1], placeholder: '0' },
@@ -392,7 +392,7 @@
       },
       mode: 'at_simple',
       predictor: { id: 'm5', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, firstHitThreshold: 305, minGames: 3000 },
-      atSpec: { ceiling: 1000, coinHold: 33.0, vol: 'standard' },
+      atSpec: { ceiling: 999, coinHold: 31.0, vol: 'standard' },
       primary: [
         { id: 'games', label: '通常時 総回転数 (G)', placeholder: '例: 3500' },
         { id: 'atHit', label: 'AT初当り回数', denom: [359.5, 350.8, 332.5, 302.8, 281.0, 262.9], placeholder: '0' }
@@ -428,7 +428,7 @@
       },
       mode: 'at_simple',
       predictor: { id: 'm6', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, firstHitThreshold: 280, minGames: 3000 },
-      atSpec: { ceiling: 996, coinHold: 33.0, vol: 'mild' },
+      atSpec: { ceiling: 799, coinHold: 33.0, vol: 'mild' },
       primary: [
         { id: 'games', label: '通常時 総回転数 (G)', placeholder: '例: 3000' },
         { id: 'atHit', label: 'ボーナス初当り回数', denom: [299.7, 296.2, 276.3, 269.1, 262.4], placeholder: '0' }
@@ -489,7 +489,7 @@
       },
       mode: 'at_simple',
       predictor: { id: 'm18', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, firstHitThreshold: 465, minGames: 3000 },
-      atSpec: { ceiling: 1000, coinHold: 33.0, vol: 'wild' },
+      atSpec: { ceiling: 1500, coinHold: 32.7, vol: 'wild' },
       primary: [
         { id: 'games', label: '通常時 総回転数 (G)', placeholder: '例: 4000' },
         { id: 'atHit', label: '初当り合算回数（革命B＋決戦B＋直撃）', denom: [476.0, 473.0, 464.0, 459.0, 456.0], placeholder: '0' }
@@ -516,7 +516,7 @@
       },
       mode: 'at_simple',
       predictor: { id: 'm19', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, firstHitThreshold: 290, minGames: 3000 },
-      atSpec: { ceiling: 1000, coinHold: 33.0, vol: 'standard' },
+      atSpec: { ceiling: 850, coinHold: 31.8, vol: 'standard' },
       primary: [
         { id: 'games', label: '通常時 総回転数 (G)', placeholder: '例: 3500' },
         { id: 'atHit', label: 'AT初当り回数', denom: [328.8, 323.4, 312.1, 288.3, 271.6, 256.7], placeholder: '0' }
@@ -552,7 +552,7 @@
       },
       mode: 'at_simple',
       predictor: { id: 'm20', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, firstHitThreshold: 330, minGames: 3000 },
-      atSpec: { ceiling: 1000, coinHold: 33.0, vol: 'standard' },
+      atSpec: { ceiling: 1200, coinHold: 31.0, vol: 'standard' },
       primary: [
         { id: 'games', label: '通常時 総回転数 (G)', placeholder: '例: 3500' },
         { id: 'atHit', label: 'AT初当り回数', denom: [386.2, 364.3, 368.1, 326.8, 340.6, 269.6], placeholder: '0' }
@@ -588,7 +588,7 @@
       },
       mode: 'at_simple',
       predictor: { id: 'm21', ruleType: 'diff', combThreshold: 135, regThreshold: 0, diffThreshold: 1500, firstHitThreshold: 300, minGames: 3000 },
-      atSpec: { ceiling: 1000, coinHold: 33.0, vol: 'standard' },
+      atSpec: { ceiling: 1000, coinHold: 31.5, vol: 'standard' },
       primary: [
         { id: 'games', label: '通常時 総回転数 (G)', placeholder: '例: 3500' },
         { id: 'atHit', label: 'AT初当り回数', denom: [366.0, 357.0, 336.3, 298.7, 283.2, 273.1], placeholder: '0' }
@@ -696,15 +696,15 @@
       hitLabel: 'CZ合算回数',
       hitDenom: [357.0, 333.8, 310.7, 273.3, 243.0, 235.4],
       atSpec: { ceiling: 999, coinHold: 31.4, vol: 'standard' },
-      note: '※CZ合算・機械割・天井（AT間999G+α）・ベースは公表・解析値（ちょんぼりすた・DMMぱちタウン・777パチガブ参照）。参考AT初当り（ボーナス契機抜き）：設定1 1/680.7〜設定6 1/414.9。'
+      note: '※CZ合算・機械割・天井（AT間999G+α）・ベースは公表・解析値（ちょんぼりすた・DMMぱちタウン・なな徹・777パチガブ参照）。参考トータルAT初当り：設定1 1/436.3〜設定6 1/305.7（ボーナス契機抜き：1/680.7〜1/414.9）。'
     }),
     karakuri2: makeAtSimpleSpec({
       predId: 'm32', firstHitThreshold: 460,
       name: 'Lパチスロ からくりサーカス2',
       payout: [97.7, 98.8, 101.2, 104.3, 110.5, 114.9],
       hitDenom: [519.0, 504.0, 474.0, 458.0, 430.0, 410.0],
-      atSpec: { ceiling: 890, coinHold: 31.8, vol: 'wild' },
-      note: '※AT初当り確率・機械割・天井（実890G／液晶1200G）・ベースは公表・解析値（ちょんぼりすた・777パチガブ参照）。参考CZ確率：設定1 1/342〜設定6 1/318。'
+      atSpec: { ceiling: 2500, coinHold: 31.8, vol: 'wild' },
+      note: '※AT初当り確率・機械割・天井（AT間実2500G／CZ間実890G・液晶1200G）・ベースは公表・解析値（ちょんぼりすた・777パチガブ参照）。参考CZ確率：設定1 1/342〜設定6 1/318。'
     }),
     enen2: makeAtSimpleSpec({
       predId: 'm33', firstHitThreshold: 245,
@@ -712,7 +712,7 @@
       payout: [97.7, 98.8, 101.2, 105.6, 110.2, 114.9],
       hitLabel: 'ボーナス初当り回数',
       hitDenom: [272.0, 269.0, 257.0, 242.0, 236.0, 227.0],
-      atSpec: { ceiling: 850, coinHold: 33.0, vol: 'standard' },
+      atSpec: { ceiling: 850, coinHold: 33.1, vol: 'standard' },
       note: '※ボーナス初当り確率・機械割・天井（B間850G+α）・ベースは公表・解析値（ちょんぼりすた・P-WORLD・777パチガブ参照）。参考炎炎ループ：設定1 1/684〜設定6 1/486。'
     }),
     kokaku: makeAtSimpleSpec({
@@ -720,8 +720,8 @@
       name: 'スマスロ 攻殻機動隊',
       payout: [97.9, 98.7, 100.8, 104.9, 109.3, 112.2],
       hitDenom: [336.3, 332.0, 319.6, 298.7, 285.8, 278.0],
-      atSpec: { ceiling: 1000, coinHold: 33.0, vol: 'standard' },
-      note: '※AT初当り確率・機械割は公表・解析値（ちょんぼりすた・DMMぱちタウン参照）。通常時天井・ベースは未確認のためシミュレーター初期値（1000G/33.0G）を設定しています（リセット699G）。参考CZ確率：設定1 1/238.0〜設定6 1/210.1。'
+      atSpec: { ceiling: 999, coinHold: 32.0, vol: 'standard' },
+      note: '※AT初当り確率・機械割・天井（通常時999G+α／リセット699G+α）・ベースは公表・解析値（ちょんぼりすた・なな徹・DMMぱちタウン参照）。参考CZ確率：設定1 1/238.0〜設定6 1/210.1。'
     }),
     ragnarok: makeAtSimpleSpec({
       predId: 'm35', firstHitThreshold: 275,
@@ -742,17 +742,17 @@
       },
       payout: [98.0, 99.0, 103.1, 110.3, 112.0],
       hitDenom: [353.3, 346.3, 328.9, 312.3, 307.6],
-      atSpec: { ceiling: 999, coinHold: 33.0, vol: 'wild' },
-      note: '※設定2〜6の5段階構成（設定1使用時は上下パネル消灯仕様・設定L除外）。AT初当り・機械割・天井（通常時999G+α／リセット650G+α）は公表・解析値参照。ベースは初期値33.0G。'
+      atSpec: { ceiling: 999, coinHold: 30.0, vol: 'wild' },
+      note: '※設定2〜6の5段階構成（設定1使用時は上下パネル消灯仕様・設定L除外）。AT初当り・機械割・天井（通常時999G+α／リセット650G+α）・ベース（約30.0G）は公表・解析値参照。'
     }),
     world_daistar: makeAtSimpleSpec({
-      predId: 'm37', firstHitThreshold: 165,
+      predId: 'm37', firstHitThreshold: 265,
       name: 'スロット ワールドダイスター',
       payout: [97.8, 98.8, 101.1, 104.0, 107.0, 112.4],
       hitLabel: 'ボーナス初当り回数',
-      hitDenom: [180.6, 173.8, 168.3, 164.9, 163.0, 156.0],
-      atSpec: { ceiling: 1000, coinHold: 33.0, vol: 'standard' },
-      note: '※ボーナス初当り確率・機械割は公表・解析値（P-WORLD・K-Navi参照）。参考ST初当り：設定1 1/306.5〜設定6 1/246.6。天井・ベースは初期値を使用。'
+      hitDenom: [306.5, 297.1, 284.1, 262.1, 257.1, 246.6],
+      atSpec: { ceiling: 999, coinHold: 30.0, vol: 'standard' },
+      note: '※ボーナス初当り確率・機械割・天井（ボーナス間999G+α／リセ・上位ST後600G+α）・ベース（約30.0G）は公表・解析値（P-WORLD・一撃・なな徹・ちょんぼりすた参照）。参考CZ確率：設定1 1/180.6・設定2 1/173.8・設定3 1/168.3・設定4 1/164.9・設定5 1/163.0・設定6 1/156.0。'
     }),
     kanokari: makeAtSimpleSpec({
       predId: 'm38', firstHitThreshold: 235,
@@ -760,16 +760,16 @@
       payout: [97.7, 98.7, 101.0, 105.5, 110.4, 114.9],
       hitLabel: 'ボーナス初当り回数',
       hitDenom: [269.0, 263.0, 254.0, 235.0, 231.0, 226.0],
-      atSpec: { ceiling: 1000, coinHold: 33.0, vol: 'standard' },
-      note: '※ボーナス初当り確率・機械割は公表・解析値（P-WORLD・パチンコビスタ等参照）。参考CZ確率：設定1 1/172〜設定5 1/151。天井・ベースは初期値を使用。'
+      atSpec: { ceiling: 1000, coinHold: 31.0, vol: 'standard' },
+      note: '※ボーナス初当り確率・機械割・天井（BIG後1000G／REG後800G）・ベース（約31.0G）は公表・解析値（P-WORLD・DMMぱちタウン・なな徹参照）。参考CZ確率：設定1 1/172〜設定5 1/151。'
     }),
     sengoku_collection6: makeAtSimpleSpec({
       predId: 'm39', firstHitThreshold: 290,
       name: '戦国コレクション6',
       payout: [97.9, 99.1, 100.9, 106.0, 110.1, 114.9],
       hitDenom: [363.6, 350.4, 329.8, 289.4, 268.5, 252.2],
-      atSpec: { ceiling: 1000, coinHold: 33.0, vol: 'standard' },
-      note: '※AT初当り確率・機械割は公表・解析値（777パチガブ・DMMぱちタウン参照）。天井・ベースは初期値を使用。'
+      atSpec: { ceiling: 999, coinHold: 33.7, vol: 'standard' },
+      note: '※AT初当り確率・機械割・天井（999G+α／6周期）・ベース（約33.7G）は公表・解析値（ちょんぼりすた・なな徹・777パチガブ参照）。'
     }),
     chibariyo2: makeAtSimpleSpec({
       predId: 'm40', firstHitThreshold: 280,
@@ -783,7 +783,7 @@
       payout: [97.3, 99.3, 104.7, 109.6, 114.9],
       hitLabel: 'ボーナス初当り回数（天国連チャン除外）',
       hitDenom: [328.0, 314.4, 281.1, 263.3, 224.8],
-      atSpec: { ceiling: 999, coinHold: 28.8, vol: 'wild' },
+      atSpec: { ceiling: 999, coinHold: 27.9, vol: 'wild' },
       note: '※設定1・2・4・5・6の5段階。初当り確率・機械割・コイン持ちは解析値参照。データランプの天国連チャン分を含めると過大評価になるため、初当りベースで入力してください。'
     })
   };
