@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>狙い台予測分析ツール v2.19.4</title>
+<title>狙い台予測分析ツール v2.20.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -610,6 +610,7 @@
 <script src="machines-data.js"></script>
 <script src="tuning-config.js"></script>
 <script src="ocr-engine.js"></script>
+<script src="machine-info.js"></script>
 </head>
 <body>
 
@@ -617,7 +618,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析</h1>
-      <span class="ver-badge">v2.19.4</span>
+      <span class="ver-badge">v2.20.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small primary" onclick="openDataModal()">データ管理</button>
@@ -653,7 +654,7 @@
       <div class="sel-head">
         <span>対象機種</span>
         <span class="sel-actions">
-          <a href="#" id="machineInfoSearchLink" class="info-search-btn" target="_blank" rel="noopener noreferrer" onclick="openMachineInfoSearch(event)">台情報 ↗</a>
+          <button type="button" id="machineInfoBtn" class="info-search-btn" onclick="openMachineInfoModal()">台情報</button>
           <button type="button" class="small" onclick="openAddMachineModal()">＋追加</button>
           <button type="button" class="small" onclick="openMachineManageModal()">管理 ⚙</button>
         </span>
@@ -1090,7 +1091,7 @@
 </div>
 
 <footer>
-  <div>狙い台予測分析ツール v2.19.4</div>
+  <div>狙い台予測分析ツール v2.20.0</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1800,15 +1801,18 @@ function closeGlossary() {
   document.getElementById('glossaryModal').classList.remove('open');
 }
 
-function openMachineInfoSearch(e) {
+function openMachineInfoModal() {
   const m = getCurrentMachine();
-  const url = 'https://www.google.com/search?q=' + encodeURIComponent((m ? m.name : 'パチスロ') + ' スロット 解析 打ち方');
-  const link = document.getElementById('machineInfoSearchLink');
-  if (link) link.href = url;
-  if (e) {
-    e.preventDefault();
-    window.open(url, '_blank', 'noopener,noreferrer');
+  if (window.SlotMachineInfo && typeof window.SlotMachineInfo.open === 'function') {
+    window.SlotMachineInfo.open({
+      name: m ? m.name : '',
+      predictorMachine: m || null,
+      isTestEnv: IS_TEST_ENV
+    });
+    return;
   }
+  const url = 'https://www.google.com/search?q=' + encodeURIComponent((m ? m.name : 'パチスロ') + ' スロット 解析 打ち方');
+  window.open(url, '_blank', 'noopener,noreferrer');
 }
 
 function cloneDefaultMachines() {
@@ -2206,7 +2210,6 @@ function updateMachineTriggerUI() {
   if (tgtEl && m) {
     tgtEl.textContent = `${m.name} (${m.ruleType === 'diff' ? 'AT機' : 'Aタイプ'})`;
   }
-  updateMachineInfoLink();
 }
 
 function populateSelectors() {
@@ -2220,14 +2223,6 @@ function populateSelectors() {
   if (autoChk) autoChk.checked = !!state.autoNextUnit;
   updateMachineTriggerUI();
   syncManualOrderForContext();
-}
-
-function updateMachineInfoLink() {
-  const m = getCurrentMachine();
-  const link = document.getElementById('machineInfoSearchLink');
-  if (link && m) {
-    link.href = 'https://www.google.com/search?q=' + encodeURIComponent(m.name + ' スロット 解析 打ち方');
-  }
 }
 
 function onStoreOrMachineChange(skipEditConfirm) {
@@ -5640,7 +5635,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.19.4',
+    version: '2.20.0',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {

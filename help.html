@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>使い方ガイド＆更新履歴 v2.19.4</title>
+<title>使い方ガイド＆更新履歴 v2.20.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -185,7 +185,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>使い方ガイド＆履歴</h1>
-      <span class="ver-badge">v2.19.4</span>
+      <span class="ver-badge">v2.20.0</span>
     </div>
     <div class="header-right">
       <a class="help-link" href="help.html">ガイド</a>
@@ -279,7 +279,7 @@
     </details>
 
     <details>
-      <summary>0. シンプルモード（設定判別特化）・用語解説（?）・台情報検索</summary>
+      <summary>0. シンプルモード（設定判別特化）・用語解説（?）・台情報（スペック＆検索）</summary>
       <div class="detail-body">
         <ul>
           <li><strong>シンプルモード ／ 詳細モード 表示切替（設定判別専用）:</strong> 普段あまりスロットを打たない方向けに、設定判別画面に表示切替バーを用意しています。シンプルモード中でも最上部のナビゲーションから狙い台予測・実戦収支へ移動でき、設定判別へ戻った際は直前の表示モード（シンプル／詳細）がそのまま維持されます。</li>
@@ -291,7 +291,7 @@
             </ul>
           </li>
           <li><strong>モード遷移時のデータ保護:</strong> 詳細モードで入力した詳細小役や差枚はシンプルモードへ切り替えても消去されず保持されますが、シンプルモード中の計算・共有には混ざらないよう分離しています。詳細モードへ戻せば元のデータがそのまま復活します。</li>
-          <li><strong>用語解説（? ボタン）＆台情報を調べる ↗:</strong> 専門用語の解説ポップアップと、選択中機種の解析・打ち方をGoogle検索（別タブ）で開くボタンを利用できます。</li>
+          <li><strong>用語解説（? ボタン）＆台情報（スペック＆検索）:</strong> 専門用語の解説ポップアップに加え、設定判別の「台情報・スペック」および狙い台予測の「台情報」ボタンから、選択中機種の設定別スペック一覧（BIG/REG/合算/初当り・機械割・獲得目安/天井目安・折りたたみ式の詳細小役確率）をオフラインで即確認できます。さらに詳しい情報が必要な場合は、モーダル下部から「解析・打ち方 ↗」「演出・プレミア・示唆 ↗」の2ボタンでGoogle検索を開けます。</li>
         </ul>
       </div>
     </details>
@@ -306,7 +306,7 @@
               <li><strong>iPhone (Safari):</strong> 下部共有ボタン（□↑）→「ホーム画面に追加」。</li>
             </ul>
           </li>
-          <li><strong>オフライン動作（弱電界ホール対策）:</strong> 一度オンラインで開くと全画面および共通機種データ・QRコード生成機能が端末にキャッシュされます。通信が不安定なホール内でも、キャッシュ表示へ自動フォールバックして設定判別・QRコード生成・収支入力を継続できます（※画像OCR機能・台情報検索のみオンライン環境が必要です）。</li>
+          <li><strong>オフライン動作（弱電界ホール対策）:</strong> 一度オンラインで開くと全画面および共通機種データ・QRコード生成機能が端末にキャッシュされます。通信が不安定なホール内でも、キャッシュ表示へ自動フォールバックして設定判別・QRコード生成・収支入力を継続できます（設定別スペック一覧もオフラインで確認可能。※画像OCR機能・Google外部検索のみオンライン環境が必要です）。</li>
           <li><strong>ツール更新時の反映手順:</strong> バージョンアップ後は、オンライン状態でアプリを<strong>「一度開く → アプリを完全終了（タスクキル） → 再起動」</strong>することで最新版へ切り替わります（キャッシュ更新で保存データは消えません）。</li>
         </ul>
         <div class="alert warn">
@@ -449,6 +449,18 @@
   <section id="panel-changelog" class="panel">
     <div class="card">
       <h2>バージョン履歴（主な変更点）</h2>
+
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag">狙い台予測 v2.20.0</span>
+          <span class="ver-tag tool-est">設定判別 v2.20.0</span>
+          <span class="ver-tag">PWA/ガイド v2.20.0</span>
+        </div>
+        <ul class="ver-list">
+          <li><strong>[狙い台予測・設定判別 v2.20.0・オフライン台情報（スペック一覧）＆目的別検索モーダル]</strong> 共通モジュールを新設し、設定判別の「台情報・スペック」ボタン（シンプル／詳細両対応）および狙い台予測の「台情報」ボタンから、選択中機種の設定別基本スペック（BIG/REG/合算・初当り・機械割）、獲得目安／天井・コイン持ち目安、折りたたみ式の詳細小役・内訳確率を通信不要で確認できるよう強化しました（カスタム機種・狙い台予測の高挙動基準にも対応）。</li>
+          <li><strong>[外部検索の用途分割＆PWA更新 v2.20.0]</strong> 台情報モーダル下部へ「解析・打ち方 ↗」と「演出・プレミア・示唆 ↗」の2種類のGoogle検索ボタン（Aタイプ／AT機別に検索語句を最適化）を配置しました。あわせてキャッシュ世代を v2.20.0 へ更新しています。</li>
+        </ul>
+      </div>
 
       <div class="ver-group">
         <div class="ver-head">
@@ -947,7 +959,7 @@
 </div>
 
 <footer>
-  <div>使い方ガイド＆更新履歴 v2.19.4</div>
+  <div>使い方ガイド＆更新履歴 v2.20.0</div>
   <div>パチスロ分析ツール群（データはすべて端末内に自動保存）</div>
 </footer>
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>設定期待度分析ツール v2.19.0</title>
+<title>設定期待度分析ツール v2.20.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -994,6 +994,7 @@
 <script src="tuning-config.js"></script>
 <script src="ocr-engine.js"></script>
 <script src="qr-engine.js"></script>
+<script src="machine-info.js"></script>
 </head>
 <body>
 
@@ -1001,7 +1002,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>設定期待度分析</h1>
-      <span class="ver-badge">v2.19.0</span>
+      <span class="ver-badge">v2.20.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="openOcrEstModal()">📷写真判別</button>
@@ -1044,7 +1045,7 @@
         <span>対象機種を選択</span>
         <span style="display:flex;align-items:center;gap:6px;">
           <span id="machineTypeTag" style="color:var(--accent);font-weight:700;"></span>
-          <a href="#" id="machineInfoSearchLink" class="info-search-btn" target="_blank" rel="noopener noreferrer" onclick="openMachineInfoSearch(event)">台情報を調べる ↗</a>
+          <button type="button" id="machineInfoBtn" class="info-search-btn" onclick="openMachineInfoModal()">台情報・スペック</button>
         </span>
       </label>
       <button type="button" class="picker-trigger" id="machinePickerTrigger" onclick="openMachinePicker()">
@@ -1394,7 +1395,7 @@
 </div>
 
 <footer>
-  <div>設定期待度分析ツール v2.19.0</div>
+  <div>設定期待度分析ツール v2.20.0</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -2001,15 +2002,19 @@ function closeGlossary() {
   document.getElementById('glossaryModal').classList.remove('open');
 }
 
-function openMachineInfoSearch(e) {
+function openMachineInfoModal() {
   const m = getMachine(currentMachineKey);
-  const url = 'https://www.google.com/search?q=' + encodeURIComponent(m.name + ' スロット 解析 打ち方');
-  const link = document.getElementById('machineInfoSearchLink');
-  if (link) link.href = url;
-  if (e) {
-    e.preventDefault();
-    window.open(url, '_blank', 'noopener,noreferrer');
+  if (window.SlotMachineInfo && typeof window.SlotMachineInfo.open === 'function') {
+    window.SlotMachineInfo.open({
+      spec: m,
+      name: m ? m.name : '',
+      isCustom: !!customMachines[currentMachineKey],
+      isTestEnv: IS_TEST_ENV
+    });
+    return;
   }
+  const url = 'https://www.google.com/search?q=' + encodeURIComponent((m ? m.name : 'パチスロ') + ' スロット 解析 打ち方');
+  window.open(url, '_blank', 'noopener,noreferrer');
 }
 
 function todayStr() {
@@ -4109,10 +4114,6 @@ function renderMachineUI() {
   const m = getMachine(currentMachineKey);
   const slot = getActiveSlot();
   document.getElementById('machineTypeTag').textContent = m.category;
-  const infoLink = document.getElementById('machineInfoSearchLink');
-  if (infoLink) {
-    infoLink.href = 'https://www.google.com/search?q=' + encodeURIComponent(m.name + ' スロット 解析 打ち方');
-  }
   renderSimpleSpecHint(m);
 
   const isAType = (m.mode === 'juggler' || m.mode === 'custom_a');
@@ -6863,7 +6864,7 @@ function renderStatusShareCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v2.19.0 ｜ ベイズ推定による設定期待度', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v2.20.0 ｜ ベイズ推定による設定期待度', 38, H - 28);
 }
 
 function openShareStatusModal() {

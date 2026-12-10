@@ -1,4 +1,4 @@
-const CACHE_NAME = 'slot-tools-v2.19.4';
+const CACHE_NAME = 'slot-tools-v2.20.0';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -10,6 +10,7 @@ const PRECACHE_URLS = [
   './tuning-config.js',
   './ocr-engine.js',
   './qr-engine.js',
+  './machine-info.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
