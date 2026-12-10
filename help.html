@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>使い方ガイド＆更新履歴 v2.20.0</title>
+<title>使い方ガイド＆更新履歴 v2.20.1</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -185,7 +185,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>使い方ガイド＆履歴</h1>
-      <span class="ver-badge">v2.20.0</span>
+      <span class="ver-badge">v2.20.1</span>
     </div>
     <div class="header-right">
       <a class="help-link" href="help.html">ガイド</a>
@@ -291,7 +291,7 @@
             </ul>
           </li>
           <li><strong>モード遷移時のデータ保護:</strong> 詳細モードで入力した詳細小役や差枚はシンプルモードへ切り替えても消去されず保持されますが、シンプルモード中の計算・共有には混ざらないよう分離しています。詳細モードへ戻せば元のデータがそのまま復活します。</li>
-          <li><strong>用語解説（? ボタン）＆台情報（スペック＆検索）:</strong> 専門用語の解説ポップアップに加え、設定判別の「台情報・スペック」および狙い台予測の「台情報」ボタンから、選択中機種の設定別スペック一覧（BIG/REG/合算/初当り・機械割・獲得目安/天井目安・折りたたみ式の詳細小役確率）をオフラインで即確認できます。さらに詳しい情報が必要な場合は、モーダル下部から「解析・打ち方 ↗」「演出・プレミア・示唆 ↗」の2ボタンでGoogle検索を開けます。</li>
+          <li><strong>用語解説（? ボタン）＆台情報（スペック＆検索）:</strong> 専門用語の解説ポップアップに加え、設定判別の「台情報・スペック」および狙い台予測の「台情報」ボタンから、選択中機種の設定別スペック一覧（BIG/REG/合算/初当り・機械割＆等価時給目安・獲得目安/天井目安・折りたたみ式の「設定4基準の回転数別回数目安」および詳細小役確率）をオフラインで即確認できます。設定判別で数値を入力済みの状態から開くと、現在の実測確率に近い設定セルが自動ハイライトされます。さらに詳しい情報が必要な場合は、モーダル下部から「解析・打ち方 ↗」「演出・プレミア・示唆 ↗」の2ボタンでGoogle検索を開けます。</li>
         </ul>
       </div>
     </details>
@@ -449,6 +449,17 @@
   <section id="panel-changelog" class="panel">
     <div class="card">
       <h2>バージョン履歴（主な変更点）</h2>
+
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag tool-est">設定判別 v2.20.1</span>
+          <span class="ver-tag">共通台情報/PWA v2.20.1</span>
+        </div>
+        <ul class="ver-list">
+          <li><strong>[台情報モーダル機能強化 v2.20.1]</strong> 共通の台情報モーダル（設定判別・狙い台予測の両画面から利用可能）へ以下の3機能を追加しました。(1) 設定別の等価20スロ・持ちメダル基準「1時間あたり期待収支（時給目安）」を機械割欄へ2段併記（Aタイプ750G/h・AT機550G/h換算）、(2) 折りたたみ式の「設定4基準の回転数別回数目安（1,000G〜4,000G・シマ歩き用）」表を追加、(3) 設定判別で回転数・当たり回数を入力済みの状態で開いた際に、現在の実測確率に近い設定セルのハイライト＆上部照合バーを自動表示（シンプルモードのデータ分離にも対応）。</li>
+          <li><strong>[設定判別・PWA v2.20.1]</strong> 換金ギャップ考慮の残り稼働予定プルダウンへ時間換算目安（約1.5h〜約7〜8h）を併記し、キャッシュ世代を v2.20.1 へ更新しました。</li>
+        </ul>
+      </div>
 
       <div class="ver-group">
         <div class="ver-head">
@@ -960,7 +971,7 @@
 </div>
 
 <footer>
-  <div>使い方ガイド＆更新履歴 v2.20.0</div>
+  <div>使い方ガイド＆更新履歴 v2.20.1</div>
   <div>パチスロ分析ツール群（データはすべて端末内に自動保存）</div>
 </footer>
 

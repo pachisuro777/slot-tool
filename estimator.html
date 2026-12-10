@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>設定期待度分析ツール v2.20.0</title>
+<title>設定期待度分析ツール v2.20.1</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -1002,7 +1002,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>設定期待度分析</h1>
-      <span class="ver-badge">v2.20.0</span>
+      <span class="ver-badge">v2.20.1</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="openOcrEstModal()">📷写真判別</button>
@@ -1226,11 +1226,11 @@
             <span style="font-size:12px;font-weight:700;color:var(--accent);">換金ギャップ考慮<button type="button" class="q-btn" onclick="openGlossary('gap')">?</button></span>
             <div class="gap-controls">
               <select id="gapGamesSelect" onchange="recalc(false)">
-                <option value="1000">残1,000G (短時間)</option>
-                <option value="1500">残1,500G (夕方)</option>
-                <option value="2000">残2,000G (午後)</option>
-                <option value="3000" selected>残3,000G (標準)</option>
-                <option value="5000">残5,000G (終日)</option>
+                <option value="1000">残1,000G (約1.5h)</option>
+                <option value="1500">残1,500G (約2〜2.5h)</option>
+                <option value="2000">残2,000G (約3h)</option>
+                <option value="3000" selected>残3,000G (約4〜5h)</option>
+                <option value="5000">残5,000G (約7〜8h)</option>
               </select>
               <select id="gapRateSelect" onchange="onGapRateSelectChange()">
                 <option value="46_46">等価 (46貸/46換)</option>
@@ -1395,7 +1395,7 @@
 </div>
 
 <footer>
-  <div>設定期待度分析ツール v2.20.0</div>
+  <div>設定期待度分析ツール v2.20.1</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -2005,11 +2005,26 @@ function closeGlossary() {
 function openMachineInfoModal() {
   const m = getMachine(currentMachineKey);
   if (window.SlotMachineInfo && typeof window.SlotMachineInfo.open === 'function') {
+    let curInputs = null;
+    if (m && validateInputContradictions(m).length === 0) {
+      const g = getNum('games') || 0;
+      if (g > 0) {
+        const isSimple = currentUiMode === 'simple';
+        curInputs = { games: g };
+        (m.primary || []).forEach(f => {
+          if (!f || !f.denom) return;
+          if (isSimple && !REQUIRED_PRIMARY_IDS.includes(f.id)) return;
+          const v = getNum(f.id);
+          if (v !== null) curInputs[f.id] = v;
+        });
+      }
+    }
     window.SlotMachineInfo.open({
       spec: m,
       name: m ? m.name : '',
       isCustom: !!customMachines[currentMachineKey],
-      isTestEnv: IS_TEST_ENV
+      isTestEnv: IS_TEST_ENV,
+      currentInputs: curInputs
     });
     return;
   }
@@ -6864,7 +6879,7 @@ function renderStatusShareCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v2.20.0 ｜ ベイズ推定による設定期待度', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v2.20.1 ｜ ベイズ推定による設定期待度', 38, H - 28);
 }
 
 function openShareStatusModal() {
