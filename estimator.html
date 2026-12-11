@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>設定期待度分析ツール v2.20.3</title>
+<title>設定期待度分析ツール v2.21.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -1006,7 +1006,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>設定期待度分析</h1>
-      <span class="ver-badge">v2.20.3</span>
+      <span class="ver-badge">v2.21.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="openOcrEstModal()">📷写真判別</button>
@@ -1399,7 +1399,7 @@
 </div>
 
 <footer>
-  <div>設定期待度分析ツール v2.20.3</div>
+  <div>設定期待度分析ツール v2.21.0</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -3800,15 +3800,38 @@ function syncAtSimInputsFromState() {
   document.getElementById('atMcVol').value = cfg.mcVol;
 }
 
+function readSimNumberField(id, fallback, minV, maxV, isInt, allowEmpty) {
+  const el = document.getElementById(id);
+  if (!el) return { val: fallback, bad: false, empty: true };
+  const badDom = !!(el.validity && el.validity.badInput);
+  const raw = String(el.value || '').trim();
+  if (badDom) {
+    el.classList.add('input-err');
+    return { val: fallback, bad: true, empty: false };
+  }
+  if (raw === '') {
+    el.classList.remove('input-err');
+    return { val: allowEmpty ? null : fallback, bad: false, empty: true };
+  }
+  const num = Number(raw);
+  const outOfRange = !isFinite(num) || num < minV || num > maxV || (isInt && !Number.isInteger(num));
+  el.classList.toggle('input-err', outOfRange);
+  const clamped = isFinite(num) ? Math.max(minV, Math.min(maxV, isInt ? Math.round(num) : num)) : fallback;
+  return { val: clamped, bad: outOfRange, empty: false };
+}
+
 function readAndStoreAtSimInputs() {
   const slot = getActiveSlot();
-  const curRaw = document.getElementById('atCurGames').value;
-  const curVal = curRaw === '' ? '' : String(Math.max(0, Math.min(5000, Math.round(Number(curRaw) || 0))));
-  const ceilVal = Math.max(50, Math.min(5000, Math.round(Number(document.getElementById('atCeiling').value) || 1000)));
-  const holdVal = Math.max(15, Math.min(80, Number(document.getElementById('atCoinHold').value) || 33.0));
-  const tyRaw = document.getElementById('atTyOverride').value;
-  const tyVal = tyRaw === '' ? '' : String(Math.max(50, Math.min(10000, Math.round(Number(tyRaw) || 0))));
-  const remVal = Math.max(200, Math.min(9000, Math.round(Number(document.getElementById('atMcRemGames').value) || 2000)));
+  const fCur = readSimNumberField('atCurGames', 0, 0, 5000, true, true);
+  const fCeil = readSimNumberField('atCeiling', 1000, 50, 5000, true, false);
+  const fHold = readSimNumberField('atCoinHold', 33.0, 15, 80, false, false);
+  const fTy = readSimNumberField('atTyOverride', null, 50, 10000, true, true);
+  const fRem = readSimNumberField('atMcRemGames', 2000, 200, 9000, true, false);
+  const curVal = fCur.empty ? '' : String(fCur.val);
+  const ceilVal = fCeil.val;
+  const holdVal = fHold.val;
+  const tyVal = (fTy.empty || fTy.val === null) ? '' : String(fTy.val);
+  const remVal = fRem.val;
   const volVal = document.getElementById('atMcVol').value || 'standard';
   slot.atSim = {
     curGames: curVal,
@@ -4158,10 +4181,10 @@ function renderMachineUI() {
       : '';
     const maxAttr = f.id === 'games' ? 15000 : ((m.mode === 'juggler' || m.mode === 'custom_a') ? 200 : 300);
     const inputHtml = (f.id === 'diff')
-      ? `<div class="sign-input-row"><button type="button" class="sign-toggle-btn" title="プラス・マイナス反転" onclick="toggleDiffSign()">±</button><input type="number" id="in_${f.id}" inputmode="numeric" min="-25000" max="25000" placeholder="${f.placeholder || '0'}" value="${inputs[f.id] ?? ''}" oninput="onInput('${f.id}', this.value)"></div>`
-      : `<input type="number" id="in_${f.id}" inputmode="numeric" min="0" max="${maxAttr}" placeholder="${f.placeholder || '0'}" value="${inputs[f.id] ?? ''}" oninput="onInput('${f.id}', this.value)">`;
+      ? `<div class="sign-input-row"><button type="button" class="sign-toggle-btn" title="プラス・マイナス反転" onclick="toggleDiffSign()">±</button><input type="number" id="in_${f.id}" inputmode="numeric" min="-25000" max="25000" placeholder="${escapeHtml(f.placeholder || '0')}" value="${inputs[f.id] ?? ''}" oninput="onInput('${f.id}', this.value)"></div>`
+      : `<input type="number" id="in_${f.id}" inputmode="numeric" min="0" max="${maxAttr}" placeholder="${escapeHtml(f.placeholder || '0')}" value="${inputs[f.id] ?? ''}" oninput="onInput('${f.id}', this.value)">`;
     return `<div class="field${advCls}" data-field-id="${f.id}">
-      <label><span class="field-lbl-txt">${f.label}${reqBadge}</span><span class="field-lbl-meta"><span class="prob-hint" id="hint_${f.id}"></span>${extraBtn}</span></label>
+      <label><span class="field-lbl-txt">${escapeHtml(f.label)}${reqBadge}</span><span class="field-lbl-meta"><span class="prob-hint" id="hint_${f.id}"></span>${extraBtn}</span></label>
       ${inputHtml}
     </div>`;
   }).join('');
@@ -4218,14 +4241,14 @@ function renderMachineUI() {
     dHtml += m.details.map(f => {
       if (f.isTrial) {
         return `<div class="field" style="margin-bottom:10px;">
-          <label><span>${f.label}</span></label>
-          <input type="number" id="in_${f.id}" inputmode="numeric" min="0" max="15000" placeholder="${f.placeholder || '0'}" value="${inputs[f.id] ?? ''}" oninput="onInput('${f.id}', this.value)">
+          <label><span>${escapeHtml(f.label)}</span></label>
+          <input type="number" id="in_${f.id}" inputmode="numeric" min="0" max="15000" placeholder="${escapeHtml(f.placeholder || '0')}" value="${inputs[f.id] ?? ''}" oninput="onInput('${f.id}', this.value)">
         </div>`;
       }
       const minusBtn = `<button type="button" class="step-btn minus" onclick="stepInput('${f.id}', -1)">-1</button>`;
       const btns = (f.steps || [1]).map(s => `<button type="button" class="step-btn" onclick="stepInput('${f.id}', ${s})">+${s}</button>`).join('');
       return `<div class="field" style="margin-bottom:10px;">
-        <label><span>${f.label}</span><span class="prob-hint" id="hint_${f.id}"></span></label>
+        <label><span>${escapeHtml(f.label)}</span><span class="prob-hint" id="hint_${f.id}"></span></label>
         <div class="counter-row">
           <input type="number" id="in_${f.id}" inputmode="numeric" min="0" max="15000" placeholder="0" value="${inputs[f.id] ?? ''}" oninput="onInput('${f.id}', this.value)">
           ${minusBtn}${btns}
@@ -4239,7 +4262,7 @@ function renderMachineUI() {
   if (m.confirms && m.confirms.length > 0) {
     cCard.style.display = 'block';
     const cSel = document.getElementById('confirmSelect');
-    cSel.innerHTML = m.confirms.map((c, idx) => `<option value="${idx}">${c.label}</option>`).join('');
+    cSel.innerHTML = m.confirms.map((c, idx) => `<option value="${idx}">${escapeHtml(c.label)}</option>`).join('');
     const cIdx = Number(slot.confirm) || 0;
     cSel.value = (cIdx >= 0 && cIdx < m.confirms.length) ? String(cIdx) : '0';
     renderHintCounter();
@@ -5259,7 +5282,8 @@ function renderATypeTools(m, priorArr, allowedSettings, probs, expPayout, border
     }
   }
 
-  const remG = Math.max(100, Math.min(9000, Number(document.getElementById('simRemGames').value) || 2000));
+  const fSimRem = readSimNumberField('simRemGames', 2000, 100, 9000, true, false);
+  const remG = fSimRem.val;
   const gc = m.grapeCalc || { bigMedals: 240, regMedals: 96, grapePay: 8, cherryPay: 2, cherryDenom: 35.0 };
   const bigMedals = Number(gc.bigMedals) || 240;
   const regMedals = Number(gc.regMedals) || 96;
@@ -5315,6 +5339,12 @@ function renderATypeTools(m, priorArr, allowedSettings, probs, expPayout, border
     </div>
   `;
   const simSumEl = document.getElementById('foldSimASummary');
+  const simNoteEl = document.getElementById('simNote');
+  if (simNoteEl) {
+    simNoteEl.innerHTML = fSimRem.bad
+      ? '<strong style="color:#fca5a5;">入力注意:</strong> 残りG数は 100〜9,000 の整数で入力してください（現在は補正値 ' + remG.toLocaleString() + 'G で仮試算中）。'
+      : '※現在の設定別事後確率とAタイプ理論分散（完全確率・混合正規近似）から算出。持ちメダル基準の目安値です。';
+  }
   if (simSumEl) {
     simSumEl.innerHTML = `残${remG.toLocaleString()}G 期待 <span class="${expMedals >= 0 ? 'num-pos' : 'num-neg'}">${expMedals > 0 ? '+' : ''}${expMedals.toLocaleString()}枚</span> ／ 勝率 <span class="${winProb >= 0.5 ? 'num-pos' : 'num-neg'}">${(winProb * 100).toFixed(1)}%</span>`;
   }
@@ -5382,12 +5412,15 @@ function renderAtCeilingSim(m, probs, expPayout) {
   }
   if (foldSimAt) foldSimAt.style.display = 'block';
 
-  const curG = Math.max(0, Math.min(5000, Math.round(Number(document.getElementById('atCurGames').value) || 0)));
-  const ceilG = Math.max(50, Math.min(5000, Math.round(Number(document.getElementById('atCeiling').value) || 1000)));
-  const coinHold = Math.max(15, Math.min(80, Number(document.getElementById('atCoinHold').value) || 33.0));
-  const tyRaw = document.getElementById('atTyOverride').value;
-  const tyNum = Number(tyRaw);
-  const tyManual = (tyRaw !== '' && isFinite(tyNum) && tyNum > 0) ? Math.max(50, Math.min(10000, tyNum)) : null;
+  const fCur = readSimNumberField('atCurGames', 0, 0, 5000, true, true);
+  const fCeil = readSimNumberField('atCeiling', 1000, 50, 5000, true, false);
+  const fHold = readSimNumberField('atCoinHold', 33.0, 15, 80, false, false);
+  const fTy = readSimNumberField('atTyOverride', null, 50, 10000, true, true);
+  const curG = fCur.val || 0;
+  const ceilG = fCeil.val;
+  const coinHold = fHold.val;
+  const tyManual = fTy.val;
+  const hasAtBad = fCur.bad || fCeil.bad || fHold.bad || fTy.bad;
 
   const remToCeil = Math.max(0, ceilG - curG);
   const medalsPerG = 50 / coinHold;
@@ -5481,8 +5514,11 @@ function renderAtCeilingSim(m, probs, expPayout) {
     }
   }
 
-  document.getElementById('atCeilingNote').textContent =
-    `※打ち切り幾何分布モデル（貸出${lend}枚/千円換算）。ゾーン偏り・有利区間優遇/冷遇は非考慮の目安値です。天井G数・コイン持ち・TYはタブごとに自動記憶されます。`;
+  const atCeilNoteEl = document.getElementById('atCeilingNote');
+  if (atCeilNoteEl) {
+    atCeilNoteEl.innerHTML = (hasAtBad ? '<strong style="color:#fca5a5;">入力注意:</strong> 赤枠の項目に不正文字または範囲外値があるため、補正値で仮試算しています。<br>' : '') +
+      `※打ち切り幾何分布モデル（貸出${lend}枚/千円換算）。ゾーン偏り・有利区間優遇/冷遇は非考慮の目安値です。天井G数・コイン持ち・TYはタブごとに自動記憶されます。`;
+  }
   lastAtBorderSummary = lend === exch
     ? `打ち始め ${fmtBorderG(carryBorderG)}`
     : `打ち始め 持玉${fmtBorderG(carryBorderG)} / 現金${fmtBorderG(cashBorderG)}`;
@@ -5494,13 +5530,16 @@ function runAtMonteCarlo() {
   const { m, probs } = lastPostCache;
   if (m.mode === 'juggler' || m.mode === 'custom_a') return;
 
-  const curG = Math.max(0, Math.min(5000, Math.round(Number(document.getElementById('atCurGames').value) || 0)));
-  const ceilG = Math.max(50, Math.min(5000, Math.round(Number(document.getElementById('atCeiling').value) || 1000)));
-  const coinHold = Math.max(15, Math.min(80, Number(document.getElementById('atCoinHold').value) || 33.0));
-  const tyRaw = document.getElementById('atTyOverride').value;
-  const tyNum = Number(tyRaw);
-  const tyManual = (tyRaw !== '' && isFinite(tyNum) && tyNum > 0) ? Math.max(50, Math.min(10000, tyNum)) : null;
-  const remG = Math.max(200, Math.min(9000, Math.round(Number(document.getElementById('atMcRemGames').value) || 2000)));
+  const fCur = readSimNumberField('atCurGames', 0, 0, 5000, true, true);
+  const fCeil = readSimNumberField('atCeiling', 1000, 50, 5000, true, false);
+  const fHold = readSimNumberField('atCoinHold', 33.0, 15, 80, false, false);
+  const fTy = readSimNumberField('atTyOverride', null, 50, 10000, true, true);
+  const fRem = readSimNumberField('atMcRemGames', 2000, 200, 9000, true, false);
+  const curG = fCur.val || 0;
+  const ceilG = fCeil.val;
+  const coinHold = fHold.val;
+  const tyManual = fTy.val;
+  const remG = fRem.val;
   const volKey = document.getElementById('atMcVol').value || 'standard';
   const sigma = volKey === 'mild' ? TUNING_EST.atSigmaMild : (volKey === 'wild' ? TUNING_EST.atSigmaWild : TUNING_EST.atSigmaStandard);
   const halfSig2 = 0.5 * sigma * sigma;
@@ -5583,6 +5622,12 @@ function runAtMonteCarlo() {
       <div class="gap-val num-neg">${m2kRate.toFixed(1)}%</div>
     </div>
   `;
+  const atMcNoteEl = document.getElementById('atMcNote');
+  if (atMcNoteEl) {
+    atMcNoteEl.innerHTML = fRem.bad
+      ? '<strong style="color:#fca5a5;">入力注意:</strong> 残り通常時稼働は 200〜9,000 の整数で入力してください（現在は補正値 ' + remG.toLocaleString() + 'G で仮試算中）。'
+      : '※現在の設定別事後確率・天井打ち切り・対数正規獲得分布から通常時ベースで2,000回擬似試行。ゾーン偏りや有利区間優遇/冷遇は非考慮の目安値です。';
+  }
   lastAtMcSummary = `残${remG.toLocaleString()}G 勝率 <span class="${winRate >= 50 ? 'num-pos' : 'num-warn'}">${winRate.toFixed(1)}%</span>`;
   updateAtSimFoldSummary();
 }
@@ -6327,7 +6372,7 @@ function renderOneHandCounterBody() {
     const extraCls = ocMinusMode ? 'minus-mode' : (p.isBonus ? 'bonus-pad' : '');
     return `
       <button type="button" class="oc-pad ${extraCls}" onclick="tapOcPad('${p.id}')">
-        <span class="oc-pad-lbl">${p.label}</span>
+        <span class="oc-pad-lbl">${escapeHtml(p.label)}</span>
         <span class="oc-pad-cnt">${p.cnt}</span>
         <span class="oc-pad-prob">${p.probTxt}</span>
       </button>
@@ -6463,8 +6508,8 @@ function renderOcrEstInputFields(m) {
   wrap.innerHTML = fields.map((f, idx) => {
     const full = (idx === 0 && fields.length % 2 === 1) ? 'style="grid-column:1/-1;"' : '';
     return `<div class="field" ${full}>
-      <label>${f.label}</label>
-      <input type="number" id="ocrIn_${f.id}" inputmode="numeric" min="0" max="${f.id === 'games' ? 15000 : ((m.mode === 'juggler' || m.mode === 'custom_a') ? 200 : 300)}" placeholder="${f.placeholder || '0'}" value="${ocrEstTempInputs[f.id] ?? ''}" oninput="onOcrEstInput('${f.id}', this.value)">
+      <label>${escapeHtml(f.label)}</label>
+      <input type="number" id="ocrIn_${f.id}" inputmode="numeric" min="0" max="${f.id === 'games' ? 15000 : ((m.mode === 'juggler' || m.mode === 'custom_a') ? 200 : 300)}" placeholder="${escapeHtml(f.placeholder || '0')}" value="${ocrEstTempInputs[f.id] ?? ''}" oninput="onOcrEstInput('${f.id}', this.value)">
     </div>`;
   }).join('');
 }
@@ -6884,7 +6929,7 @@ function renderStatusShareCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v2.20.3 ｜ ベイズ推定による設定期待度', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v2.21.0 ｜ ベイズ推定による設定期待度', 38, H - 28);
 }
 
 function openShareStatusModal() {
@@ -7470,10 +7515,28 @@ function importCustomJSON(e) {
         const cleanName = String(item.name).trim().slice(0, 40);
         if (!cleanName || presetNorms.has(normMachineName(cleanName))) { skipped++; return; }
         const cid = sanitizeCustomKey(k);
-        const cleanDetails = Array.isArray(item.details)
-          ? item.details.map(f => (f && typeof f === 'object' ? { ...f, label: String(f.label || '').slice(0, 34) } : f))
+        const validSet = new Set(item.settings.map(Number));
+        const cleanPrimary = Array.isArray(item.primary)
+          ? item.primary.map(f => (f && typeof f === 'object' ? { ...f, id: String(f.id || '').replace(/[^A-Za-z0-9_]/g, '').slice(0, 24), label: String(f.label || '').slice(0, 34), placeholder: String(f.placeholder || '').slice(0, 20) } : f))
           : [];
-        customMachines[cid] = { ...item, name: cleanName, details: cleanDetails };
+        const cleanDetails = Array.isArray(item.details)
+          ? item.details.map(f => (f && typeof f === 'object' ? { ...f, id: String(f.id || '').replace(/[^A-Za-z0-9_]/g, '').slice(0, 24), label: String(f.label || '').slice(0, 34), placeholder: String(f.placeholder || '').slice(0, 20) } : f))
+          : [];
+        const cleanConfirms = Array.isArray(item.confirms)
+          ? item.confirms
+              .filter(c => c && typeof c === 'object' && Array.isArray(c.allowed))
+              .map(c => ({ label: String(c.label || '').slice(0, 40), allowed: c.allowed.map(Number).filter(s => validSet.has(s)) }))
+              .filter(c => c.allowed.length > 0)
+          : [];
+        customMachines[cid] = {
+          ...item,
+          name: cleanName,
+          category: String(item.category || '').slice(0, 30),
+          note: String(item.note || '').slice(0, 160),
+          primary: cleanPrimary,
+          details: cleanDetails,
+          confirms: cleanConfirms
+        };
         added++;
       });
       if (added === 0) throw new Error('有効なカスタム機種が見つかりません（機械割50〜200%・確率分母1.01以上が必要）');

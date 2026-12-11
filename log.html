@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>実戦収支ログ管理ツール v2.19.3</title>
+<title>実戦収支ログ管理ツール v2.21.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -86,23 +86,13 @@
     box-shadow: 0 3px 12px rgba(14, 165, 233, 0.45);
   }
 
-  /* かんたん / 詳細モード切替・用語解説(?)・ひとこと要約 */
-  body.simple-mode .adv-only { display: none !important; }
-  body:not(.simple-mode) .simple-only { display: none !important; }
-  body.simple-mode .tabs { grid-template-columns: repeat(3, 1fr); }
-  body.simple-mode .live-preview { grid-template-columns: repeat(2, 1fr); }
-
+  /* 用語解説(?)・ひとこと要約 */
   .q-btn {
     display: inline-flex; align-items: center; justify-content: center;
     width: 17px; height: 17px; padding: 0; margin-left: 4px;
     border-radius: 50%; font-size: 10px; font-weight: 800; line-height: 1;
     background: rgba(56, 189, 248, 0.16); color: var(--accent);
     border: 1px solid rgba(56, 189, 248, 0.5); vertical-align: middle;
-  }
-  .req-badge {
-    font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 4px;
-    background: rgba(239, 68, 68, 0.2); color: #fca5a5;
-    border: 1px solid rgba(239, 68, 68, 0.45); margin-left: 4px;
   }
   .verdict-box {
     border-radius: 9px; padding: 10px 12px; margin-bottom: 12px;
@@ -676,7 +666,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>実戦収支ログ管理</h1>
-      <span class="ver-badge">v2.19.3</span>
+      <span class="ver-badge">v2.21.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small primary" onclick="openDataModal()">データ管理</button>
@@ -700,7 +690,7 @@
     <button class="tab-btn active" data-tab="input" onclick="switchTab('input')">1. 実戦登録</button>
     <button class="tab-btn" data-tab="history" onclick="switchTab('history')">2. 履歴・照合</button>
     <button class="tab-btn" data-tab="stats" onclick="switchTab('stats')">3. 収支・期待値</button>
-    <button class="tab-btn adv-only" data-tab="extra" onclick="switchTab('extra')">4. 振り返り・共有</button>
+    <button class="tab-btn" data-tab="extra" onclick="switchTab('extra')">4. 振り返り・共有</button>
   </div>
 
   <!-- 1. 実戦登録 -->
@@ -714,7 +704,7 @@
 
       <div class="form-grid">
         <div class="field">
-          <label><span>稼働日<span class="req-badge simple-only">必須</span></span></label>
+          <label><span>稼働日</span></label>
           <input type="date" id="inDate" min="2000-01-01" max="2099-12-31" onchange="updateLivePreview()">
         </div>
         <div class="field">
@@ -727,7 +717,7 @@
 
       <div class="machine-unit-grid" style="margin-top:10px;">
         <div class="field">
-          <label><span>機種名<span class="req-badge simple-only">必須</span></span></label>
+          <label><span>機種名</span></label>
           <div class="machine-hybrid-row">
             <input type="text" id="inMachine" autocomplete="off" maxlength="40" placeholder="自由入力または検索" oninput="updateLivePreview()">
             <button type="button" class="primary" onclick="openMachinePicker()">検索 ▼</button>
@@ -789,11 +779,11 @@
             <input type="number" step="0.5" id="inCashK" inputmode="decimal" min="0" max="10000" placeholder="例: 10 → 460枚" oninput="onCashKInput()">
           </div>
           <div class="field">
-            <label><span>総投資枚数<span class="req-badge simple-only">必須</span></span><span id="cashHint" style="color:var(--accent);font-size:10px;"></span></label>
+            <label><span>総投資枚数</span><span id="cashHint" style="color:var(--accent);font-size:10px;"></span></label>
             <input type="number" id="inMedalsIn" inputmode="numeric" min="0" max="30000" placeholder="例: 460" oninput="onMedalsInManualInput()">
           </div>
           <div class="field">
-            <label><span>回収枚数<span class="req-badge simple-only">必須</span></span><span id="outHint" style="color:var(--accent);font-size:10px;"></span></label>
+            <label><span>回収枚数</span><span id="outHint" style="color:var(--accent);font-size:10px;"></span></label>
             <input type="number" id="inMedalsOut" inputmode="numeric" min="0" max="30000" placeholder="例: 1250" oninput="updateLivePreview()">
           </div>
         </div>
@@ -802,7 +792,7 @@
       </div>
 
       <!-- 期待値検証＆稼働時間（詳細モード専用） -->
-      <div class="adv-only" style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
+      <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
         <div style="font-size:12px; color:var(--accent); font-weight:700; margin-bottom:6px;">
           期待値検証＆稼働時間（設定判別ツール連携・任意）<button type="button" class="q-btn" onclick="openGlossary('expected')">?</button>
         </div>
@@ -854,11 +844,11 @@
           <div class="lp-lbl">現金収支</div>
           <div class="lp-val" id="lpYen">-</div>
         </div>
-        <div class="lp-item adv-only">
+        <div class="lp-item">
           <div class="lp-lbl">理論期待差枚</div>
           <div class="lp-val" id="lpExpDiff">-</div>
         </div>
-        <div class="lp-item adv-only">
+        <div class="lp-item">
           <div class="lp-lbl">ヒキ乖離 (運)</div>
           <div class="lp-val" id="lpLuck">-</div>
         </div>
@@ -1220,7 +1210,7 @@
   </section>
 
   <!-- 4. チルト分析・閉店答え合わせ・スコアカード（詳細モード専用） -->
-  <section id="panel-extra" class="panel adv-only">
+  <section id="panel-extra" class="panel">
     <div class="card">
       <h2>閉店データ照合（答え合わせサマリー）</h2>
       <p style="font-size:11px; color:var(--muted); margin-top:0;">
@@ -1297,7 +1287,7 @@
 </div>
 
 <footer>
-  <div>実戦収支ログ管理ツール v2.19.3</div>
+  <div>実戦収支ログ管理ツール v2.21.0</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -4110,13 +4100,13 @@ function renderStats() {
   document.getElementById('summaryBoxes').innerHTML = `
     <div class="stat-box"><div class="val ${signClass(totalYen)}">${fmtSign(totalYen, '円')}</div><div class="lbl">総現金収支 (${logs.length}戦)</div></div>
     <div class="stat-box"><div class="val ${signClass(totalDiff)}">${fmtSign(totalDiff, '枚')}</div><div class="lbl">総実差枚 (勝率 ${winRate}%)</div></div>
-    <div class="stat-box adv-only"><div class="val ${signClass(expCount > 0 ? totalExpDiff : null)}">${expCount > 0 ? fmtSign(totalExpDiff, '枚') : '-'}</div><div class="lbl">理論期待差枚 (${expCount}戦)</div></div>
-    <div class="stat-box adv-only"><div class="val ${signClass(expCount > 0 ? totalLuckDiff : null)}">${expCount > 0 ? fmtSign(totalLuckDiff, '枚') : '-'}</div><div class="lbl">総ヒキ乖離 (運)</div></div>
-    <div class="stat-box adv-only"><div class="val ${signClass(actualHourly)}">${actualHourly !== null ? fmtSign(actualHourly, '円/h') : '-'}</div><div class="lbl">実時給 (${totalHours > 0 ? totalHours.toFixed(1) + 'h' : '時間未入力'})</div></div>
-    <div class="stat-box adv-only"><div class="val ${signClass(expHourly)}">${expHourly !== null ? fmtSign(expHourly, '円/h') : '-'}</div><div class="lbl">理論期待時給${gPerHour ? ` (${gPerHour}G/h)` : ''}</div></div>
-    <div class="stat-box adv-only"><div class="val ${maxDdDiff < 0 ? 'num-neg' : 'num-zero'}">${maxDdDiff < 0 ? fmtSign(maxDdDiff, '枚') : '0枚'}</div><div class="lbl">最大落ち込み幅 (差枚)</div></div>
-    <div class="stat-box adv-only"><div class="val ${maxDdYen < 0 ? 'num-neg' : 'num-zero'}">${maxDdYen < 0 ? fmtSign(maxDdYen, '円') : '0円'}</div><div class="lbl">最大落ち込み幅 (円)</div></div>
-    <div class="stat-box adv-only"><div class="val" style="color:var(--accent);">${totalGames > 0 ? (100 + (diffWithGames / (totalGames * 3)) * 100).toFixed(1) + '%' : '-'}</div><div class="lbl">実機械割 (${totalGames.toLocaleString()}G)</div></div>
+    <div class="stat-box"><div class="val ${signClass(expCount > 0 ? totalExpDiff : null)}">${expCount > 0 ? fmtSign(totalExpDiff, '枚') : '-'}</div><div class="lbl">理論期待差枚 (${expCount}戦)</div></div>
+    <div class="stat-box"><div class="val ${signClass(expCount > 0 ? totalLuckDiff : null)}">${expCount > 0 ? fmtSign(totalLuckDiff, '枚') : '-'}</div><div class="lbl">総ヒキ乖離 (運)</div></div>
+    <div class="stat-box"><div class="val ${signClass(actualHourly)}">${actualHourly !== null ? fmtSign(actualHourly, '円/h') : '-'}</div><div class="lbl">実時給 (${totalHours > 0 ? totalHours.toFixed(1) + 'h' : '時間未入力'})</div></div>
+    <div class="stat-box"><div class="val ${signClass(expHourly)}">${expHourly !== null ? fmtSign(expHourly, '円/h') : '-'}</div><div class="lbl">理論期待時給${gPerHour ? ` (${gPerHour}G/h)` : ''}</div></div>
+    <div class="stat-box"><div class="val ${maxDdDiff < 0 ? 'num-neg' : 'num-zero'}">${maxDdDiff < 0 ? fmtSign(maxDdDiff, '枚') : '0枚'}</div><div class="lbl">最大落ち込み幅 (差枚)</div></div>
+    <div class="stat-box"><div class="val ${maxDdYen < 0 ? 'num-neg' : 'num-zero'}">${maxDdYen < 0 ? fmtSign(maxDdYen, '円') : '0円'}</div><div class="lbl">最大落ち込み幅 (円)</div></div>
+    <div class="stat-box"><div class="val" style="color:var(--accent);">${totalGames > 0 ? (100 + (diffWithGames / (totalGames * 3)) * 100).toFixed(1) + '%' : '-'}</div><div class="lbl">実機械割 (${totalGames.toLocaleString()}G)</div></div>
   `;
 
   renderCalendar(logs);
@@ -5267,14 +5257,16 @@ function exportFullBundle() {
   const customData = readLocalJsonSafe(CUSTOM_MACHINES_KEY);
   const favData = readLocalJsonSafe(FAV_MACHINES_KEY);
   const foldsData = readLocalJsonSafe(EST_FOLDS_KEY);
+  const logFoldsData = readLocalJsonSafe(LOG_FOLDS_KEY);
   const prefsObj = {
     favMachines: Array.isArray(favData) ? favData : [],
-    estFolds: (foldsData && typeof foldsData === 'object' && !Array.isArray(foldsData)) ? foldsData : null
+    estFolds: (foldsData && typeof foldsData === 'object' && !Array.isArray(foldsData)) ? foldsData : null,
+    logFolds: (logFoldsData && typeof logFoldsData === 'object' && !Array.isArray(logFoldsData)) ? logFoldsData : null
   };
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.19.3',
+    version: '2.21.0',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
@@ -5310,7 +5302,7 @@ function handleFullBundleFile(e) {
       const hasPred = !!(d.predictor && Array.isArray(d.predictor.stores) && Array.isArray(d.predictor.machines) && Array.isArray(d.predictor.records));
       const hasLog = !!(d.personalLog && Array.isArray(d.personalLog.logs));
       const hasCust = !!(d.customMachines && typeof d.customMachines === 'object' && !Array.isArray(d.customMachines));
-      const hasPrefs = !!(d.preferences && typeof d.preferences === 'object' && (Array.isArray(d.preferences.favMachines) || (d.preferences.estFolds && typeof d.preferences.estFolds === 'object')));
+      const hasPrefs = !!(d.preferences && typeof d.preferences === 'object' && (Array.isArray(d.preferences.favMachines) || (d.preferences.estFolds && typeof d.preferences.estFolds === 'object') || (d.preferences.logFolds && typeof d.preferences.logFolds === 'object')));
       const favCnt = (hasPrefs && Array.isArray(d.preferences.favMachines)) ? d.preferences.favMachines.length : 0;
 
       const setRow = (rowId, chkId, lblId, available, text) => {
@@ -5405,32 +5397,73 @@ function executeFullBundleRestore() {
         } catch (e) {}
       }
       const predObj = JSON.parse(JSON.stringify(d.predictor));
+      const sMap = {};
       if (Array.isArray(predObj.stores)) {
-        predObj.stores = predObj.stores
-          .filter(s => s && typeof s === 'object' && String(s.name || '').trim())
-          .map(s => ({ ...s, id: sanitizeSafeId(s.id, 's'), name: String(s.name).trim().slice(0, 40) }));
+        const seenS = new Set();
+        const cleanStores = [];
+        predObj.stores.forEach(s => {
+          if (!s || typeof s !== 'object') return;
+          const nm = String(s.name || '').trim().slice(0, 40);
+          if (!nm) return;
+          const origId = s.id ? String(s.id) : '';
+          let sid = sanitizeSafeId(origId, 's');
+          while (seenS.has(sid)) sid = sanitizeSafeId('', 's');
+          seenS.add(sid);
+          if (origId) sMap[origId] = sid;
+          cleanStores.push({ ...s, id: sid, name: nm });
+        });
+        predObj.stores = cleanStores.length > 0 ? cleanStores : [{ id: 's1', name: 'マイホール1' }];
       }
+      const mMap = {};
+      const pMachMap = {};
       if (Array.isArray(predObj.machines)) {
-        predObj.machines = predObj.machines
-          .filter(m => m && typeof m === 'object' && String(m.name || '').trim())
-          .map(m => ({ ...m, id: sanitizeSafeId(m.id, 'm'), name: String(m.name).trim().slice(0, 40) }));
+        const seenM = new Set();
+        const cleanMachs = [];
+        predObj.machines.forEach(m => {
+          if (!m || typeof m !== 'object') return;
+          const nm = String(m.name || '').trim().slice(0, 40);
+          if (!nm) return;
+          const origId = m.id ? String(m.id) : '';
+          let mid = sanitizeSafeId(origId, 'm');
+          while (seenM.has(mid)) mid = sanitizeSafeId('', 'm');
+          seenM.add(mid);
+          if (origId) mMap[origId] = mid;
+          const cleanM = { ...m, id: mid, name: nm, ruleType: m.ruleType === 'diff' ? 'diff' : 'comb' };
+          cleanMachs.push(cleanM);
+          pMachMap[mid] = cleanM;
+        });
+        predObj.machines = cleanMachs;
       }
       if (Array.isArray(predObj.records)) {
+        const seenRecIds = new Set();
         predObj.records = predObj.records.map(r => {
           if (!r || typeof r !== 'object' || !r.storeId || !r.machineId) { skippedLog++; return null; }
           const dt = String(r.date || '').slice(0, 10);
-          const u = Number(r.unit), g = Number(r.games), b = Number(r.big || 0), rg = Number(r.reg || 0), df = Number(r.diff || 0);
-          const ok = isValidDateStr(dt)
-            && isFinite(u) && u >= 0 && u <= 99999
-            && isFinite(g) && g >= 1 && g <= 15000
-            && isFinite(b) && b >= 0 && b <= 300
-            && isFinite(rg) && rg >= 0 && rg <= 500
-            && isFinite(df) && df >= -25000 && df <= 25000
-            && df >= -3 * g
-            && b <= g && rg <= g
-            && !(g >= 200 && b > g / 15);
+          const u = Number(r.unit), g = Number(r.games), b = Number(r.big || 0), rg = Number(r.reg || 0), df = (r.diff === '' || r.diff === null || r.diff === undefined) ? 0 : Number(r.diff);
+          const sid = sMap[String(r.storeId)] || sanitizeSafeId(r.storeId, 's');
+          const mid = mMap[String(r.machineId)] || sanitizeSafeId(r.machineId, 'm');
+          const machObj = pMachMap[mid] || null;
+          let ok = isValidDateStr(dt)
+            && isFinite(u) && isFinite(g) && isFinite(b) && isFinite(rg) && isFinite(df);
+          const ui = Math.round(u), gi = Math.round(g), bi = Math.round(b), rgi = Math.round(rg), dfi = Math.round(df);
+          if (ok) {
+            ok = ui >= 0 && ui <= 99999 && gi >= 1 && gi <= 15000 && bi >= 0 && bi <= 300 && rgi >= 0 && rgi <= 500
+              && dfi >= -25000 && dfi <= 25000 && dfi >= -3 * gi && bi <= gi && rgi <= gi;
+          }
+          if (ok && machObj && machObj.ruleType === 'comb') {
+            if (bi > 200 || rgi > 200 || (bi + rgi) > 300 || (bi + rgi) > gi) ok = false;
+            else if (gi >= 200 && (bi + rgi) > gi / 15) ok = false;
+            else if (dfi > bi * 350 + rgi * 150 + 1000) ok = false;
+          } else if (ok && machObj && machObj.ruleType === 'diff') {
+            if (/カバネリ/.test(machObj.name || '') && rgi > bi) ok = false;
+            else if (gi >= 200 && bi > gi / 15) ok = false;
+          }
           if (!ok) { skippedLog++; return null; }
-          return { ...r, id: sanitizeSafeId(r.id, 'rec'), storeId: sanitizeSafeId(r.storeId, 's'), machineId: sanitizeSafeId(r.machineId, 'm') };
+          let rid = sanitizeSafeId(r.id, 'rec');
+          while (seenRecIds.has(rid)) rid = sanitizeSafeId('', 'rec');
+          seenRecIds.add(rid);
+          const dayType = r.dayType === 'event' ? 'special' : (['normal', 'special', 'weekend', 'new'].includes(r.dayType) ? r.dayType : 'normal');
+          return { ...r, id: rid, storeId: sid, machineId: mid, date: dt, dayType, unit: ui, games: gi, big: bi, reg: rgi, diff: dfi, memo: String(r.memo || '').slice(0, 200) };
         }).filter(Boolean);
       }
       if (!predObj.backupMeta) predObj.backupMeta = { lastExportAt: Date.now(), changes: 0 };
@@ -5472,6 +5505,10 @@ function executeFullBundleRestore() {
       }
       if (d.preferences.estFolds && typeof d.preferences.estFolds === 'object' && !Array.isArray(d.preferences.estFolds)) {
         localStorage.setItem(EST_FOLDS_KEY, JSON.stringify(d.preferences.estFolds));
+      }
+      if (d.preferences.logFolds && typeof d.preferences.logFolds === 'object' && !Array.isArray(d.preferences.logFolds)) {
+        localStorage.setItem(LOG_FOLDS_KEY, JSON.stringify(d.preferences.logFolds));
+        loadLogFoldStates();
       }
     }
 

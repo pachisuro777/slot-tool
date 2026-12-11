@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>狙い台予測分析ツール v2.20.0</title>
+<title>狙い台予測分析ツール v2.21.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -101,8 +101,12 @@
   button:disabled { opacity: 0.45; cursor: not-allowed; }
   input[type="file"] { display: none; }
   @media (max-width: 420px) {
-    h1 { font-size: 13px; }
-    .header-right button, .header-right .help-link { padding: 4px 6px; font-size: 11px; }
+    .header-top { gap: 4px; }
+    .title-wrap { gap: 4px; min-width: 0; }
+    h1 { font-size: 12px; }
+    .ver-badge, .test-badge { font-size: 9px; padding: 1px 5px; }
+    .header-right { gap: 3px; }
+    .header-right button, .header-right .help-link { padding: 4px 5px; font-size: 10px; }
     .gnav-item { padding: 10px 4px; font-size: 12px; }
   }
 
@@ -611,6 +615,7 @@
 <script src="tuning-config.js"></script>
 <script src="ocr-engine.js"></script>
 <script src="machine-info.js"></script>
+<script src="share-merge.js"></script>
 </head>
 <body>
 
@@ -618,9 +623,10 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析</h1>
-      <span class="ver-badge">v2.20.0</span>
+      <span class="ver-badge">v2.21.0</span>
     </div>
     <div class="header-right">
+      <button type="button" class="small success" onclick="openLineShareModal('send')">LINE共有</button>
       <button type="button" class="small primary" onclick="openDataModal()">データ管理</button>
       <a class="help-link" href="help.html">ガイド</a>
     </div>
@@ -1091,7 +1097,7 @@
 </div>
 
 <footer>
-  <div>狙い台予測分析ツール v2.20.0</div>
+  <div>狙い台予測分析ツール v2.21.0</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1492,6 +1498,9 @@
     <div id="storageInfoBox" style="font-size:12px;color:var(--muted);margin-bottom:10px;"></div>
 
     <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:6px;">狙い台予測 単体（仲間内共有はこちらを使用）</div>
+    <div class="btn-row" style="margin-top:0;margin-bottom:8px;">
+      <button type="button" class="success" onclick="closeDataModal(); openLineShareModal('send');">LINE共有URL作成・貼り付け取込を開く</button>
+    </div>
     <div class="btn-row" style="margin-top:0;">
       <button type="button" class="primary" onclick="exportJSON()">JSON書き出し</button>
       <button type="button" onclick="exportCSV()">CSV書き出し</button>
@@ -1554,6 +1563,7 @@ const LOG_UNDO_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_personal_l
 const CUSTOM_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_estimator_custom_machines_v1';
 const FAV_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_fav_machines_v1';
 const EST_FOLDS_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_est_folds_v1';
+const LOG_FOLDS_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_log_folds_v1';
 const FULL_BUNDLE_TYPE = 'slot_tools_full_backup_v1';
 const FULL_BUNDLE_TYPE_ALT = 'neraidai_slot_tools_full_bundle_v1';
 
@@ -5544,67 +5554,12 @@ function handleImportJSON(e) {
         closeDataModal();
         showToast(skipped > 0 ? `上書き復元完了（破損 ${skipped}件スキップ）` : '予測データを上書き復元しました');
       } else {
-        saveUndoSnapshot('予測JSONマージ統合');
-        if (editingRecordId) cancelEditRecord();
-        const storeIdMap = {};
-        parsed.stores.forEach(ps => {
-          const sName = String(ps && ps.name || '').trim().slice(0, 40);
-          if (!sName) return;
-          const origKey = ps && ps.id ? String(ps.id) : '';
-          const safeOrigKey = origKey ? sanitizeSafeId(origKey, 's') : '';
-          const hit = state.stores.find(s => normStr(s.name) === normStr(sName));
-          if (hit) {
-            if (origKey) storeIdMap[origKey] = hit.id;
-            if (safeOrigKey) storeIdMap[safeOrigKey] = hit.id;
-          } else {
-            const nid = 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
-            state.stores.push({ id: nid, name: sName });
-            if (origKey) storeIdMap[origKey] = nid;
-            if (safeOrigKey) storeIdMap[safeOrigKey] = nid;
-          }
-        });
-        const machIdMap = {};
-        (parsed.machines || []).forEach(pm => {
-          const res = sanitizeMachineItem(pm);
-          if (!res) return;
-          const mItem = res.item;
-          const origKey = res.origId;
-          const hit = state.machines.find(m => normStr(m.name) === normStr(mItem.name));
-          if (hit) {
-            if (origKey) machIdMap[origKey] = hit.id;
-            machIdMap[mItem.id] = hit.id;
-          } else {
-            const defMatch = DEFAULT_MACHINES_LIST.find(d => d.id === mItem.id);
-            const nid = defMatch ? defMatch.id : ('m_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5));
-            state.machines.push({ ...mItem, id: nid });
-            state.hiddenDefaultMachineIds = (state.hiddenDefaultMachineIds || []).filter(id => id !== nid);
-            if (origKey) machIdMap[origKey] = nid;
-            machIdMap[mItem.id] = nid;
-          }
-        });
-
-        const existingRecIds = new Set(state.records.map(x => x.id));
-        let added = 0, updated = 0;
-        validRecs.forEach(r => {
-          const sid = storeIdMap[r.storeId] || r.storeId;
-          const mid = machIdMap[r.machineId] || r.machineId;
-          const mapped = { ...r, storeId: sid, machineId: mid };
-          const idx = state.records.findIndex(x => x.storeId === sid && x.machineId === mid && x.date === r.date && x.unit === r.unit);
-          if (idx >= 0) {
-            state.records[idx] = { ...state.records[idx], ...mapped, id: state.records[idx].id };
-            updated++;
-          } else {
-            while (existingRecIds.has(mapped.id)) mapped.id = sanitizeSafeId('', 'rec');
-            existingRecIds.add(mapped.id);
-            state.records.push(mapped);
-            added++;
-          }
-        });
-        saveState(true);
-        populateSelectors();
-        refreshAllViews();
+        if (!window.SlotShareMerge || typeof window.SlotShareMerge.openFromJson !== 'function') {
+          alert('share-merge.js が読み込まれていません。同じフォルダに配置してください。');
+          return;
+        }
         closeDataModal();
-        showToast(`統合完了: 新規${added}件 / 更新${updated}件${skipped > 0 ? ` / 破損スキップ${skipped}件` : ''}`);
+        window.SlotShareMerge.openFromJson(parsed, validRecs, skipped, file.name);
       }
     } catch (err) {
       alert('読み込み失敗: ' + err.message);
@@ -5628,14 +5583,16 @@ function exportFullBundle() {
   const customData = readLocalJsonSafe(CUSTOM_MACHINES_KEY);
   const favData = readLocalJsonSafe(FAV_MACHINES_KEY);
   const foldsData = readLocalJsonSafe(EST_FOLDS_KEY);
+  const logFoldsData = readLocalJsonSafe(LOG_FOLDS_KEY);
   const prefsObj = {
     favMachines: Array.isArray(favData) ? favData : [],
-    estFolds: (foldsData && typeof foldsData === 'object' && !Array.isArray(foldsData)) ? foldsData : null
+    estFolds: (foldsData && typeof foldsData === 'object' && !Array.isArray(foldsData)) ? foldsData : null,
+    logFolds: (logFoldsData && typeof logFoldsData === 'object' && !Array.isArray(logFoldsData)) ? logFoldsData : null
   };
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.20.0',
+    version: '2.21.0',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
@@ -5671,7 +5628,7 @@ function handleFullBundleFile(e) {
       const hasPred = !!(d.predictor && Array.isArray(d.predictor.stores) && Array.isArray(d.predictor.records));
       const hasLog = !!(d.personalLog && Array.isArray(d.personalLog.logs));
       const hasCust = !!(d.customMachines && typeof d.customMachines === 'object' && !Array.isArray(d.customMachines));
-      const hasPrefs = !!(d.preferences && typeof d.preferences === 'object' && (Array.isArray(d.preferences.favMachines) || (d.preferences.estFolds && typeof d.preferences.estFolds === 'object')));
+      const hasPrefs = !!(d.preferences && typeof d.preferences === 'object' && (Array.isArray(d.preferences.favMachines) || (d.preferences.estFolds && typeof d.preferences.estFolds === 'object') || (d.preferences.logFolds && typeof d.preferences.logFolds === 'object')));
       const favCnt = (hasPrefs && Array.isArray(d.preferences.favMachines)) ? d.preferences.favMachines.length : 0;
       const bankCnt = (hasLog && d.personalLog.medalBank && typeof d.personalLog.medalBank === 'object')
         ? Object.keys(d.personalLog.medalBank).length : 0;
@@ -5802,6 +5759,9 @@ function executeFullBundleRestore() {
       }
       if (d.preferences.estFolds && typeof d.preferences.estFolds === 'object' && !Array.isArray(d.preferences.estFolds)) {
         localStorage.setItem(EST_FOLDS_KEY, JSON.stringify(d.preferences.estFolds));
+      }
+      if (d.preferences.logFolds && typeof d.preferences.logFolds === 'object' && !Array.isArray(d.preferences.logFolds)) {
+        localStorage.setItem(LOG_FOLDS_KEY, JSON.stringify(d.preferences.logFolds));
       }
     }
     populateSelectors();
@@ -6003,8 +5963,70 @@ bindFormErrorAutoClear('addMachineModal', 'addMachineError');
 bindFormErrorAutoClear('editMachineRuleModal', 'editMachineRuleError');
 bindFormErrorAutoClear('specialRuleModal', 'specialRuleError');
 bindFormErrorAutoClear('islandModal', 'islandModalError');
+
+// === LINE共有・安全マージモジュール（share-merge.js）連携ブリッジ ===
+function showShareBanner(type, bodyHtml) {
+  const el = document.getElementById('handoffBanner');
+  if (!el) return;
+  const cls = ['good', 'warn', 'danger', 'info'].includes(type) ? type : 'info';
+  el.innerHTML = `<div class="alert ${cls} alert-dismissible"><div class="alert-body">${bodyHtml}</div><button type="button" class="alert-close" title="閉じる" onclick="clearHandoffBanner()">×</button></div>`;
+}
+
+function getShareMergeHost() {
+  return {
+    getState: () => state,
+    getDefaultMachines: () => DEFAULT_MACHINES_LIST,
+    getCurrentStoreId,
+    getCurrentMachineId,
+    getCurrentMachine,
+    getSelectedDate: () => (document.getElementById('inDate')?.value || todayStr()),
+    normStr,
+    escapeHtml,
+    todayStr,
+    addDays,
+    isValidRealDateStr,
+    normalizeDayTypeCode,
+    sanitizeSafeId,
+    sanitizeMachineItem,
+    sanitizeRecord,
+    showToast,
+    saveUndoSnapshot,
+    cancelEditIfEditing: () => { if (editingRecordId) cancelEditRecord(); },
+    showBanner: showShareBanner,
+    onMerged: ({ isSingleShare, firstResolvedStoreId, firstResolvedMachId, machCount }) => {
+      saveState(true);
+      populateSelectors();
+      if (isSingleShare && firstResolvedStoreId && state.stores.some(s => s.id === firstResolvedStoreId)) {
+        state.lastStoreId = firstResolvedStoreId;
+        const sSel = document.getElementById('storeSelect');
+        if (sSel) sSel.value = firstResolvedStoreId;
+        if (machCount === 1 && firstResolvedMachId && state.machines.some(m => m.id === firstResolvedMachId)) {
+          state.lastMachineId = firstResolvedMachId;
+        }
+        saveState(false);
+        updateMachineTriggerUI();
+        syncManualOrderForContext();
+        applyAutoDayType('inDate', 'inDayType', 'autoDayTypeHint');
+        applyAutoDayType('predDate', 'predDayType', 'predAutoHint');
+      }
+      refreshAllViews();
+    }
+  };
+}
+
+function openLineShareModal(initialTab = 'send') {
+  if (!window.SlotShareMerge || typeof window.SlotShareMerge.openShareModal !== 'function') {
+    alert('share-merge.js が読み込まれていません。同じフォルダに配置してください。');
+    return;
+  }
+  window.SlotShareMerge.openShareModal(initialTab);
+}
+
 checkIncomingHandoff();
 refreshAllViews();
+if (window.SlotShareMerge && typeof window.SlotShareMerge.init === 'function') {
+  window.SlotShareMerge.init(getShareMergeHost());
+}
 
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
