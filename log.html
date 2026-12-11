@@ -5398,72 +5398,71 @@ function executeFullBundleRestore() {
       }
       const predObj = JSON.parse(JSON.stringify(d.predictor));
       const sMap = {};
+      const seenSIds = new Set();
       if (Array.isArray(predObj.stores)) {
-        const seenS = new Set();
         const cleanStores = [];
         predObj.stores.forEach(s => {
           if (!s || typeof s !== 'object') return;
-          const nm = String(s.name || '').trim().slice(0, 40);
-          if (!nm) return;
+          const name = String(s.name || '').trim().slice(0, 40);
+          if (!name) return;
           const origId = s.id ? String(s.id) : '';
-          let sid = sanitizeSafeId(origId, 's');
-          while (seenS.has(sid)) sid = sanitizeSafeId('', 's');
-          seenS.add(sid);
-          if (origId) sMap[origId] = sid;
-          cleanStores.push({ ...s, id: sid, name: nm });
+          let safeId = sanitizeSafeId(origId, 's');
+          while (seenSIds.has(safeId)) safeId = sanitizeSafeId('', 's');
+          seenSIds.add(safeId);
+          if (origId) sMap[origId] = safeId;
+          cleanStores.push({ ...s, id: safeId, name });
         });
         predObj.stores = cleanStores.length > 0 ? cleanStores : [{ id: 's1', name: 'マイホール1' }];
       }
       const mMap = {};
       const pMachMap = {};
+      const seenMIds = new Set();
       if (Array.isArray(predObj.machines)) {
-        const seenM = new Set();
         const cleanMachs = [];
         predObj.machines.forEach(m => {
           if (!m || typeof m !== 'object') return;
-          const nm = String(m.name || '').trim().slice(0, 40);
-          if (!nm) return;
+          const name = String(m.name || '').trim().slice(0, 40);
+          if (!name) return;
           const origId = m.id ? String(m.id) : '';
-          let mid = sanitizeSafeId(origId, 'm');
-          while (seenM.has(mid)) mid = sanitizeSafeId('', 'm');
-          seenM.add(mid);
-          if (origId) mMap[origId] = mid;
-          const cleanM = { ...m, id: mid, name: nm, ruleType: m.ruleType === 'diff' ? 'diff' : 'comb' };
-          cleanMachs.push(cleanM);
-          pMachMap[mid] = cleanM;
+          let safeId = sanitizeSafeId(origId, 'm');
+          while (seenMIds.has(safeId)) safeId = sanitizeSafeId('', 'm');
+          seenMIds.add(safeId);
+          if (origId) mMap[origId] = safeId;
+          const item = { ...m, id: safeId, name, ruleType: m.ruleType === 'diff' ? 'diff' : 'comb' };
+          cleanMachs.push(item);
+          pMachMap[safeId] = item;
         });
         predObj.machines = cleanMachs;
       }
       if (Array.isArray(predObj.records)) {
-        const seenRecIds = new Set();
+        const seenRIds = new Set();
         predObj.records = predObj.records.map(r => {
           if (!r || typeof r !== 'object' || !r.storeId || !r.machineId) { skippedLog++; return null; }
-          const dt = String(r.date || '').slice(0, 10);
-          const u = Number(r.unit), g = Number(r.games), b = Number(r.big || 0), rg = Number(r.reg || 0), df = (r.diff === '' || r.diff === null || r.diff === undefined) ? 0 : Number(r.diff);
           const sid = sMap[String(r.storeId)] || sanitizeSafeId(r.storeId, 's');
           const mid = mMap[String(r.machineId)] || sanitizeSafeId(r.machineId, 'm');
-          const machObj = pMachMap[mid] || null;
+          const dt = String(r.date || '').slice(0, 10);
+          const u = Math.round(Number(r.unit)), g = Math.round(Number(r.games)), b = Math.round(Number(r.big || 0)), rg = Math.round(Number(r.reg || 0));
+          const df = (r.diff === '' || r.diff === null || r.diff === undefined) ? 0 : Math.round(Number(r.diff));
           let ok = isValidDateStr(dt)
-            && isFinite(u) && isFinite(g) && isFinite(b) && isFinite(rg) && isFinite(df);
-          const ui = Math.round(u), gi = Math.round(g), bi = Math.round(b), rgi = Math.round(rg), dfi = Math.round(df);
-          if (ok) {
-            ok = ui >= 0 && ui <= 99999 && gi >= 1 && gi <= 15000 && bi >= 0 && bi <= 300 && rgi >= 0 && rgi <= 500
-              && dfi >= -25000 && dfi <= 25000 && dfi >= -3 * gi && bi <= gi && rgi <= gi;
-          }
-          if (ok && machObj && machObj.ruleType === 'comb') {
-            if (bi > 200 || rgi > 200 || (bi + rgi) > 300 || (bi + rgi) > gi) ok = false;
-            else if (gi >= 200 && (bi + rgi) > gi / 15) ok = false;
-            else if (dfi > bi * 350 + rgi * 150 + 1000) ok = false;
-          } else if (ok && machObj && machObj.ruleType === 'diff') {
-            if (/カバネリ/.test(machObj.name || '') && rgi > bi) ok = false;
-            else if (gi >= 200 && bi > gi / 15) ok = false;
+            && isFinite(u) && u >= 0 && u <= 99999
+            && isFinite(g) && g >= 1 && g <= 15000
+            && isFinite(b) && b >= 0 && b <= 300
+            && isFinite(rg) && rg >= 0 && rg <= 500
+            && isFinite(df) && df >= -25000 && df <= 25000
+            && df >= -3 * g
+            && b <= g && rg <= g;
+          const mObj = pMachMap[mid];
+          if (ok && mObj && mObj.ruleType === 'comb') {
+            if (b > 200 || rg > 200 || (b + rg) > 300 || (b + rg) > g || (g >= 200 && (b + rg) > g / 15) || df > b * 350 + rg * 150 + 1000) ok = false;
+          } else if (ok) {
+            if (mObj && /カバネリ/.test(mObj.name || '') && rg > b) ok = false;
+            if (g >= 200 && b > g / 15) ok = false;
           }
           if (!ok) { skippedLog++; return null; }
           let rid = sanitizeSafeId(r.id, 'rec');
-          while (seenRecIds.has(rid)) rid = sanitizeSafeId('', 'rec');
-          seenRecIds.add(rid);
-          const dayType = r.dayType === 'event' ? 'special' : (['normal', 'special', 'weekend', 'new'].includes(r.dayType) ? r.dayType : 'normal');
-          return { ...r, id: rid, storeId: sid, machineId: mid, date: dt, dayType, unit: ui, games: gi, big: bi, reg: rgi, diff: dfi, memo: String(r.memo || '').slice(0, 200) };
+          while (seenRIds.has(rid)) rid = sanitizeSafeId('', 'rec');
+          seenRIds.add(rid);
+          return { ...r, id: rid, storeId: sid, machineId: mid, date: dt, unit: u, games: g, big: b, reg: rg, diff: df, memo: String(r.memo || '').slice(0, 200) };
         }).filter(Boolean);
       }
       if (!predObj.backupMeta) predObj.backupMeta = { lastExportAt: Date.now(), changes: 0 };

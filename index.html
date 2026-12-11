@@ -5324,6 +5324,21 @@ function clearHandoffBanner() {
   if (el) el.innerHTML = '';
 }
 
+function setHandoffBanner(type, bodyHtml) {
+  const el = document.getElementById('handoffBanner');
+  if (!el) return;
+  const cls = ['good', 'warn', 'danger', 'info'].includes(type) ? type : 'info';
+  el.innerHTML = `<div class="alert ${cls} alert-dismissible"><div class="alert-body">${bodyHtml}</div><button type="button" class="alert-close" title="閉じる" onclick="clearHandoffBanner()">×</button></div>`;
+}
+
+function openLineShareModal(initialTab = 'send') {
+  if (!window.SlotShareMerge || typeof window.SlotShareMerge.openLineShareModal !== 'function') {
+    alert('share-merge.js が読み込まれていません。同じフォルダに配置してください。');
+    return;
+  }
+  window.SlotShareMerge.openLineShareModal(initialTab);
+}
+
 function switchStoreFromHandoff(storeId) {
   state.lastStoreId = storeId;
   saveState(false);
@@ -5554,12 +5569,39 @@ function handleImportJSON(e) {
         closeDataModal();
         showToast(skipped > 0 ? `上書き復元完了（破損 ${skipped}件スキップ）` : '予測データを上書き復元しました');
       } else {
-        if (!window.SlotShareMerge || typeof window.SlotShareMerge.openFromJson !== 'function') {
+        if (!window.SlotShareMerge || typeof window.SlotShareMerge.openSafeMergeModal !== 'function') {
           alert('share-merge.js が読み込まれていません。同じフォルダに配置してください。');
           return;
         }
+        const srcStores = [];
+        const srcStoreSeen = new Set();
+        parsed.stores.forEach(ps => {
+          const sName = String(ps && ps.name || '').trim().slice(0, 40);
+          const sid = ps && ps.id ? sanitizeSafeId(String(ps.id), 's') : '';
+          if (!sName || !sid || srcStoreSeen.has(sid)) return;
+          srcStoreSeen.add(sid);
+          srcStores.push({ srcId: sid, name: sName });
+        });
+        const srcMachines = [];
+        const srcMachSeen = new Set();
+        (parsed.machines || []).forEach(pm => {
+          const res = sanitizeMachineItem(pm);
+          if (!res) return;
+          const mid = res.item.id;
+          if (srcMachSeen.has(mid)) return;
+          srcMachSeen.add(mid);
+          srcMachines.push(res.item);
+        });
         closeDataModal();
-        window.SlotShareMerge.openFromJson(parsed, validRecs, skipped, file.name);
+        window.SlotShareMerge.openSafeMergeModal({
+          sourceType: 'json',
+          sourceLabel: `JSONファイル（${file.name}）`,
+          rawShareUrl: '',
+          srcStores,
+          srcMachines,
+          records: validRecs,
+          skippedInvalid: skipped
+        });
       }
     } catch (err) {
       alert('読み込み失敗: ' + err.message);
@@ -5963,23 +6005,16 @@ bindFormErrorAutoClear('addMachineModal', 'addMachineError');
 bindFormErrorAutoClear('editMachineRuleModal', 'editMachineRuleError');
 bindFormErrorAutoClear('specialRuleModal', 'specialRuleError');
 bindFormErrorAutoClear('islandModal', 'islandModalError');
-
-// === LINE共有・安全マージモジュール（share-merge.js）連携ブリッジ ===
-function showShareBanner(type, bodyHtml) {
-  const el = document.getElementById('handoffBanner');
-  if (!el) return;
-  const cls = ['good', 'warn', 'danger', 'info'].includes(type) ? type : 'info';
-  el.innerHTML = `<div class="alert ${cls} alert-dismissible"><div class="alert-body">${bodyHtml}</div><button type="button" class="alert-close" title="閉じる" onclick="clearHandoffBanner()">×</button></div>`;
-}
-
-function getShareMergeHost() {
-  return {
+checkIncomingHandoff();
+refreshAllViews();
+if (window.SlotShareMerge && typeof window.SlotShareMerge.init === 'function') {
+  window.SlotShareMerge.init({
     getState: () => state,
-    getDefaultMachines: () => DEFAULT_MACHINES_LIST,
     getCurrentStoreId,
     getCurrentMachineId,
     getCurrentMachine,
-    getSelectedDate: () => (document.getElementById('inDate')?.value || todayStr()),
+    getInputDate: () => document.getElementById('inDate')?.value || todayStr(),
+    defaultMachines: DEFAULT_MACHINES_LIST,
     normStr,
     escapeHtml,
     todayStr,
@@ -5987,45 +6022,27 @@ function getShareMergeHost() {
     isValidRealDateStr,
     normalizeDayTypeCode,
     sanitizeSafeId,
-    sanitizeMachineItem,
     sanitizeRecord,
-    showToast,
     saveUndoSnapshot,
     cancelEditIfEditing: () => { if (editingRecordId) cancelEditRecord(); },
-    showBanner: showShareBanner,
-    onMerged: ({ isSingleShare, firstResolvedStoreId, firstResolvedMachId, machCount }) => {
-      saveState(true);
-      populateSelectors();
+    saveState,
+    showToast,
+    showBanner: setHandoffBanner,
+    onAfterMerge: ({ isSingleShare, firstResolvedStoreId, firstResolvedMachId, machCount }) => {
       if (isSingleShare && firstResolvedStoreId && state.stores.some(s => s.id === firstResolvedStoreId)) {
         state.lastStoreId = firstResolvedStoreId;
-        const sSel = document.getElementById('storeSelect');
-        if (sSel) sSel.value = firstResolvedStoreId;
-        if (machCount === 1 && firstResolvedMachId && state.machines.some(m => m.id === firstResolvedMachId)) {
-          state.lastMachineId = firstResolvedMachId;
-        }
-        saveState(false);
-        updateMachineTriggerUI();
-        syncManualOrderForContext();
-        applyAutoDayType('inDate', 'inDayType', 'autoDayTypeHint');
-        applyAutoDayType('predDate', 'predDayType', 'predAutoHint');
       }
+      if (isSingleShare && machCount === 1 && firstResolvedMachId && state.machines.some(m => m.id === firstResolvedMachId)) {
+        state.lastMachineId = firstResolvedMachId;
+      }
+      populateSelectors();
+      syncManualOrderForContext();
+      applyAutoDayType('inDate', 'inDayType', 'autoDayTypeHint');
+      applyAutoDayType('predDate', 'predDayType', 'predAutoHint');
+      saveState(false);
       refreshAllViews();
     }
-  };
-}
-
-function openLineShareModal(initialTab = 'send') {
-  if (!window.SlotShareMerge || typeof window.SlotShareMerge.openShareModal !== 'function') {
-    alert('share-merge.js が読み込まれていません。同じフォルダに配置してください。');
-    return;
-  }
-  window.SlotShareMerge.openShareModal(initialTab);
-}
-
-checkIncomingHandoff();
-refreshAllViews();
-if (window.SlotShareMerge && typeof window.SlotShareMerge.init === 'function') {
-  window.SlotShareMerge.init(getShareMergeHost());
+  });
 }
 
 document.addEventListener('keydown', (e) => {
