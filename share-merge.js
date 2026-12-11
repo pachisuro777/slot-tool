@@ -1,4 +1,4 @@
-/* share-merge.js v2.21.0 - 狙い台予測「仲間内LINE共有（圧縮URL＆貼り付け取込）＋共通・安全マージ確認モーダル」 */
+/* share-merge.js v2.21.3 - 狙い台予測「台データ LINE共有・取込（圧縮URL＆貼り付け取込）＋共通・安全マージ確認モーダル」 */
 (function (global) {
   'use strict';
 
@@ -313,7 +313,7 @@
       lsDiv.innerHTML = [
         '<div class="modal">',
         '  <h2>',
-        '    <span>仲間内 LINE共有・取込</span>',
+        '    <span>台データ LINE共有・取込</span>',
         '    <button type="button" class="small" id="lsCloseBtn">閉じる</button>',
         '  </h2>',
         '  <div class="ls-tabs">',
@@ -366,7 +366,7 @@
         '    </div>',
         '    <div class="field">',
         '      <label>共有メッセージ / 共有URLを貼り付け</label>',
-        '      <textarea id="lsPasteInput" rows="5" placeholder="例:&#10;【予測データ共有】〇〇店...&#10;https://...index.html#share=z.eJw..."></textarea>',
+        '      <textarea id="lsPasteInput" rows="5" placeholder="例:&#10;【台データ共有】〇〇店...&#10;https://...index.html#share=z.eJw..."></textarea>',
         '    </div>',
         '    <div id="lsRecvError" class="form-error-box" role="alert"></div>',
         '    <div class="btn-row" style="margin-top:10px;">',
@@ -687,7 +687,7 @@
       : (dateList[0].slice(5).replace('-', '/') + '〜' + dateList[dateList.length - 1].slice(5).replace('-', '/') + ' (' + dateList.length + '日)');
     const machTxt = machList.length === 1 ? machList[0][0] : (machList.length + '機種');
     const shareText = [
-      '【予測データ共有】' + st.name + '｜' + machTxt,
+      '【台データ共有】' + st.name + '｜' + machTxt,
       '期間: ' + dateRangeTxt + ' ／ 計' + recs.length + '件（' + periodLabel + '）',
       '※ホーム画面アプリ利用時はこの文面をコピーし、アプリ内「LINE共有→受け取る」へ貼付',
       shareUrl
@@ -699,7 +699,7 @@
 
     const previewUrlShort = shareUrl.length > 96 ? (shareUrl.slice(0, 72) + '...' + shareUrl.slice(-16)) : shareUrl;
     preEl.textContent = [
-      '【予測データ共有】' + st.name + '｜' + machTxt,
+      '【台データ共有】' + st.name + '｜' + machTxt,
       '期間: ' + dateRangeTxt + ' ／ 計' + recs.length + '件',
       '※ホーム画面アプリ利用時はこの文面をコピーし、アプリ内「LINE共有→受け取る」へ貼付',
       previewUrlShort
@@ -727,7 +727,7 @@
     if (!lsCurrentShareText || !lsCurrentShareUrl) return;
     if (navigator.share) {
       try {
-        await navigator.share({ title: '狙い台予測データ共有', text: lsCurrentShareText });
+        await navigator.share({ title: '台データ共有', text: lsCurrentShareText });
         return;
       } catch (err) {
         if (err && err.name === 'AbortError') return;
