@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>狙い台予測分析ツール v2.21.0</title>
+<title>狙い台予測分析ツール v2.21.3</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -623,7 +623,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析</h1>
-      <span class="ver-badge">v2.21.0</span>
+      <span class="ver-badge">v2.21.3</span>
     </div>
     <div class="header-right">
       <button type="button" class="small success" onclick="openLineShareModal('send')">LINE共有</button>
@@ -726,7 +726,7 @@
 
     <div class="card">
       <h2>
-        <span id="formTitle">台情報登録</span>
+        <span id="formTitle">台データ登録</span>
         <span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
           <button type="button" class="small primary" onclick="openBulkModal()">スマート一括取込 / 画像OCR</button>
           <button type="button" class="small" id="cancelEditBtn" style="display:none;" onclick="cancelEditRecord()">編集キャンセル</button>
@@ -1097,7 +1097,7 @@
 </div>
 
 <footer>
-  <div>狙い台予測分析ツール v2.21.0</div>
+  <div>狙い台予測分析ツール v2.21.3</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1497,7 +1497,7 @@
     <h2><span>データ管理・バックアップ</span><button type="button" class="small" onclick="closeDataModal()">閉じる</button></h2>
     <div id="storageInfoBox" style="font-size:12px;color:var(--muted);margin-bottom:10px;"></div>
 
-    <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:6px;">狙い台予測 単体（仲間内共有はこちらを使用）</div>
+    <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:6px;">狙い台予測 単体（台データ共有はこちらを使用）</div>
     <div class="btn-row" style="margin-top:0;margin-bottom:8px;">
       <button type="button" class="success" onclick="closeDataModal(); openLineShareModal('send');">LINE共有URL作成・貼り付け取込を開く</button>
     </div>
@@ -3634,7 +3634,7 @@ function saveManualRecord(forceNextUnit) {
       state.records[idx] = { id: editingRecordId, storeId: sid, machineId: mid, date, dayType, unit, games, big, reg, diff, memo };
     }
     editingRecordId = null;
-    document.getElementById('formTitle').textContent = '台情報登録';
+    document.getElementById('formTitle').textContent = '台データ登録';
     document.getElementById('cancelEditBtn').style.display = 'none';
     const clrBtn = document.getElementById('clearManualBtn');
     if (clrBtn) clrBtn.style.display = 'inline-flex';
@@ -3749,7 +3749,7 @@ function clearManualInputs() {
 function cancelEditRecord() {
   clearFormError('manualFormError');
   editingRecordId = null;
-  document.getElementById('formTitle').textContent = '台情報登録';
+  document.getElementById('formTitle').textContent = '台データ登録';
   document.getElementById('cancelEditBtn').style.display = 'none';
   const clrBtn = document.getElementById('clearManualBtn');
   if (clrBtn) clrBtn.style.display = 'inline-flex';
@@ -5634,7 +5634,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.21.0',
+    version: '2.21.3',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
