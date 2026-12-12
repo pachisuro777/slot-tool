@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>実戦収支ログ管理ツール v2.25.0</title>
+<title>実戦収支ログ管理ツール v2.27.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -302,6 +302,18 @@
     margin-top: 8px; padding: 7px 10px; border-radius: 6px;
     background: rgba(56, 189, 248, 0.09); border: 1px solid rgba(56, 189, 248, 0.3);
     font-size: 11px; color: #bae6fd; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .cash-quick-row {
+    display: flex; gap: 4px; margin-top: 5px;
+  }
+  .cash-quick-btn {
+    flex: 1; padding: 3px 2px; font-size: 10px; font-weight: 700;
+    background: var(--bg); color: var(--accent);
+    border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 6px;
+  }
+  .cash-quick-btn:active { background: rgba(56, 189, 248, 0.2); }
+  .bank-warn-actions {
+    display: flex; gap: 6px; flex-wrap: wrap; margin-top: 7px;
   }
   .bank-warn-bar {
     margin-top: 6px; padding: 8px 10px; border-radius: 6px;
@@ -720,7 +732,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>実戦収支ログ管理</h1>
-      <span class="ver-badge">v2.25.0</span>
+      <span class="ver-badge">v2.27.0</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -833,6 +845,11 @@
           <div class="field" id="cashKFieldWrap">
             <label><span>現金換算(千円)</span></label>
             <input type="number" step="0.5" id="inCashK" inputmode="decimal" min="0" max="10000" placeholder="例: 10 → 460枚" oninput="onCashKInput()">
+            <div class="cash-quick-row">
+              <button type="button" class="cash-quick-btn" onclick="addCashQuickK(1)">+1k</button>
+              <button type="button" class="cash-quick-btn" onclick="addCashQuickK(5)">+5k</button>
+              <button type="button" class="cash-quick-btn" onclick="addCashQuickK(10)">+10k</button>
+            </div>
           </div>
           <div class="field">
             <label><span>総投資枚数</span><span id="cashHint" style="color:var(--accent);font-size:10px;"></span></label>
@@ -1399,14 +1416,21 @@
     <div class="card">
       <h2>
         <span>共有用スコアカード（金額・店舗名 非表示）</span>
-        <select id="cardPeriod" style="width:auto;padding:4px 8px;font-size:12px;" onchange="onCardPeriodChange()">
-          <option value="all">全期間</option>
-          <option value="this_year">今年</option>
-          <option value="last_year">昨年</option>
-          <option value="month">今月</option>
-          <option value="30d">直近30日</option>
-          <option value="custom">任意期間 (開始〜終了)</option>
-        </select>
+        <span style="display:inline-flex;gap:5px;align-items:center;flex-wrap:wrap;">
+          <select id="cardRateFilter" style="width:auto;padding:4px 8px;font-size:12px;" onchange="renderScoreCard()">
+            <option value="all">全レート</option>
+            <option value="20">20スロ</option>
+            <option value="low">低貸</option>
+          </select>
+          <select id="cardPeriod" style="width:auto;padding:4px 8px;font-size:12px;" onchange="onCardPeriodChange()">
+            <option value="all">全期間</option>
+            <option value="this_year">今年</option>
+            <option value="last_year">昨年</option>
+            <option value="month">今月</option>
+            <option value="30d">直近30日</option>
+            <option value="custom">任意期間 (開始〜終了)</option>
+          </select>
+        </span>
       </h2>
       <div class="custom-period-row" id="cardCustomDateRow">
         <div class="custom-period-inputs">
@@ -1444,7 +1468,7 @@
 </div>
 
 <footer>
-  <div>実戦収支ログ管理ツール v2.25.0</div>
+  <div>実戦収支ログ管理ツール v2.27.0</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -3336,6 +3360,33 @@ function applyEstimatedHours() {
   showToast(`${speed}G/h 基準で ${est}時間 を入力しました`);
 }
 
+function addCashQuickK(deltaK) {
+  const invSel = document.getElementById('inInvestType');
+  if (invSel && invSel.value !== 'cash') return;
+  const lend = Number(document.getElementById('inLendRate').value) || 0;
+  if (!isFinite(lend) || lend < 10 || lend > 1000) {
+    showToast('先に貸出率（10〜1,000）を正しく入力してください');
+    return;
+  }
+  const kEl = document.getElementById('inCashK');
+  const mEl = document.getElementById('inMedalsIn');
+  let curK = 0;
+  if (kEl && kEl.value.trim() !== '' && isFinite(Number(kEl.value))) {
+    curK = Math.max(0, Number(kEl.value));
+  } else if (mEl && mEl.value.trim() !== '' && isFinite(Number(mEl.value)) && Number(mEl.value) > 0) {
+    curK = Number(mEl.value) / lend;
+  }
+  const nextK = Math.round((curK + deltaK) * 10) / 10;
+  const nextMedals = Math.round(nextK * lend);
+  if (nextMedals > 30000) {
+    showToast('総投資枚数の上限（30,000枚）を超えます');
+    return;
+  }
+  if (kEl) kEl.value = String(nextK);
+  if (mEl) mEl.value = String(nextMedals);
+  updateLivePreview();
+}
+
 function onCashKInput() {
   if (document.getElementById('inInvestType').value !== 'cash') return;
   const kStr = document.getElementById('inCashK').value;
@@ -3541,7 +3592,17 @@ function updateLivePreview() {
     const totalToday = usedToday + inM;
     if (totalToday > replayLim) {
       const over = totalToday - replayLim;
-      warns.push(`<strong>1日再プレイ上限を超過しています（警告）:</strong> 本日の再プレイ累計が <strong>${totalToday.toLocaleString()}枚</strong> となり、上限（${replayLim.toLocaleString()}枚）を <strong>${over.toLocaleString()}枚</strong> 超過します。超過分は「現金投資」で別登録するか、投資区分を見直してください。`);
+      const remBefore = Math.max(0, replayLim - usedToday);
+      let actionHtml = '';
+      if (!editId) {
+        if (remBefore > 0 && inM > remBefore) {
+          const overPart = inM - remBefore;
+          actionHtml = `<div class="bank-warn-actions"><button type="button" class="small warn" onclick="splitSaveReplayAndContinueCash()">上限残枠(${remBefore.toLocaleString()}枚)を保存 → 超過${overPart.toLocaleString()}枚を現金投資へ</button><button type="button" class="small" onclick="switchInvestTypeToCash()">全額を現金投資へ切替</button></div>`;
+        } else {
+          actionHtml = `<div class="bank-warn-actions"><button type="button" class="small primary" onclick="switchInvestTypeToCash()">投資区分を「現金投資」へ切替</button></div>`;
+        }
+      }
+      warns.push(`<strong>1日再プレイ上限を超過しています（警告）:</strong> 本日の再プレイ累計が <strong>${totalToday.toLocaleString()}枚</strong> となり、上限（${replayLim.toLocaleString()}枚）を <strong>${over.toLocaleString()}枚</strong> 超過します。超過分は「現金投資」で別登録するか、投資区分を見直してください。${actionHtml}`);
     }
   }
   if (warns.length > 0) {
@@ -3618,6 +3679,125 @@ function resetForm() {
   renderTagChips();
   clearHandoffBanner();
   updateLivePreview();
+}
+
+
+function switchInvestTypeToCash() {
+  const invSel = document.getElementById('inInvestType');
+  if (!invSel) return;
+  invSel.value = 'cash';
+  const lend = Number(document.getElementById('inLendRate').value) || 0;
+  const inM = Number(document.getElementById('inMedalsIn').value) || 0;
+  if (lend > 0 && inM > 0) {
+    const kEl = document.getElementById('inCashK');
+    if (kEl) kEl.value = String(Math.round((inM / lend) * 10) / 10);
+  }
+  updateLivePreview();
+  showToast('投資区分を「現金投資」へ切り替えました');
+}
+
+function splitSaveReplayAndContinueCash() {
+  clearFormError('logFormError');
+  if (document.getElementById('editId').value) {
+    showToast('編集中のログは分割できません（新規登録時に利用できます）');
+    return;
+  }
+  const date = document.getElementById('inDate').value;
+  const rawStore = document.getElementById('inStore').value.trim();
+  const store = rawStore ? (resolveBankStoreKey(rawStore) || rawStore) : '未設定ホール';
+  const machine = document.getElementById('inMachine').value.trim();
+  const unitStr = document.getElementById('inUnit').value.trim();
+  const lendRate = Number(document.getElementById('inLendRate').value);
+  const exchangeRate = Number(document.getElementById('inExchangeRate').value);
+  const inStr = document.getElementById('inMedalsIn').value.trim();
+  const inMedals = Number(inStr);
+
+  if (!isValidDateStr(date)) { showFormError('logFormError', '稼働日を実在する日付（2000〜2099年）で入力してください', 'inDate'); return; }
+  if (!machine) { showFormError('logFormError', '機種名を入力してください', 'inMachine'); return; }
+  if (inStr === '' || !Number.isInteger(inMedals) || inMedals <= 0 || inMedals > 30000) {
+    showFormError('logFormError', '総投資枚数は 1〜30,000 の整数で入力してください', 'inMedalsIn'); return;
+  }
+  if (!isFinite(lendRate) || lendRate < 10 || lendRate > 1000 || !isFinite(exchangeRate) || exchangeRate < 10 || exchangeRate > 1000) {
+    showFormError('logFormError', '貸出・交換率は 10〜1,000（枚/千円）の範囲で入力してください', 'inLendRate'); return;
+  }
+
+  let unit = null;
+  if (unitStr !== '') {
+    const uNum = Number(unitStr);
+    if (!Number.isInteger(uNum) || uNum < 0 || uNum > 99999) {
+      showFormError('logFormError', '台番号は 0〜99,999 の整数で入力してください', 'inUnit'); return;
+    }
+    unit = uNum;
+  }
+
+  const bankKey = findBankKeyByName(store);
+  const bankEntry = bankKey && logState.medalBank ? logState.medalBank[bankKey] : null;
+  const replayLim = bankEntry ? (Number(bankEntry.replayLimit) || 0) : 0;
+  if (replayLim <= 0) {
+    showToast('この店舗には1日再プレイ上限が設定されていません');
+    return;
+  }
+  const usedToday = getDailyReplayUsed(date, store, '');
+  const remBefore = Math.max(0, replayLim - usedToday);
+  if (remBefore <= 0 || inMedals <= remBefore) {
+    showToast('分割対象の再プレイ残枠がありません');
+    updateLivePreview();
+    return;
+  }
+  const overMedals = inMedals - remBefore;
+  const curBal = bankEntry ? (Number(bankEntry.balance) || 0) : 0;
+  const shortageNote = remBefore > curBal
+    ? `\n※現在の貯メダル残高 (${curBal.toLocaleString()}枚) より多いため、残高は0枚止めとなります。`
+    : '';
+
+  const msg = `再プレイ上限超過のため2件に分けて登録しますか？\n` +
+    `・1件目（今回保存）: 再プレイ ${remBefore.toLocaleString()}枚（回収0枚・次へ持越／貯メダル減算）\n` +
+    `・2件目（フォームへ自動セット）: 現金投資 ${overMedals.toLocaleString()}枚（回収枚数・自力G・期待割・タグ・メモはそのまま引き継ぎ）${shortageNote}`;
+  if (!confirm(msg)) return;
+
+  saveLogUndoSnapshot(`再プレイ上限分割(${store} ${remBefore}枚)`);
+
+  const m1 = calcMetrics(remBefore, 0, lendRate, exchangeRate, 'replay', 0, null);
+  const actualBankDelta = applyBankDelta(store, -remBefore, exchangeRate, lendRate);
+  const rec1 = {
+    id: 'log_' + Date.now() + Math.random().toString(36).slice(2, 6),
+    date,
+    store,
+    machine,
+    unit,
+    lendRate,
+    exchangeRate,
+    investType: 'replay',
+    outType: 'carry',
+    bankDelta: actualBankDelta,
+    inMedals: remBefore,
+    outMedals: 0,
+    actualDiff: m1.actualDiff,
+    yen: m1.yen,
+    myGames: 0,
+    hours: null,
+    expPayout: null,
+    p4Plus: null,
+    myBig: null,
+    myReg: null,
+    expectedDiff: null,
+    luckDiff: null,
+    tags: [],
+    memo: '[再プレイ上限分 1/2]'
+  };
+  logState.logs.push(rec1);
+  if (!logState.backupMeta) logState.backupMeta = { lastExportAt: null, changes: 0 };
+  logState.backupMeta.changes = (logState.backupMeta.changes || 0) + 1;
+  saveLogState();
+  populateDatalists();
+
+  // 2件目（超過分・現金投資）を現在のフォームへセット（回収・自力G・期待割・タグ・メモはそのまま保持）
+  document.getElementById('inInvestType').value = 'cash';
+  document.getElementById('inMedalsIn').value = String(overMedals);
+  document.getElementById('inCashK').value = String(Math.round((overMedals / lendRate) * 10) / 10);
+  updateLivePreview();
+  refreshViews();
+  showToast(`1件目(再プレイ${remBefore.toLocaleString()}枚)保存済 → 超過${overMedals.toLocaleString()}枚を現金投資へセットしました`);
 }
 
 function saveLog(carryNext = false) {
@@ -3968,6 +4148,27 @@ function filterByRate(logs) {
   return logs;
 }
 
+
+function duplicateLog(id) {
+  const r = logState.logs.find(x => x.id === id);
+  if (!r) return;
+  if (isLogFormDirty()) {
+    if (!confirm('入力・編集中の実戦ログがあります。破棄してこの履歴の条件を新規登録フォームへ複製しますか？')) return;
+  }
+  resetForm();
+  document.getElementById('inDate').value = todayStr();
+  document.getElementById('inStore').value = (r.store && r.store !== '未設定ホール') ? r.store : '';
+  document.getElementById('inMachine').value = r.machine || '';
+  document.getElementById('inLendRate').value = r.lendRate;
+  document.getElementById('inExchangeRate').value = r.exchangeRate;
+  document.getElementById('inInvestType').value = (r.investType === 'replay' || r.investType === 'cash') ? r.investType : 'cash';
+  document.getElementById('inOutType').value = (r.outType === 'deposit' || r.outType === 'cash') ? r.outType : 'cash';
+  updateLivePreview();
+  switchTab('input');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  showToast(`「${r.machine} (${r.store})」の条件を本日付の新規入力へ複製しました`);
+}
+
 function editLog(id) {
   clearFormError('logFormError');
   lastCarryOutMedals = 0;
@@ -4198,6 +4399,7 @@ function renderSingleLogCard(l, showDate = false) {
         <div class="log-meta">${showDate ? `<strong style="color:var(--accent);">${escapeHtml(l.date)}</strong> ｜ ` : ''}${escapeHtml(l.store)} ｜ ${rateTxt}${outTxt}${l.myGames ? ` ｜ ${l.myGames.toLocaleString()}G` : ''}${hoursTxt}</div>
       </div>
       <div style="display:flex;gap:4px;">
+        <button class="small" onclick="duplicateLog('${escapeHtml(l.id)}')">複製</button>
         <button class="small" onclick="editLog('${escapeHtml(l.id)}')">編集</button>
         <button class="small danger" onclick="deleteLog('${escapeHtml(l.id)}')">×</button>
       </div>
@@ -5317,6 +5519,8 @@ function drawRoundRect(ctx, x, y, w, h, r) {
 
 function renderScoreCard() {
   const period = document.getElementById('cardPeriod').value;
+  const cardRate = document.getElementById('cardRateFilter')?.value || 'all';
+  const cardRateLabel = cardRate === '20' ? '20スロ' : (cardRate === 'low' ? '低貸' : '全レート');
   let periodLabel = getPeriodDisplayLabel(period);
   let logs;
   if (period === 'custom') {
@@ -5333,6 +5537,8 @@ function renderScoreCard() {
     if (errEl) { errEl.textContent = ''; errEl.classList.remove('show'); }
     logs = filterLogsByPeriod(logState.logs, period);
   }
+  if (cardRate === '20') logs = logs.filter(l => (Number(l.lendRate) || 46) <= 60);
+  else if (cardRate === 'low') logs = logs.filter(l => (Number(l.lendRate) || 46) > 60);
 
   let totalDiff = 0, totalGames = 0, diffWithGames = 0, wins = 0;
   let totalExpDiff = 0, totalLuckDiff = 0, expN = 0, expPosN = 0;
@@ -5366,8 +5572,9 @@ function renderScoreCard() {
   const actualRate = totalGames > 0 ? (100 + (diffWithGames / (totalGames * 3)) * 100).toFixed(1) + '%' : '-';
   const tsumoStr = matched > 0 ? `${(finalHigh / matched * 100).toFixed(0)}% (${finalHigh}/${matched})` : '-';
 
+  const periodRateLabel = cardRate === 'all' ? periodLabel : `${periodLabel} / ${cardRateLabel}`;
   window._scoreCardSummary = {
-    periodLabel, count: logs.length, totalGames, totalDiff,
+    periodLabel, cardRateLabel, periodRateLabel, count: logs.length, totalGames, totalDiff,
     totalExpDiff: expN > 0 ? totalExpDiff : null,
     totalLuckDiff: expN > 0 ? totalLuckDiff : null,
     winRate, expPosRate, actualRate, tsumoStr, q
@@ -5394,7 +5601,7 @@ function renderScoreCard() {
 
   ctx.fillStyle = '#94a3b8';
   ctx.font = '14px -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif';
-  ctx.fillText(`集計期間: ${periodLabel} ｜ 稼働 ${logs.length}戦 ｜ 総自力 ${totalGames.toLocaleString()}G`, 42, 90);
+  ctx.fillText(`集計: ${periodRateLabel} ｜ 稼働 ${logs.length}戦 ｜ 総自力 ${totalGames.toLocaleString()}G`, 42, 90);
 
   ctx.textAlign = 'right';
   ctx.fillStyle = '#64748b';
@@ -5484,7 +5691,7 @@ async function shareScoreCard() {
   const canvas = document.getElementById('scoreCardCanvas');
   const s = window._scoreCardSummary;
   const text = s
-    ? `【実戦スコアカード (${s.periodLabel})】${s.count}戦 / 実差枚:${fmtSign(s.totalDiff, '枚')} / 勝率:${s.winRate}`
+    ? `【実戦スコアカード (${s.periodRateLabel || s.periodLabel})】${s.count}戦 / 実差枚:${fmtSign(s.totalDiff, '枚')} / 勝率:${s.winRate}`
     : '実戦スコアカード';
 
   if (navigator.share && canvas.toBlob) {
@@ -5506,7 +5713,7 @@ function copyScoreCardText() {
   const s = window._scoreCardSummary;
   if (!s) return;
   const text = [
-    `【実戦スコアカード (${s.periodLabel})】`,
+    `【実戦スコアカード (${s.periodRateLabel || s.periodLabel})】`,
     `稼働: ${s.count}戦 / 総自力: ${s.totalGames.toLocaleString()}G / 勝率: ${s.winRate}`,
     `実差枚: ${fmtSign(s.totalDiff, '枚')} (実割 ${s.actualRate})`,
     `理論期待差枚: ${s.totalExpDiff !== null ? fmtSign(s.totalExpDiff, '枚') : '-'} / ヒキ乖離: ${s.totalLuckDiff !== null ? fmtSign(s.totalLuckDiff, '枚') : '-'}`,
@@ -5888,7 +6095,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.25.0',
+    version: '2.27.0',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {

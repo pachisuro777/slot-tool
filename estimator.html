@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>設定期待度分析ツール v2.25.0</title>
+<title>設定期待度分析ツール v2.27.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -888,6 +888,10 @@
   .oc-pad-prob { font-size: 11px; color: var(--accent); font-weight: 700; }
 
   .ocr-preset-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; }
+  .ocr-drop-active {
+    outline: 2px dashed var(--accent); outline-offset: -4px;
+    background: rgba(56, 189, 248, 0.08) !important;
+  }
   .ocr-canvas-wrap {
     margin-top: 8px; background: #020617; border: 1px solid var(--border);
     border-radius: 8px; padding: 6px; text-align: center;
@@ -1013,7 +1017,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>設定期待度分析</h1>
-      <span class="ver-badge">v2.25.0</span>
+      <span class="ver-badge">v2.27.0</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -1409,7 +1413,7 @@
 </div>
 
 <footer>
-  <div>設定期待度分析ツール v2.25.0</div>
+  <div>設定期待度分析ツール v2.27.0</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1640,8 +1644,10 @@
       <input type="file" id="ocrEstCam" accept="image/*" capture="environment" onchange="onOcrEstFileSelected(event)">
       <label class="file-btn" for="ocrEstFile" style="flex:1;">ライブラリから選択</label>
       <input type="file" id="ocrEstFile" accept="image/*" onchange="onOcrEstFileSelected(event)">
+      <button type="button" onclick="pasteOcrEstImage()" title="コピーした画像を貼り付け">貼付</button>
       <button type="button" class="success" id="ocrEstRunBtn" style="width:100%;" onclick="runOcrEst()" disabled>OCR解析を実行する</button>
     </div>
+    <div style="font-size:10px;color:var(--muted);margin-top:4px;">※PC/タブレットでは画像のドラッグ＆ドロップまたは Ctrl+V 貼付にも対応しています。</div>
 
     <button type="button" class="small" id="ocrEstToggleEditorBtn" style="display:none;width:100%;margin-top:8px;" onclick="toggleOcrEstEditor()">画像エリアを折りたたむ</button>
 
@@ -6538,12 +6544,10 @@ function onOcrEstThreshChange() {
   if (ocrEstRoiCtrl) ocrEstRoiCtrl.redraw();
 }
 
-async function onOcrEstFileSelected(e) {
-  const file = e.target.files[0];
-  e.target.value = '';
-  if (!file) return;
+async function loadOcrEstImageBlob(fileOrBlob) {
+  if (!fileOrBlob || !window.SlotOCR) return;
   try {
-    ocrEstImg = await window.SlotOCR.loadImageFile(file);
+    ocrEstImg = await window.SlotOCR.loadImageFile(fileOrBlob);
     document.getElementById('ocrEstCanvasWrap').style.display = 'block';
     document.getElementById('ocrEstRunBtn').disabled = false;
     setOcrEstEditorOpen(true);
@@ -6553,6 +6557,77 @@ async function onOcrEstFileSelected(e) {
     alert(err.message);
   }
 }
+
+async function onOcrEstFileSelected(e) {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  await loadOcrEstImageBlob(file);
+}
+
+async function pasteOcrEstImage() {
+  if (!navigator.clipboard || typeof navigator.clipboard.read !== 'function') {
+    showToast('このブラウザは貼付ボタン非対応です（Ctrl+V または画像ドロップをお試しください）');
+    return;
+  }
+  try {
+    const items = await navigator.clipboard.read();
+    for (const item of items) {
+      const imgType = (item.types || []).find(t => t.startsWith('image/'));
+      if (imgType) {
+        const blob = await item.getType(imgType);
+        await loadOcrEstImageBlob(blob);
+        showToast('クリップボードから画像を読み込みました');
+        return;
+      }
+    }
+    showToast('クリップボードに画像が見つかりません');
+  } catch (err) {
+    showToast('クリップボード読取不可（Ctrl+V または「ライブラリから選択」をご利用ください）');
+  }
+}
+
+(function initOcrEstPasteAndDrop() {
+  const backdrop = document.getElementById('ocrEstModal');
+  const modalBox = backdrop ? backdrop.querySelector('.modal') : null;
+  if (modalBox) {
+    modalBox.addEventListener('dragover', (e) => {
+      if (!backdrop.classList.contains('open')) return;
+      e.preventDefault();
+      modalBox.classList.add('ocr-drop-active');
+    });
+    modalBox.addEventListener('dragleave', (e) => {
+      if (!modalBox.contains(e.relatedTarget)) modalBox.classList.remove('ocr-drop-active');
+    });
+    modalBox.addEventListener('drop', (e) => {
+      modalBox.classList.remove('ocr-drop-active');
+      if (!backdrop.classList.contains('open')) return;
+      const files = e.dataTransfer && e.dataTransfer.files;
+      if (!files || files.length === 0) return;
+      const imgFile = Array.from(files).find(f => f.type && f.type.startsWith('image/'));
+      if (!imgFile) return;
+      e.preventDefault();
+      loadOcrEstImageBlob(imgFile);
+      showToast('ドロップされた画像を読み込みました');
+    });
+  }
+  document.addEventListener('paste', (e) => {
+    if (!backdrop || !backdrop.classList.contains('open')) return;
+    const items = e.clipboardData && e.clipboardData.items;
+    if (!items) return;
+    for (const it of items) {
+      if (it.kind === 'file' && it.type && it.type.startsWith('image/')) {
+        const f = it.getAsFile();
+        if (f) {
+          e.preventDefault();
+          loadOcrEstImageBlob(f);
+          showToast('クリップボードから画像を読み込みました');
+          return;
+        }
+      }
+    }
+  });
+})();
 
 async function runOcrEst() {
   if (!ocrEstImg) return;
@@ -6937,7 +7012,7 @@ function renderStatusShareCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v2.25.0 ｜ ベイズ推定による設定期待度', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v2.27.0 ｜ ベイズ推定による設定期待度', 38, H - 28);
 }
 
 function openShareStatusModal() {
