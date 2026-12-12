@@ -1646,7 +1646,7 @@
       <input type="file" id="ocrBulkCam" accept="image/*" capture="environment" onchange="onOcrBulkFileSelected(event)">
       <label class="file-btn" for="ocrBulkFile" style="flex:1;">ライブラリから選択</label>
       <input type="file" id="ocrBulkFile" accept="image/*" onchange="onOcrBulkFileSelected(event)">
-      <button type="button" onclick="pasteOcrBulkImage()" title="コピーした画像を貼り付け">貼付</button>
+      <button type="button" style="width:100%;" onclick="pasteOcrBulkImage()" title="コピーした画像を貼り付け">クリップボードから貼付</button>
       <button type="button" class="success" id="ocrBulkRunBtn" style="width:100%;" onclick="runOcrBulk()" disabled>OCR解析を実行する</button>
     </div>
     <div style="font-size:10px;color:var(--muted);margin-top:4px;">※PC/タブレットでは画像のドラッグ＆ドロップまたは Ctrl+V 貼付にも対応しています。</div>
@@ -5234,7 +5234,7 @@ async function onOcrBulkFileSelected(e) {
 }
 async function pasteOcrBulkImage() {
   if (!navigator.clipboard || typeof navigator.clipboard.read !== 'function') {
-    showToast('このブラウザは貼付ボタン非対応です（Ctrl+V または画像ドロップをお試しください）');
+    showToast('このブラウザはクリップボード貼付非対応です（Ctrl+V または画像ドロップをお試しください）');
     return;
   }
   try {
