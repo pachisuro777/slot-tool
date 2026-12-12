@@ -1,4 +1,4 @@
-const CACHE_NAME = 'slot-tools-v2.21.4';
+const CACHE_NAME = 'slot-tools-v2.22.0';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -12,6 +12,7 @@ const PRECACHE_URLS = [
   './qr-engine.js',
   './machine-info.js',
   './share-merge.js',
+  './data-fix.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'

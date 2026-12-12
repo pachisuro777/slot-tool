@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>実戦収支ログ管理ツール v2.21.0</title>
+<title>実戦収支ログ管理ツール v2.22.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -659,6 +659,7 @@
 </style>
 <script src="machines-data.js"></script>
 <script src="tuning-config.js"></script>
+<script src="data-fix.js"></script>
 </head>
 <body>
 
@@ -666,7 +667,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>実戦収支ログ管理</h1>
-      <span class="ver-badge">v2.21.0</span>
+      <span class="ver-badge">v2.22.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small primary" onclick="openDataModal()">データ管理</button>
@@ -979,7 +980,10 @@
         <div class="fold-sub-section">
           <div class="fold-sub-head">
             <h3>貯メダル台帳管理</h3>
-            <button type="button" class="small primary" onclick="openBankModal('')">＋残高を手動登録</button>
+            <span style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
+              <button type="button" class="small" onclick="openStoreFixFromLog('rename', '')">店舗名の修正・統合</button>
+              <button type="button" class="small primary" onclick="openBankModal('')">＋残高を手動登録</button>
+            </span>
           </div>
           <p style="font-size:11px;color:var(--muted);margin-top:0;">
             実戦登録の「再プレイ／貯メダルする」に連動して自動増減します。「換金」は残高からの精算のみを行い、実戦収支へ二重計上しません。
@@ -1287,7 +1291,7 @@
 </div>
 
 <footer>
-  <div>実戦収支ログ管理ツール v2.21.0</div>
+  <div>実戦収支ログ管理ツール v2.22.0</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1341,6 +1345,10 @@
     <div class="field" style="margin-bottom:10px;">
       <label><span>店舗名 ※必須</span><span id="bmExistHint" style="font-size:10px;color:var(--accent);font-weight:700;"></span></label>
       <input type="text" id="bmStore" list="storeList" maxlength="40" placeholder="例: マイホールA" oninput="onBankModalStoreInput()">
+      <div style="font-size:10px;color:var(--muted);margin-top:2px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+        <span>※既存店舗の改名・表記ゆれ統合は右のボタンを使用</span>
+        <button type="button" class="inline-act-btn" onclick="launchStoreFixFromBankModal()">店舗名の修正・統合</button>
+      </div>
     </div>
     <div class="form-grid" style="margin-bottom:10px;">
       <div class="field">
@@ -1406,6 +1414,10 @@
   <div class="modal">
     <h2><span>個人収支データ管理</span><button type="button" class="small" onclick="closeDataModal()">閉じる</button></h2>
     <div class="storage-info" id="storageInfoBox"></div>
+    <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:4px;">登録店舗の修正・重複統合（全ツール同期）</div>
+    <div class="btn-row" style="margin-top:4px;margin-bottom:10px;">
+      <button type="button" class="primary" onclick="closeDataModal(); openStoreFixFromLog('rename', '');">店舗名を変更・重複店舗を統合</button>
+    </div>
     <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:4px;">個人収支データ単体</div>
     <div class="btn-row" style="margin-top:4px;">
       <button type="button" class="primary" onclick="exportJSON()">収支JSON書き出し</button>
@@ -5266,7 +5278,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.21.0',
+    version: '2.22.0',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
@@ -5579,6 +5591,52 @@ bindFormErrorAutoClear('bankModal', 'bankModalError');
 resetForm();
 checkHandoffParams();
 refreshViews();
+
+function openStoreFixFromLog(tab, storeName) {
+  if (!window.SlotDataFix || typeof window.SlotDataFix.openStoreFixModal !== 'function') {
+    alert('data-fix.js が読み込まれていません。同じフォルダに配置してください。');
+    return;
+  }
+  const fallbackStore = document.getElementById('inStore')?.value?.trim() || '';
+  window.SlotDataFix.openStoreFixModal({
+    initialTab: tab || 'rename',
+    initialStoreName: storeName || fallbackStore
+  });
+}
+
+function launchStoreFixFromBankModal() {
+  const cur = document.getElementById('bmStore')?.value?.trim() || '';
+  closeBankModal();
+  openStoreFixFromLog('rename', cur);
+}
+
+if (window.SlotDataFix && typeof window.SlotDataFix.init === 'function') {
+  window.SlotDataFix.init({
+    host: 'log',
+    isTestEnv: IS_TEST_ENV,
+    getLogState: () => logState,
+    normStr,
+    escapeHtml,
+    todayStr,
+    cancelEditIfEditing: () => { if (document.getElementById('editId')?.value) resetForm(); },
+    showToast,
+    onAfterDataFix: ({ oldName, newName, srcName, dstName }) => {
+      loadSharedData();
+      loadLogState();
+      const curInStore = document.getElementById('inStore');
+      if (curInStore && curInStore.value.trim()) {
+        const v = curInStore.value.trim();
+        if (oldName && newName && v === oldName) curInStore.value = newName;
+        else if (srcName && dstName && v === srcName) curInStore.value = dstName;
+      }
+      populateDatalists();
+      renderTagChips();
+      updateLivePreview();
+      refreshViews();
+    }
+  });
+}
+
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   const order = [
