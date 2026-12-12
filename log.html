@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>実戦収支ログ管理ツール v2.23.0</title>
+<title>実戦収支ログ管理ツール v2.24.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -584,6 +584,37 @@
   .bank-hist-details > summary::-webkit-details-marker { display: none; }
   .bank-hist-details > summary::after { content: "▸"; font-size: 12px; }
   .bank-hist-details[open] > summary::after { content: "▾"; color: var(--accent); }
+  .filter-fold {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 7px 10px; margin-bottom: 10px;
+  }
+  .filter-fold.active-filter {
+    border-color: rgba(56, 189, 248, 0.55); background: rgba(56, 189, 248, 0.08);
+  }
+  .filter-fold > summary {
+    cursor: pointer; list-style: none; font-size: 11px; font-weight: 700;
+    color: var(--muted); display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; user-select: none;
+  }
+  .filter-fold > summary::-webkit-details-marker { display: none; }
+  .filter-fold > summary::after { content: "▸"; font-size: 13px; flex-shrink: 0; }
+  .filter-fold[open] > summary::after { content: "▾"; color: var(--accent); }
+  .filter-fold-sum {
+    flex: 1; min-width: 0; text-align: right; color: var(--text);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600;
+  }
+  .filter-fold.active-filter .filter-fold-sum { color: var(--accent); }
+  .filter-fold-body {
+    margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border);
+  }
+  .filter-fold-foot {
+    display: flex; justify-content: flex-end; margin-top: 8px; gap: 6px;
+  }
+  tr.year-subtotal-row td {
+    background: rgba(56, 189, 248, 0.11); font-weight: 800;
+    border-top: 1px solid rgba(56, 189, 248, 0.35);
+    border-bottom: 2px solid var(--border);
+  }
   .chk-row {
     display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text);
     background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
@@ -683,7 +714,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>実戦収支ログ管理</h1>
-      <span class="ver-badge">v2.23.0</span>
+      <span class="ver-badge">v2.24.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small primary" onclick="openDataModal()">データ管理</button>
@@ -921,6 +952,8 @@
           <label>期間フィルタ</label>
           <select id="filterPeriod" onchange="onFilterPeriodChange()">
             <option value="all">全期間</option>
+            <option value="this_year">今年</option>
+            <option value="last_year">昨年</option>
             <option value="month">今月</option>
             <option value="30d">直近30日</option>
             <option value="custom">任意期間 (開始〜終了)</option>
@@ -959,6 +992,40 @@
         </div>
         <div class="custom-inline-err" id="filterDateErr" role="alert"></div>
       </div>
+      <details class="filter-fold" id="historyAdvFold">
+        <summary>
+          <span>詳細検索・並び替え</span>
+          <span class="filter-fold-sum" id="historyAdvSummary">未指定（日付新しい順）</span>
+        </summary>
+        <div class="filter-fold-body">
+          <div class="form-grid-3">
+            <div class="field">
+              <label>キーワード（メモ・台番）</label>
+              <input type="search" id="filterKeyword" maxlength="40" placeholder="例: 末尾3 / 101" oninput="renderHistory()">
+            </div>
+            <div class="field">
+              <label>着席理由タグ</label>
+              <select id="filterTag" onchange="renderHistory()">
+                <option value="">すべてのタグ</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>並び替え</label>
+              <select id="filterSort" onchange="renderHistory()">
+                <option value="date_desc">日付 新しい順</option>
+                <option value="date_asc">日付 古い順</option>
+                <option value="yen_desc">現金収支 高い順</option>
+                <option value="yen_asc">現金収支 低い順</option>
+                <option value="diff_desc">実差枚 高い順</option>
+                <option value="diff_asc">実差枚 低い順</option>
+              </select>
+            </div>
+          </div>
+          <div class="filter-fold-foot">
+            <button type="button" class="small" onclick="resetHistoryAdvFilters()">詳細条件をクリア</button>
+          </div>
+        </div>
+      </details>
       <div id="historyList"></div>
     </div>
   </section>
@@ -979,6 +1046,62 @@
           <button type="button" class="sub-tab" id="rateFilterLow" onclick="setRateFilter('low')">低貸</button>
         </div>
       </h2>
+      <details class="filter-fold" id="statsFilterFold">
+        <summary>
+          <span>期間・店舗・機種で絞込</span>
+          <span class="filter-fold-sum" id="statsFilterSummary">全期間・全店舗・全機種</span>
+        </summary>
+        <div class="filter-fold-body">
+          <div class="form-grid-3">
+            <div class="field">
+              <label>期間</label>
+              <select id="statsPeriod" onchange="onStatsPeriodChange()">
+                <option value="all">全期間</option>
+                <option value="this_year">今年</option>
+                <option value="last_year">昨年</option>
+                <option value="month">今月</option>
+                <option value="30d">直近30日</option>
+                <option value="custom">任意期間 (開始〜終了)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>店舗</label>
+              <select id="statsStore" onchange="renderStats()">
+                <option value="">すべての店舗</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>機種</label>
+              <select id="statsMachine" onchange="renderStats()">
+                <option value="">すべての機種</option>
+              </select>
+            </div>
+          </div>
+          <div class="custom-period-row" id="statsCustomDateRow" style="margin-top:8px;margin-bottom:0;">
+            <div class="custom-period-inputs">
+              <div class="field">
+                <label>開始日（空欄＝下限なし）</label>
+                <input type="date" id="statsStartDate" min="2000-01-01" max="2099-12-31" onchange="onStatsCustomDateChange()">
+              </div>
+              <div class="field">
+                <label>終了日（空欄＝上限なし）</label>
+                <input type="date" id="statsEndDate" min="2000-01-01" max="2099-12-31" onchange="onStatsCustomDateChange()">
+              </div>
+            </div>
+            <div class="custom-period-actions">
+              <span>過去の特定年・月で全分析を絞り込み</span>
+              <span style="display:inline-flex;gap:5px;">
+                <button type="button" class="small" onclick="applyPrevMonthRange('stats')">先月をセット</button>
+                <button type="button" class="small" onclick="clearCustomPeriodRange('stats')">クリア</button>
+              </span>
+            </div>
+            <div class="custom-inline-err" id="statsDateErr" role="alert"></div>
+          </div>
+          <div class="filter-fold-foot">
+            <button type="button" class="small" id="resetStatsFilterBtn" onclick="resetStatsFilters()" style="display:none;">絞込を解除</button>
+          </div>
+        </div>
+      </details>
       <div class="stat-boxes" id="summaryBoxes"></div>
     </div>
 
@@ -1270,6 +1393,8 @@
         <span>共有用スコアカード（金額・店舗名 非表示）</span>
         <select id="cardPeriod" style="width:auto;padding:4px 8px;font-size:12px;" onchange="onCardPeriodChange()">
           <option value="all">全期間</option>
+          <option value="this_year">今年</option>
+          <option value="last_year">昨年</option>
           <option value="month">今月</option>
           <option value="30d">直近30日</option>
           <option value="custom">任意期間 (開始〜終了)</option>
@@ -1311,7 +1436,7 @@
 </div>
 
 <footer>
-  <div>実戦収支ログ管理ツール v2.23.0</div>
+  <div>実戦収支ログ管理ツール v2.24.0</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -3947,6 +4072,7 @@ function applyPrevMonthRange(prefix) {
   if (sEl) sEl.value = formatDateLocal(firstPrev);
   if (eEl) eEl.value = formatDateLocal(lastPrev);
   if (prefix === 'filter') renderHistory();
+  else if (prefix === 'stats') onStatsCustomDateChange();
   else renderScoreCard();
 }
 
@@ -3956,14 +4082,29 @@ function clearCustomPeriodRange(prefix) {
   if (sEl) sEl.value = '';
   if (eEl) eEl.value = '';
   if (prefix === 'filter') renderHistory();
+  else if (prefix === 'stats') onStatsCustomDateChange();
   else renderScoreCard();
+}
+
+function getPeriodDisplayLabel(period, startDate, endDate) {
+  const y = new Date().getFullYear();
+  if (period === 'this_year') return `今年(${y}年)`;
+  if (period === 'last_year') return `昨年(${y - 1}年)`;
+  if (period === 'month') return '今月';
+  if (period === '30d') return '直近30日';
+  if (period === 'custom') return formatCustomPeriodLabel(startDate, endDate);
+  return '全期間';
 }
 
 function filterLogsByPeriod(logs, period, startDate, endDate) {
   const now = new Date();
-  const curMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const curYear = String(now.getFullYear());
+  const prevYear = String(now.getFullYear() - 1);
+  const curMonth = `${curYear}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   const cutoffDate = new Date(now.getTime() - 30 * 86400000);
   const cutoff30 = formatDateLocal(cutoffDate);
+  if (period === 'this_year') return logs.filter(l => l.date.startsWith(curYear + '-'));
+  if (period === 'last_year') return logs.filter(l => l.date.startsWith(prevYear + '-'));
   if (period === 'month') return logs.filter(l => l.date.startsWith(curMonth));
   if (period === '30d') return logs.filter(l => l.date >= cutoff30);
   if (period === 'custom') {
@@ -3975,24 +4116,35 @@ function filterLogsByPeriod(logs, period, startDate, endDate) {
 
 // === 2. 履歴＆閉店照合（日付別グループ化＆日計表示） ===
 function populateMachineFilter() {
-  const sel = document.getElementById('filterMachine');
-  const prev = sel.value;
-  const machines = [...new Set(logState.logs.map(l => l.machine))].sort();
-  sel.innerHTML = '<option value="">すべての機種</option>' +
-    machines.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
-  if (machines.includes(prev)) sel.value = prev;
+  const machines = [...new Set(logState.logs.map(l => l.machine).filter(Boolean))].sort();
+  const stores = [...new Set(logState.logs.map(l => l.store).filter(Boolean))].sort();
 
-  const sSel = document.getElementById('filterStore');
-  if (sSel) {
-    const prevS = sSel.value;
-    const stores = [...new Set(logState.logs.map(l => l.store).filter(Boolean))].sort();
-    sSel.innerHTML = '<option value="">すべての店舗</option>' +
-      stores.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
-    if (stores.includes(prevS)) sSel.value = prevS;
+  const fillSel = (id, allLbl, items) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const prev = el.value;
+    el.innerHTML = `<option value="">${allLbl}</option>` +
+      items.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+    if (items.includes(prev)) el.value = prev;
+  };
+  fillSel('filterMachine', 'すべての機種', machines);
+  fillSel('filterStore', 'すべての店舗', stores);
+  fillSel('statsMachine', 'すべての機種', machines);
+  fillSel('statsStore', 'すべての店舗', stores);
+
+  const tSel = document.getElementById('filterTag');
+  if (tSel) {
+    const prevT = tSel.value;
+    const tagSet = new Set([...REASON_TAGS, ...getCustomTags()]);
+    logState.logs.forEach(l => (l.tags || []).forEach(t => { if (t) tagSet.add(t); }));
+    const tags = [...tagSet];
+    tSel.innerHTML = '<option value="">すべてのタグ</option><option value="__none__">タグなし</option>' +
+      tags.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+    if (prevT === '__none__' || tags.includes(prevT)) tSel.value = prevT;
   }
 }
 
-function renderSingleLogCard(l) {
+function renderSingleLogCard(l, showDate = false) {
   const unitTxt = l.unit !== null ? ` #${l.unit}` : '';
   const isLow = (Number(l.lendRate) || 46) > 60;
   const rateTag = isLow ? '[低貸]' : '';
@@ -4034,7 +4186,7 @@ function renderSingleLogCard(l) {
     <div class="log-head">
       <div>
         <div class="log-title">${rateTag}${escapeHtml(l.machine)}${unitTxt}</div>
-        <div class="log-meta">${escapeHtml(l.store)} ｜ ${rateTxt}${outTxt}${l.myGames ? ` ｜ ${l.myGames.toLocaleString()}G` : ''}${hoursTxt}</div>
+        <div class="log-meta">${showDate ? `<strong style="color:var(--accent);">${escapeHtml(l.date)}</strong> ｜ ` : ''}${escapeHtml(l.store)} ｜ ${rateTxt}${outTxt}${l.myGames ? ` ｜ ${l.myGames.toLocaleString()}G` : ''}${hoursTxt}</div>
       </div>
       <div style="display:flex;gap:4px;">
         <button class="small" onclick="editLog('${escapeHtml(l.id)}')">編集</button>
@@ -4057,12 +4209,41 @@ function showMoreHistoryDays() {
   renderHistory(true);
 }
 
+function resetHistoryAdvFilters() {
+  const kw = document.getElementById('filterKeyword');
+  const tg = document.getElementById('filterTag');
+  const st = document.getElementById('filterSort');
+  if (kw) kw.value = '';
+  if (tg) tg.value = '';
+  if (st) st.value = 'date_desc';
+  renderHistory();
+}
+
 function renderHistory(keepLimit = false) {
   if (!keepLimit) historyDayLimit = 30;
   populateMachineFilter();
   const period = document.getElementById('filterPeriod').value;
   const sFilter = document.getElementById('filterStore') ? document.getElementById('filterStore').value : '';
   const mFilter = document.getElementById('filterMachine').value;
+  const kwRaw = (document.getElementById('filterKeyword')?.value || '').trim();
+  const kwNorm = normStr(kwRaw);
+  const tFilter = document.getElementById('filterTag')?.value || '';
+  const sortMode = document.getElementById('filterSort')?.value || 'date_desc';
+
+  const sortLabels = {
+    date_desc: '日付新しい順', date_asc: '日付古い順',
+    yen_desc: '収支高い順', yen_asc: '収支低い順',
+    diff_desc: '差枚高い順', diff_asc: '差枚低い順'
+  };
+  const advParts = [];
+  if (kwRaw) advParts.push(`検索「${kwRaw}」`);
+  if (tFilter === '__none__') advParts.push('タグなし');
+  else if (tFilter) advParts.push(`タグ:${tFilter}`);
+  if (sortMode !== 'date_desc') advParts.push(sortLabels[sortMode] || sortMode);
+  const advSumEl = document.getElementById('historyAdvSummary');
+  const advFoldEl = document.getElementById('historyAdvFold');
+  if (advSumEl) advSumEl.textContent = advParts.length > 0 ? advParts.join(' ／ ') : '未指定（日付新しい順）';
+  if (advFoldEl) advFoldEl.classList.toggle('active-filter', advParts.length > 0);
 
   let list;
   if (period === 'custom') {
@@ -4075,7 +4256,49 @@ function renderHistory(keepLimit = false) {
   }
   if (sFilter) list = list.filter(l => l.store === sFilter);
   if (mFilter) list = list.filter(l => l.machine === mFilter);
-  list.sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+  if (tFilter === '__none__') {
+    list = list.filter(l => !l.tags || l.tags.length === 0);
+  } else if (tFilter) {
+    list = list.filter(l => Array.isArray(l.tags) && l.tags.includes(tFilter));
+  }
+  if (kwNorm) {
+    list = list.filter(l => {
+      const hay = normStr(`${l.memo || ''} ${l.unit !== null ? l.unit : ''} ${l.machine || ''} ${l.store || ''} ${(l.tags || []).join(' ')}`);
+      return hay.includes(kwNorm);
+    });
+  }
+
+  if (sortMode === 'date_asc') {
+    list.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+  } else if (sortMode === 'yen_desc') {
+    list.sort((a, b) => (b.yen - a.yen) || b.date.localeCompare(a.date));
+  } else if (sortMode === 'yen_asc') {
+    list.sort((a, b) => (a.yen - b.yen) || b.date.localeCompare(a.date));
+  } else if (sortMode === 'diff_desc') {
+    list.sort((a, b) => (b.actualDiff - a.actualDiff) || b.date.localeCompare(a.date));
+  } else if (sortMode === 'diff_asc') {
+    list.sort((a, b) => (a.actualDiff - b.actualDiff) || b.date.localeCompare(a.date));
+  } else {
+    list.sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+  }
+
+  const wrap = document.getElementById('historyList');
+  const isDateSort = (sortMode === 'date_desc' || sortMode === 'date_asc');
+
+  if (!isDateSort) {
+    document.getElementById('historyCount').textContent = `${list.length}件（${sortLabels[sortMode]}）`;
+    if (list.length === 0) {
+      wrap.innerHTML = '<div class="alert info">条件に一致する実戦履歴がありません。</div>';
+      return;
+    }
+    const vis = list.slice(0, historyDayLimit);
+    const rem = list.length - vis.length;
+    const moreHtml = rem > 0
+      ? `<div style="text-align:center;margin-top:10px;"><button type="button" class="small" onclick="showMoreHistoryDays()">さらに表示（＋30件 ／ 残り${rem}件）</button></div>`
+      : '';
+    wrap.innerHTML = vis.map(l => renderSingleLogCard(l, true)).join('') + moreHtml;
+    return;
+  }
 
   const dayMap = {};
   const dayOrder = [];
@@ -4091,7 +4314,6 @@ function renderHistory(keepLimit = false) {
   });
 
   document.getElementById('historyCount').textContent = `${list.length}件 / ${dayOrder.length}日`;
-  const wrap = document.getElementById('historyList');
   if (list.length === 0) {
     const smpBtn = logState.logs.length === 0
       ? ' <button type="button" class="small primary" style="margin-left:6px;" onclick="loadSampleLogs(false)">検証用サンプルを投入</button>'
@@ -4123,24 +4345,110 @@ function renderHistory(keepLimit = false) {
           <span class="${signClass(g.yen)}">${fmtSign(g.yen, '円')}</span>
         </div>
       </div>
-      ${g.logs.map(renderSingleLogCard).join('')}
+      ${g.logs.map(l => renderSingleLogCard(l, false)).join('')}
     </div>`;
   }).join('') + moreHtml;
 }
 
 // === 3. 収支・期待値分析 ===
-function renderLogVerdictBox(logs) {
+function getStatsFilterState() {
+  const period = document.getElementById('statsPeriod')?.value || 'all';
+  const store = document.getElementById('statsStore')?.value || '';
+  const machine = document.getElementById('statsMachine')?.value || '';
+  let start = '', end = '', err = '';
+  if (period === 'custom') {
+    const rng = getCustomPeriodState('stats');
+    start = rng.start; end = rng.end; err = rng.err;
+  } else {
+    const errEl = document.getElementById('statsDateErr');
+    if (errEl) { errEl.textContent = ''; errEl.classList.remove('show'); }
+  }
+  const active = (period !== 'all') || !!store || !!machine;
+  const pLbl = getPeriodDisplayLabel(period, start, end);
+  const parts = [];
+  if (period !== 'all') parts.push(pLbl);
+  if (store) parts.push(store);
+  if (machine) parts.push(machine);
+  const label = parts.length > 0 ? parts.join('・') : '全期間・全店舗・全機種';
+  return { period, store, machine, start, end, err, active, label, pLbl };
+}
+
+function getStatsFilteredLogs() {
+  const st = getStatsFilterState();
+  let list = filterByRate([...logState.logs]);
+  if (st.period === 'custom') {
+    list = st.err ? [] : filterLogsByPeriod(list, 'custom', st.start, st.end);
+  } else if (st.period !== 'all') {
+    list = filterLogsByPeriod(list, st.period);
+  }
+  if (st.store) list = list.filter(l => l.store === st.store);
+  if (st.machine) list = list.filter(l => l.machine === st.machine);
+  return { logs: list, filterState: st };
+}
+
+function syncCalMonthToFilteredLogs(logs) {
+  if (!logs || logs.length === 0) return;
+  const latest = logs.reduce((mx, l) => (l.date > mx ? l.date : mx), logs[0].date);
+  if (latest && latest.length >= 7) {
+    const y = Number(latest.slice(0, 4));
+    const m = Number(latest.slice(5, 7));
+    if (y >= 2000 && m >= 1 && m <= 12) {
+      calYear = y; calMonth = m; calSelectedDate = '';
+    }
+  }
+}
+
+function onStatsPeriodChange() {
+  const period = document.getElementById('statsPeriod')?.value || 'all';
+  const row = document.getElementById('statsCustomDateRow');
+  if (row) row.classList.toggle('open', period === 'custom');
+  const { logs } = getStatsFilteredLogs();
+  if (period !== 'all') syncCalMonthToFilteredLogs(logs);
+  renderStats();
+}
+
+function onStatsCustomDateChange() {
+  const { logs } = getStatsFilteredLogs();
+  syncCalMonthToFilteredLogs(logs);
+  renderStats();
+}
+
+function resetStatsFilters() {
+  const p = document.getElementById('statsPeriod');
+  const s = document.getElementById('statsStore');
+  const m = document.getElementById('statsMachine');
+  const sd = document.getElementById('statsStartDate');
+  const ed = document.getElementById('statsEndDate');
+  const row = document.getElementById('statsCustomDateRow');
+  if (p) p.value = 'all';
+  if (s) s.value = '';
+  if (m) m.value = '';
+  if (sd) sd.value = '';
+  if (ed) ed.value = '';
+  if (row) row.classList.remove('open');
+  const now = new Date();
+  calYear = now.getFullYear(); calMonth = now.getMonth() + 1; calSelectedDate = '';
+  renderStats();
+}
+
+function renderLogVerdictBox(logs, filterState) {
   const box = document.getElementById('logVerdictBox');
   if (!box) return;
   if (!logs || logs.length === 0) {
     box.style.display = 'none';
     return;
   }
-  const now = new Date();
-  const curYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  const mLogs = logs.filter(l => l.date.startsWith(curYm));
-  const target = mLogs.length > 0 ? mLogs : logs;
-  const label = mLogs.length > 0 ? `今月 (${now.getMonth() + 1}月)` : '全期間';
+  let target = logs;
+  let label = '';
+  if (filterState && filterState.active) {
+    label = `絞込（${filterState.label}）`;
+  } else {
+    const now = new Date();
+    const curYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const mLogs = logs.filter(l => l.date.startsWith(curYm));
+    target = mLogs.length > 0 ? mLogs : logs;
+    label = mLogs.length > 0 ? `今月 (${now.getMonth() + 1}月)` : '全期間';
+  }
 
   const totYen = target.reduce((s, l) => s + l.yen, 0);
   const totDiff = target.reduce((s, l) => s + l.actualDiff, 0);
@@ -4150,7 +4458,7 @@ function renderLogVerdictBox(logs) {
   box.style.display = 'block';
   box.className = 'verdict-box ' + (totYen >= 0 ? 'good' : 'danger');
   box.innerHTML = `
-    <div class="verdict-title">${label}の収支：${fmtSign(totYen, '円')}（${fmtSign(totDiff, '枚')}）</div>
+    <div class="verdict-title">${escapeHtml(label)}の収支：${fmtSign(totYen, '円')}（${fmtSign(totDiff, '枚')}）</div>
     <div class="verdict-desc">${target.length}戦 ${wins}勝${target.length - wins}敗（勝率 ${wr}%）です。下のカレンダーや店舗・機種別表で勝ちやすい条件を確認できます。</div>
   `;
 }
@@ -4164,47 +4472,76 @@ function renderMonthlyStats(logs) {
   }
 
   const byMonth = {};
+  const byYear = {};
   logs.forEach(l => {
     const ym = (l.date || '').slice(0, 7) || '不明';
-    if (!byMonth[ym]) {
-      byMonth[ym] = { ym, n: 0, wins: 0, diff: 0, yen: 0, expDiff: 0, expN: 0, hours: 0, yenWithH: 0 };
-    }
-    const b = byMonth[ym];
-    b.n++;
-    if (l.actualDiff > 0) b.wins++;
-    b.diff += l.actualDiff;
-    b.yen += l.yen;
-    if (l.expectedDiff !== null && l.myGames > 0) {
-      b.expDiff += l.expectedDiff;
-      b.expN++;
-    }
-    const h = (l.hours && l.hours > 0) ? Number(l.hours) : 0;
-    if (h > 0) {
-      b.hours += h;
-      b.yenWithH += l.yen;
-    }
+    const yr = ym.slice(0, 4);
+    const addTo = (map, k) => {
+      if (!map[k]) map[k] = { key: k, n: 0, wins: 0, diff: 0, yen: 0, expDiff: 0, expN: 0, hours: 0, yenWithH: 0 };
+      const b = map[k];
+      b.n++;
+      if (l.actualDiff > 0) b.wins++;
+      b.diff += l.actualDiff;
+      b.yen += l.yen;
+      if (l.expectedDiff !== null && l.myGames > 0) {
+        b.expDiff += l.expectedDiff;
+        b.expN++;
+      }
+      const h = (l.hours && l.hours > 0) ? Number(l.hours) : 0;
+      if (h > 0) {
+        b.hours += h;
+        b.yenWithH += l.yen;
+      }
+    };
+    addTo(byMonth, ym);
+    addTo(byYear, yr);
   });
 
-  const rows = Object.values(byMonth).sort((a, b) => b.ym.localeCompare(a.ym));
-  tbody.innerHTML = rows.map(b => {
+  const rows = Object.values(byMonth).sort((a, b) => b.key.localeCompare(a.key));
+  const years = [...new Set(rows.map(r => r.key.slice(0, 4)))];
+  const multiYear = years.length >= 2;
+  const monthsPerYear = {};
+  rows.forEach(r => { const y = r.key.slice(0, 4); monthsPerYear[y] = (monthsPerYear[y] || 0) + 1; });
+
+  const renderRow = (b, label, isSubtotal) => {
     const wr = (b.wins / b.n * 100).toFixed(0);
     const hourly = b.hours > 0 ? Math.round(b.yenWithH / b.hours) : null;
-    return `<tr>
-      <td><strong>${escapeHtml(b.ym)}</strong></td>
+    return `<tr${isSubtotal ? ' class="year-subtotal-row"' : ''}>
+      <td><strong>${escapeHtml(label)}</strong></td>
       <td>${b.n}戦 (${wr}%)</td>
       <td class="${signClass(b.diff)}">${fmtSign(b.diff, '枚')}</td>
       <td class="${signClass(b.yen)}">${fmtSign(b.yen, '円')}</td>
       <td class="${signClass(b.expN > 0 ? b.expDiff : null)}">${b.expN > 0 ? fmtSign(b.expDiff, '枚') : '-'}</td>
       <td class="${signClass(hourly)}">${hourly !== null ? fmtSign(hourly, '円/h') : '-'}</td>
     </tr>`;
-  }).join('');
+  };
+
+  const outHtml = [];
+  rows.forEach((b, idx) => {
+    outHtml.push(renderRow(b, b.key, false));
+    const yr = b.key.slice(0, 4);
+    const nextYr = rows[idx + 1] ? rows[idx + 1].key.slice(0, 4) : null;
+    if (yr !== nextYr && (multiYear || (monthsPerYear[yr] || 0) >= 2) && byYear[yr]) {
+      outHtml.push(renderRow(byYear[yr], `${yr}年 計`, true));
+    }
+  });
+  tbody.innerHTML = outHtml.join('');
 }
 
 function renderStats() {
-  const logs = filterByRate([...logState.logs]).sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+  populateMachineFilter();
+  const { logs: rawLogs, filterState } = getStatsFilteredLogs();
+  const logs = rawLogs.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+
+  const sumEl = document.getElementById('statsFilterSummary');
+  const foldEl = document.getElementById('statsFilterFold');
+  const rstBtn = document.getElementById('resetStatsFilterBtn');
+  if (sumEl) sumEl.textContent = filterState.label;
+  if (foldEl) foldEl.classList.toggle('active-filter', filterState.active);
+  if (rstBtn) rstBtn.style.display = filterState.active ? 'inline-flex' : 'none';
   const alertEl = document.getElementById('statsAlert');
 
-  renderLogVerdictBox(logs);
+  renderLogVerdictBox(logs, filterState);
   renderMedalBankCard();
 
   if (logs.length === 0) {
@@ -4332,12 +4669,12 @@ function changeCalMonth(delta) {
   if (calMonth < 1) { calMonth = 12; calYear--; }
   else if (calMonth > 12) { calMonth = 1; calYear++; }
   calSelectedDate = '';
-  renderCalendar(filterByRate(logState.logs));
+  renderCalendar(getStatsFilteredLogs().logs);
 }
 
 function selectCalDate(dateStr) {
   calSelectedDate = (calSelectedDate === dateStr) ? '' : dateStr;
-  renderCalendar(filterByRate(logState.logs));
+  renderCalendar(getStatsFilteredLogs().logs);
 }
 
 function renderCalendar(sourceLogs) {
@@ -4346,7 +4683,7 @@ function renderCalendar(sourceLogs) {
   const detailEl = document.getElementById('calDetailArea');
   if (!titleEl || !gridEl) return;
 
-  const baseLogs = sourceLogs || filterByRate(logState.logs);
+  const baseLogs = sourceLogs || getStatsFilteredLogs().logs;
   const ym = `${calYear}-${String(calMonth).padStart(2, '0')}`;
   const monthLogs = baseLogs.filter(l => l.date.startsWith(ym));
   const mDiff = monthLogs.reduce((s, l) => s + l.actualDiff, 0);
@@ -4419,7 +4756,7 @@ function setRankMode(mode) {
   document.getElementById('rankBtnStore').classList.toggle('active', mode === 'store');
   document.getElementById('rankBtnMachine').classList.toggle('active', mode === 'machine');
   document.getElementById('rankColLabel').textContent = mode === 'store' ? '店舗名' : '機種名';
-  renderEntityStats(filterByRate(logState.logs));
+  renderEntityStats(getStatsFilteredLogs().logs);
 }
 
 function renderEntityStats(logs) {
@@ -4971,7 +5308,7 @@ function drawRoundRect(ctx, x, y, w, h, r) {
 
 function renderScoreCard() {
   const period = document.getElementById('cardPeriod').value;
-  let periodLabel = period === 'month' ? '今月' : (period === '30d' ? '直近30日' : '全期間');
+  let periodLabel = getPeriodDisplayLabel(period);
   let logs;
   if (period === 'custom') {
     const rng = getCustomPeriodState('card');
@@ -5478,7 +5815,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.23.0',
+    version: '2.24.0',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {

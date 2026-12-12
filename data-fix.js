@@ -1,4 +1,4 @@
-/* data-fix.js v2.23.0 - 店舗名・機種名・カスタムタグ名の全ツール横断修正＆重複統合（整合性保護・両ツールUndo退避対応） */
+/* data-fix.js v2.24.0 - 店舗名・機種名・カスタムタグ名の全ツール横断修正＆重複統合（整合性保護・両ツールUndo退避対応） */
 (function (global) {
   'use strict';
 
@@ -234,6 +234,7 @@
           norm: norm(name),
           predStoreIds: [],
           predRecCount: 0,
+          isArchived: false,
           logCount: 0,
           bankEntry: null,
           estTabCount: 0,
@@ -255,6 +256,7 @@
         if (s.id && !entry.predStoreIds.includes(s.id)) {
           entry.predStoreIds.push(s.id);
           entry.predRecCount += (recCntBySid[s.id] || 0);
+          if (s.archived) entry.isArchived = true;
         }
       });
     }
@@ -290,7 +292,7 @@
 
   function formatStoreOptionLabel(entry) {
     const parts = [];
-    if (entry.predStoreIds.length > 0) parts.push('予測:' + entry.predRecCount + '件');
+    if (entry.predStoreIds.length > 0) parts.push((entry.isArchived ? '予測(非表示):' : '予測:') + entry.predRecCount + '件');
     if (entry.logCount > 0) parts.push('収支:' + entry.logCount + '件');
     if (entry.bankEntry) parts.push('台帳:' + (Number(entry.bankEntry.balance) || 0).toLocaleString() + '枚');
     if (entry.estTabCount > 0) parts.push('判別:' + entry.estTabCount + 'タブ');
@@ -1142,7 +1144,7 @@
             }
             delete domains.pred.specialRules[sid];
           }
-          ['islands', 'bulkFormatByKey', 'bulkCustomColsByKey', 'manualOrderByKey'].forEach(function (prop) {
+          ['islands', 'bulkFormatByKey', 'bulkCustomColsByKey', 'manualOrderByKey', 'relocationDateByKey'].forEach(function (prop) {
             const obj = domains.pred[prop];
             if (!obj || typeof obj !== 'object') return;
             const pref = sid + '_';
@@ -2062,7 +2064,7 @@
       p.predSrcIds.forEach(function (mid) {
         const sufSrc = '_' + mid;
         const sufDst = '_' + dstId;
-        ['islands', 'bulkFormatByKey', 'bulkCustomColsByKey', 'manualOrderByKey'].forEach(function (prop) {
+        ['islands', 'bulkFormatByKey', 'bulkCustomColsByKey', 'manualOrderByKey', 'relocationDateByKey'].forEach(function (prop) {
           const obj = domains.pred[prop];
           if (!obj || typeof obj !== 'object') return;
           Object.keys(obj).forEach(function (k) {

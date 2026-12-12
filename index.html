@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>狙い台予測分析ツール v2.23.0</title>
+<title>狙い台予測分析ツール v2.24.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -570,6 +570,16 @@
     border-radius: 999px; overflow: hidden; margin-top: 6px;
   }
   .quota-mini-fill { height: 100%; background: var(--accent); transition: width 0.2s; }
+  .date-jump-btn {
+    background: transparent; border: none; padding: 0; color: var(--accent);
+    font-weight: 800; font-size: inherit; cursor: pointer;
+    text-decoration: underline; text-underline-offset: 2px;
+  }
+  .date-jump-btn:active { opacity: 0.7; }
+  tr.jump-highlight-row td {
+    background: rgba(56, 189, 248, 0.22);
+    transition: background 0.6s ease;
+  }
 
   .toast {
     position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
@@ -629,7 +639,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析</h1>
-      <span class="ver-badge">v2.23.0</span>
+      <span class="ver-badge">v2.24.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small success" onclick="openLineShareModal('send')">LINE共有</button>
@@ -1108,7 +1118,7 @@
 </div>
 
 <footer>
-  <div>狙い台予測分析ツール v2.23.0</div>
+  <div>狙い台予測分析ツール v2.24.0</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1181,6 +1191,10 @@
         <span>特定日ルールを設定</span>
         <span class="manage-menu-sub" id="smRuleSub">未設定</span>
       </button>
+      <button type="button" class="manage-menu-btn" onclick="launchArchiveStoreFromManage()">
+        <span>この店舗を非表示にする（閉店等）</span>
+        <span class="manage-menu-sub">過去データ保持</span>
+      </button>
       <div class="manage-danger-sep">
         <button type="button" class="manage-menu-btn danger" onclick="launchDeleteStoreFromManage()">
           <span>この店舗と登録データを削除</span>
@@ -1208,6 +1222,10 @@
       <button type="button" class="manage-menu-btn" onclick="launchIslandFromManage()">
         <span>島配置（角台・並び判定）を設定</span>
         <span class="manage-menu-sub" id="mmIslandSub">未設定</span>
+      </button>
+      <button type="button" class="manage-menu-btn" onclick="launchRelocationFromManage()">
+        <span>配置変更日（集計起算日）を設定</span>
+        <span class="manage-menu-sub" id="mmRelocSub">未設定</span>
       </button>
       <button type="button" class="manage-menu-btn" onclick="launchMergeFromManage()">
         <span>重複機種のデータを統合（移管）</span>
@@ -1284,6 +1302,10 @@
 <div id="addStoreModal" class="modal-backdrop" onclick="if(event.target===this)closeAddStoreModal()">
   <div class="modal" style="max-width:420px;">
     <h2><span>店舗を追加</span><button type="button" class="small" onclick="closeAddStoreModal()">閉じる</button></h2>
+    <div id="restoreArchivedStoreBox" class="import-suggest-box" style="border-color:rgba(34,197,94,0.45);background:rgba(34,197,94,0.08);">
+      <div style="font-size:11px;font-weight:700;color:#4ade80;">非表示（閉店等）の店舗を1タップで再表示</div>
+      <div class="quick-chip-row" id="restoreArchivedStoreChips"></div>
+    </div>
     <div id="storeImportBox" class="import-suggest-box">
       <div style="font-size:11px;font-weight:700;color:var(--accent);">実戦収支（貯メダル台帳・ログ）から1タップ取込</div>
       <div class="quick-chip-row" id="storeImportChips"></div>
@@ -1397,6 +1419,27 @@
     <div id="islandModalError" class="form-error-box" role="alert"></div>
     <div class="btn-row">
       <button type="button" class="primary" onclick="saveIslandConfig()">島配置を保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 配置変更日（集計起算日）設定モーダル -->
+<div id="relocationModal" class="modal-backdrop" onclick="if(event.target===this)closeRelocationModal()">
+  <div class="modal" style="max-width:440px;">
+    <h2><span>配置変更日（集計起算日）の設定</span><button type="button" class="small" onclick="closeRelocationModal()">閉じる</button></h2>
+    <div id="relocTargetInfo" style="font-size:12px;color:var(--accent);font-weight:700;margin-bottom:8px;"></div>
+    <div class="field">
+      <label>配置変更・新台入替日（この日付以降のみ分析集計）</label>
+      <input type="date" id="relocDateInput" min="2000-01-01" max="2099-12-31">
+    </div>
+    <div style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5;">
+      ※島移動や台番変更があった場合、この日付以降の稼働データのみを「店舗ベース（選択機種）・傾向分析・狙い台予測」の集計対象にします。<br>
+      ※それ以前の過去データ自体は削除されず、「1. データ入力」や実戦収支の閉店照合ではそのまま参照できます。
+    </div>
+    <div id="relocModalError" class="form-error-box" role="alert"></div>
+    <div class="btn-row">
+      <button type="button" id="relocClearBtn" onclick="clearRelocationDate()">起算日を解除</button>
+      <button type="button" class="primary" onclick="saveRelocationDate()">起算日を保存</button>
     </div>
   </div>
 </div>
@@ -1721,6 +1764,7 @@ let state = {
   bulkFormatByKey: {},
   bulkCustomColsByKey: {},
   manualOrderByKey: {},
+  relocationDateByKey: {},
   autoNextUnit: false,
   lastStoreId: 's1',
   lastMachineId: 'm1',
@@ -1743,8 +1787,10 @@ const BULK_COL_LABELS = { u: '台番', g: '総G', b: 'BIG/初', r: 'REG/ST', d: 
 let importMode = 'merge';
 let pendingFullBundle = null;
 let storeImportCandidates = [];
+let archivedStoreRestoreCandidates = [];
 let machImportCandidates = [];
 let hiddenRestoreCandidates = [];
+let jumpHighlightUnit = null;
 
 let mpCategory = 'all';
 let favMachineNorms = new Set();
@@ -2019,11 +2065,13 @@ function sanitizeStoreList(rawStores) {
       seenIds.add(safeId);
       if (origId) idMap[origId] = safeId;
       const obj = { id: safeId, name };
+      if (s.archived) obj.archived = true;
       if (s.eventRule && typeof s.eventRule === 'object') obj.eventRule = s.eventRule;
       list.push(obj);
     });
   }
   if (list.length === 0) list.push({ id: 's1', name: 'マイホール1' });
+  if (!list.some(s => !s.archived)) delete list[0].archived;
   return { stores: list, idMap };
 }
 
@@ -2179,8 +2227,18 @@ function loadState() {
       bulkFormatByKey: (parsed.bulkFormatByKey && typeof parsed.bulkFormatByKey === 'object') ? parsed.bulkFormatByKey : {},
       bulkCustomColsByKey: (parsed.bulkCustomColsByKey && typeof parsed.bulkCustomColsByKey === 'object') ? parsed.bulkCustomColsByKey : {},
       manualOrderByKey: (parsed.manualOrderByKey && typeof parsed.manualOrderByKey === 'object') ? parsed.manualOrderByKey : {},
+      relocationDateByKey: (() => {
+        const clean = {};
+        if (parsed.relocationDateByKey && typeof parsed.relocationDateByKey === 'object') {
+          Object.keys(parsed.relocationDateByKey).forEach(k => {
+            const v = parsed.relocationDateByKey[k];
+            if (isValidRealDateStr(v)) clean[k] = v;
+          });
+        }
+        return clean;
+      })(),
       autoNextUnit: !!parsed.autoNextUnit,
-      lastStoreId: stores.some(s => s.id === lastSid) ? lastSid : stores[0].id,
+      lastStoreId: stores.some(s => s.id === lastSid && !s.archived) ? lastSid : (stores.find(s => !s.archived) || stores[0]).id,
       lastMachineId: machines.some(m => m.id === lastMid) ? lastMid : machines[0].id,
       backupMeta: (parsed.backupMeta && typeof parsed.backupMeta === 'object') ? parsed.backupMeta : { lastExportAt: null, changes: 0 }
     };
@@ -2320,9 +2378,17 @@ function renderBackupAlert() {
   area.innerHTML = alerts.join('');
 }
 
+function getActiveStores() {
+  const act = state.stores.filter(s => !s.archived);
+  return act.length > 0 ? act : state.stores;
+}
+
 function getCurrentStoreId() {
   const el = document.getElementById('storeSelect');
-  return (el && el.value) || state.lastStoreId || (state.stores[0] && state.stores[0].id);
+  const active = getActiveStores();
+  if (el && el.value && active.some(s => s.id === el.value)) return el.value;
+  if (active.some(s => s.id === state.lastStoreId)) return state.lastStoreId;
+  return active[0] ? active[0].id : (state.stores[0] && state.stores[0].id);
 }
 
 function getCurrentMachineId() {
@@ -2332,7 +2398,7 @@ function getCurrentMachineId() {
 
 function getCurrentStore() {
   const sid = getCurrentStoreId();
-  return state.stores.find(s => s.id === sid) || state.stores[0];
+  return state.stores.find(s => s.id === sid) || getActiveStores()[0] || state.stores[0];
 }
 
 function getCurrentMachine() {
@@ -2360,8 +2426,14 @@ function updateMachineTriggerUI() {
 
 function populateSelectors() {
   const sSel = document.getElementById('storeSelect');
-  sSel.innerHTML = state.stores.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`).join('');
-  if (state.stores.some(s => s.id === state.lastStoreId)) sSel.value = state.lastStoreId;
+  const activeStores = getActiveStores();
+  sSel.innerHTML = activeStores.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`).join('');
+  if (activeStores.some(s => s.id === state.lastStoreId)) {
+    sSel.value = state.lastStoreId;
+  } else if (activeStores[0]) {
+    state.lastStoreId = activeStores[0].id;
+    sSel.value = activeStores[0].id;
+  }
   if (!state.machines.some(m => m.id === state.lastMachineId) && state.machines[0]) {
     state.lastMachineId = state.machines[0].id;
   }
@@ -2639,7 +2711,7 @@ function executeMachineMerge() {
 
   const suffixSrc = '_' + srcId;
   const suffixDst = '_' + dstId;
-  ['islands', 'bulkFormatByKey', 'bulkCustomColsByKey', 'manualOrderByKey'].forEach(prop => {
+  ['islands', 'bulkFormatByKey', 'bulkCustomColsByKey', 'manualOrderByKey', 'relocationDateByKey'].forEach(prop => {
     if (!state[prop]) return;
     Object.keys(state[prop]).forEach(k => {
       if (k.endsWith(suffixSrc)) {
@@ -2675,8 +2747,10 @@ function openStoreManageModal() {
   if (r.fixedDays && r.fixedDays.length) parts.push(`毎月${r.fixedDays.join(',')}日`);
   if (r.zoromeDay) parts.push('11/22日');
   if (r.zoromeMonthDay) parts.push('月日ゾロ目');
+  const archCnt = state.stores.filter(s => s.archived).length;
+  const archNote = archCnt > 0 ? `／うち非表示 ${archCnt}店舗` : '';
   document.getElementById('smModalTitle').textContent = `店舗管理｜${st.name}`;
-  document.getElementById('smModalInfo').textContent = `この店舗の登録データ: ${cnt}件（全 ${state.stores.length}店舗登録中）`;
+  document.getElementById('smModalInfo').textContent = `この店舗の登録データ: ${cnt}件（全 ${state.stores.length}店舗${archNote}）`;
   document.getElementById('smRuleSub').textContent = parts.length > 0 ? parts.join('・') : '未設定';
   document.getElementById('storeManageModal').classList.add('open');
 }
@@ -2707,9 +2781,33 @@ function launchSpecialRuleFromManage() {
   closeStoreManageModal();
   openSpecialRuleModal();
 }
+function launchArchiveStoreFromManage() {
+  closeStoreManageModal();
+  archiveCurrentStore();
+}
 function launchDeleteStoreFromManage() {
   closeStoreManageModal();
   deleteCurrentStore();
+}
+function archiveCurrentStore() {
+  const active = getActiveStores();
+  if (active.length <= 1) {
+    alert('表示中の最後の1店舗は非表示にできません');
+    return;
+  }
+  const st = getCurrentStore();
+  if (!st) return;
+  const cnt = state.records.filter(r => r.storeId === st.id).length;
+  if (!confirm(`店舗「${st.name}」（登録データ ${cnt}件）を一覧から非表示（アーカイブ）にしますか？
+※過去データや実戦収支の閉店照合データは消えず、「＋追加」画面からいつでも再表示できます。`)) return;
+  saveUndoSnapshot(`店舗非表示(${st.name})`);
+  if (editingRecordId) cancelEditRecord();
+  st.archived = true;
+  state.lastStoreId = getActiveStores()[0].id;
+  saveState(true);
+  populateSelectors();
+  refreshAllViews();
+  showToast(`店舗「${st.name}」を非表示にしました`);
 }
 
 function formatMachineRuleShort(m) {
@@ -2736,8 +2834,11 @@ function openMachineManageModal() {
   const isStdM = DEFAULT_MACHINES_LIST.some(d => d.id === m.id);
   const renSub = document.getElementById('mmRenameSub');
   if (renSub) renSub.textContent = isStdM ? '標準機種は固定（他機種可）' : '全ツール同期';
+  const reloc = getRelocationDate(sid, m.id);
   document.getElementById('mmRuleSub').textContent = formatMachineRuleShort(m);
   document.getElementById('mmIslandSub').textContent = isl ? isl : '未設定';
+  const relSub = document.getElementById('mmRelocSub');
+  if (relSub) relSub.textContent = reloc ? `${reloc.replace(/-/g, '/')}〜` : '未設定';
   document.getElementById('machineManageModal').classList.add('open');
 }
 function closeMachineManageModal() {
@@ -2890,6 +2991,64 @@ function launchIslandFromManage() {
   closeMachineManageModal();
   openIslandModal();
 }
+function launchRelocationFromManage() {
+  closeMachineManageModal();
+  openRelocationModal();
+}
+function getRelocationDate(sid, mid) {
+  if (!sid || !mid || !state.relocationDateByKey) return '';
+  const v = state.relocationDateByKey[islandKey(sid, mid)];
+  return isValidRealDateStr(v) ? v : '';
+}
+function openRelocationModal() {
+  clearFormError('relocModalError');
+  const sid = getCurrentStoreId();
+  const m = getCurrentMachine();
+  const st = getCurrentStore();
+  if (!m) return;
+  const cur = getRelocationDate(sid, m.id);
+  document.getElementById('relocTargetInfo').textContent = `対象: ${st ? st.name : ''} ／ ${m.name}`;
+  document.getElementById('relocDateInput').value = cur || '';
+  document.getElementById('relocClearBtn').disabled = !cur;
+  document.getElementById('relocationModal').classList.add('open');
+}
+function closeRelocationModal() {
+  clearFormError('relocModalError');
+  document.getElementById('relocationModal').classList.remove('open');
+}
+function saveRelocationDate() {
+  clearFormError('relocModalError');
+  const val = (document.getElementById('relocDateInput')?.value || '').trim();
+  if (!val) {
+    clearRelocationDate();
+    return;
+  }
+  if (!isValidRealDateStr(val)) {
+    showFormError('relocModalError', '実在する日付（2000〜2099年）を指定してください', 'relocDateInput');
+    return;
+  }
+  const key = islandKey(getCurrentStoreId(), getCurrentMachineId());
+  if (!state.relocationDateByKey) state.relocationDateByKey = {};
+  state.relocationDateByKey[key] = val;
+  baseDailyLimit = 30;
+  unfiredLimit = 30;
+  saveState(true);
+  closeRelocationModal();
+  refreshAllViews();
+  showToast(`配置変更日（集計起算日）を ${val} に設定しました`);
+}
+function clearRelocationDate() {
+  const key = islandKey(getCurrentStoreId(), getCurrentMachineId());
+  if (state.relocationDateByKey && state.relocationDateByKey[key]) {
+    delete state.relocationDateByKey[key];
+    baseDailyLimit = 30;
+    unfiredLimit = 30;
+    saveState(true);
+    refreshAllViews();
+    showToast('配置変更日（集計起算日）を解除しました');
+  }
+  closeRelocationModal();
+}
 function launchMergeFromManage() {
   closeMachineManageModal();
   openMergeMachineModal();
@@ -2900,9 +3059,37 @@ function launchDeleteMachineFromManage() {
 }
 
 // === 店舗・機種管理 ===
+function renderArchivedStoreRestoreChips() {
+  archivedStoreRestoreCandidates = state.stores.filter(s => !!s.archived);
+  const box = document.getElementById('restoreArchivedStoreBox');
+  const chips = document.getElementById('restoreArchivedStoreChips');
+  if (!box || !chips) return;
+  if (archivedStoreRestoreCandidates.length > 0) {
+    box.classList.add('show');
+    chips.innerHTML = archivedStoreRestoreCandidates.map((s, idx) => {
+      const cnt = state.records.filter(r => r.storeId === s.id).length;
+      return `<button type="button" class="quick-chip active" style="border-color:rgba(34,197,94,0.6);color:#4ade80;" onclick="restoreArchivedStore(${idx})">${escapeHtml(s.name)} (${cnt}件)</button>`;
+    }).join('');
+  } else {
+    box.classList.remove('show');
+    chips.innerHTML = '';
+  }
+}
+function restoreArchivedStore(idx) {
+  const st = archivedStoreRestoreCandidates[idx];
+  if (!st) return;
+  delete st.archived;
+  state.lastStoreId = st.id;
+  saveState(true);
+  populateSelectors();
+  closeAddStoreModal();
+  refreshAllViews();
+  showToast(`非表示店舗「${st.name}」を再表示しました`);
+}
 function openAddStoreModal() {
   clearFormError('addStoreError');
   document.getElementById('newStoreName').value = '';
+  renderArchivedStoreRestoreChips();
   const existingNorms = new Set(state.stores.map(s => normStr(s.name)));
   const seen = new Set();
   const list = [];
@@ -2958,7 +3145,22 @@ function confirmAddStore() {
   if (!name) { showFormError('addStoreError', '店舗名を入力してください', 'newStoreName'); return; }
   if (name.length > 40) { showFormError('addStoreError', '店舗名は40文字以内で入力してください', 'newStoreName'); return; }
   const dup = state.stores.find(s => normStr(s.name) === normStr(name));
-  if (dup) { showFormError('addStoreError', `同名店舗「${dup.name}」がすでに登録されています（二重登録防止）。`, 'newStoreName'); return; }
+  if (dup) {
+    if (dup.archived) {
+      if (confirm(`「${dup.name}」は非表示（閉店等）店舗として登録済みです。再表示して切り替えますか？`)) {
+        delete dup.archived;
+        state.lastStoreId = dup.id;
+        saveState(true);
+        populateSelectors();
+        closeAddStoreModal();
+        refreshAllViews();
+        showToast(`非表示店舗「${dup.name}」を再表示しました`);
+      }
+      return;
+    }
+    showFormError('addStoreError', `同名店舗「${dup.name}」がすでに登録されています（二重登録防止）。`, 'newStoreName');
+    return;
+  }
   const id = 's_' + Date.now();
   state.stores.push({ id, name });
   state.lastStoreId = id;
@@ -2969,7 +3171,7 @@ function confirmAddStore() {
   showToast(`店舗「${name}」を追加しました`);
 }
 function deleteCurrentStore() {
-  if (state.stores.length <= 1) { alert('最後の1店舗は削除できません'); return; }
+  if (getActiveStores().length <= 1 && state.stores.length <= 1) { alert('最後の1店舗は削除できません'); return; }
   const st = getCurrentStore();
   const cnt = state.records.filter(r => r.storeId === st.id).length;
   if (!confirm(`店舗「${st.name}」（登録データ ${cnt}件）を削除しますか？`)) return;
@@ -2978,11 +3180,12 @@ function deleteCurrentStore() {
   state.stores = state.stores.filter(s => s.id !== st.id);
   state.records = state.records.filter(r => r.storeId !== st.id);
   delete state.specialRules[st.id];
-  ['islands', 'bulkFormatByKey', 'bulkCustomColsByKey', 'manualOrderByKey'].forEach(prop => {
+  ['islands', 'bulkFormatByKey', 'bulkCustomColsByKey', 'manualOrderByKey', 'relocationDateByKey'].forEach(prop => {
     if (!state[prop]) return;
     Object.keys(state[prop]).forEach(k => { if (k.startsWith(st.id + '_')) delete state[prop][k]; });
   });
-  state.lastStoreId = state.stores[0].id;
+  if (!state.stores.some(s => !s.archived) && state.stores[0]) delete state.stores[0].archived;
+  state.lastStoreId = getActiveStores()[0].id;
   saveState(true);
   populateSelectors();
   refreshAllViews();
@@ -3202,7 +3405,7 @@ function deleteCurrentMachine() {
   if (editingRecordId) cancelEditRecord();
   state.machines = state.machines.filter(x => x.id !== m.id);
   state.records = state.records.filter(r => r.machineId !== m.id);
-  ['islands', 'bulkFormatByKey', 'bulkCustomColsByKey', 'manualOrderByKey'].forEach(prop => {
+  ['islands', 'bulkFormatByKey', 'bulkCustomColsByKey', 'manualOrderByKey', 'relocationDateByKey'].forEach(prop => {
     if (!state[prop]) return;
     Object.keys(state[prop]).forEach(k => { if (k.endsWith('_' + m.id)) delete state[prop][k]; });
   });
@@ -3427,6 +3630,10 @@ function setBaseScope(scope) {
 
 function getFilteredRecords(sid, mid, ignorePeriod = false) {
   let recs = state.records.filter(r => r.storeId === sid && (mid ? r.machineId === mid : true));
+  const relocDate = mid ? getRelocationDate(sid, mid) : '';
+  if (relocDate) {
+    recs = recs.filter(r => r.date >= relocDate);
+  }
   if (ignorePeriod) return recs;
 
   if (recs.length > 0 && analysisPeriod !== 'all') {
@@ -3448,12 +3655,14 @@ function updatePeriodInfoBar() {
   const mid = (currentTab === 'base' && (baseScope === 'all' || showBaseAllMachines)) ? null : getCurrentMachineId();
   const recs = getFilteredRecords(sid, mid, false);
   const dates = [...new Set(recs.map(r => r.date))].sort();
+  const relocDate = mid ? getRelocationDate(sid, mid) : '';
+  const relocTag = relocDate ? ` [配置変更:${relocDate.replace(/-/g, '/')}〜]` : '';
   const spTag = specialDayOnly ? ' [特定日のみ]' : '';
   if (dates.length === 0) {
-    el.textContent = `対象: 0件${spTag}`;
+    el.textContent = `対象: 0件${relocTag}${spTag}`;
   } else {
     const multiY = hasMultiYearDates(dates);
-    el.textContent = `${fmtShortDate(dates[0], multiY)}〜${fmtShortDate(dates[dates.length - 1], multiY)} (${dates.length}日 / ${recs.length}台)${spTag}`;
+    el.textContent = `${fmtShortDate(dates[0], multiY)}〜${fmtShortDate(dates[dates.length - 1], multiY)} (${dates.length}日 / ${recs.length}台)${relocTag}${spTag}`;
   }
 }
 
@@ -3617,6 +3826,31 @@ function renderRecentDateChips() {
 function selectInputDate(dt) {
   document.getElementById('inDate').value = dt;
   onInputDateChange();
+}
+
+function jumpToInputDate(dt, unitOpt = null) {
+  if (!isValidRealDateStr(dt)) return;
+  if (editingRecordId) {
+    if (!confirm('編集中の台データがあります。破棄して選択日の入力画面へ移動しますか？')) return;
+    cancelEditRecord();
+  }
+  jumpHighlightUnit = (unitOpt !== null && unitOpt !== undefined && isFinite(Number(unitOpt))) ? Number(unitOpt) : null;
+  document.getElementById('inDate').value = dt;
+  switchTab('input');
+  onInputDateChange();
+  const listTitle = document.getElementById('dayListTitle');
+  if (listTitle) {
+    try { listTitle.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
+  }
+  if (jumpHighlightUnit !== null) {
+    showToast(`${dt} #${jumpHighlightUnit} のデータ一覧を開きました`);
+    setTimeout(() => {
+      jumpHighlightUnit = null;
+      document.querySelectorAll('#dayRecordsBody tr.jump-highlight-row').forEach(tr => tr.classList.remove('jump-highlight-row'));
+    }, 2600);
+  } else {
+    showToast(`${dt} のデータ一覧を開きました`);
+  }
 }
 
 function shiftInputDate(delta) {
@@ -4012,7 +4246,7 @@ function openMoveDayModal() {
     `移動元: <strong>${escapeHtml(st ? st.name : sid)}</strong> ｜ <strong>${escapeHtml(m ? m.name : mid)}</strong> ｜ <strong>${escapeHtml(date)}</strong>（<strong>${rows.length}台</strong>）`;
 
   const sSel = document.getElementById('mdStoreSelect');
-  sSel.innerHTML = state.stores.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`).join('');
+  sSel.innerHTML = getActiveStores().map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`).join('');
   sSel.value = sid;
 
   const mSel = document.getElementById('mdMachineSelect');
@@ -4275,7 +4509,8 @@ function renderDayRecords() {
     }
     const unfTag = ev.unfired ? ` <span class="badge unfired">${isAT ? '不発AT' : '不発REG'}</span>` : '';
     const memoHint = r.memo ? ` <span title="${escapeHtml(r.memo)}" style="color:var(--accent);font-size:10px;">[メモ]</span>` : '';
-    return `<tr>
+    const hlCls = (jumpHighlightUnit !== null && r.unit === jumpHighlightUnit) ? ' class="jump-highlight-row"' : '';
+    return `<tr${hlCls}>
       <td><strong>#${r.unit}</strong>${memoHint}</td>
       <td>${r.games.toLocaleString()}</td>
       <td>${r.big}</td>
@@ -4903,7 +5138,7 @@ function renderJugglerBaseCard(recs, m) {
       baseCell = `<strong class="${cls}">設定${base.toFixed(1)}</strong>`;
     }
     return `<tr>
-      <td><strong>${fmtShortDate(d.date, juggMultiY)}</strong></td>
+      <td><button type="button" class="date-jump-btn" title="この日の入力一覧へ移動" onclick="jumpToInputDate('${d.date}')">${fmtShortDate(d.date, juggMultiY)}</button></td>
       <td>${DAY_TYPE_LABELS[d.dayType] || d.dayType}</td>
       <td>${d.cnt}台</td>
       <td>${d.g.toLocaleString()}</td>
@@ -5215,7 +5450,7 @@ function renderBaseTab() {
       ? `<span class="badge special">${DAY_TYPE_LABELS[d.dayType]}</span>`
       : `${DAY_TYPE_LABELS[d.dayType] || d.dayType}`;
     return `<tr>
-      <td><strong>${fmtShortDate(d.date, dailyMultiY)}</strong></td>
+      <td><button type="button" class="date-jump-btn" title="この日の入力一覧へ移動" onclick="jumpToInputDate('${d.date}')">${fmtShortDate(d.date, dailyMultiY)}</button></td>
       <td>${dtBadge}</td>
       <td>${d.list.length}台</td>
       <td>${Math.round(g / d.list.length).toLocaleString()}</td>
@@ -5533,7 +5768,7 @@ function renderTrendTab() {
   recs.forEach(r => { evLookup[`${r.unit}_${r.date}`] = evalRecord(r, m); });
   const matMultiY = hasMultiYearDates(dates10);
   let matHtml = '<table><thead><tr><th>台番</th>';
-  dates10.forEach(d => { matHtml += `<th style="text-align:center;">${fmtShortDate(d, matMultiY)}</th>`; });
+  dates10.forEach(d => { matHtml += `<th style="text-align:center;"><button type="button" class="date-jump-btn" title="この日の入力一覧へ移動" onclick="jumpToInputDate('${d}')">${fmtShortDate(d, matMultiY)}</button></th>`; });
   matHtml += '</tr></thead><tbody>';
   unitsSorted.forEach(u => {
     matHtml += `<tr><td><strong>#${u}</strong></td>`;
@@ -5569,7 +5804,7 @@ function renderTrendTab() {
         nxtHtml = `<span class="badge ${nev.status}">${nev.label}</span> <span class="${signClass(nxt.diff)}">${fmtSign(nxt.diff)}</span>`;
       }
       return `<tr>
-        <td>${fmtShortDate(r.date, ufMultiY)}</td>
+        <td><button type="button" class="date-jump-btn" title="この日の該当台へ移動" onclick="jumpToInputDate('${r.date}', ${r.unit})">${fmtShortDate(r.date, ufMultiY)}</button></td>
         <td><strong>#${r.unit}</strong></td>
         <td>${r.games.toLocaleString()}</td>
         <td>${keyProb}</td>
@@ -5804,6 +6039,8 @@ function openLineShareModal(initialTab = 'send') {
 }
 
 function switchStoreFromHandoff(storeId) {
+  const st = state.stores.find(s => s.id === storeId);
+  if (st && st.archived) delete st.archived;
   state.lastStoreId = storeId;
   saveState(false);
   populateSelectors();
@@ -6173,7 +6410,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.23.0',
+    version: '2.24.0',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
@@ -6463,7 +6700,7 @@ function deleteSampleData() {
   state.stores = state.stores.filter(s => s.id !== 'smp_store_1' && s.id !== 's_sample');
   ['smp_store_1', 's_sample'].forEach(sid => {
     if (state.specialRules) delete state.specialRules[sid];
-    ['islands', 'bulkFormatByKey', 'bulkCustomColsByKey', 'manualOrderByKey'].forEach(prop => {
+    ['islands', 'bulkFormatByKey', 'bulkCustomColsByKey', 'manualOrderByKey', 'relocationDateByKey'].forEach(prop => {
       if (!state[prop]) return;
       Object.keys(state[prop]).forEach(k => {
         if (k.startsWith(sid + '_')) delete state[prop][k];
@@ -6471,7 +6708,8 @@ function deleteSampleData() {
     });
   });
   if (state.stores.length === 0) state.stores = [{ id: 's1', name: 'マイホール1' }];
-  if (!state.stores.some(s => s.id === state.lastStoreId)) state.lastStoreId = state.stores[0].id;
+  if (!state.stores.some(s => !s.archived) && state.stores[0]) delete state.stores[0].archived;
+  if (!getActiveStores().some(s => s.id === state.lastStoreId)) state.lastStoreId = getActiveStores()[0].id;
   const removed = before - state.records.length;
   saveState(false);
   populateSelectors();
@@ -6494,6 +6732,7 @@ function clearAllData() {
     bulkFormatByKey: {},
     bulkCustomColsByKey: {},
     manualOrderByKey: {},
+    relocationDateByKey: {},
     autoNextUnit: false,
     lastStoreId: 's1',
     lastMachineId: 'm1',
@@ -6549,6 +6788,7 @@ bindFormErrorAutoClear('addMachineModal', 'addMachineError');
 bindFormErrorAutoClear('editMachineRuleModal', 'editMachineRuleError');
 bindFormErrorAutoClear('specialRuleModal', 'specialRuleError');
 bindFormErrorAutoClear('islandModal', 'islandModalError');
+bindFormErrorAutoClear('relocationModal', 'relocModalError');
 checkIncomingHandoff();
 refreshAllViews();
 if (window.SlotShareMerge && typeof window.SlotShareMerge.init === 'function') {
@@ -6634,6 +6874,7 @@ document.addEventListener('keydown', (e) => {
     ['editMachineRuleModal', closeEditMachineRuleModal],
     ['addMachineModal', closeAddMachineModal],
     ['specialRuleModal', closeSpecialRuleModal],
+    ['relocationModal', closeRelocationModal],
     ['islandModal', closeIslandModal],
     ['dataModal', closeDataModal]
   ];
