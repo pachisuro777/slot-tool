@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>狙い台予測分析ツール v2.24.0</title>
+<title>狙い台予測分析ツール v2.25.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -49,6 +49,12 @@
     border-radius: 999px; background: rgba(56, 189, 248, 0.18); color: var(--accent);
     border: 1px solid rgba(56, 189, 248, 0.35); white-space: nowrap;
   }
+  .offline-badge {
+    display: none; font-size: 10px; font-weight: 800; padding: 2px 6px;
+    border-radius: 999px; background: rgba(245, 158, 11, 0.22); color: #fde68a;
+    border: 1px solid rgba(245, 158, 11, 0.65); white-space: nowrap;
+  }
+  .offline-badge.show { display: inline-block; }
   .test-badge {
     font-size: 10px; font-weight: 800; padding: 2px 6px;
     border-radius: 999px; background: rgba(239, 68, 68, 0.22); color: #fca5a5;
@@ -639,7 +645,8 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析</h1>
-      <span class="ver-badge">v2.24.0</span>
+      <span class="ver-badge">v2.25.0</span>
+      <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
       <button type="button" class="small success" onclick="openLineShareModal('send')">LINE共有</button>
@@ -655,6 +662,7 @@
 </header>
 
 <div class="container">
+  <div id="pwaUpdateBanner"></div>
   <div id="syncAlertBanner"></div>
   <div id="backupAlertArea"></div>
   <div id="handoffBanner"></div>
@@ -753,8 +761,9 @@
         <button type="button" class="small" onclick="openMachinePicker()">機種を変更</button>
       </div>
       <div class="edit-reassign-box" id="editReassignBox">
-        <span>別機種へ付け替え:</span>
-        <select id="editReassignSelect"></select>
+        <span>別店舗・別機種へ付け替え:</span>
+        <select id="editReassignStoreSelect" style="min-width:120px;"></select>
+        <select id="editReassignSelect" style="min-width:140px;"></select>
         <button type="button" class="small primary" onclick="applyEditReassign()">移動</button>
       </div>
       <div class="manual-toolbar">
@@ -1118,7 +1127,7 @@
 </div>
 
 <footer>
-  <div>狙い台予測分析ツール v2.24.0</div>
+  <div>狙い台予測分析ツール v2.25.0</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1553,6 +1562,7 @@
 <div id="ocrBulkModal" class="modal-backdrop">
   <div class="modal">
     <h2><span>画像からテキスト抽出 (β)</span><button type="button" class="small" onclick="closeOcrBulkModal()">閉じる</button></h2>
+    <div id="ocrBulkOfflineWarn"></div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
       <label class="file-btn primary" for="ocrBulkCam" style="flex:1;">カメラで撮影</label>
       <input type="file" id="ocrBulkCam" accept="image/*" capture="environment" onchange="onOcrBulkFileSelected(event)">
@@ -1617,7 +1627,8 @@
     </div>
     <div class="btn-row" style="margin-top:0;">
       <button type="button" class="primary" onclick="exportJSON()">JSON書き出し</button>
-      <button type="button" onclick="exportCSV()">CSV書き出し</button>
+      <button type="button" onclick="exportCSV(false)">全件CSV書き出し</button>
+      <button type="button" id="exportFilteredCsvBtn" onclick="exportCSV(true)" style="display:none;">選択中条件CSV</button>
     </div>
     <div class="btn-row">
       <button type="button" class="success" onclick="triggerImport('merge')">JSONマージ読込</button>
@@ -4115,12 +4126,23 @@ function editRecord(id) {
   if (clrBtn) clrBtn.style.display = 'none';
 
   const rBox = document.getElementById('editReassignBox');
+  const rsSel = document.getElementById('editReassignStoreSelect');
   const rSel = document.getElementById('editReassignSelect');
-  if (rBox && rSel) {
-    const others = state.machines.filter(x => x.id !== r.machineId);
-    if (others.length > 0) {
-      rSel.innerHTML = `<option value="">移動先の機種を選択...</option>` +
-        others.map(x => `<option value="${escapeHtml(x.id)}">${escapeHtml(x.name)}</option>`).join('');
+  if (rBox && rsSel && rSel) {
+    const activeStores = getActiveStores();
+    const storeOpts = activeStores.some(s => s.id === r.storeId)
+      ? activeStores
+      : [...activeStores, ...state.stores.filter(s => s.id === r.storeId)];
+    const canMoveStore = storeOpts.length >= 2;
+    const canMoveMach = state.machines.length >= 2;
+    if (canMoveStore || canMoveMach) {
+      rsSel.style.display = canMoveStore ? '' : 'none';
+      rsSel.innerHTML = storeOpts.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`).join('');
+      rsSel.value = r.storeId;
+
+      rSel.style.display = canMoveMach ? '' : 'none';
+      rSel.innerHTML = state.machines.map(x => `<option value="${escapeHtml(x.id)}">${escapeHtml(x.name)}</option>`).join('');
+      rSel.value = r.machineId;
       rBox.classList.add('show');
     } else {
       rBox.classList.remove('show');
@@ -4131,15 +4153,18 @@ function editRecord(id) {
 
 function applyEditReassign() {
   if (!editingRecordId) return;
-  const sel = document.getElementById('editReassignSelect');
-  const newMid = sel ? sel.value : '';
-  if (!newMid) {
-    showToast('移動先の機種を選択してください');
+  const rsSel = document.getElementById('editReassignStoreSelect');
+  const rSel = document.getElementById('editReassignSelect');
+  const r = state.records.find(x => x.id === editingRecordId);
+  if (!r) return;
+  const newSid = (rsSel && rsSel.value) ? rsSel.value : r.storeId;
+  const newMid = (rSel && rSel.value) ? rSel.value : r.machineId;
+  if (newSid === r.storeId && newMid === r.machineId) {
+    showToast('移動先の店舗または機種を変更してください');
     return;
   }
-  const targetId = editingRecordId;
-  reassignRecordMachine(targetId, newMid);
-  cancelEditRecord();
+  const ok = reassignRecordTarget(editingRecordId, newSid, newMid);
+  if (ok) cancelEditRecord();
 }
 
 function clearManualInputs() {
@@ -4197,31 +4222,41 @@ function deleteRecord(id) {
   showToast(`#${r.unit} を削除しました`);
 }
 
-function reassignRecordMachine(recId, newMachineId) {
-  if (!newMachineId) return;
+function reassignRecordTarget(recId, newStoreId, newMachineId) {
   const r = state.records.find(x => x.id === recId);
+  const dstS = state.stores.find(s => s.id === newStoreId);
   const dstM = state.machines.find(m => m.id === newMachineId);
-  if (!r || !dstM || r.machineId === newMachineId) return;
+  if (!r || !dstS || !dstM) return false;
+  if (r.storeId === newStoreId && r.machineId === newMachineId) return false;
 
-  const vErr = validateRecordValues(r.unit, r.games, r.big, r.reg, r.diff, dstM);
-  if (vErr) {
-    alert(`移動先「${dstM.name}」のルールと数値が矛盾するため移動できません。\n理由: ${vErr}`);
-    return;
-  }
-
-  const dupIdx = state.records.findIndex(x => x.id !== recId && x.storeId === r.storeId && x.machineId === newMachineId && x.date === r.date && x.unit === r.unit);
-  if (dupIdx >= 0) {
-    if (!confirm(`移動先「${dstM.name}」の ${r.date} #${r.unit} に既にデータがあります。上書き移動しますか？`)) {
-      renderDayRecords();
-      return;
+  if (r.machineId !== newMachineId) {
+    const vErr = validateRecordValues(r.unit, r.games, r.big, r.reg, r.diff, dstM);
+    if (vErr) {
+      alert(`移動先「${dstM.name}」のルールと数値が矛盾するため移動できません。\n理由: ${vErr}`);
+      return false;
     }
-    state.records.splice(dupIdx, 1);
   }
+
+  const targetDesc = (r.storeId !== newStoreId && r.machineId !== newMachineId)
+    ? `${dstS.name} / ${dstM.name}`
+    : (r.storeId !== newStoreId ? dstS.name : dstM.name);
+
+  const dupIdx = state.records.findIndex(x => x.id !== recId && x.storeId === newStoreId && x.machineId === newMachineId && x.date === r.date && x.unit === r.unit);
+  if (dupIdx >= 0) {
+    if (!confirm(`移動先「${targetDesc}」の ${r.date} #${r.unit} に既にデータがあります。上書き移動しますか？`)) {
+      return false;
+    }
+  }
+
+  saveUndoSnapshot(`単体付け替え(#${r.unit} → ${targetDesc})`);
+  if (dupIdx >= 0) state.records.splice(dupIdx, 1);
+  r.storeId = newStoreId;
   r.machineId = newMachineId;
   saveState(true);
   updateMachineTriggerUI();
   refreshAllViews();
-  showToast(`#${r.unit} を「${dstM.name}」へ付け替えました`);
+  showToast(`#${r.unit} を「${targetDesc}」へ移動しました`);
+  return true;
 }
 
 
@@ -4933,8 +4968,20 @@ function toggleOcrBulkEditor() {
   const area = document.getElementById('ocrBulkEditorArea');
   setOcrBulkEditorOpen(!(area && area.style.display !== 'none'));
 }
+function renderOcrBulkOfflineNotice() {
+  const el = document.getElementById('ocrBulkOfflineWarn');
+  if (!el) return;
+  const isOffline = (typeof navigator !== 'undefined' && navigator.onLine === false);
+  el.innerHTML = isOffline
+    ? '<div class="alert warn" style="margin-bottom:8px;"><strong>オフライン状態:</strong> 画像OCRは通信環境が必要です。通信復帰後に実行してください。</div>'
+    : '';
+}
+function onOfflineStateChanged() {
+  renderOcrBulkOfflineNotice();
+}
 function openOcrBulkModal() {
   if (!window.SlotOCR) { alert('ocr-engine.js が読み込まれていません'); return; }
+  renderOcrBulkOfflineNotice();
   ocrBulkImg = null;
   ocrBulkPreset = 'light';
   document.getElementById('ocrBulkPreLight').classList.add('active');
@@ -4988,6 +5035,11 @@ async function onOcrBulkFileSelected(e) {
 }
 async function runOcrBulk() {
   if (!ocrBulkImg) return;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    renderOcrBulkOfflineNotice();
+    showToast('オフラインのためOCRを実行できません（通信復帰後に再実行してください）');
+    return;
+  }
   const btn = document.getElementById('ocrBulkRunBtn');
   const pBox = document.getElementById('ocrBulkProgress');
   btn.disabled = true;
@@ -6173,6 +6225,16 @@ function openDataModal() {
     `他ツール保持中: 実戦収支 <strong>${logCnt}件</strong> ／ カスタム機種 <strong>${custCnt}件</strong><br>` +
     `端末合計使用量: <strong>${totKb} KB</strong> / 目安 5,120 KB (<strong>${usage.pct.toFixed(1)}%</strong>)${capWarn}` +
     `<div class="quota-mini-track"><div class="quota-mini-fill" style="width:${Math.max(1, usage.pct).toFixed(1)}%;background:${barCol};"></div></div>`;
+  const fBtn = document.getElementById('exportFilteredCsvBtn');
+  if (fBtn) {
+    const fInfo = getPredictorFilteredCsvInfo();
+    if (fInfo.isSubset && fInfo.records.length > 0) {
+      fBtn.style.display = 'inline-flex';
+      fBtn.textContent = `表示中条件CSV (${fInfo.records.length}件)`;
+    } else {
+      fBtn.style.display = 'none';
+    }
+  }
   const cutEl = document.getElementById('pruneCutoffDate');
   if (cutEl && !cutEl.value) cutEl.value = addDays(todayStr(), -365);
   updatePrunePreview();
@@ -6276,9 +6338,23 @@ function csvEscText(v) {
   return csvEsc(s);
 }
 
-function exportCSV() {
+function getPredictorFilteredCsvInfo() {
+  const sid = getCurrentStoreId();
+  const useAllMach = (currentTab === 'base' && (baseScope === 'all' || showBaseAllMachines));
+  const mid = useAllMach ? null : getCurrentMachineId();
+  const recs = getFilteredRecords(sid, mid, false);
+  const isSubset = recs.length < state.records.length;
+  return { records: recs, isSubset };
+}
+
+function exportCSV(filteredOnly = false) {
+  const targetRecs = filteredOnly ? getPredictorFilteredCsvInfo().records : state.records;
+  if (targetRecs.length === 0) {
+    showToast('書き出す対象データがありません');
+    return;
+  }
   const header = ['稼働日', '日区分', '店舗名', '機種名', '台番号', '総回転数', 'BIG/初当り', 'REG/ST', '差枚数', 'メモ'];
-  const rows = state.records.map(r => {
+  const rows = targetRecs.map(r => {
     const st = state.stores.find(x => x.id === r.storeId);
     const m = state.machines.find(x => x.id === r.machineId);
     return [
@@ -6298,10 +6374,10 @@ function exportCSV() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `${IS_TEST_ENV ? 'test_' : ''}neraidai_predictor_${todayStr()}.csv`;
+  a.download = `${IS_TEST_ENV ? 'test_' : ''}neraidai_predictor_${filteredOnly ? 'filtered_' : ''}${todayStr()}.csv`;
   a.click();
   URL.revokeObjectURL(url);
-  showToast('予測データCSVを書き出しました');
+  showToast(filteredOnly ? `表示中条件CSV（${targetRecs.length}件）を書き出しました` : `予測データ全件CSV（${targetRecs.length}件）を書き出しました`);
 }
 
 function triggerImport(mode) {
@@ -6410,7 +6486,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.24.0',
+    version: '2.25.0',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
@@ -6939,9 +7015,65 @@ document.querySelectorAll('.global-nav a, .help-link').forEach(a => {
   });
 });
 
+function updateOfflineBadgeUI() {
+  const isOffline = (typeof navigator !== 'undefined' && navigator.onLine === false);
+  const badge = document.getElementById('offlineBadge');
+  if (badge) badge.classList.toggle('show', isOffline);
+  if (typeof onOfflineStateChanged === 'function') onOfflineStateChanged(isOffline);
+}
+window.addEventListener('online', () => {
+  updateOfflineBadgeUI();
+  if (typeof showToast === 'function') showToast('オンラインに復帰しました');
+});
+window.addEventListener('offline', () => {
+  updateOfflineBadgeUI();
+  if (typeof showToast === 'function') showToast('オフライン状態です（保存済み機能は継続利用できます）');
+});
+updateOfflineBadgeUI();
+
+let pwaWaitingWorker = null;
+function showPwaUpdateBanner(waitingWorker) {
+  if (waitingWorker) pwaWaitingWorker = waitingWorker;
+  const el = document.getElementById('pwaUpdateBanner');
+  if (!el || el.dataset.shown === '1') return;
+  el.dataset.shown = '1';
+  el.innerHTML = `<div class="alert info alert-dismissible">
+    <div class="alert-body" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+      <span><strong>最新版が利用可能です:</strong> 再読み込みすると最新バージョンへ切り替わります（保存データは消えません）。</span>
+      <button type="button" class="small primary" onclick="applyPwaUpdateReload()">今すぐ再読み込み</button>
+    </div>
+    <button type="button" class="alert-close" title="閉じる" onclick="dismissPwaUpdateBanner()">×</button>
+  </div>`;
+}
+function dismissPwaUpdateBanner() {
+  const el = document.getElementById('pwaUpdateBanner');
+  if (el) el.innerHTML = '';
+}
+function applyPwaUpdateReload() {
+  if (pwaWaitingWorker) {
+    try { pwaWaitingWorker.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {}
+  }
+  window.location.reload();
+}
+
 if ('serviceWorker' in navigator && !IS_TEST_ENV) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('SW register failed:', e));
+    const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController) showPwaUpdateBanner(null);
+    });
+    navigator.serviceWorker.register('./sw.js').then((reg) => {
+      if (reg.waiting && hadController) showPwaUpdateBanner(reg.waiting);
+      reg.addEventListener('updatefound', () => {
+        const nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener('statechange', () => {
+          if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+            showPwaUpdateBanner(reg.waiting || nw);
+          }
+        });
+      });
+    }).catch((e) => console.warn('SW register failed:', e));
   });
 }
 </script>

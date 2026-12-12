@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>使い方ガイド＆更新履歴 v2.24.0</title>
+<title>使い方ガイド＆更新履歴 v2.25.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -49,6 +49,12 @@
     border-radius: 999px; background: rgba(56, 189, 248, 0.18); color: var(--accent);
     border: 1px solid rgba(56, 189, 248, 0.35); white-space: nowrap;
   }
+  .offline-badge {
+    display: none; font-size: 10px; font-weight: 800; padding: 2px 6px;
+    border-radius: 999px; background: rgba(245, 158, 11, 0.22); color: #fde68a;
+    border: 1px solid rgba(245, 158, 11, 0.65); white-space: nowrap;
+  }
+  .offline-badge.show { display: inline-block; }
   .test-badge {
     font-size: 10px; font-weight: 800; padding: 2px 6px;
     border-radius: 999px; background: rgba(239, 68, 68, 0.22); color: #fca5a5;
@@ -144,6 +150,10 @@
   .alert.warn { background: var(--amber-bg); border-color: rgba(245,158,11,0.4); color: #fde68a; }
   .alert.danger { background: var(--red-bg); border-color: rgba(239,68,68,0.4); color: #fecaca; }
   .alert.info { background: rgba(56,189,248,0.12); border-color: rgba(56,189,248,0.35); color: #bae6fd; }
+  .alert.alert-dismissible { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .alert-body { flex: 1; min-width: 0; }
+  .alert-close { background: transparent; border: none; color: inherit; opacity: 0.78; padding: 0 4px; font-size: 16px; font-weight: 800; cursor: pointer; flex-shrink: 0; }
+  button.small { font-family: inherit; padding: 4px 8px; font-size: 11px; font-weight: 700; border-radius: 7px; border: 1px solid var(--accent); background: var(--accent-dark); color: #fff; cursor: pointer; }
 
   .ver-group { margin-bottom: 14px; }
   .ver-group:last-child { margin-bottom: 0; }
@@ -185,7 +195,8 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>使い方ガイド＆履歴</h1>
-      <span class="ver-badge">v2.24.0</span>
+      <span class="ver-badge">v2.25.0</span>
+      <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
       <a class="help-link" href="help.html">ガイド</a>
@@ -199,6 +210,7 @@
 </header>
 
 <div class="container">
+  <div id="pwaUpdateBanner"></div>
   <div class="tabs">
     <button type="button" class="tab-btn active" data-tab="manual" onclick="switchTab('manual')">簡易マニュアル</button>
     <button type="button" class="tab-btn" data-tab="changelog" onclick="switchTab('changelog')">バージョン履歴</button>
@@ -307,7 +319,7 @@
             </ul>
           </li>
           <li><strong>オフライン動作（弱電界ホール対策）:</strong> 一度オンラインで開くと全画面および共通機種データ・QRコード生成機能が端末に一時保存（キャッシュ）されます。通信が不安定なホール内でも、端末内の保存画面へ自動で切り替えて設定判別・QRコード生成・収支入力を継続できます（設定別スペック一覧もオフラインで確認可能。※画像OCR機能・Google外部検索のみオンライン環境が必要です）。</li>
-          <li><strong>ツール更新時の反映手順:</strong> バージョンアップ後は、オンライン状態でアプリを<strong>「一度開く → アプリを完全に終了（履歴画面からスワイプで閉じる） → 再起動」</strong>することで最新版へ切り替わります（キャッシュ更新で保存データは消えません）。</li>
+          <li><strong>ツール更新時の自動通知＆オフライン表示:</strong> バージョンアップが配信されると画面上部に「最新版が利用可能です → 今すぐ再読み込み」バナーが自動表示され、タップ1回で最新バージョンへ切り替えられます（保存データは消えません）。また、通信圏外（オフライン）時はヘッダーに <code>OFFLINE</code> バッジを表示し、画像OCRや外部検索の画面上にもオフライン注意を案内します。</li>
         </ul>
         <div class="alert warn">
           <strong>iPhone（iOS）利用時の重要注意:</strong> iOSの仕様上、通常のSafariと「ホーム画面に追加したアプリ」では保存データが分離されます。ホーム画面アプリへ移行する際は、先にSafari側で全ツール一括バックアップ（または各JSON書き出し）を行い、ホーム画面アプリ側から読み込んでください。
@@ -324,7 +336,7 @@
           <li><strong>台データ共有（LINE共有URL＆安全マージ）とデータ分離:</strong> 仲間と店舗データを共有する際は、狙い台予測ヘッダー右上の<strong>「LINE共有」</strong>（対象期間：選択日・直近3〜15日・任意期間／対象機種：選択機種のみ・全機種を絞り込んで圧縮URLを生成・送信）または<strong>狙い台予測単体のJSON書き出し／マージ読込</strong>を使用してください。受信時は必ず<strong>共通の「安全マージ確認画面」</strong>が開き、取込先店舗の確認・事前差分サマリー・重複時の処理ルール（初期値は「既存データ優先・重複スキップ」、ほかに「回転数が多い方を採用」「相手データで上書き」）を選んでから統合できます（実行前に直前の状態を1回分だけ自動保存／Undo）。なおホーム画面アプリ（PWA）利用時は、LINE内ブラウザへの誤保存を防ぐため、共有文面をコピーして普段のアプリの「LINE共有 → 受け取る」へ貼り付けて取り込んでください。一括バックアップJSONには個人収支・貯メダル残高が含まれるため、他者へ送信しないでください。</li>
           <li><strong>実戦収支のJSONマージ:</strong> 複数端末で記録した収支JSONを統合する際、新規店舗の台帳残高はそのまま取り込みつつ、既存店舗（全角・半角・空白違いを自動吸収）に追加・更新されたログ分の増減のみ台帳へ整合反映します。</li>
           <li><strong>誤操作防止の直前データ自動保存（Undo）:</strong> 狙い台予測および実戦収支で、上書き復元・全削除・機種統合・削除などを実行する直前のデータを端末内へ1回分自動保存します。データ管理画面下部の「直前の状態へ戻す (Undo)」から直前の状態へ復旧できます（※ブラウザ保存容量の上限超過時は本体処理を優先し退避のみスキップします）。</li>
-          <li><strong>CSVエクスポート:</strong> 予測・収支ともにExcelやスプレッドシートでそのまま開けるCSV出力に対応しています。</li>
+          <li><strong>CSVエクスポート（全件／絞込中連動）:</strong> 予測・収支ともにExcelやスプレッドシートでそのまま開けるCSV出力に対応しています。絞り込み中の場合はデータ管理画面に「表示中条件CSV／絞込中CSV（件数付き）」が自動で現れ、対象データだけを書き出せます。</li>
         </ul>
       </div>
     </details>
@@ -450,6 +462,21 @@
   <section id="panel-changelog" class="panel">
     <div class="card">
       <h2>バージョン履歴（主な変更点）</h2>
+
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag">長期運用 Phase C v2.25.0</span>
+          <span class="ver-tag">狙い台予測 v2.25.0</span>
+          <span class="ver-tag tool-est">設定判別 v2.25.0</span>
+          <span class="ver-tag tool-log">実戦収支 v2.25.0</span>
+          <span class="ver-tag">PWA/台情報/ガイド v2.25.0</span>
+        </div>
+        <ul class="ver-list">
+          <li><strong>[全画面共通 v2.25.0・PWA最新版通知＆オフライン状態表示（メイン画面ボタン増ゼロ）]</strong> Service Worker の更新（<code>updatefound</code> / <code>controllerchange</code>）を自動検知し、画面上部に「最新版が利用可能です → 今すぐ再読み込み」バナーを表示するようにしました。また、オフライン時はヘッダーに <code>OFFLINE</code> バッジを表示し、画像OCRモーダルおよび台情報の外部Google検索欄へもオフライン時の注意案内・誤実行ガードを追加しました。</li>
+          <li><strong>[狙い台予測 v2.25.0・単体編集時の店舗＆機種付け替え対応]</strong> 既存レコードの個別編集時に表示される付け替えバーへ店舗選択を追加し、1台単位で「別店舗／別機種」へ重複確認・数値ルール整合チェック・1世代Undo退避付きで安全に移動できるようにしました。</li>
+          <li><strong>[狙い台予測・実戦収支 v2.25.0・絞込条件連動CSV書き出し]</strong> データ管理モーダル内へ、現在の絞込条件（狙い台予測は選択店舗×機種×期間×特定日×配置変更日、実戦収支は履歴または分析タブの期間×店舗×機種×レート×キーワード×タグ）が全件より絞られている場合のみ「表示中条件CSV / 絞込中CSV（件数表示）」を自動表示するようにしました。キャッシュ世代を v2.25.0 へ更新しています。</li>
+        </ul>
+      </div>
 
       <div class="ver-group">
         <div class="ver-head">
@@ -1084,7 +1111,7 @@
 </div>
 
 <footer>
-  <div>使い方ガイド＆更新履歴 v2.24.0</div>
+  <div>使い方ガイド＆更新履歴 v2.25.0</div>
   <div>パチスロ分析ツール群（データはすべて端末内に自動保存）</div>
 </footer>
 
@@ -1129,9 +1156,65 @@ function initExclusiveAccordion() {
 applyTestEnvUI();
 initExclusiveAccordion();
 
+function updateOfflineBadgeUI() {
+  const isOffline = (typeof navigator !== 'undefined' && navigator.onLine === false);
+  const badge = document.getElementById('offlineBadge');
+  if (badge) badge.classList.toggle('show', isOffline);
+  if (typeof onOfflineStateChanged === 'function') onOfflineStateChanged(isOffline);
+}
+window.addEventListener('online', () => {
+  updateOfflineBadgeUI();
+  if (typeof showToast === 'function') showToast('オンラインに復帰しました');
+});
+window.addEventListener('offline', () => {
+  updateOfflineBadgeUI();
+  if (typeof showToast === 'function') showToast('オフライン状態です（保存済み機能は継続利用できます）');
+});
+updateOfflineBadgeUI();
+
+let pwaWaitingWorker = null;
+function showPwaUpdateBanner(waitingWorker) {
+  if (waitingWorker) pwaWaitingWorker = waitingWorker;
+  const el = document.getElementById('pwaUpdateBanner');
+  if (!el || el.dataset.shown === '1') return;
+  el.dataset.shown = '1';
+  el.innerHTML = `<div class="alert info alert-dismissible">
+    <div class="alert-body" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+      <span><strong>最新版が利用可能です:</strong> 再読み込みすると最新バージョンへ切り替わります（保存データは消えません）。</span>
+      <button type="button" class="small primary" onclick="applyPwaUpdateReload()">今すぐ再読み込み</button>
+    </div>
+    <button type="button" class="alert-close" title="閉じる" onclick="dismissPwaUpdateBanner()">×</button>
+  </div>`;
+}
+function dismissPwaUpdateBanner() {
+  const el = document.getElementById('pwaUpdateBanner');
+  if (el) el.innerHTML = '';
+}
+function applyPwaUpdateReload() {
+  if (pwaWaitingWorker) {
+    try { pwaWaitingWorker.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {}
+  }
+  window.location.reload();
+}
+
 if ('serviceWorker' in navigator && !IS_TEST_ENV) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('SW register failed:', e));
+    const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController) showPwaUpdateBanner(null);
+    });
+    navigator.serviceWorker.register('./sw.js').then((reg) => {
+      if (reg.waiting && hadController) showPwaUpdateBanner(reg.waiting);
+      reg.addEventListener('updatefound', () => {
+        const nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener('statechange', () => {
+          if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+            showPwaUpdateBanner(reg.waiting || nw);
+          }
+        });
+      });
+    }).catch((e) => console.warn('SW register failed:', e));
   });
 }
 </script>

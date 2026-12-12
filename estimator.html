@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>設定期待度分析ツール v2.23.0</title>
+<title>設定期待度分析ツール v2.25.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -49,6 +49,12 @@
     border-radius: 999px; background: rgba(56, 189, 248, 0.18); color: var(--accent);
     border: 1px solid rgba(56, 189, 248, 0.35); white-space: nowrap;
   }
+  .offline-badge {
+    display: none; font-size: 10px; font-weight: 800; padding: 2px 6px;
+    border-radius: 999px; background: rgba(245, 158, 11, 0.22); color: #fde68a;
+    border: 1px solid rgba(245, 158, 11, 0.65); white-space: nowrap;
+  }
+  .offline-badge.show { display: inline-block; }
   .test-badge {
     font-size: 10px; font-weight: 800; padding: 2px 6px;
     border-radius: 999px; background: rgba(239, 68, 68, 0.22); color: #fca5a5;
@@ -1007,7 +1013,8 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>設定期待度分析</h1>
-      <span class="ver-badge">v2.23.0</span>
+      <span class="ver-badge">v2.25.0</span>
+      <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="openOcrEstModal()">📷写真判別</button>
@@ -1031,6 +1038,7 @@
     </div>
   </div>
 
+  <div id="pwaUpdateBanner"></div>
   <div id="syncAlertBanner"></div>
   <div id="storageWarnBanner"></div>
   <div id="handoffBanner"></div>
@@ -1401,7 +1409,7 @@
 </div>
 
 <footer>
-  <div>設定期待度分析ツール v2.23.0</div>
+  <div>設定期待度分析ツール v2.25.0</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1600,6 +1608,7 @@
       <button type="button" class="small" onclick="closeOcrEstModal()">閉じる</button>
     </h2>
 
+    <div id="ocrEstOfflineWarn"></div>
     <div class="alert info" style="margin-bottom:8px;">
       <strong>データ非保存モード:</strong> カメラ・画像から即座に簡易ベイズ推定を行います。画像上の指ドラッグで数値部分を囲むと読取精度が上がります。
     </div>
@@ -6444,11 +6453,23 @@ function onOcrEstMachineSelected(key) {
   recalcOcrEst();
 }
 
+function renderOcrEstOfflineNotice() {
+  const el = document.getElementById('ocrEstOfflineWarn');
+  if (!el) return;
+  const isOffline = (typeof navigator !== 'undefined' && navigator.onLine === false);
+  el.innerHTML = isOffline
+    ? '<div class="alert warn" style="margin-bottom:8px;"><strong>オフライン状態:</strong> 画像OCRは通信環境が必要です。通信復帰後に実行してください（下の数値欄への手入力判別はオフラインでも動作します）。</div>'
+    : '';
+}
+function onOfflineStateChanged() {
+  renderOcrEstOfflineNotice();
+}
 function openOcrEstModal() {
   if (!window.SlotOCR) {
     alert('ocr-engine.js が読み込まれていません。');
     return;
   }
+  renderOcrEstOfflineNotice();
   ocrEstMachineKey = currentMachineKey;
   ocrEstPrior = currentPreset;
   const m = getMachine(ocrEstMachineKey);
@@ -6535,6 +6556,11 @@ async function onOcrEstFileSelected(e) {
 
 async function runOcrEst() {
   if (!ocrEstImg) return;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    renderOcrEstOfflineNotice();
+    showToast('オフラインのためOCRを実行できません（通信復帰後に再実行してください）');
+    return;
+  }
   const btn = document.getElementById('ocrEstRunBtn');
   const pBox = document.getElementById('ocrEstProgress');
   const pSt = document.getElementById('ocrEstStatus');
@@ -6911,7 +6937,7 @@ function renderStatusShareCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v2.23.0 ｜ ベイズ推定による設定期待度', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v2.25.0 ｜ ベイズ推定による設定期待度', 38, H - 28);
 }
 
 function openShareStatusModal() {
@@ -7651,9 +7677,65 @@ window.addEventListener('beforeunload', (e) => {
   e.returnValue = '';
 });
 
+function updateOfflineBadgeUI() {
+  const isOffline = (typeof navigator !== 'undefined' && navigator.onLine === false);
+  const badge = document.getElementById('offlineBadge');
+  if (badge) badge.classList.toggle('show', isOffline);
+  if (typeof onOfflineStateChanged === 'function') onOfflineStateChanged(isOffline);
+}
+window.addEventListener('online', () => {
+  updateOfflineBadgeUI();
+  if (typeof showToast === 'function') showToast('オンラインに復帰しました');
+});
+window.addEventListener('offline', () => {
+  updateOfflineBadgeUI();
+  if (typeof showToast === 'function') showToast('オフライン状態です（保存済み機能は継続利用できます）');
+});
+updateOfflineBadgeUI();
+
+let pwaWaitingWorker = null;
+function showPwaUpdateBanner(waitingWorker) {
+  if (waitingWorker) pwaWaitingWorker = waitingWorker;
+  const el = document.getElementById('pwaUpdateBanner');
+  if (!el || el.dataset.shown === '1') return;
+  el.dataset.shown = '1';
+  el.innerHTML = `<div class="alert info alert-dismissible">
+    <div class="alert-body" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+      <span><strong>最新版が利用可能です:</strong> 再読み込みすると最新バージョンへ切り替わります（保存データは消えません）。</span>
+      <button type="button" class="small primary" onclick="applyPwaUpdateReload()">今すぐ再読み込み</button>
+    </div>
+    <button type="button" class="alert-close" title="閉じる" onclick="dismissPwaUpdateBanner()">×</button>
+  </div>`;
+}
+function dismissPwaUpdateBanner() {
+  const el = document.getElementById('pwaUpdateBanner');
+  if (el) el.innerHTML = '';
+}
+function applyPwaUpdateReload() {
+  if (pwaWaitingWorker) {
+    try { pwaWaitingWorker.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {}
+  }
+  window.location.reload();
+}
+
 if ('serviceWorker' in navigator && !IS_TEST_ENV) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('SW register failed:', e));
+    const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController) showPwaUpdateBanner(null);
+    });
+    navigator.serviceWorker.register('./sw.js').then((reg) => {
+      if (reg.waiting && hadController) showPwaUpdateBanner(reg.waiting);
+      reg.addEventListener('updatefound', () => {
+        const nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener('statechange', () => {
+          if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+            showPwaUpdateBanner(reg.waiting || nw);
+          }
+        });
+      });
+    }).catch((e) => console.warn('SW register failed:', e));
   });
 }
 </script>

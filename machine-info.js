@@ -1,4 +1,4 @@
-/* machine-info.js v2.20.3 - 共通「台情報（スペック一覧・時給目安・回数早見・現在値連動・外部検索）」モーダル */
+/* machine-info.js v2.25.0 - 共通「台情報（スペック一覧・時給目安・回数早見・現在値連動・外部検索）」モーダル */
 (function (global) {
   'use strict';
 
@@ -622,9 +622,14 @@
     var urlAnal = 'https://www.google.com/search?q=' + encodeURIComponent(qAnal);
     var urlProd = 'https://www.google.com/search?q=' + encodeURIComponent(qProd);
 
+    var isOfflineNow = (typeof navigator !== 'undefined' && navigator.onLine === false);
+    var offNote = isOfflineNow
+      ? '<div style="font-size:11px;color:#fde68a;margin-bottom:6px;">※現在オフラインのため外部Google検索は通信復帰後にご利用ください（上のスペック表はオフライン閲覧可）。</div>'
+      : '';
     html.push(
       '<div class="mi-search-sec">'
       + '<div class="mi-sec-title">■ さらに詳しく調べる（Google検索・要通信）</div>'
+      + offNote
       + '<div class="mi-search-grid">'
       + '<a class="mi-search-btn primary" href="' + escapeHtml(urlAnal) + '" target="_blank" rel="noopener noreferrer">解析・打ち方 ↗</a>'
       + '<a class="mi-search-btn" href="' + escapeHtml(urlProd) + '" target="_blank" rel="noopener noreferrer">演出・プレミア・示唆 ↗</a>'
