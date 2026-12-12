@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>使い方ガイド＆更新履歴 v2.27.0</title>
+<title>使い方ガイド＆更新履歴 v2.27.1</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -195,7 +195,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>使い方ガイド＆履歴</h1>
-      <span class="ver-badge">v2.27.0</span>
+      <span class="ver-badge">v2.27.1</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -463,6 +463,20 @@
   <section id="panel-changelog" class="panel">
     <div class="card">
       <h2>バージョン履歴（主な変更点）</h2>
+
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag">UI・誤操作防止パッチ v2.27.1</span>
+          <span class="ver-tag tool-log">実戦収支 v2.27.1</span>
+          <span class="ver-tag tool-est">設定判別 v2.27.1</span>
+          <span class="ver-tag">全画面/PWA v2.27.1</span>
+        </div>
+        <ul class="ver-list">
+          <li><strong>[実戦収支 v2.27.1・投資/回収区分の初期値固定＆3列フィルタ枠の水平揃え]</strong> 新規登録保存時に記憶する対象を「貸出・交換率」のみとし、投資区分・回収の扱いは毎回「現金投資／換金する」へ戻る仕様へ変更しました（貯メダル再プレイ・貯メダルの意図しない連続引き継ぎを防止）。あわせて履歴・分析タブの3列フィルタ枠へ下端揃え・高さ統一を適用し、詳細検索のラベルを「キーワード」（プレースホルダ：メモ・台番）へ整理して3列省スペース性を保ったまま段差を解消しています。</li>
+          <li><strong>[設定判別・実戦収支 v2.27.1・モーダル閉じる導線の統一＆未保存破棄確認]</strong> 「個人収支データ管理」「カスタム機種の作成・管理」で重複していた最下部「閉じる」ボタンを右上へ集約し、「貯メダル台帳」下部のボタン表記を「キャンセル」へ統一しました。また、設定判別のカスタム機種モーダルへ編集内容の未保存検知（閉じる・背景タップ・Esc・操作モード切替・ページ離脱時の確認ダイアログ）を追加しています。</li>
+          <li><strong>[全画面共通 v2.27.1・PWAキャッシュ世代更新]</strong> メイン3画面・ガイドのバージョン表記およびブラウザキャッシュ世代を v2.27.1 へ更新しました。</li>
+        </ul>
+      </div>
 
       <div class="ver-group">
         <div class="ver-head">
@@ -1142,7 +1156,7 @@
 </div>
 
 <footer>
-  <div>使い方ガイド＆更新履歴 v2.27.0</div>
+  <div>使い方ガイド＆更新履歴 v2.27.1</div>
   <div>パチスロ分析ツール群（データはすべて端末内に自動保存）</div>
 </footer>
 
