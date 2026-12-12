@@ -1,4 +1,5 @@
-const CACHE_NAME = 'slot-tools-v2.25.0';
+const CACHE_NAME = 'slot-tools-v2.26.0';
+const FETCH_TIMEOUT_MS = 2800;
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -32,7 +33,6 @@ self.addEventListener('install', (event) => {
           .then((res) => (res && res.ok && res.type === 'basic') ? cache.put(normalizedCacheKey(new Request(new URL(u, self.location.href))), res) : null)
           .catch(() => null))
       ))
-      .then(() => self.skipWaiting())
   );
 });
 
@@ -52,6 +52,40 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+function networkFirstWithTimeout(event, req, cacheKey, fallbackToIndex) {
+  const netPromise = fetch(req).then((res) => {
+    if (res && res.ok && res.type === 'basic') {
+      const copy = res.clone();
+      caches.open(CACHE_NAME).then((cache) => cache.put(cacheKey, copy)).catch(() => null);
+    }
+    return res;
+  });
+
+  return caches.match(cacheKey).then((cachedHit) => {
+    if (!cachedHit) {
+      return netPromise.catch(() => (fallbackToIndex ? caches.match('./index.html') : undefined));
+    }
+    // 裏側での最新キャッシュ更新は応答後も継続
+    event.waitUntil(netPromise.catch(() => null));
+
+    let timerId = null;
+    const timeoutPromise = new Promise((resolve) => {
+      timerId = setTimeout(() => resolve(cachedHit), FETCH_TIMEOUT_MS);
+    });
+
+    return Promise.race([
+      netPromise.then((res) => {
+        if (timerId) clearTimeout(timerId);
+        return res || cachedHit;
+      }).catch(() => {
+        if (timerId) clearTimeout(timerId);
+        return cachedHit;
+      }),
+      timeoutPromise
+    ]);
+  });
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -63,31 +97,6 @@ self.addEventListener('fetch', (event) => {
   }
 
   const cacheKey = normalizedCacheKey(req);
-
-  if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          if (res && res.ok && res.type === 'basic') {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(cacheKey, copy));
-          }
-          return res;
-        })
-        .catch(() => caches.match(cacheKey).then((hit) => hit || caches.match('./index.html')))
-    );
-    return;
-  }
-
-  event.respondWith(
-    fetch(req)
-      .then((res) => {
-        if (res && res.ok && res.type === 'basic') {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(cacheKey, copy));
-        }
-        return res;
-      })
-      .catch(() => caches.match(cacheKey))
-  );
+  const isNav = req.mode === 'navigate';
+  event.respondWith(networkFirstWithTimeout(event, req, cacheKey, isNav));
 });

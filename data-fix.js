@@ -1,4 +1,4 @@
-/* data-fix.js v2.24.0 - 店舗名・機種名・カスタムタグ名の全ツール横断修正＆重複統合（整合性保護・両ツールUndo退避対応） */
+/* data-fix.js v2.26.0 - 店舗名・機種名・カスタムタグ名の全ツール横断修正＆重複統合（整合性保護・両ツールUndo退避対応） */
 (function (global) {
   'use strict';
 
@@ -1143,6 +1143,12 @@
               domains.pred.specialRules[dstId] = domains.pred.specialRules[sid];
             }
             delete domains.pred.specialRules[sid];
+          }
+          if (domains.pred.storeStartDateByStoreId && domains.pred.storeStartDateByStoreId[sid]) {
+            if (!domains.pred.storeStartDateByStoreId[dstId]) {
+              domains.pred.storeStartDateByStoreId[dstId] = domains.pred.storeStartDateByStoreId[sid];
+            }
+            delete domains.pred.storeStartDateByStoreId[sid];
           }
           ['islands', 'bulkFormatByKey', 'bulkCustomColsByKey', 'manualOrderByKey', 'relocationDateByKey'].forEach(function (prop) {
             const obj = domains.pred[prop];

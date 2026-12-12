@@ -1,4 +1,4 @@
-/* share-merge.js v2.21.3 - 狙い台予測「台データ LINE共有・取込（圧縮URL＆貼り付け取込）＋共通・安全マージ確認モーダル」 */
+/* share-merge.js v2.26.0 - 狙い台予測「台データ LINE共有・取込（圧縮URL＆貼り付け取込）＋共通・安全マージ確認モーダル」 */
 (function (global) {
   'use strict';
 
@@ -416,6 +416,12 @@
         '  <div id="smStoreMapWrap">',
         '    <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:4px;">1. 取込先店舗の確認（表記ゆれによる別店舗増殖を防止）</div>',
         '    <div id="smStoreMapBox" class="sm-store-map-box"></div>',
+        '    <div id="smArchivedRestoreWrap" style="display:none;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.45);border-radius:8px;padding:7px 9px;margin:-2px 0 8px 0;font-size:11px;color:#fde68a;">',
+        '      <label style="display:flex;align-items:center;gap:6px;cursor:pointer;margin:0;">',
+        '        <input type="checkbox" id="smAutoUnarchiveChk" checked style="width:15px;height:15px;margin:0;flex-shrink:0;">',
+        '        <span>取り込み先の<strong>非表示（閉店等）店舗を自動で再表示</strong>する（推奨）</span>',
+        '      </label>',
+        '    </div>',
         '  </div>',
         '  <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:4px;">2. 事前差分サマリー（まだ保存されていません）</div>',
         '  <div id="smSummaryGrid" class="sm-summary-grid"></div>',
@@ -877,6 +883,8 @@
 
     const skipRadio = document.querySelector('#' + MERGE_MODAL_ID + ' input[name="smConflictMode"][value="skip"]');
     if (skipRadio) skipRadio.checked = true;
+    const unarchChk = document.getElementById('smAutoUnarchiveChk');
+    if (unarchChk) unarchChk.checked = true;
 
     renderSafeMergeStoreMapping();
     updateSafeMergePreview();
@@ -906,7 +914,12 @@
       const opts = [];
       stObj.stores.forEach(function (s) {
         const isExact = matchedHit && matchedHit.id === s.id;
-        const lbl = isExact ? ('[一致] 既存店舗「' + s.name + '」へ統合') : ('既存店舗「' + s.name + '」へ統合');
+        const isArch = !!s.archived;
+        let prefix = '';
+        if (isExact && isArch) prefix = '[一致・非表示] ';
+        else if (isExact) prefix = '[一致] ';
+        else if (isArch) prefix = '[非表示] ';
+        const lbl = prefix + '既存店舗「' + s.name + '」へ統合';
         opts.push('<option value="' + esc(s.id) + '"' + (curTarget === s.id ? ' selected' : '') + '>' + esc(lbl) + '</option>');
       });
       opts.push('<option value="__new__"' + (curTarget === '__new__' ? ' selected' : '') + '>新規店舗「' + esc(ss.name) + '」として作成</option>');
@@ -1025,7 +1038,22 @@
       '<div class="sm-sum-card"><div class="sm-sum-lbl">既存保護(スキップ)</div><div class="sm-sum-val">' + plan.willSkipCount + '件</div></div>'
     ].join('');
 
+    const stObjNow = ctx ? ctx.getState() : null;
+    const archivedTargets = [];
+    if (stObjNow && pendingSafeMerge && pendingSafeMerge.storeMapping) {
+      Object.values(pendingSafeMerge.storeMapping).forEach(function (tid) {
+        if (!tid || tid === '__new__') return;
+        const hit = stObjNow.stores.find(function (s) { return s.id === tid && s.archived; });
+        if (hit && !archivedTargets.includes(hit.name)) archivedTargets.push(hit.name);
+      });
+    }
+    const archWrap = document.getElementById('smArchivedRestoreWrap');
+    if (archWrap) archWrap.style.display = archivedTargets.length > 0 ? 'block' : 'none';
+
     const notes = [];
+    if (archivedTargets.length > 0) {
+      notes.push('非表示店舗（' + archivedTargets.join('・') + '）が取込先に含まれています。');
+    }
     if (plan.dupTotal > 0) {
       notes.push('既存データと一致する台が ' + plan.dupTotal + '件 あります（うち値・メモに差分あり ' + plan.dupDiffCount + '件／完全一致 ' + plan.dupSameCount + '件）。');
     } else {
@@ -1064,18 +1092,30 @@
     ctx.saveUndoSnapshot(undoLbl);
     if (typeof ctx.cancelEditIfEditing === 'function') ctx.cancelEditIfEditing();
 
-    // 1. 店舗解決
+    // 1. 店舗解決（非表示店舗の自動再表示オプション対応）
+    const unarchChk = document.getElementById('smAutoUnarchiveChk');
+    const allowUnarchive = !unarchChk || unarchChk.checked;
     const resolvedStoreIdMap = {};
     let firstResolvedStoreId = '';
+    let unarchivedCount = 0;
     (pendingSafeMerge.srcStores || []).forEach(function (ss) {
       const choice = pendingSafeMerge.storeMapping[ss.srcId] || '__new__';
-      if (choice !== '__new__' && stObj.stores.some(function (s) { return s.id === choice; })) {
-        resolvedStoreIdMap[ss.srcId] = choice;
-        if (!firstResolvedStoreId) firstResolvedStoreId = choice;
+      const chosenStore = choice !== '__new__' ? stObj.stores.find(function (s) { return s.id === choice; }) : null;
+      if (chosenStore) {
+        if (chosenStore.archived && allowUnarchive) {
+          delete chosenStore.archived;
+          unarchivedCount++;
+        }
+        resolvedStoreIdMap[ss.srcId] = chosenStore.id;
+        if (!firstResolvedStoreId) firstResolvedStoreId = chosenStore.id;
       } else {
         const sName = String(ss.name || '').trim().slice(0, 40) || '共有店舗';
         const existingSame = stObj.stores.find(function (s) { return norm(s.name) === norm(sName); });
         if (existingSame) {
+          if (existingSame.archived && allowUnarchive) {
+            delete existingSame.archived;
+            unarchivedCount++;
+          }
           resolvedStoreIdMap[ss.srcId] = existingSame.id;
           if (!firstResolvedStoreId) firstResolvedStoreId = existingSame.id;
         } else {
@@ -1165,6 +1205,7 @@
     if (updated > 0) parts.push('更新' + updated + '件');
     if (skippedDup > 0) parts.push('既存保護' + skippedDup + '件');
     if (skippedInv > 0) parts.push('破損除外' + skippedInv + '件');
+    if (unarchivedCount > 0) parts.push('非表示解除' + unarchivedCount + '店');
     toast('安全統合完了: ' + parts.join(' / '));
   }
 

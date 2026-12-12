@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>管理者チューニング＆診断 v2.22.1</title>
+<title>管理者チューニング＆診断 v2.26.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -49,6 +49,15 @@
     border-radius: 999px; background: rgba(245, 158, 11, 0.2); color: #fde68a;
     border: 1px solid rgba(245, 158, 11, 0.55); white-space: nowrap;
   }
+  .offline-badge {
+    display: none; font-size: 10px; font-weight: 800; padding: 2px 6px;
+    border-radius: 999px; background: rgba(245, 158, 11, 0.22); color: #fde68a;
+    border: 1px solid rgba(245, 158, 11, 0.65); white-space: nowrap;
+  }
+  .offline-badge.show { display: inline-block; }
+  .alert.alert-dismissible { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .alert-body { flex: 1; min-width: 0; }
+  .alert-close { background: transparent; border: none; color: inherit; opacity: 0.78; padding: 0 4px; font-size: 16px; font-weight: 800; cursor: pointer; flex-shrink: 0; }
   .test-badge {
     font-size: 10px; font-weight: 800; padding: 2px 6px;
     border-radius: 999px; background: rgba(239, 68, 68, 0.22); color: #fca5a5;
@@ -204,7 +213,8 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>管理者モード</h1>
-      <span class="ver-badge">ADMIN v2.22.1</span>
+      <span class="ver-badge">ADMIN v2.26.0</span>
+      <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" id="logoutBtn" style="display:none;" onclick="logoutAdmin()">ロックして戻る</button>
@@ -218,6 +228,7 @@
 </header>
 
 <div class="container">
+  <div id="pwaUpdateBanner"></div>
   <!-- PIN ゲート -->
   <div id="authGate" class="card gate-card">
     <h2 style="justify-content:center;">管理者認証（ソフトロック）</h2>
@@ -330,7 +341,7 @@
 </div>
 
 <footer>
-  管理者チューニング＆診断ツール v2.22.1 ｜ テスト適用値はこの端末内のみに保存されます
+  管理者チューニング＆診断ツール v2.26.0 ｜ テスト適用値はこの端末内のみに保存されます
 </footer>
 
 <div id="toast" class="toast"></div>
@@ -653,8 +664,14 @@ function runReadOnlyDiagnostics() {
     if (raw !== null) {
       const p = readJsonSafe(kd.key);
       if (p && p.__parseError) cntTxt = 'JSON破損';
-      else if (kd.key === PRED_KEY && p) cntTxt = `${(p.stores || []).length}店 / ${(p.records || []).length}件`;
-      else if (kd.key === LOG_KEY && p) cntTxt = `${(p.logs || []).length}件 / 台帳${Object.keys(p.medalBank || {}).length}店`;
+      else if (kd.key === PRED_KEY && p) {
+        const archCnt = (p.stores || []).filter(s => s && s.archived).length;
+        cntTxt = `${(p.stores || []).length}店${archCnt > 0 ? `(非表示${archCnt})` : ''} / ${(p.records || []).length}件`;
+      }
+      else if (kd.key === LOG_KEY && p) {
+        const bhCnt = Array.isArray(p.bankHistory) ? p.bankHistory.length : 0;
+        cntTxt = `${(p.logs || []).length}件 / 台帳${Object.keys(p.medalBank || {}).length}店${bhCnt > 0 ? ` / 履歴${bhCnt}` : ''}`;
+      }
       else if (kd.key === CUSTOM_KEY && p) cntTxt = `${Object.keys(p).length}機種`;
       else if (kd.key === FAV_KEY && Array.isArray(p)) cntTxt = `${p.length}機種`;
       else if (kd.key === EST_KEY && p) cntTxt = Array.isArray(p.workTabs) ? `${p.workTabs.length}台保持中` : `${Object.keys(p.slotsByMachine || {}).length}機種分`;
@@ -714,6 +731,30 @@ function runReadOnlyDiagnostics() {
     if (orphanRecs.length > 0) findings.push({ cls: 'warn', title: `狙い台予測: 孤立レコード ${orphanRecs.length}件`, items: orphanRecs.slice(0, 8) });
     if (badRecs.length > 0) findings.push({ cls: 'warn', title: `狙い台予測: 異常値・極端値レコード ${badRecs.length}件`, items: badRecs.slice(0, 8) });
     if (dupKeys.length > 0) findings.push({ cls: 'warn', title: `狙い台予測: 同一日・同一台番重複 ${dupKeys.length}件`, items: dupKeys.slice(0, 8) });
+
+    if (Array.isArray(pred.stores) && pred.stores.length > 0 && pred.stores.every(s => s && s.archived)) {
+      findings.push({ cls: 'danger', title: '狙い台予測: 全店舗が非表示（archived）状態', items: ['少なくとも1店舗が非アーカイブである必要があります（起動時に自動補正されます）。'] });
+    }
+    const badRelocs = [];
+    if (pred.relocationDateByKey && typeof pred.relocationDateByKey === 'object') {
+      Object.entries(pred.relocationDateByKey).forEach(([rk, rv]) => {
+        const sep = rk.lastIndexOf('_');
+        const rSid = sep > 0 ? rk.slice(0, sep) : '';
+        const rMid = sep > 0 ? rk.slice(sep + 1) : '';
+        if (!isValidDateStr(rv)) badRelocs.push(`不正日付: ${rk} = ${rv}`);
+        else if (!storeIds.has(rSid) || !machIds.has(rMid)) badRelocs.push(`孤立キー: ${rk} (${rv})`);
+      });
+    }
+    if (badRelocs.length > 0) findings.push({ cls: 'warn', title: `狙い台予測: 配置変更日(起算日)の不整合 ${badRelocs.length}件`, items: badRelocs.slice(0, 8) });
+
+    const badStoreStarts = [];
+    if (pred.storeStartDateByStoreId && typeof pred.storeStartDateByStoreId === 'object') {
+      Object.entries(pred.storeStartDateByStoreId).forEach(([sk, sv]) => {
+        if (!isValidDateStr(sv)) badStoreStarts.push(`不正日付: ${sk} = ${sv}`);
+        else if (!storeIds.has(sk)) badStoreStarts.push(`孤立店舗キー: ${sk} (${sv})`);
+      });
+    }
+    if (badStoreStarts.length > 0) findings.push({ cls: 'warn', title: `狙い台予測: 店舗全体起算日の不整合 ${badStoreStarts.length}件`, items: badStoreStarts.slice(0, 8) });
   }
 
   // 2. 実戦収支＆貯メダル台帳
@@ -746,6 +787,17 @@ function runReadOnlyDiagnostics() {
       }
     });
     if (badLogs.length > 0) findings.push({ cls: 'warn', title: `実戦収支: 異常値ログ ${badLogs.length}件`, items: badLogs.slice(0, 8) });
+
+    const badBankHist = [];
+    if (Array.isArray(logD.bankHistory)) {
+      logD.bankHistory.forEach((h, hi) => {
+        const bal = h ? Number(h.balanceAfter) : -1;
+        if (!h || typeof h !== 'object' || !isValidDateStr(h.date) || !String(h.store || '').trim() || !isFinite(bal) || bal < 0 || bal > 1000000) {
+          badBankHist.push(`#${hi + 1}: ${h ? (h.date || '?') + ' ' + (h.store || '?') : 'null'}`);
+        }
+      });
+    }
+    if (badBankHist.length > 0) findings.push({ cls: 'warn', title: `貯メダル換金・調整履歴: 異常項目 ${badBankHist.length}件`, items: badBankHist.slice(0, 8) });
   }
 
   // 3. 設定判別カスタム機種・過去日スロット
@@ -830,6 +882,65 @@ function enterAdminMain() {
 applyTestEnvUI();
 if (isAuthed()) {
   enterAdminMain();
+}
+function updateOfflineBadgeUI() {
+  const isOffline = (typeof navigator !== 'undefined' && navigator.onLine === false);
+  const badge = document.getElementById('offlineBadge');
+  if (badge) badge.classList.toggle('show', isOffline);
+}
+window.addEventListener('online', () => {
+  updateOfflineBadgeUI();
+  showToast('オンラインに復帰しました');
+});
+window.addEventListener('offline', () => {
+  updateOfflineBadgeUI();
+  showToast('オフライン状態です');
+});
+updateOfflineBadgeUI();
+
+let pwaWaitingWorker = null;
+function showPwaUpdateBanner(waitingWorker) {
+  if (waitingWorker) pwaWaitingWorker = waitingWorker;
+  const el = document.getElementById('pwaUpdateBanner');
+  if (!el || el.dataset.shown === '1') return;
+  el.dataset.shown = '1';
+  el.innerHTML = `<div class="alert info alert-dismissible">
+    <div class="alert-body" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+      <span><strong>最新版が利用可能です:</strong> 再読み込みすると最新バージョンへ切り替わります（保存データは消えません）。</span>
+      <button type="button" class="small primary" onclick="applyPwaUpdateReload()">今すぐ再読み込み</button>
+    </div>
+    <button type="button" class="alert-close" title="閉じる" onclick="dismissPwaUpdateBanner()">×</button>
+  </div>`;
+}
+function dismissPwaUpdateBanner() {
+  const el = document.getElementById('pwaUpdateBanner');
+  if (el) el.innerHTML = '';
+}
+function applyPwaUpdateReload() {
+  if (pwaWaitingWorker) {
+    try { pwaWaitingWorker.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {}
+  }
+  window.location.reload();
+}
+if ('serviceWorker' in navigator && !IS_TEST_ENV) {
+  window.addEventListener('load', () => {
+    const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController) showPwaUpdateBanner(null);
+    });
+    navigator.serviceWorker.register('./sw.js').then((reg) => {
+      if (reg.waiting && hadController) showPwaUpdateBanner(reg.waiting);
+      reg.addEventListener('updatefound', () => {
+        const nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener('statechange', () => {
+          if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+            showPwaUpdateBanner(reg.waiting || nw);
+          }
+        });
+      });
+    }).catch((e) => console.warn('SW register failed:', e));
+  });
 }
 </script>
 </body>
