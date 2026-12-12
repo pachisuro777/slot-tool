@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>狙い台予測分析ツール v2.22.1</title>
+<title>狙い台予測分析ツール v2.23.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -565,6 +565,11 @@
   }
   .bundle-row input[type="checkbox"] { width: auto; }
   .bundle-row.disabled { opacity: 0.45; }
+  .quota-mini-track {
+    height: 7px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 999px; overflow: hidden; margin-top: 6px;
+  }
+  .quota-mini-fill { height: 100%; background: var(--accent); transition: width 0.2s; }
 
   .toast {
     position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
@@ -624,7 +629,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析</h1>
-      <span class="ver-badge">v2.22.1</span>
+      <span class="ver-badge">v2.23.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small success" onclick="openLineShareModal('send')">LINE共有</button>
@@ -949,6 +954,7 @@
           <tbody id="baseDailyBody"></tbody>
         </table>
       </div>
+      <div id="baseDailyMoreWrap"></div>
     </div>
   </section>
 
@@ -1063,6 +1069,7 @@
           <tbody id="unfiredBody"></tbody>
         </table>
       </div>
+      <div id="unfiredMoreWrap"></div>
     </div>
   </section>
 
@@ -1101,7 +1108,7 @@
 </div>
 
 <footer>
-  <div>狙い台予測分析ツール v2.22.1</div>
+  <div>狙い台予測分析ツール v2.23.0</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1605,6 +1612,28 @@
     </div>
 
     <div style="margin-top:14px;padding-top:10px;border-top:1px solid var(--border);">
+      <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:4px;">古いデータの整理（長期運用・容量節約）</div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">指定日より前のレコードをアーカイブJSONへ自動退避してから一括削除します（実行前にUndoも自動保存）。</div>
+      <div class="form-grid" style="margin-bottom:6px;">
+        <div class="field">
+          <label>この日付より前を削除（当日含まず）</label>
+          <input type="date" id="pruneCutoffDate" min="2000-01-01" max="2099-12-31" onchange="updatePrunePreview()">
+        </div>
+        <div class="field">
+          <label>対象範囲</label>
+          <select id="pruneScopeSelect" onchange="updatePrunePreview()">
+            <option value="all">すべての店舗</option>
+            <option value="current">現在選択中の店舗のみ</option>
+          </select>
+        </div>
+      </div>
+      <div id="prunePreviewText" style="font-size:11px;color:var(--muted);margin-bottom:6px;">対象: 0件</div>
+      <div class="btn-row" style="margin-top:0;">
+        <button type="button" id="pruneExecBtn" style="background:#b45309;border-color:var(--amber);color:#fff;" onclick="executeArchiveAndPruneOldRecords()" disabled>退避JSONを保存して削除</button>
+      </div>
+    </div>
+
+    <div style="margin-top:14px;padding-top:10px;border-top:1px solid var(--border);">
       <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px;">検証用サンプル・初期化</div>
       <div class="btn-row" style="margin-top:0;">
         <button type="button" onclick="loadSampleData(true)">検証用サンプルを投入</button>
@@ -1700,6 +1729,8 @@ let state = {
 
 let currentTab = 'input';
 let analysisPeriod = 'all';
+let baseDailyLimit = 30;
+let unfiredLimit = 30;
 let specialDayOnly = false;
 let baseScope = 'machine';
 let showBaseAllMachines = false;
@@ -1767,6 +1798,24 @@ function addDays(dateStr, delta) {
   const parts = String(dateStr || todayStr()).split('-').map(Number);
   const d = new Date(parts[0], (parts[1] || 1) - 1, (parts[2] || 1) + delta);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function hasMultiYearDates(dates) {
+  if (!Array.isArray(dates) || dates.length < 2) return false;
+  let firstY = '';
+  for (let i = 0; i < dates.length; i++) {
+    const y = String(dates[i] || '').slice(0, 4);
+    if (!y) continue;
+    if (!firstY) firstY = y;
+    else if (y !== firstY) return true;
+  }
+  return false;
+}
+
+function fmtShortDate(dateStr, multiYear) {
+  const s = String(dateStr || '');
+  if (s.length < 10) return s;
+  return multiYear ? `${s.slice(2, 4)}/${s.slice(5, 7)}/${s.slice(8, 10)}` : s.slice(5);
 }
 
 function fmtSign(n, unit = '') {
@@ -2232,20 +2281,43 @@ function getReliabilityMeta(n) {
   return { label: '信頼:低', cls: 'rel-low' };
 }
 
+function calcTotalAppStorageUsage() {
+  const limitBytes = 5 * 1024 * 1024;
+  let totalBytes = 0;
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k) continue;
+      const match = IS_TEST_ENV ? k.startsWith('test_neraidai_') : k.startsWith('neraidai_');
+      if (!match) continue;
+      const v = localStorage.getItem(k);
+      if (v) totalBytes += new Blob([v]).size;
+    }
+  } catch (e) {}
+  return { totalBytes, limitBytes, pct: Math.min(100, (totalBytes / limitBytes) * 100) };
+}
+
 function renderBackupAlert() {
   const area = document.getElementById('backupAlertArea');
   if (!area) return;
+  const alerts = [];
+  const usage = calcTotalAppStorageUsage();
+  if (usage.pct >= 70) {
+    alerts.push(`<div class="alert danger" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+      <span><strong>端末保存容量の警告 (${usage.pct.toFixed(0)}%):</strong> ブラウザ保存上限（目安5MB）に近づいています。「データ管理 → 古いデータの整理」で退避削除を推奨します。</span>
+      <button type="button" class="small primary" onclick="openDataModal()">データ管理を開く</button>
+    </div>`);
+  }
   const changes = Number(state.backupMeta && state.backupMeta.changes) || 0;
   const lastAt = state.backupMeta && state.backupMeta.lastExportAt;
   const daysSince = lastAt ? Math.floor((Date.now() - lastAt) / 86400000) : null;
   if (state.records.length >= 20 && (changes >= 30 || (daysSince !== null && daysSince >= 14) || (!lastAt && changes >= 15))) {
-    area.innerHTML = `<div class="alert warn" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+    alerts.push(`<div class="alert warn" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
       <span><strong>バックアップ推奨:</strong> 未バックアップの変更が蓄積しています（${changes}件）。</span>
       <button type="button" class="small primary" onclick="exportFullBundle()">一括バックアップ保存</button>
-    </div>`;
-  } else {
-    area.innerHTML = '';
+    </div>`);
   }
+  area.innerHTML = alerts.join('');
 }
 
 function getCurrentStoreId() {
@@ -2313,6 +2385,8 @@ function onStoreOrMachineChange(skipEditConfirm) {
   state.lastMachineId = getCurrentMachineId();
   lastAddedUnit = null;
   suppressNextUnitOnce = true;
+  baseDailyLimit = 30;
+  unfiredLimit = 30;
   saveState(false);
   updateMachineTriggerUI();
   syncManualOrderForContext();
@@ -3325,12 +3399,16 @@ function switchTab(tabId) {
 
 function setAnalysisPeriod(p) {
   analysisPeriod = p;
+  baseDailyLimit = 30;
+  unfiredLimit = 30;
   document.querySelectorAll('.period-btn').forEach(b => b.classList.toggle('active', b.dataset.p === p));
   refreshAllViews();
 }
 
 function toggleSpecialDayOnly() {
   specialDayOnly = !specialDayOnly;
+  baseDailyLimit = 30;
+  unfiredLimit = 30;
   const btn = document.getElementById('specialOnlyBtn');
   if (btn) {
     btn.classList.toggle('active', specialDayOnly);
@@ -3374,7 +3452,8 @@ function updatePeriodInfoBar() {
   if (dates.length === 0) {
     el.textContent = `対象: 0件${spTag}`;
   } else {
-    el.textContent = `${dates[0].slice(5)}〜${dates[dates.length - 1].slice(5)} (${dates.length}日 / ${recs.length}台)${spTag}`;
+    const multiY = hasMultiYearDates(dates);
+    el.textContent = `${fmtShortDate(dates[0], multiY)}〜${fmtShortDate(dates[dates.length - 1], multiY)} (${dates.length}日 / ${recs.length}台)${spTag}`;
   }
 }
 
@@ -3530,8 +3609,9 @@ function renderRecentDateChips() {
     wrap.innerHTML = '';
     return;
   }
+  const multiY = hasMultiYearDates(dates);
   wrap.innerHTML = '<span style="font-size:10px;color:var(--muted);font-weight:700;">登録済:</span>' +
-    dates.map(dt => `<button type="button" class="quick-chip ${dt === curDate ? 'active' : ''}" onclick="selectInputDate('${dt}')">${dt.slice(5)} (${map[dt]}台)</button>`).join('');
+    dates.map(dt => `<button type="button" class="quick-chip ${dt === curDate ? 'active' : ''}" onclick="selectInputDate('${dt}')">${fmtShortDate(dt, multiY)} (${map[dt]}台)</button>`).join('');
 }
 
 function selectInputDate(dt) {
@@ -4812,6 +4892,7 @@ function renderJugglerBaseCard(recs, m) {
   `;
 
   const days = Object.values(byDate).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10);
+  const juggMultiY = hasMultiYearDates(days.map(x => x.date));
   document.getElementById('jugglerBaseBody').innerHTML = days.map(d => {
     const comb = (d.b + d.r) > 0 ? d.g / (d.b + d.r) : Infinity;
     const regP = d.r > 0 ? d.g / d.r : Infinity;
@@ -4822,7 +4903,7 @@ function renderJugglerBaseCard(recs, m) {
       baseCell = `<strong class="${cls}">設定${base.toFixed(1)}</strong>`;
     }
     return `<tr>
-      <td><strong>${d.date.slice(5)}</strong></td>
+      <td><strong>${fmtShortDate(d.date, juggMultiY)}</strong></td>
       <td>${DAY_TYPE_LABELS[d.dayType] || d.dayType}</td>
       <td>${d.cnt}台</td>
       <td>${d.g.toLocaleString()}</td>
@@ -5070,9 +5151,11 @@ function renderBaseTab() {
   const dailyBody = document.getElementById('baseDailyBody');
   const isMachAT = m && m.ruleType === 'diff';
 
+  const moreDailyWrap = document.getElementById('baseDailyMoreWrap');
   if (machRecs.length === 0) {
     sumBoxes.innerHTML = '';
     dailyBody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:12px;">データなし</td></tr>';
+    if (moreDailyWrap) moreDailyWrap.innerHTML = '';
     return;
   }
 
@@ -5107,7 +5190,10 @@ function renderBaseTab() {
     if (!byDate[r.date]) byDate[r.date] = { date: r.date, dayType: r.dayType, list: [] };
     byDate[r.date].list.push(r);
   });
-  dailyBody.innerHTML = Object.values(byDate).sort((a, b) => b.date.localeCompare(a.date)).map(d => {
+  const allDays = Object.values(byDate).sort((a, b) => b.date.localeCompare(a.date));
+  const dailyMultiY = hasMultiYearDates(allDays.map(x => x.date));
+  const visDays = allDays.slice(0, baseDailyLimit);
+  dailyBody.innerHTML = visDays.map(d => {
     const g = d.list.reduce((s, r) => s + r.games, 0);
     const b = d.list.reduce((s, r) => s + r.big, 0);
     const rg = d.list.reduce((s, r) => s + r.reg, 0);
@@ -5129,7 +5215,7 @@ function renderBaseTab() {
       ? `<span class="badge special">${DAY_TYPE_LABELS[d.dayType]}</span>`
       : `${DAY_TYPE_LABELS[d.dayType] || d.dayType}`;
     return `<tr>
-      <td><strong>${d.date.slice(5)}</strong></td>
+      <td><strong>${fmtShortDate(d.date, dailyMultiY)}</strong></td>
       <td>${dtBadge}</td>
       <td>${d.list.length}台</td>
       <td>${Math.round(g / d.list.length).toLocaleString()}</td>
@@ -5138,6 +5224,17 @@ function renderBaseTab() {
       <td>${vCnt > 0 ? (hCnt / vCnt * 100).toFixed(0) + '% (' + hCnt + '/' + vCnt + ')' : '-'}</td>
     </tr>`;
   }).join('');
+  if (moreDailyWrap) {
+    const rem = allDays.length - visDays.length;
+    moreDailyWrap.innerHTML = rem > 0
+      ? `<div style="text-align:center;margin-top:8px;"><button type="button" class="small" onclick="showMoreBaseDays()">さらに過去を表示（＋30日 ／ 残り${rem}日）</button></div>`
+      : '';
+  }
+}
+
+function showMoreBaseDays() {
+  baseDailyLimit += 30;
+  renderBaseTab();
 }
 
 // === タブ3：傾向分析（前日遷移・並び検出・位置別・末尾ヒートマップ＆表・直近推移マップ・不発台） ===
@@ -5257,6 +5354,8 @@ function renderTrendTab() {
     tailBody.innerHTML = `<tr><td colspan="${posTailCols}" style="text-align:center;color:var(--muted);padding:12px;">データなし</td></tr>`;
     matWrap.innerHTML = '<div style="text-align:center;color:var(--muted);padding:12px;font-size:12px;">データなし</div>';
     unfBody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:12px;">データなし</td></tr>';
+    const ufMoreEmpty = document.getElementById('unfiredMoreWrap');
+    if (ufMoreEmpty) ufMoreEmpty.innerHTML = '';
     return;
   }
 
@@ -5432,8 +5531,9 @@ function renderTrendTab() {
   const unitsSorted = [...new Set(recs.map(r => r.unit))].sort((a, b) => a - b);
   const evLookup = {};
   recs.forEach(r => { evLookup[`${r.unit}_${r.date}`] = evalRecord(r, m); });
+  const matMultiY = hasMultiYearDates(dates10);
   let matHtml = '<table><thead><tr><th>台番</th>';
-  dates10.forEach(d => { matHtml += `<th style="text-align:center;">${d.slice(5)}</th>`; });
+  dates10.forEach(d => { matHtml += `<th style="text-align:center;">${fmtShortDate(d, matMultiY)}</th>`; });
   matHtml += '</tr></thead><tbody>';
   unitsSorted.forEach(u => {
     matHtml += `<tr><td><strong>#${u}</strong></td>`;
@@ -5451,10 +5551,14 @@ function renderTrendTab() {
 
   // 6. 不発高挙動台
   const unfiredList = recs.filter(r => evalRecord(r, m).unfired).sort((a, b) => b.date.localeCompare(a.date) || a.unit - b.unit);
+  const ufMoreWrap = document.getElementById('unfiredMoreWrap');
   if (unfiredList.length === 0) {
     unfBody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:12px;">該当する不発台はありません</td></tr>';
+    if (ufMoreWrap) ufMoreWrap.innerHTML = '';
   } else {
-    unfBody.innerHTML = unfiredList.map(r => {
+    const ufMultiY = hasMultiYearDates(unfiredList.map(r => r.date));
+    const visUf = unfiredList.slice(0, unfiredLimit);
+    unfBody.innerHTML = visUf.map(r => {
       const keyProb = isAT
         ? (r.big > 0 ? `1/${(r.games / r.big).toFixed(1)}` : '-')
         : (r.reg > 0 ? `1/${(r.games / r.reg).toFixed(1)}` : '-');
@@ -5465,7 +5569,7 @@ function renderTrendTab() {
         nxtHtml = `<span class="badge ${nev.status}">${nev.label}</span> <span class="${signClass(nxt.diff)}">${fmtSign(nxt.diff)}</span>`;
       }
       return `<tr>
-        <td>${r.date.slice(5)}</td>
+        <td>${fmtShortDate(r.date, ufMultiY)}</td>
         <td><strong>#${r.unit}</strong></td>
         <td>${r.games.toLocaleString()}</td>
         <td>${keyProb}</td>
@@ -5473,7 +5577,18 @@ function renderTrendTab() {
         <td>${nxtHtml}</td>
       </tr>`;
     }).join('');
+    if (ufMoreWrap) {
+      const rem = unfiredList.length - visUf.length;
+      ufMoreWrap.innerHTML = rem > 0
+        ? `<div style="text-align:center;margin-top:8px;"><button type="button" class="small" onclick="showMoreUnfired()">さらに過去を表示（＋30件 ／ 残り${rem}件）</button></div>`
+        : '';
+    }
   }
+}
+
+function showMoreUnfired() {
+  unfiredLimit += 30;
+  renderTrendTab();
 }
 
 // === タブ4：狙い台予測 ===
@@ -5812,12 +5927,87 @@ function openDataModal() {
   const logCnt = logData && Array.isArray(logData.logs) ? logData.logs.length : 0;
   const custCnt = customData && typeof customData === 'object' ? Object.keys(customData).length : 0;
 
+  const usage = calcTotalAppStorageUsage();
+  const totKb = (usage.totalBytes / 1024).toFixed(1);
+  const barCol = usage.pct >= 70 ? '#ef4444' : (usage.pct >= 45 ? '#f59e0b' : '#38bdf8');
+  const capWarn = usage.pct >= 70 ? ' <strong style="color:#f87171;">※容量逼迫注意</strong>' : '';
   document.getElementById('storageInfoBox').innerHTML =
     `狙い台予測: <strong>${state.stores.length}店舗</strong> ／ <strong>${state.records.length}件</strong>（${kb} KB）<br>` +
-    `他ツール保持中: 実戦収支 <strong>${logCnt}件</strong> ／ カスタム機種 <strong>${custCnt}件</strong>`;
+    `他ツール保持中: 実戦収支 <strong>${logCnt}件</strong> ／ カスタム機種 <strong>${custCnt}件</strong><br>` +
+    `端末合計使用量: <strong>${totKb} KB</strong> / 目安 5,120 KB (<strong>${usage.pct.toFixed(1)}%</strong>)${capWarn}` +
+    `<div class="quota-mini-track"><div class="quota-mini-fill" style="width:${Math.max(1, usage.pct).toFixed(1)}%;background:${barCol};"></div></div>`;
+  const cutEl = document.getElementById('pruneCutoffDate');
+  if (cutEl && !cutEl.value) cutEl.value = addDays(todayStr(), -365);
+  updatePrunePreview();
   cancelFullBundleRestore();
   renderPredUndoBox();
   document.getElementById('dataModal').classList.add('open');
+}
+
+function getPruneTargets() {
+  const cut = (document.getElementById('pruneCutoffDate')?.value || '').trim();
+  const scope = document.getElementById('pruneScopeSelect')?.value || 'all';
+  if (!isValidRealDateStr(cut)) return { cut: '', scope, targets: [] };
+  const sid = getCurrentStoreId();
+  const targets = state.records.filter(r => r.date < cut && (scope === 'all' || r.storeId === sid));
+  return { cut, scope, targets };
+}
+
+function updatePrunePreview() {
+  const el = document.getElementById('prunePreviewText');
+  const btn = document.getElementById('pruneExecBtn');
+  if (!el || !btn) return;
+  const { cut, scope, targets } = getPruneTargets();
+  if (!cut) {
+    el.textContent = '基準日を指定してください。';
+    btn.disabled = true;
+    return;
+  }
+  if (targets.length === 0) {
+    el.textContent = `${cut} より前の対象レコードはありません（0件）。`;
+    btn.disabled = true;
+    return;
+  }
+  const kb = (new Blob([JSON.stringify(targets)]).size / 1024).toFixed(1);
+  const scopeTxt = scope === 'current' ? `「${getCurrentStore().name}」の ` : '全店舗の ';
+  el.innerHTML = `${scopeTxt}${escapeHtml(cut)} より前: <strong style="color:#fbbf24;">${targets.length.toLocaleString()}件</strong>（約${kb} KB削減見込み）`;
+  btn.disabled = false;
+}
+
+function executeArchiveAndPruneOldRecords() {
+  const { cut, scope, targets } = getPruneTargets();
+  if (!cut || targets.length === 0) return;
+  const scopeLabel = scope === 'current' ? `店舗「${getCurrentStore().name}」の ` : '全店舗の ';
+  if (!confirm(`${scopeLabel}${cut} より前のレコード ${targets.length.toLocaleString()}件 を整理します。
+先に復元用アーカイブJSONをダウンロードした上で削除を実行しますか？（直前状態はUndoにも自動退避されます）`)) return;
+
+  saveUndoSnapshot(`古いデータ整理(${cut}以前 ${targets.length}件)`);
+  if (editingRecordId) cancelEditRecord();
+
+  const targetIdSet = new Set(targets.map(r => r.id));
+  const usedStoreIds = new Set(targets.map(r => r.storeId));
+  const usedMachIds = new Set(targets.map(r => r.machineId));
+  const archivePayload = {
+    archivedAt: new Date().toISOString(),
+    pruneCutoffDate: cut,
+    stores: state.stores.filter(s => usedStoreIds.has(s.id)),
+    machines: state.machines.filter(m => usedMachIds.has(m.id)),
+    records: targets
+  };
+
+  const blob = new Blob([JSON.stringify(archivePayload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${IS_TEST_ENV ? 'test_' : ''}neraidai_archive_before_${cut}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+
+  state.records = state.records.filter(r => !targetIdSet.has(r.id));
+  saveState(true);
+  openDataModal();
+  refreshAllViews();
+  showToast(`アーカイブJSONを保存し、${targets.length.toLocaleString()}件を削除しました`);
 }
 function closeDataModal() {
   cancelFullBundleRestore();
@@ -5983,7 +6173,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.22.1',
+    version: '2.23.0',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
@@ -6321,11 +6511,16 @@ function refreshAllViews() {
   updateMachineTriggerUI();
   updateInputLabels();
   updatePeriodInfoBar();
-  renderRecentDateChips();
-  renderDayRecords();
-  renderBaseTab();
-  renderTrendTab();
-  renderPredictTab();
+  if (currentTab === 'input') {
+    renderRecentDateChips();
+    renderDayRecords();
+  } else if (currentTab === 'base') {
+    renderBaseTab();
+  } else if (currentTab === 'trend') {
+    renderTrendTab();
+  } else if (currentTab === 'predict') {
+    renderPredictTab();
+  }
 }
 
 if (!DEFAULT_MACHINES_LIST.length) {
@@ -6479,6 +6674,28 @@ window.addEventListener('storage', (e) => {
   if (e && e.key === STORAGE_KEY) {
     showCrossTabSyncBanner();
   }
+});
+
+function isManualFormDirty() {
+  if (editingRecordId) return true;
+  const checkIds = ['inGames', 'inBig', 'inReg', 'inDiff', 'inMemo'];
+  return checkIds.some(id => {
+    const el = document.getElementById(id);
+    return !!(el && (el.value.trim() !== '' || (el.validity && el.validity.badInput)));
+  });
+}
+window.addEventListener('beforeunload', (e) => {
+  if (!isManualFormDirty()) return;
+  e.preventDefault();
+  e.returnValue = '';
+});
+document.querySelectorAll('.global-nav a, .help-link').forEach(a => {
+  a.addEventListener('click', (e) => {
+    if (!isManualFormDirty()) return;
+    if (!confirm('入力・編集中の台データが保存されていません。このまま別画面へ移動しますか？')) {
+      e.preventDefault();
+    }
+  });
 });
 
 if ('serviceWorker' in navigator && !IS_TEST_ENV) {

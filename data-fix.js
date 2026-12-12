@@ -1,4 +1,4 @@
-/* data-fix.js v2.22.1 - 店舗名・機種名・カスタムタグ名の全ツール横断修正＆重複統合（整合性保護・両ツールUndo退避対応） */
+/* data-fix.js v2.23.0 - 店舗名・機種名・カスタムタグ名の全ツール横断修正＆重複統合（整合性保護・両ツールUndo退避対応） */
 (function (global) {
   'use strict';
 
@@ -798,6 +798,12 @@
           delete domains.log.medalBank[oldKey];
         }
       }
+      if (Array.isArray(domains.log.bankHistory)) {
+        const histNames = new Set(tgt.logTargetNames.concat(tgt.bankTargetKeys, [entry.name]));
+        domains.log.bankHistory.forEach(function (h) {
+          if (h && histNames.has(h.store)) h.store = newName;
+        });
+      }
       if (!domains.log.backupMeta) domains.log.backupMeta = { lastExportAt: null, changes: 0 };
       domains.log.backupMeta.changes = (Number(domains.log.backupMeta.changes) || 0) + 1;
       try { localStorage.setItem(domains.keys.log, JSON.stringify(domains.log)); touchedLog = true; } catch (e) { alert('収支データの保存に失敗: ' + e.message); return; }
@@ -1165,6 +1171,11 @@
       domains.log.logs.forEach(function (l) {
         if (l && l.store === srcE.name) l.store = dstE.name;
       });
+      if (Array.isArray(domains.log.bankHistory)) {
+        domains.log.bankHistory.forEach(function (h) {
+          if (h && h.store === srcE.name) h.store = dstE.name;
+        });
+      }
       if (p.srcBank && domains.log.medalBank) {
         if (p.bankBoth) {
           const dstEntry = domains.log.medalBank[dstE.name];

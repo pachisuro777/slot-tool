@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>実戦収支ログ管理ツール v2.22.1</title>
+<title>実戦収支ログ管理ツール v2.23.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -568,6 +568,22 @@
     background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
     padding: 9px 10px; margin-bottom: 10px; font-size: 12px; color: var(--muted);
   }
+  .quota-mini-track {
+    height: 7px; background: var(--card); border: 1px solid var(--border);
+    border-radius: 999px; overflow: hidden; margin-top: 6px;
+  }
+  .quota-mini-fill { height: 100%; background: var(--accent); transition: width 0.2s; }
+  .bank-hist-details {
+    margin-top: 10px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 10px;
+  }
+  .bank-hist-details > summary {
+    cursor: pointer; font-size: 11px; font-weight: 700; color: var(--muted);
+    list-style: none; display: flex; justify-content: space-between; align-items: center;
+  }
+  .bank-hist-details > summary::-webkit-details-marker { display: none; }
+  .bank-hist-details > summary::after { content: "▸"; font-size: 12px; }
+  .bank-hist-details[open] > summary::after { content: "▾"; color: var(--accent); }
   .chk-row {
     display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text);
     background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
@@ -667,7 +683,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>実戦収支ログ管理</h1>
-      <span class="ver-badge">v2.22.1</span>
+      <span class="ver-badge">v2.23.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small primary" onclick="openDataModal()">データ管理</button>
@@ -1006,6 +1022,7 @@
               <tbody id="medalBankBody"></tbody>
             </table>
           </div>
+          <div id="bankHistoryWrap"></div>
         </div>
       </div>
     </details>
@@ -1294,7 +1311,7 @@
 </div>
 
 <footer>
-  <div>実戦収支ログ管理ツール v2.22.1</div>
+  <div>実戦収支ログ管理ツール v2.23.0</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1578,6 +1595,7 @@ let logState = {
   lastRates: { lend: 46, exchange: 52, investType: 'cash', outType: 'cash' },
   logs: [],
   medalBank: {},
+  bankHistory: [],
   customTags: [],
   backupMeta: { lastExportAt: null, changes: 0 }
 };
@@ -1586,6 +1604,9 @@ let renderedTagList = [];
 let selectedTags = new Set();
 let importMode = 'merge';
 let sharedCache = null;
+let sharedIndex = null;
+let currentLogTab = 'input';
+let historyDayLimit = 30;
 let renderedBankStores = [];
 let recentStoreList = [];
 let mpCategory = 'all';
@@ -1901,6 +1922,46 @@ function sanitizeCustomTagList(raw) {
   return out;
 }
 
+const MAX_BANK_HISTORY = 50;
+
+function sanitizeBankHistory(raw) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  raw.forEach(h => {
+    if (out.length >= MAX_BANK_HISTORY || !h || typeof h !== 'object') return;
+    const store = String(h.store || '').trim().slice(0, 40);
+    if (!store || FORBIDDEN_KEYS.has(store)) return;
+    const type = ['cashout', 'adjust', 'init'].includes(h.type) ? h.type : 'adjust';
+    const delta = Math.round(Number(h.delta) || 0);
+    const balanceAfter = Math.min(1000000, Math.max(0, Math.round(Number(h.balanceAfter) || 0)));
+    const yen = (h.yen !== null && h.yen !== undefined && isFinite(Number(h.yen))) ? Math.round(Number(h.yen)) : null;
+    out.push({
+      date: isValidDateStr(h.date) ? h.date : todayStr(),
+      store,
+      type,
+      delta,
+      balanceAfter,
+      yen
+    });
+  });
+  return out;
+}
+
+function recordBankHistory(entry) {
+  if (!Array.isArray(logState.bankHistory)) logState.bankHistory = [];
+  logState.bankHistory.unshift({
+    date: todayStr(),
+    store: String(entry.store || '').trim().slice(0, 40),
+    type: entry.type || 'adjust',
+    delta: Math.round(Number(entry.delta) || 0),
+    balanceAfter: Math.min(1000000, Math.max(0, Math.round(Number(entry.balanceAfter) || 0))),
+    yen: (entry.yen !== null && entry.yen !== undefined && isFinite(Number(entry.yen))) ? Math.round(Number(entry.yen)) : null
+  });
+  if (logState.bankHistory.length > MAX_BANK_HISTORY) {
+    logState.bankHistory = logState.bankHistory.slice(0, MAX_BANK_HISTORY);
+  }
+}
+
 function normalizeLoadedLogState(parsed) {
   if (!parsed.lastRates) parsed.lastRates = { lend: 46, exchange: 52, investType: 'cash', outType: 'cash' };
   if (!parsed.lastRates.outType) parsed.lastRates.outType = 'cash';
@@ -1913,6 +1974,7 @@ function normalizeLoadedLogState(parsed) {
     cleanBank[cleanK] = normEntry;
   });
   parsed.medalBank = cleanBank;
+  parsed.bankHistory = sanitizeBankHistory(parsed.bankHistory);
   parsed.customTags = sanitizeCustomTagList(parsed.customTags);
   parsed.logs = Array.isArray(parsed.logs) ? parsed.logs.map(sanitizeLogObj).filter(Boolean) : [];
   if (!parsed.backupMeta) parsed.backupMeta = { lastExportAt: null, changes: 0 };
@@ -1993,6 +2055,34 @@ function restoreLogUndoSnapshot() {
   showToast(`直前の状態（ログ${logState.logs.length}件）へ復旧しました`);
 }
 
+function buildSharedIndex(parsed) {
+  const storeMap = {};
+  const storeNormMap = {};
+  (parsed.stores || []).forEach(s => {
+    if (s && s.id) {
+      storeMap[s.id] = s.name || '';
+      storeNormMap[s.id] = normStr(s.name || '');
+    }
+  });
+  const machMap = {};
+  const machNormMap = {};
+  (parsed.machines || []).forEach(m => {
+    if (m && m.id) {
+      machMap[m.id] = m;
+      machNormMap[m.id] = normStr(m.name || '');
+    }
+  });
+  const byDateUnit = new Map();
+  (parsed.records || []).forEach(r => {
+    if (!r || !r.date || r.unit === null || r.unit === undefined) return;
+    const key = r.date + '_' + Number(r.unit);
+    let arr = byDateUnit.get(key);
+    if (!arr) { arr = []; byDateUnit.set(key, arr); }
+    arr.push(r);
+  });
+  return { storeMap, storeNormMap, machMap, machNormMap, byDateUnit };
+}
+
 function loadSharedData() {
   try {
     const raw = localStorage.getItem(SHARED_STORAGE_KEY);
@@ -2000,11 +2090,13 @@ function loadSharedData() {
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.records)) {
         sharedCache = parsed;
+        sharedIndex = buildSharedIndex(parsed);
         return;
       }
     }
   } catch (e) {}
   sharedCache = null;
+  sharedIndex = null;
 }
 
 function evalSharedRecord(rec, machine) {
@@ -2047,27 +2139,22 @@ function normStr(s) {
 }
 
 function findClosingMatch(log) {
-  if (!sharedCache || log.unit === null || log.unit === undefined || log.unit === '') return null;
-  const unitNum = Number(log.unit);
-  const storeMap = {};
-  (sharedCache.stores || []).forEach(s => { storeMap[s.id] = s.name; });
-  const machMap = {};
-  (sharedCache.machines || []).forEach(m => { machMap[m.id] = m; });
-
-  const candidates = sharedCache.records.filter(r => r.date === log.date && Number(r.unit) === unitNum);
-  if (candidates.length === 0) return null;
+  if (!sharedIndex || log.unit === null || log.unit === undefined || log.unit === '') return null;
+  const candidates = sharedIndex.byDateUnit.get(log.date + '_' + Number(log.unit));
+  if (!candidates || candidates.length === 0) return null;
 
   const targetStore = normStr(log.store);
   const targetMach = normStr(log.machine);
+  const { storeMap, storeNormMap, machMap, machNormMap } = sharedIndex;
 
   let best = candidates.find(r => {
-    const sName = normStr(storeMap[r.storeId]);
-    const mName = normStr(machMap[r.machineId]?.name);
+    const sName = storeNormMap[r.storeId] || '';
+    const mName = machNormMap[r.machineId] || '';
     return sName === targetStore && (mName === targetMach || mName.includes(targetMach) || targetMach.includes(mName));
   });
   if (!best) {
     best = candidates.find(r => {
-      const mName = normStr(machMap[r.machineId]?.name);
+      const mName = machNormMap[r.machineId] || '';
       return mName === targetMach || mName.includes(targetMach) || targetMach.includes(mName);
     });
   }
@@ -2361,6 +2448,10 @@ function saveBankModal() {
   if (!logState.medalBank) logState.medalBank = {};
   const existingKey = findBankKeyByName(rawName);
   const finalKey = existingKey || rawName;
+  const prevEntry = existingKey ? logState.medalBank[existingKey] : null;
+  const prevBal = prevEntry ? (Number(prevEntry.balance) || 0) : 0;
+
+  saveLogUndoSnapshot(prevEntry ? `台帳手動修正(${finalKey})` : `台帳新規登録(${finalKey})`);
 
   logState.medalBank[finalKey] = {
     balance: bal,
@@ -2369,6 +2460,15 @@ function saveBankModal() {
     replayLimit: lim,
     updatedAt: todayStr()
   };
+  if (!prevEntry || bal !== prevBal) {
+    recordBankHistory({
+      store: finalKey,
+      type: prevEntry ? 'adjust' : 'init',
+      delta: prevEntry ? (bal - prevBal) : bal,
+      balanceAfter: bal,
+      yen: null
+    });
+  }
 
   saveLogState();
   populateDatalists();
@@ -2454,8 +2554,16 @@ function executeCashoutModal() {
   }
   const rate = Number(entry.exchangeRate) || 52;
   const yen = Math.round((take / rate) * 1000);
+  saveLogUndoSnapshot(`貯メダル換金(${cashoutTargetStore} ${take.toLocaleString()}枚)`);
   entry.balance = curBal - take;
   entry.updatedAt = todayStr();
+  recordBankHistory({
+    store: cashoutTargetStore,
+    type: 'cashout',
+    delta: -take,
+    balanceAfter: entry.balance,
+    yen
+  });
   saveLogState();
   updateLivePreview();
   refreshViews();
@@ -2517,8 +2625,35 @@ function renderMedalBankCard() {
       : `全${entries.length}店舗 合計 <strong style="color:var(--accent);">${totMedals.toLocaleString()}枚</strong>（換金目安 <span class="num-pos">約${totYen.toLocaleString()}円</span>）`;
   }
 
+  const renderHist = () => {
+    const hw = document.getElementById('bankHistoryWrap');
+    if (!hw) return;
+    const hist = Array.isArray(logState.bankHistory) ? logState.bankHistory : [];
+    if (hist.length === 0) { hw.innerHTML = ''; return; }
+    const typeLbl = { cashout: '換金', adjust: '手動修正', init: '初回登録' };
+    hw.innerHTML = `<details class="bank-hist-details">
+      <summary><span>換金・手動調整の履歴（直近${hist.length}件／最大${MAX_BANK_HISTORY}件）</span></summary>
+      <div class="table-wrap" style="margin-top:6px;">
+        <table>
+          <thead><tr><th>日付</th><th>店舗</th><th>種別</th><th>増減</th><th>後残高</th><th>換金目安</th></tr></thead>
+          <tbody>
+            ${hist.map(h => `<tr>
+              <td style="color:var(--muted);">${escapeHtml(h.date)}</td>
+              <td>${escapeHtml(h.store)}</td>
+              <td>${typeLbl[h.type] || '調整'}</td>
+              <td class="${signClass(h.delta)}">${fmtSign(h.delta, '枚')}</td>
+              <td>${(Number(h.balanceAfter) || 0).toLocaleString()}枚</td>
+              <td>${h.yen !== null ? '約' + h.yen.toLocaleString() + '円' : '-'}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </details>`;
+  };
+
   if (entries.length === 0) {
     tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:12px;">貯メダル台帳はまだ空です（実戦登録で「貯メダルする」を選ぶか、右上のボタンから登録できます）</td></tr>';
+    renderHist();
     return;
   }
 
@@ -2542,28 +2677,53 @@ function renderMedalBankCard() {
       </td>
     </tr>`;
   }).join('');
+  renderHist();
+}
+
+function calcTotalAppStorageUsage() {
+  const p = IS_TEST_ENV ? 'test_' : '';
+  const limitBytes = 5 * 1024 * 1024;
+  let totalBytes = 0;
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k) continue;
+      const match = IS_TEST_ENV ? k.startsWith('test_neraidai_') : k.startsWith('neraidai_');
+      if (!match) continue;
+      const v = localStorage.getItem(k);
+      if (v) totalBytes += new Blob([v]).size;
+    }
+  } catch (e) {}
+  return { totalBytes, limitBytes, pct: Math.min(100, (totalBytes / limitBytes) * 100) };
 }
 
 function renderBackupAlert() {
   const el = document.getElementById('backupAlertArea');
   if (!el) return;
-  if (logState.logs.length === 0) { el.innerHTML = ''; return; }
-  const meta = logState.backupMeta || { lastExportAt: null, changes: 0 };
-  const days = meta.lastExportAt ? Math.floor((Date.now() - meta.lastExportAt) / 86400000) : null;
-  const needByChanges = (meta.changes || 0) >= 10;
-  const needByDays = (days === null && logState.logs.length >= 10) || (days !== null && days >= 14);
-
-  if (needByChanges || needByDays) {
-    const reason = needByChanges
-      ? `未バックアップの実戦記録が ${meta.changes}件 あります`
-      : (days === null ? `実戦記録が ${logState.logs.length}件 ありますが未バックアップです` : `前回のバックアップから ${days}日 経過しています`);
-    el.innerHTML = `<div class="alert warn" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-      <span><strong>バックアップ推奨:</strong> ${reason}。</span>
+  const alerts = [];
+  const usage = calcTotalAppStorageUsage();
+  if (usage.pct >= 70) {
+    alerts.push(`<div class="alert danger" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+      <span><strong>端末保存容量の警告 (${usage.pct.toFixed(0)}%):</strong> ブラウザ保存上限（目安5MB）に近づいています。一括バックアップ後に古い予測データの整理を推奨します。</span>
       <button type="button" class="small primary" onclick="exportFullBundle()">一括バックアップ保存</button>
-    </div>`;
-  } else {
-    el.innerHTML = '';
+    </div>`);
   }
+  if (logState.logs.length > 0) {
+    const meta = logState.backupMeta || { lastExportAt: null, changes: 0 };
+    const days = meta.lastExportAt ? Math.floor((Date.now() - meta.lastExportAt) / 86400000) : null;
+    const needByChanges = (meta.changes || 0) >= 10;
+    const needByDays = (days === null && logState.logs.length >= 10) || (days !== null && days >= 14);
+    if (needByChanges || needByDays) {
+      const reason = needByChanges
+        ? `未バックアップの実戦記録が ${meta.changes}件 あります`
+        : (days === null ? `実戦記録が ${logState.logs.length}件 ありますが未バックアップです` : `前回のバックアップから ${days}日 経過しています`);
+      alerts.push(`<div class="alert warn" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <span><strong>バックアップ推奨:</strong> ${reason}。</span>
+        <button type="button" class="small primary" onclick="exportFullBundle()">一括バックアップ保存</button>
+      </div>`);
+    }
+  }
+  el.innerHTML = alerts.join('');
 }
 
 function populateDatalists() {
@@ -3653,9 +3813,10 @@ function loadSampleLogs(fromModal = false) {
 }
 
 function switchTab(tabId) {
+  currentLogTab = tabId;
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + tabId));
-  loadSharedData();
+  if (tabId === 'history' || tabId === 'extra' || tabId === 'stats') loadSharedData();
   refreshViews();
 }
 
@@ -3891,7 +4052,13 @@ function renderSingleLogCard(l) {
   </div>`;
 }
 
-function renderHistory() {
+function showMoreHistoryDays() {
+  historyDayLimit += 30;
+  renderHistory(true);
+}
+
+function renderHistory(keepLimit = false) {
+  if (!keepLimit) historyDayLimit = 30;
   populateMachineFilter();
   const period = document.getElementById('filterPeriod').value;
   const sFilter = document.getElementById('filterStore') ? document.getElementById('filterStore').value : '';
@@ -3933,7 +4100,13 @@ function renderHistory() {
     return;
   }
 
-  wrap.innerHTML = dayOrder.map(dt => {
+  const visibleDays = dayOrder.slice(0, historyDayLimit);
+  const remDays = dayOrder.length - visibleDays.length;
+  const moreHtml = remDays > 0
+    ? `<div style="text-align:center;margin-top:10px;"><button type="button" class="small" onclick="showMoreHistoryDays()">さらに過去の履歴を表示（＋30日 ／ 残り${remDays}日）</button></div>`
+    : '';
+
+  wrap.innerHTML = visibleDays.map(dt => {
     const g = dayMap[dt];
     const wd = getWeekdayLabel(dt);
     const wdTxt = wd ? ` (${wd})` : '';
@@ -3952,7 +4125,7 @@ function renderHistory() {
       </div>
       ${g.logs.map(renderSingleLogCard).join('')}
     </div>`;
-  }).join('');
+  }).join('') + moreHtml;
 }
 
 // === 3. 収支・期待値分析 ===
@@ -4334,9 +4507,23 @@ function renderDualLineChart(expLogs) {
   const xOf = (i) => padL + (i / n) * plotW;
   const yOf = (v) => padT + ((maxY - v) / (maxY - minY)) * plotH;
 
-  const pathActual = ptsActual.map((v, i) => `${i === 0 ? 'M' : 'L'}${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(' ');
-  const pathExp = ptsExp.map((v, i) => `${i === 0 ? 'M' : 'L'}${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(' ');
+  const drawIndices = [];
+  if (n <= 240) {
+    for (let i = 0; i <= n; i++) drawIndices.push(i);
+  } else {
+    const step = n / 240;
+    const seen = new Set();
+    for (let k = 0; k <= 240; k++) {
+      const idx = Math.min(n, Math.round(k * step));
+      if (!seen.has(idx)) { seen.add(idx); drawIndices.push(idx); }
+    }
+    if (drawIndices[drawIndices.length - 1] !== n) drawIndices.push(n);
+  }
+
+  const pathActual = drawIndices.map((idx, pos) => `${pos === 0 ? 'M' : 'L'}${xOf(idx).toFixed(1)},${yOf(ptsActual[idx]).toFixed(1)}`).join(' ');
+  const pathExp = drawIndices.map((idx, pos) => `${pos === 0 ? 'M' : 'L'}${xOf(idx).toFixed(1)},${yOf(ptsExp[idx]).toFixed(1)}`).join(' ');
   const zeroY = yOf(0).toFixed(1);
+  const circleIndices = n <= 40 ? drawIndices : [0, n];
 
   wrap.innerHTML = `
     <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">
@@ -4346,8 +4533,8 @@ function renderDualLineChart(expLogs) {
       <text x="${padL - 6}" y="${H - padB}" fill="#94a3b8" font-size="10" text-anchor="end">${fmtSign(minY + padY)}</text>
       <path d="${pathExp}" fill="none" stroke="#22c55e" stroke-width="2.4" stroke-linejoin="round"/>
       <path d="${pathActual}" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linejoin="round"/>
-      ${ptsActual.map((v, i) => `<circle cx="${xOf(i).toFixed(1)}" cy="${yOf(v).toFixed(1)}" r="3" fill="#38bdf8"/>`).join('')}
-      ${ptsExp.map((v, i) => `<circle cx="${xOf(i).toFixed(1)}" cy="${yOf(v).toFixed(1)}" r="2.5" fill="#22c55e"/>`).join('')}
+      ${circleIndices.map(i => `<circle cx="${xOf(i).toFixed(1)}" cy="${yOf(ptsActual[i]).toFixed(1)}" r="3" fill="#38bdf8"/>`).join('')}
+      ${circleIndices.map(i => `<circle cx="${xOf(i).toFixed(1)}" cy="${yOf(ptsExp[i]).toFixed(1)}" r="2.5" fill="#22c55e"/>`).join('')}
       <text x="${padL}" y="${H - 6}" fill="#94a3b8" font-size="10">開始</text>
       <text x="${W - padR}" y="${H - 6}" fill="#94a3b8" font-size="10" text-anchor="end">${n}戦目</text>
     </svg>
@@ -5001,9 +5188,9 @@ function fallbackCopy(text) {
 function refreshViews() {
   renderBackupAlert();
   renderQuickChips();
-  renderHistory();
-  renderStats();
-  renderExtraTab();
+  if (currentLogTab === 'history') renderHistory();
+  else if (currentLogTab === 'stats') renderStats();
+  else if (currentLogTab === 'extra') renderExtraTab();
 }
 
 function clearHandoffBanner() {
@@ -5074,9 +5261,15 @@ function openDataModal() {
   const predCnt = predData && Array.isArray(predData.records) ? predData.records.length : 0;
   const custCnt = customData && typeof customData === 'object' ? Object.keys(customData).length : 0;
 
+  const usage = calcTotalAppStorageUsage();
+  const totKb = (usage.totalBytes / 1024).toFixed(1);
+  const barCol = usage.pct >= 70 ? '#ef4444' : (usage.pct >= 45 ? '#f59e0b' : '#38bdf8');
+  const capWarn = usage.pct >= 70 ? ' <strong style="color:#f87171;">※容量逼迫注意</strong>' : '';
   document.getElementById('storageInfoBox').innerHTML =
     `実戦収支: <strong>${logState.logs.length}件</strong> ／ 貯メダル台帳: <strong>${bankCnt}店舗</strong>（${kb} KB）<br>` +
-    `他ツール保持中: 狙い台予測 <strong>${predCnt}件</strong> ／ カスタム機種 <strong>${custCnt}件</strong>`;
+    `他ツール保持中: 狙い台予測 <strong>${predCnt}件</strong> ／ カスタム機種 <strong>${custCnt}件</strong><br>` +
+    `端末合計使用量: <strong>${totKb} KB</strong> / 目安 5,120 KB (<strong>${usage.pct.toFixed(1)}%</strong>)${capWarn}` +
+    `<div class="quota-mini-track"><div class="quota-mini-fill" style="width:${Math.max(1, usage.pct).toFixed(1)}%;background:${barCol};"></div></div>`;
   cancelFullBundleRestore();
   renderLogUndoBox();
   document.getElementById('dataModal').classList.add('open');
@@ -5285,7 +5478,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.22.1',
+    version: '2.23.0',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
@@ -5573,6 +5766,7 @@ function clearAllLogs() {
     lastRates: { lend: 46, exchange: 52, investType: 'cash', outType: 'cash' },
     logs: [],
     medalBank: {},
+    bankHistory: [],
     customTags: [],
     backupMeta: { lastExportAt: null, changes: 0 }
   };
@@ -5726,6 +5920,28 @@ window.addEventListener('storage', (e) => {
   if (e && e.key === LOG_STORAGE_KEY) {
     showCrossTabSyncBanner();
   }
+});
+
+function isLogFormDirty() {
+  if (document.getElementById('editId')?.value) return true;
+  const checkIds = ['inMedalsIn', 'inMedalsOut', 'inCashK', 'inMyGames', 'inHours', 'inExpPayout', 'inP4Plus', 'inMyBig', 'inMyReg', 'inMemo'];
+  return checkIds.some(id => {
+    const el = document.getElementById(id);
+    return !!(el && (el.value.trim() !== '' || (el.validity && el.validity.badInput)));
+  });
+}
+window.addEventListener('beforeunload', (e) => {
+  if (!isLogFormDirty()) return;
+  e.preventDefault();
+  e.returnValue = '';
+});
+document.querySelectorAll('.global-nav a, .help-link').forEach(a => {
+  a.addEventListener('click', (e) => {
+    if (!isLogFormDirty()) return;
+    if (!confirm('入力・編集中の実戦ログが保存されていません。このまま別画面へ移動しますか？')) {
+      e.preventDefault();
+    }
+  });
 });
 
 if ('serviceWorker' in navigator && !IS_TEST_ENV) {

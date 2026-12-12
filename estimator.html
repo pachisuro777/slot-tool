@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>設定期待度分析ツール v2.22.1</title>
+<title>設定期待度分析ツール v2.23.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -1007,7 +1007,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>設定期待度分析</h1>
-      <span class="ver-badge">v2.22.1</span>
+      <span class="ver-badge">v2.23.0</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="openOcrEstModal()">📷写真判別</button>
@@ -1032,6 +1032,7 @@
   </div>
 
   <div id="syncAlertBanner"></div>
+  <div id="storageWarnBanner"></div>
   <div id="handoffBanner"></div>
   <div id="machineStatusBanner"></div>
 
@@ -1400,7 +1401,7 @@
 </div>
 
 <footer>
-  <div>設定期待度分析ツール v2.22.1</div>
+  <div>設定期待度分析ツール v2.23.0</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -2821,7 +2822,32 @@ function saveDraft() {
     if (localStorage.getItem(EST_STORAGE_KEY) !== serialized) {
       localStorage.setItem(EST_STORAGE_KEY, serialized);
     }
+  } catch (e) {
+    renderStorageQuotaBanner(true);
+  }
+}
+
+function renderStorageQuotaBanner(forceQuotaErr = false) {
+  const el = document.getElementById('storageWarnBanner');
+  if (!el) return;
+  const limitBytes = 5 * 1024 * 1024;
+  let totalBytes = 0;
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k) continue;
+      const match = IS_TEST_ENV ? k.startsWith('test_neraidai_') : k.startsWith('neraidai_');
+      if (!match) continue;
+      const v = localStorage.getItem(k);
+      if (v) totalBytes += new Blob([v]).size;
+    }
   } catch (e) {}
+  const pct = Math.min(100, (totalBytes / limitBytes) * 100);
+  if (forceQuotaErr || pct >= 70) {
+    el.innerHTML = `<div class="alert danger"><strong>端末保存容量の警告 (${pct.toFixed(0)}%):</strong> ブラウザ保存上限（目安5MB）に近づいています。狙い台予測の「データ管理 → 古いデータの整理」で退避削除を推奨します。</div>`;
+  } else {
+    el.innerHTML = '';
+  }
 }
 
 function forceDetailModeForHandoffIfNeeded(hasDetailData) {
@@ -6885,7 +6911,7 @@ function renderStatusShareCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v2.22.1 ｜ ベイズ推定による設定期待度', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v2.23.0 ｜ ベイズ推定による設定期待度', 38, H - 28);
 }
 
 function openShareStatusModal() {
@@ -7560,6 +7586,7 @@ if (window.SlotDataFix && typeof window.SlotDataFix.init === 'function') {
     showToast
   });
 }
+renderStorageQuotaBanner(false);
 renderMachineUI();
 syncAtSimInputsFromState();
 recalc(currentUiMode === 'detail');
@@ -7611,6 +7638,17 @@ window.addEventListener('storage', (e) => {
   if (e && (e.key === EST_STORAGE_KEY || e.key === CUSTOM_MACHINES_KEY)) {
     showCrossTabSyncBanner();
   }
+});
+
+function isCustomModalDirty() {
+  const modal = document.getElementById('customModal');
+  if (!modal || !modal.classList.contains('open')) return false;
+  return !!(document.getElementById('cmName')?.value?.trim());
+}
+window.addEventListener('beforeunload', (e) => {
+  if (!isCustomModalDirty()) return;
+  e.preventDefault();
+  e.returnValue = '';
 });
 
 if ('serviceWorker' in navigator && !IS_TEST_ENV) {
