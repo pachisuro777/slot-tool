@@ -5,25 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>狙い台予測分析ツール v2.27.1</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0b1120">
+<meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
   @view-transition { navigation: auto; }
   :root {
-    --bg: #0f172a;
-    --card: #1e293b;
-    --card-alt: #263348;
-    --border: #334155;
+    --bg: #0b111e;
+    --card: #162032;
+    --card-alt: #212e45;
+    --border: #2e3d56;
     --text: #f1f5f9;
     --muted: #94a3b8;
     --accent: #38bdf8;
-    --accent-dark: #0284c7;
-    --green: #22c55e;
-    --green-bg: rgba(34, 197, 94, 0.16);
+    --accent-dark: #0369a1;
+    --green: #10b981;
+    --green-dark: #047857;
+    --green-bg: rgba(16, 185, 129, 0.14);
     --amber: #f59e0b;
-    --amber-bg: rgba(245, 158, 11, 0.16);
+    --amber-dark: #b45309;
+    --amber-bg: rgba(245, 158, 11, 0.15);
     --red: #ef4444;
-    --red-bg: rgba(239, 68, 68, 0.16);
+    --red-dark: #991b1b;
+    --red-bg: rgba(239, 68, 68, 0.14);
     --radius: 10px;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -35,7 +38,7 @@
     padding-bottom: 44px;
   }
   header {
-    background: #0b1120; border-bottom: 1px solid var(--border);
+    background: #070c16; border-bottom: 1px solid var(--border);
     padding: 9px 12px; position: sticky; top: 0; z-index: 60;
   }
   .header-top {
@@ -64,8 +67,8 @@
   .help-link {
     font-size: 11px; font-weight: 600; padding: 5px 8px;
     border-radius: 8px; text-decoration: none;
-    background: var(--card-alt); color: var(--accent);
-    border: 1px solid rgba(56, 189, 248, 0.45); white-space: nowrap;
+    background: var(--card-alt); color: #cbd5e1;
+    border: 1px solid var(--border); white-space: nowrap;
   }
   .help-link:active { opacity: 0.75; }
 
@@ -76,33 +79,35 @@
   .gnav-item {
     padding: 11px 6px; font-size: 13px; font-weight: 800; text-align: center;
     letter-spacing: 0.03em; border-radius: 9px; text-decoration: none;
-    background: linear-gradient(180deg, #2b3a52 0%, #1e293b 100%);
+    background: linear-gradient(180deg, #1f2b40 0%, #162032 100%);
     color: #cbd5e1;
-    border: 1px solid #475569;
+    border: 1px solid #334563;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.28);
     display: flex; align-items: center; justify-content: center;
     transition: transform 0.1s, opacity 0.15s;
   }
   .gnav-item:active { transform: translateY(1px); opacity: 0.85; }
   .gnav-item.active {
-    background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%);
+    background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%);
     color: #ffffff;
-    border-color: #7dd3fc;
-    box-shadow: 0 3px 12px rgba(14, 165, 233, 0.45);
+    border-color: #38bdf8;
+    box-shadow: 0 2px 10px rgba(2, 132, 199, 0.35);
   }
 
   button, .file-btn {
     font-family: inherit; font-size: 12px; font-weight: 600;
     border: 1px solid var(--border); border-radius: 8px;
     padding: 6px 9px; cursor: pointer;
-    background: var(--card-alt); color: var(--text);
+    background: var(--card-alt); color: #e2e8f0;
     display: inline-flex; align-items: center; justify-content: center;
     white-space: nowrap;
   }
   button:active, .file-btn:active { opacity: 0.75; }
-  button.primary, .file-btn.primary { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
-  button.success { background: #15803d; border-color: var(--green); color: #fff; }
-  button.danger { background: #991b1b; border-color: var(--red); color: #fff; }
+  button.primary, .file-btn.primary { background: var(--accent-dark); border-color: rgba(56, 189, 248, 0.65); color: #fff; }
+  button.primary-soft, .file-btn.primary-soft { background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.50); color: #7dd3fc; }
+  button.success { background: var(--green-dark); border-color: rgba(16, 185, 129, 0.70); color: #fff; }
+  button.warn { background: var(--amber-dark); border-color: rgba(245, 158, 11, 0.70); color: #fff; }
+  button.danger { background: var(--red-dark); border-color: rgba(239, 68, 68, 0.65); color: #fff; }
   button.small { padding: 4px 8px; font-size: 11px; }
   button:disabled { opacity: 0.45; cursor: not-allowed; }
   input[type="file"] { display: none; }
@@ -127,8 +132,8 @@
   }
   .info-search-btn {
     padding: 3px 8px; font-size: 11px; font-weight: 700; border-radius: 6px;
-    background: rgba(34, 197, 94, 0.14); border: 1px solid rgba(34, 197, 94, 0.45);
-    color: #4ade80; text-decoration: none; display: inline-flex; align-items: center; gap: 3px;
+    background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.48);
+    color: #7dd3fc; text-decoration: none; display: inline-flex; align-items: center; gap: 3px;
   }
   .info-search-btn:active { opacity: 0.75; }
 
@@ -293,10 +298,14 @@
   .inline-chk input[type="checkbox"] { width: 15px; height: 15px; margin: 0; }
 
   .period-bar {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    display: flex; flex-direction: column; gap: 6px;
     background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
     padding: 8px 10px; margin-bottom: 10px;
   }
+  .period-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+  .period-lbl { font-size: 11px; font-weight: 700; color: var(--muted); }
   .period-left { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .period-seg {
     display: inline-flex; background: var(--bg); border: 1px solid var(--border);
@@ -315,6 +324,29 @@
     background: var(--amber-bg); border-color: rgba(245, 158, 11, 0.7); color: #fde68a;
   }
   .period-info { font-size: 11px; color: var(--muted); margin-left: auto; }
+  .pred-opt-fold {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 7px 10px; margin-top: 9px;
+  }
+  .pred-opt-fold.active-opt {
+    border-color: rgba(56, 189, 248, 0.55); background: rgba(56, 189, 248, 0.08);
+  }
+  .pred-opt-fold > summary {
+    cursor: pointer; list-style: none; font-size: 11px; font-weight: 700;
+    color: var(--muted); display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; user-select: none;
+  }
+  .pred-opt-fold > summary::-webkit-details-marker { display: none; }
+  .pred-opt-fold > summary::after { content: "▸"; font-size: 13px; flex-shrink: 0; }
+  .pred-opt-fold[open] > summary::after { content: "▾"; color: var(--accent); }
+  .pred-opt-sum {
+    flex: 1; min-width: 0; text-align: right; color: var(--text);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600;
+  }
+  .pred-opt-fold.active-opt .pred-opt-sum { color: var(--accent); }
+  .pred-opt-body {
+    margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border);
+  }
 
   .sub-tabs { display: inline-flex; gap: 5px; }
   .sub-tab {
@@ -600,7 +632,8 @@
 
   .toast {
     position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
-    background: #0ea5e9; color: #fff; padding: 9px 16px; border-radius: 999px;
+    background: var(--accent-dark); color: #fff; padding: 9px 16px; border-radius: 999px;
+    border: 1px solid rgba(56, 189, 248, 0.55); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
     font-weight: 700; font-size: 13px; z-index: 200;
     opacity: 0; pointer-events: none; transition: opacity 0.2s;
   }
@@ -661,7 +694,7 @@
     </div>
     <div class="header-right">
       <button type="button" class="small success" onclick="openLineShareModal('send')">LINE共有</button>
-      <button type="button" class="small primary" onclick="openDataModal()">データ管理</button>
+      <button type="button" class="small primary-soft" onclick="openDataModal()">データ管理</button>
       <a class="help-link" href="help.html">ガイド</a>
     </div>
   </div>
@@ -719,6 +752,10 @@
   </div>
 
   <div class="period-bar" id="analysisPeriodBar" style="display:none;">
+    <div class="period-head">
+      <span class="period-lbl">過去データの集計範囲</span>
+      <span class="period-info" id="periodInfoText"></span>
+    </div>
     <div class="period-left">
       <div class="period-seg">
         <button type="button" class="period-btn active" data-p="all" onclick="setAnalysisPeriod('all')">全期間</button>
@@ -727,7 +764,6 @@
       </div>
       <button type="button" class="special-toggle" id="specialOnlyBtn" onclick="toggleSpecialDayOnly()">特定日のみ: OFF</button>
     </div>
-    <span class="period-info" id="periodInfoText"></span>
   </div>
 
   <!-- タブ1：データ入力 -->
@@ -763,7 +799,7 @@
       <h2>
         <span id="formTitle">台データ登録</span>
         <span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="small primary" onclick="openBulkModal()">スマート一括取込 / 画像OCR</button>
+          <button type="button" class="small primary-soft" onclick="openBulkModal()">スマート一括取込 / 画像OCR</button>
           <button type="button" class="small" id="cancelEditBtn" style="display:none;" onclick="cancelEditRecord()">編集キャンセル</button>
         </span>
       </h2>
@@ -825,8 +861,8 @@
       </div>
       <div id="manualFormError" class="form-error-box" role="alert"></div>
       <div class="btn-row">
-        <button type="button" class="primary" onclick="saveManualRecord(true)">保存して次の台へ (+1)</button>
-        <button type="button" class="success" onclick="saveManualRecord(false)">この台を登録 / 更新</button>
+        <button type="button" class="success" onclick="saveManualRecord(true)">保存して次の台へ (+1)</button>
+        <button type="button" class="primary" onclick="saveManualRecord(false)">この台を登録 / 更新</button>
       </div>
     </div>
 
@@ -1122,19 +1158,30 @@
           </select>
         </div>
       </div>
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);">
-        <span style="font-size:11px;color:var(--muted);font-weight:600;">全期間の時間減衰（60日超で自動稼働）</span>
-        <select id="predDecaySelect" style="width:auto;min-width:170px;padding:4px 8px;font-size:11px;" onchange="onPredDecayChange()">
-          <option value="auto">自動 (半減期90日・推奨)</option>
-          <option value="60">直近重視 (半減期60日)</option>
-          <option value="90">標準 (半減期90日)</option>
-          <option value="120">緩やか (半減期120日)</option>
-          <option value="180">長期重視 (半減期180日)</option>
-          <option value="0">OFF (全期間を等重み)</option>
-        </select>
-      </div>
+      <details class="pred-opt-fold" id="predDecayFold">
+        <summary>
+          <span>全期間の時間減衰（60日超で自動稼働）</span>
+          <span class="pred-opt-sum" id="predDecaySummary">自動 (半減期90日)</span>
+        </summary>
+        <div class="pred-opt-body">
+          <div class="field">
+            <label>減衰の半減期（全期間選択時のみ適用）</label>
+            <select id="predDecaySelect" style="padding:6px 8px;font-size:13px;" onchange="onPredDecayChange()">
+              <option value="auto">自動 (半減期90日・推奨)</option>
+              <option value="60">直近重視 (半減期60日)</option>
+              <option value="90">標準 (半減期90日)</option>
+              <option value="120">緩やか (半減期120日)</option>
+              <option value="180">長期重視 (半減期180日)</option>
+              <option value="0">OFF (全期間を等重み)</option>
+            </select>
+          </div>
+          <div style="font-size:10px;color:var(--muted);margin-top:5px;">
+            ※「全期間」かつデータ期間が60日超のとき、予測スコアのみ直近データを重視して重み付けします（直近30日・14日選択時は自動非表示・非適用）。
+          </div>
+        </div>
+      </details>
       <div style="font-size:11px;color:var(--muted);margin-top:6px;">
-        ※予測日の日区分・日付末尾は上部アラート（還元度判定）に使用します。下の台別ランキングは対象期間・フィルタ内のデータから算出します。
+        ※予測日の日区分・日付末尾は上部アラート（還元度判定）に使用します。ランキングは上の「過去データの集計範囲」内のデータから算出します。
       </div>
     </div>
 
@@ -1524,7 +1571,7 @@
     </div>
     <div style="font-size:10px;color:var(--muted);margin-top:6px;">※日付をタップすると「1. データ入力」の該当台へ直接ジャンプします（薄い行は現在の期間・フィルタ対象外）。</div>
     <div class="btn-row">
-      <button type="button" class="primary" id="uhGoEstBtn" onclick="goToEstimatorFromUnitModal()">この台を設定判別へ →</button>
+      <button type="button" class="primary-soft" id="uhGoEstBtn" onclick="goToEstimatorFromUnitModal()">この台を設定判別へ →</button>
       <button type="button" onclick="closeUnitHistoryModal()">閉じる</button>
     </div>
   </div>
@@ -1609,7 +1656,7 @@
         <button type="button" onclick="addBulkCustomCol('d')">+ 差枚</button>
         <button type="button" onclick="addBulkCustomCol('-')">+ 無視</button>
         <button type="button" onclick="popBulkCustomCol()">←1列戻す</button>
-        <button type="button" class="danger" onclick="clearBulkCustomCols()">クリア</button>
+        <button type="button" onclick="clearBulkCustomCols()">クリア</button>
       </div>
       <div style="margin-top:6px;">
         <label class="inline-chk"><input type="checkbox" id="bulkCustomDashZeroChk" checked onchange="previewBulkText()"> 単独の「-」「―」を空列(0)として数える（AT列欠損のズレ防止）</label>
@@ -1621,7 +1668,7 @@
     </div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
       <label class="inline-chk"><input type="checkbox" id="bulkMixedModeChk" onchange="previewBulkText()"> 混在モード（行単位で機種を自動照合・個別指定）</label>
-      <button type="button" class="primary small" onclick="openOcrBulkModal()">画像からテキスト抽出 (β)</button>
+      <button type="button" class="primary-soft small" onclick="openOcrBulkModal()">画像からテキスト抽出 (β)</button>
     </div>
     <div class="field">
       <label>データ貼り付け（1行1台・空白/タブ/カンマ区切り）</label>
@@ -1631,7 +1678,7 @@
     </div>
     <div id="bulkPreviewArea" style="margin-top:8px;"></div>
     <div class="btn-row">
-      <button type="button" class="success" id="bulkCommitBtn" onclick="commitBulkRecords()" disabled>チェックした台を確定登録</button>
+      <button type="button" class="primary" id="bulkCommitBtn" onclick="commitBulkRecords()" disabled>チェックした台を確定登録</button>
     </div>
   </div>
 </div>
@@ -1642,12 +1689,12 @@
     <h2><span>画像からテキスト抽出 (β)</span><button type="button" class="small" onclick="closeOcrBulkModal()">閉じる</button></h2>
     <div id="ocrBulkOfflineWarn"></div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-      <label class="file-btn primary" for="ocrBulkCam" style="flex:1;">カメラで撮影</label>
+      <label class="file-btn primary-soft" for="ocrBulkCam" style="flex:1;">カメラで撮影</label>
       <input type="file" id="ocrBulkCam" accept="image/*" capture="environment" onchange="onOcrBulkFileSelected(event)">
       <label class="file-btn" for="ocrBulkFile" style="flex:1;">ライブラリから選択</label>
       <input type="file" id="ocrBulkFile" accept="image/*" onchange="onOcrBulkFileSelected(event)">
       <button type="button" style="width:100%;" onclick="pasteOcrBulkImage()" title="コピーした画像を貼り付け">クリップボードから貼付</button>
-      <button type="button" class="success" id="ocrBulkRunBtn" style="width:100%;" onclick="runOcrBulk()" disabled>OCR解析を実行する</button>
+      <button type="button" class="primary" id="ocrBulkRunBtn" style="width:100%;" onclick="runOcrBulk()" disabled>OCR解析を実行する</button>
     </div>
     <div style="font-size:10px;color:var(--muted);margin-top:4px;">※PC/タブレットでは画像のドラッグ＆ドロップまたは Ctrl+V 貼付にも対応しています。</div>
 
@@ -1706,7 +1753,7 @@
       <button type="button" class="success" onclick="closeDataModal(); openLineShareModal('send');">LINE共有URL作成・貼り付け取込を開く</button>
     </div>
     <div class="btn-row" style="margin-top:0;">
-      <button type="button" class="primary" onclick="exportJSON()">JSON書き出し</button>
+      <button type="button" class="primary-soft" onclick="exportJSON()">JSON書き出し</button>
       <button type="button" onclick="exportCSV(false)">全件CSV書き出し</button>
       <button type="button" id="exportFilteredCsvBtn" onclick="exportCSV(true)" style="display:none;">選択中条件CSV</button>
     </div>
@@ -1720,7 +1767,7 @@
       <div style="font-size:12px;font-weight:700;color:#4ade80;margin-bottom:4px;">全ツール一括バックアップ＆選択復元（自分用）</div>
       <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">※個人収支・貯メダル残高を含むため他者へ送信しないでください。</div>
       <div class="btn-row" style="margin-top:0;">
-        <button type="button" class="primary" onclick="exportFullBundle()">全ツール＋設定を一括保存</button>
+        <button type="button" class="primary-soft" onclick="exportFullBundle()">全ツール＋設定を一括保存</button>
         <button type="button" class="success" onclick="document.getElementById('fullBundleFile').click()">一括JSONを選択復元</button>
         <input type="file" id="fullBundleFile" accept=".json,application/json" onchange="handleFullBundleFile(event)">
       </div>
@@ -1741,7 +1788,7 @@
       <div style="font-size:12px;font-weight:700;color:#fbbf24;margin-bottom:4px;">誤操作からの復旧（直前の1世代へ戻す）</div>
       <div id="predUndoInfo" style="font-size:11px;color:var(--muted);margin-bottom:6px;">退避データはありません（上書き復元・統合・削除・初期化の直前に自動保存されます）</div>
       <div class="btn-row" style="margin-top:0;">
-        <button type="button" id="predUndoBtn" style="background:#b45309;border-color:var(--amber);color:#fff;" onclick="restoreUndoSnapshot()" disabled>直前の状態へ戻す (Undo)</button>
+        <button type="button" class="warn" id="predUndoBtn" onclick="restoreUndoSnapshot()" disabled>直前の状態へ戻す (Undo)</button>
       </div>
     </div>
 
@@ -1763,7 +1810,7 @@
       </div>
       <div id="prunePreviewText" style="font-size:11px;color:var(--muted);margin-bottom:6px;">対象: 0件</div>
       <div class="btn-row" style="margin-top:0;">
-        <button type="button" id="pruneExecBtn" style="background:#b45309;border-color:var(--amber);color:#fff;" onclick="executeArchiveAndPruneOldRecords()" disabled>退避JSONを保存して削除</button>
+        <button type="button" class="warn" id="pruneExecBtn" onclick="executeArchiveAndPruneOldRecords()" disabled>退避JSONを保存して削除</button>
       </div>
     </div>
 
@@ -2478,7 +2525,7 @@ function renderBackupAlert() {
   if (usage.pct >= 70) {
     alerts.push(`<div class="alert danger" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
       <span><strong>端末保存容量の警告 (${usage.pct.toFixed(0)}%):</strong> ブラウザ保存上限（目安5MB）に近づいています。「データ管理 → 古いデータの整理」で退避削除を推奨します。</span>
-      <button type="button" class="small primary" onclick="openDataModal()">データ管理を開く</button>
+      <button type="button" class="small primary-soft" onclick="openDataModal()">データ管理を開く</button>
     </div>`);
   }
   const changes = Number(state.backupMeta && state.backupMeta.changes) || 0;
@@ -2487,7 +2534,7 @@ function renderBackupAlert() {
   if (state.records.length >= 20 && (changes >= 30 || (daysSince !== null && daysSince >= 14) || (!lastAt && changes >= 15))) {
     alerts.push(`<div class="alert warn" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
       <span><strong>バックアップ推奨:</strong> 未バックアップの変更が蓄積しています（${changes}件）。</span>
-      <button type="button" class="small primary" onclick="exportFullBundle()">一括バックアップ保存</button>
+      <button type="button" class="small primary-soft" onclick="exportFullBundle()">一括バックアップ保存</button>
     </div>`);
   }
   area.innerHTML = alerts.join('');
@@ -2556,6 +2603,7 @@ function populateSelectors() {
   if (autoChk) autoChk.checked = !!state.autoNextUnit;
   const decSel = document.getElementById('predDecaySelect');
   if (decSel) decSel.value = ['auto', '60', '90', '120', '180', '0'].includes(String(state.predDecayHalfLife)) ? String(state.predDecayHalfLife) : 'auto';
+  updatePredDecayFoldUI(null);
   updateMachineTriggerUI();
   syncManualOrderForContext();
 }
@@ -5540,7 +5588,7 @@ function renderBaseTab() {
 
   if (scopeRecs.length === 0) {
     const smpBtn = state.records.length === 0
-      ? ' <button type="button" class="small primary" style="margin-left:6px;" onclick="loadSampleData(false)">検証用サンプルを投入</button>'
+      ? ' <button type="button" class="small primary-soft" style="margin-left:6px;" onclick="loadSampleData(false)">検証用サンプルを投入</button>'
       : '';
     alertEl.innerHTML = `<div class="alert info">対象期間・条件のデータがありません。「1. データ入力」または「データ管理」から追加してください。${smpBtn}</div>`;
     dtBody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:12px;">データなし</td></tr>';
@@ -6178,6 +6226,7 @@ function renderPredictTab() {
   const listEl = document.getElementById('predictList');
 
   const recs = getFilteredRecords(sid, mid, false);
+  updatePredDecayFoldUI(recs);
   if (recs.length === 0) {
     alertEl.innerHTML = '<div class="alert info">予測に必要なデータが不足しています。「1. データ入力」から過去の稼働データを登録してください。</div>';
     verdictEl.style.display = 'none';
@@ -6395,7 +6444,7 @@ function renderPredictTab() {
       <div class="rank-right">
         <div class="rank-score">${it.score}<span style="font-size:11px;font-weight:600;color:var(--muted);">pt</span></div>
         <button type="button" class="small" onclick="openUnitHistoryModal(${it.unit})">履歴</button>
-        <button type="button" class="small primary" onclick="goToEstimator(${it.unit})">判別へ →</button>
+        <button type="button" class="small primary-soft" onclick="goToEstimator(${it.unit})">判別へ →</button>
       </div>
     </div>
   `).join('');
@@ -6412,6 +6461,33 @@ function getActiveDecayInfo(recs) {
     return { active: false, halfLife: hl, spanDays: sp.spanDays, latestDate: sp.maxDate };
   }
   return { active: true, halfLife: hl, spanDays: sp.spanDays, latestDate: sp.maxDate };
+}
+
+function updatePredDecayFoldUI(recs) {
+  const fold = document.getElementById('predDecayFold');
+  const sumEl = document.getElementById('predDecaySummary');
+  if (!fold || !sumEl) return;
+  if (analysisPeriod !== 'all') {
+    fold.style.display = 'none';
+    fold.classList.remove('active-opt');
+    return;
+  }
+  fold.style.display = 'block';
+  const mode = String(state.predDecayHalfLife || 'auto');
+  const info = getActiveDecayInfo(recs || []);
+  if (mode === '0' || !isFinite(info.halfLife) || info.halfLife <= 0) {
+    sumEl.textContent = 'OFF (等重み)';
+    fold.classList.remove('active-opt');
+  } else if (info.active) {
+    sumEl.textContent = `稼働中 (半減期${info.halfLife}日)`;
+    fold.classList.add('active-opt');
+  } else if (recs && recs.length > 0) {
+    sumEl.textContent = `待機中 (${info.spanDays}日 / 半減期${info.halfLife}日)`;
+    fold.classList.remove('active-opt');
+  } else {
+    sumEl.textContent = `${mode === 'auto' ? '自動' : '設定'} (半減期${info.halfLife}日)`;
+    fold.classList.remove('active-opt');
+  }
 }
 
 function onPredDecayChange() {
@@ -6609,7 +6685,7 @@ function checkIncomingHandoff() {
     const hitS = state.stores.find(s => normStr(s.name) === normStr(storeName));
     const curS = getCurrentStore();
     if (hitS && curS && hitS.id !== curS.id) {
-      storeSwitchHtml = `<div style="margin-top:6px;"><button type="button" id="handoffStoreSwitchBtn" class="small primary" onclick="switchStoreFromHandoff('${escapeHtml(hitS.id)}')">店舗を「${escapeHtml(hitS.name)}」へ切替</button></div>`;
+      storeSwitchHtml = `<div style="margin-top:6px;"><button type="button" id="handoffStoreSwitchBtn" class="small primary-soft" onclick="switchStoreFromHandoff('${escapeHtml(hitS.id)}')">店舗を「${escapeHtml(hitS.name)}」へ切替</button></div>`;
     }
   }
 
@@ -7433,7 +7509,7 @@ function showCrossTabSyncBanner() {
   el.innerHTML = `<div class="alert warn alert-dismissible">
     <div class="alert-body" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
       <span><strong>別タブで更新されました:</strong> このまま登録すると別タブの変更を上書きする可能性があります。</span>
-      <button type="button" class="small primary" onclick="reloadFromCrossTabSync()">最新を読み込む</button>
+      <button type="button" class="small primary-soft" onclick="reloadFromCrossTabSync()">最新を読み込む</button>
     </div>
     <button type="button" class="alert-close" title="閉じる" onclick="clearCrossTabSyncBanner()">×</button>
   </div>`;
@@ -7503,7 +7579,7 @@ function showPwaUpdateBanner(waitingWorker) {
   el.innerHTML = `<div class="alert info alert-dismissible">
     <div class="alert-body" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
       <span><strong>最新版が利用可能です:</strong> 再読み込みすると最新バージョンへ切り替わります（保存データは消えません）。</span>
-      <button type="button" class="small primary" onclick="applyPwaUpdateReload()">今すぐ再読み込み</button>
+      <button type="button" class="small primary-soft" onclick="applyPwaUpdateReload()">今すぐ再読み込み</button>
     </div>
     <button type="button" class="alert-close" title="閉じる" onclick="dismissPwaUpdateBanner()">×</button>
   </div>`;

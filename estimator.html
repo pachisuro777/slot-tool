@@ -5,25 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>設定期待度分析ツール v2.27.1</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0b1120">
+<meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
   @view-transition { navigation: auto; }
   :root {
-    --bg: #0f172a;
-    --card: #1e293b;
-    --card-alt: #263348;
-    --border: #334155;
+    --bg: #0b111e;
+    --card: #162032;
+    --card-alt: #212e45;
+    --border: #2e3d56;
     --text: #f1f5f9;
     --muted: #94a3b8;
     --accent: #38bdf8;
-    --accent-dark: #0284c7;
-    --green: #22c55e;
-    --green-bg: rgba(34, 197, 94, 0.16);
+    --accent-dark: #0369a1;
+    --green: #10b981;
+    --green-dark: #047857;
+    --green-bg: rgba(16, 185, 129, 0.14);
     --amber: #f59e0b;
-    --amber-bg: rgba(245, 158, 11, 0.16);
+    --amber-dark: #b45309;
+    --amber-bg: rgba(245, 158, 11, 0.15);
     --red: #ef4444;
-    --red-bg: rgba(239, 68, 68, 0.16);
+    --red-dark: #991b1b;
+    --red-bg: rgba(239, 68, 68, 0.14);
     --radius: 10px;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -35,7 +38,7 @@
     padding-bottom: 44px;
   }
   header {
-    background: #0b1120; border-bottom: 1px solid var(--border);
+    background: #070c16; border-bottom: 1px solid var(--border);
     padding: 9px 12px; position: sticky; top: 0; z-index: 60;
   }
   .header-top {
@@ -64,8 +67,8 @@
   .help-link {
     font-size: 11px; font-weight: 600; padding: 5px 8px;
     border-radius: 8px; text-decoration: none;
-    background: var(--card-alt); color: var(--accent);
-    border: 1px solid rgba(56, 189, 248, 0.45); white-space: nowrap;
+    background: var(--card-alt); color: #cbd5e1;
+    border: 1px solid var(--border); white-space: nowrap;
   }
   .help-link:active { opacity: 0.75; }
 
@@ -76,19 +79,19 @@
   .gnav-item {
     padding: 11px 6px; font-size: 13px; font-weight: 800; text-align: center;
     letter-spacing: 0.03em; border-radius: 9px; text-decoration: none;
-    background: linear-gradient(180deg, #2b3a52 0%, #1e293b 100%);
+    background: linear-gradient(180deg, #1f2b40 0%, #162032 100%);
     color: #cbd5e1;
-    border: 1px solid #475569;
+    border: 1px solid #334563;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.28);
     display: flex; align-items: center; justify-content: center;
     transition: transform 0.1s, opacity 0.15s;
   }
   .gnav-item:active { transform: translateY(1px); opacity: 0.85; }
   .gnav-item.active {
-    background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%);
+    background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%);
     color: #ffffff;
-    border-color: #7dd3fc;
-    box-shadow: 0 3px 12px rgba(14, 165, 233, 0.45);
+    border-color: #38bdf8;
+    box-shadow: 0 2px 10px rgba(2, 132, 199, 0.35);
   }
 
   body.simple-mode .adv-only { display: none !important; }
@@ -131,8 +134,8 @@
   }
   .info-search-btn {
     padding: 3px 8px; font-size: 11px; font-weight: 700; border-radius: 6px;
-    background: rgba(34, 197, 94, 0.14); border: 1px solid rgba(34, 197, 94, 0.45);
-    color: #4ade80; text-decoration: none; display: inline-flex; align-items: center; gap: 3px;
+    background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.48);
+    color: #7dd3fc; text-decoration: none; display: inline-flex; align-items: center; gap: 3px;
   }
   .info-search-btn:active { opacity: 0.75; }
 
@@ -238,14 +241,16 @@
     font-family: inherit; font-size: 12px; font-weight: 600;
     border: 1px solid var(--border); border-radius: 8px;
     padding: 6px 9px; cursor: pointer;
-    background: var(--card-alt); color: var(--text);
+    background: var(--card-alt); color: #e2e8f0;
     display: inline-flex; align-items: center; justify-content: center;
     white-space: nowrap;
   }
   button:active, .file-btn:active { opacity: 0.75; }
-  button.primary, .file-btn.primary { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
-  button.success { background: #15803d; border-color: var(--green); color: #fff; }
-  button.danger { background: #991b1b; border-color: var(--red); color: #fff; }
+  button.primary, .file-btn.primary { background: var(--accent-dark); border-color: rgba(56, 189, 248, 0.65); color: #fff; }
+  button.primary-soft, .file-btn.primary-soft { background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.50); color: #7dd3fc; }
+  button.success { background: var(--green-dark); border-color: rgba(16, 185, 129, 0.70); color: #fff; }
+  button.warn { background: var(--amber-dark); border-color: rgba(245, 158, 11, 0.70); color: #fff; }
+  button.danger { background: var(--red-dark); border-color: rgba(239, 68, 68, 0.65); color: #fff; }
   button.small { padding: 5px 8px; font-size: 11px; }
   button:disabled { opacity: 0.45; cursor: not-allowed; }
   input[type="file"] { display: none; }
@@ -503,8 +508,8 @@
   }
   .counter-launch-btn {
     width: 100%; padding: 9px 12px; font-size: 13px; font-weight: 700;
-    background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.5);
-    color: var(--accent); border-radius: 8px;
+    background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.50);
+    color: #7dd3fc; border-radius: 8px;
   }
 
   .hint-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
@@ -961,7 +966,8 @@
 
   .toast {
     position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
-    background: #0ea5e9; color: #fff; padding: 9px 16px; border-radius: 999px;
+    background: var(--accent-dark); color: #fff; padding: 9px 16px; border-radius: 999px;
+    border: 1px solid rgba(56, 189, 248, 0.55); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
     font-weight: 700; font-size: 13px; z-index: 200;
     opacity: 0; pointer-events: none; transition: opacity 0.2s;
   }
@@ -1021,7 +1027,7 @@
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
-      <button type="button" class="small" onclick="openOcrEstModal()">📷写真判別</button>
+      <button type="button" class="small primary-soft" onclick="openOcrEstModal()">📷写真判別</button>
       <button type="button" class="small adv-only" onclick="openCustomModal()">＋機種管理</button>
       <a class="help-link" href="help.html">ガイド</a>
     </div>
@@ -1377,7 +1383,7 @@
         <div class="fold-sub-section fold-sub-sep" id="atMcBox">
           <div class="gap-head">
             <span style="font-size:12px;font-weight:700;color:#4ade80;">残りG数 モンテカルロ試算（2,000回・AT機）<button type="button" class="q-btn" onclick="openGlossary('mc')">?</button></span>
-            <button type="button" class="small primary" onclick="runAtMonteCarlo()">再シミュレート</button>
+            <button type="button" class="small primary-soft" onclick="runAtMonteCarlo()">再シミュレート</button>
           </div>
           <div class="at-param-grid" style="grid-template-columns: repeat(2, 1fr);">
             <div class="at-param-cell">
@@ -1400,10 +1406,10 @@
     </details>
 
     <div class="result-actions">
-      <button type="button" class="primary" onclick="copyResult()">テキストコピー</button>
-      <button type="button" class="primary" onclick="openShareStatusModal()">速報・画像・QR共有</button>
+      <button type="button" class="primary-soft" onclick="copyResult()">テキストコピー</button>
+      <button type="button" class="primary-soft" onclick="openShareStatusModal()">速報・画像・QR共有</button>
       <button type="button" class="success adv-only" onclick="sendToLog()">収支記録へ →</button>
-      <button type="button" class="primary adv-only" onclick="sendToPredictor()">狙い台予測へ →</button>
+      <button type="button" class="primary-soft adv-only" onclick="sendToPredictor()">狙い台予測へ →</button>
     </div>
     <div class="reset-action-row">
       <button type="button" class="reset-danger-btn" onclick="resetInputs()">この台の入力をリセット</button>
@@ -1637,12 +1643,12 @@
     <div class="ocr-setup-lbl" style="margin-bottom:5px;">③ 画像を読み取る</div>
 
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-      <label class="file-btn primary" for="ocrEstCam" style="flex:1;">カメラで撮影</label>
+      <label class="file-btn primary-soft" for="ocrEstCam" style="flex:1;">カメラで撮影</label>
       <input type="file" id="ocrEstCam" accept="image/*" capture="environment" onchange="onOcrEstFileSelected(event)">
       <label class="file-btn" for="ocrEstFile" style="flex:1;">ライブラリから選択</label>
       <input type="file" id="ocrEstFile" accept="image/*" onchange="onOcrEstFileSelected(event)">
       <button type="button" style="width:100%;" onclick="pasteOcrEstImage()" title="コピーした画像を貼り付け">クリップボードから貼付</button>
-      <button type="button" class="success" id="ocrEstRunBtn" style="width:100%;" onclick="runOcrEst()" disabled>OCR解析を実行する</button>
+      <button type="button" class="primary" id="ocrEstRunBtn" style="width:100%;" onclick="runOcrEst()" disabled>OCR解析を実行する</button>
     </div>
     <div style="font-size:10px;color:var(--muted);margin-top:4px;">※PC/タブレットでは画像のドラッグ＆ドロップまたは Ctrl+V 貼付にも対応しています。</div>
 
@@ -1718,7 +1724,7 @@
       <pre class="share-preview-pre" id="shareBulletinPreview"></pre>
       <div class="btn-row" style="margin-top:0;">
         <button type="button" class="success" onclick="sendShareBulletin()">LINE等で速報を送る</button>
-        <button type="button" class="primary" onclick="copyShareBulletin()">速報テキストをコピー</button>
+        <button type="button" class="primary-soft" onclick="copyShareBulletin()">速報テキストをコピー</button>
       </div>
     </div>
 
@@ -1738,7 +1744,7 @@
 
     <div class="btn-row" style="margin-top:8px;">
       <button type="button" class="success" onclick="shareStatusImage()">LINE等で画像共有</button>
-      <button type="button" class="primary" onclick="downloadStatusImage()">PNG保存</button>
+      <button type="button" class="primary-soft" onclick="downloadStatusImage()">PNG保存</button>
       <button type="button" id="shareUrlCopyBtn" onclick="copyShareUrl()">共有URLコピー</button>
     </div>
   </div>
@@ -2519,7 +2525,7 @@ function renderMachineStatusBanner() {
     const n = normMachineName(m.name);
     const stdHit = Object.entries(MACHINES).find(([k, sm]) => !sm.archived && normMachineName(sm.name) === n);
     if (stdHit) {
-      msgs.push(`<div class="alert info"><strong>標準マスターに同名機種あり:</strong> 「${escapeHtml(stdHit[1].name)}」が標準収録されています。<button type="button" class="small primary" style="margin-left:6px;" onclick="selectMachineByKey('${stdHit[0]}')">標準版へ切替</button>（不要なカスタム機種は「＋機種管理」から削除できます）</div>`);
+      msgs.push(`<div class="alert info"><strong>標準マスターに同名機種あり:</strong> 「${escapeHtml(stdHit[1].name)}」が標準収録されています。<button type="button" class="small primary-soft" style="margin-left:6px;" onclick="selectMachineByKey('${stdHit[0]}')">標準版へ切替</button>（不要なカスタム機種は「＋機種管理」から削除できます）</div>`);
     }
   }
 
@@ -7744,7 +7750,7 @@ function showCrossTabSyncBanner() {
   el.innerHTML = `<div class="alert warn alert-dismissible">
     <div class="alert-body" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
       <span><strong>別タブで更新されました:</strong> このまま操作すると別タブの変更を上書きする可能性があります。</span>
-      <button type="button" class="small primary" onclick="reloadFromCrossTabSync()">最新を読み込む</button>
+      <button type="button" class="small primary-soft" onclick="reloadFromCrossTabSync()">最新を読み込む</button>
     </div>
     <button type="button" class="alert-close" title="閉じる" onclick="clearCrossTabSyncBanner()">×</button>
   </div>`;
@@ -7803,7 +7809,7 @@ function showPwaUpdateBanner(waitingWorker) {
   el.innerHTML = `<div class="alert info alert-dismissible">
     <div class="alert-body" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
       <span><strong>最新版が利用可能です:</strong> 再読み込みすると最新バージョンへ切り替わります（保存データは消えません）。</span>
-      <button type="button" class="small primary" onclick="applyPwaUpdateReload()">今すぐ再読み込み</button>
+      <button type="button" class="small primary-soft" onclick="applyPwaUpdateReload()">今すぐ再読み込み</button>
     </div>
     <button type="button" class="alert-close" title="閉じる" onclick="dismissPwaUpdateBanner()">×</button>
   </div>`;

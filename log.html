@@ -5,25 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>実戦収支ログ管理ツール v2.27.1</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0b1120">
+<meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
   @view-transition { navigation: auto; }
   :root {
-    --bg: #0f172a;
-    --card: #1e293b;
-    --card-alt: #263348;
-    --border: #334155;
+    --bg: #0b111e;
+    --card: #162032;
+    --card-alt: #212e45;
+    --border: #2e3d56;
     --text: #f1f5f9;
     --muted: #94a3b8;
     --accent: #38bdf8;
-    --accent-dark: #0284c7;
-    --green: #22c55e;
-    --green-bg: rgba(34, 197, 94, 0.16);
+    --accent-dark: #0369a1;
+    --green: #10b981;
+    --green-dark: #047857;
+    --green-bg: rgba(16, 185, 129, 0.14);
     --amber: #f59e0b;
-    --amber-bg: rgba(245, 158, 11, 0.16);
+    --amber-dark: #b45309;
+    --amber-bg: rgba(245, 158, 11, 0.15);
     --red: #ef4444;
-    --red-bg: rgba(239, 68, 68, 0.16);
+    --red-dark: #991b1b;
+    --red-bg: rgba(239, 68, 68, 0.14);
     --radius: 10px;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -35,7 +38,7 @@
     padding-bottom: 44px;
   }
   header {
-    background: #0b1120; border-bottom: 1px solid var(--border);
+    background: #070c16; border-bottom: 1px solid var(--border);
     padding: 9px 12px; position: sticky; top: 0; z-index: 60;
   }
   .header-top {
@@ -64,8 +67,8 @@
   .help-link {
     font-size: 11px; font-weight: 600; padding: 5px 8px;
     border-radius: 8px; text-decoration: none;
-    background: var(--card-alt); color: var(--accent);
-    border: 1px solid rgba(56, 189, 248, 0.45); white-space: nowrap;
+    background: var(--card-alt); color: #cbd5e1;
+    border: 1px solid var(--border); white-space: nowrap;
   }
   .help-link:active { opacity: 0.75; }
 
@@ -77,19 +80,19 @@
   .gnav-item {
     padding: 11px 6px; font-size: 13px; font-weight: 800; text-align: center;
     letter-spacing: 0.03em; border-radius: 9px; text-decoration: none;
-    background: linear-gradient(180deg, #2b3a52 0%, #1e293b 100%);
+    background: linear-gradient(180deg, #1f2b40 0%, #162032 100%);
     color: #cbd5e1;
-    border: 1px solid #475569;
+    border: 1px solid #334563;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.28);
     display: flex; align-items: center; justify-content: center;
     transition: transform 0.1s, opacity 0.15s;
   }
   .gnav-item:active { transform: translateY(1px); opacity: 0.85; }
   .gnav-item.active {
-    background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%);
+    background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%);
     color: #ffffff;
-    border-color: #7dd3fc;
-    box-shadow: 0 3px 12px rgba(14, 165, 233, 0.45);
+    border-color: #38bdf8;
+    box-shadow: 0 2px 10px rgba(2, 132, 199, 0.35);
   }
 
   /* 用語解説(?)・ひとこと要約 */
@@ -115,15 +118,16 @@
     font-family: inherit; font-size: 12px; font-weight: 600;
     border: 1px solid var(--border); border-radius: 8px;
     padding: 6px 9px; cursor: pointer;
-    background: var(--card-alt); color: var(--text);
+    background: var(--card-alt); color: #e2e8f0;
     display: inline-flex; align-items: center; justify-content: center;
     white-space: nowrap;
   }
   button:active { opacity: 0.75; }
-  button.primary { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
-  button.success { background: #15803d; border-color: var(--green); color: #fff; }
-  button.warn { background: #b45309; border-color: var(--amber); color: #fff; }
-  button.danger { background: #991b1b; border-color: var(--red); color: #fff; }
+  button.primary { background: var(--accent-dark); border-color: rgba(56, 189, 248, 0.65); color: #fff; }
+  button.primary-soft { background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.50); color: #7dd3fc; }
+  button.success { background: var(--green-dark); border-color: rgba(16, 185, 129, 0.70); color: #fff; }
+  button.warn { background: var(--amber-dark); border-color: rgba(245, 158, 11, 0.70); color: #fff; }
+  button.danger { background: var(--red-dark); border-color: rgba(239, 68, 68, 0.65); color: #fff; }
   button.small { padding: 5px 8px; font-size: 11px; }
   @media (max-width: 420px) {
     h1 { font-size: 13px; }
@@ -568,7 +572,9 @@
     background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
     padding: 10px 12px; margin-bottom: 8px;
   }
-  .log-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .log-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 4px; }
+  .log-head-info { flex: 1; min-width: 0; }
+  .log-head-actions { display: flex; gap: 4px; flex-shrink: 0; }
   .log-title { font-weight: 700; font-size: 13px; }
   .log-meta { font-size: 11px; color: var(--muted); }
   .log-nums {
@@ -683,7 +689,8 @@
 
   .toast {
     position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
-    background: #0ea5e9; color: #fff; padding: 9px 16px; border-radius: 999px;
+    background: var(--accent-dark); color: #fff; padding: 9px 16px; border-radius: 999px;
+    border: 1px solid rgba(56, 189, 248, 0.55); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
     font-weight: 700; font-size: 13px; z-index: 200;
     opacity: 0; pointer-events: none; transition: opacity 0.2s;
   }
@@ -741,7 +748,7 @@
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
-      <button type="button" class="small primary" onclick="openDataModal()">データ管理</button>
+      <button type="button" class="small primary-soft" onclick="openDataModal()">データ管理</button>
       <a class="help-link" href="help.html">ガイド</a>
     </div>
   </div>
@@ -793,7 +800,7 @@
           <label><span>機種名</span></label>
           <div class="machine-hybrid-row">
             <input type="text" id="inMachine" autocomplete="off" maxlength="40" placeholder="自由入力または検索" oninput="updateLivePreview()">
-            <button type="button" class="primary" onclick="openMachinePicker()">検索 ▼</button>
+            <button type="button" class="primary-soft" onclick="openMachinePicker()">検索 ▼</button>
           </div>
         </div>
         <div class="field">
@@ -1154,7 +1161,7 @@
             <h3>貯メダル台帳管理</h3>
             <span style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
               <button type="button" class="small" onclick="openStoreFixFromLog('rename', '')">店舗名の修正・統合</button>
-              <button type="button" class="small primary" onclick="openBankModal('')">＋残高を手動登録</button>
+              <button type="button" class="small primary-soft" onclick="openBankModal('')">＋残高を手動登録</button>
             </span>
           </div>
           <p style="font-size:11px;color:var(--muted);margin-top:0;">
@@ -1465,7 +1472,7 @@
       </div>
       <div class="btn-row">
         <button type="button" class="success" onclick="shareScoreCard()">LINE等で画像共有</button>
-        <button type="button" class="primary" onclick="downloadScoreCard()">PNG画像として保存</button>
+        <button type="button" class="primary-soft" onclick="downloadScoreCard()">PNG画像として保存</button>
         <button type="button" onclick="copyScoreCardText()">テキスト要約をコピー</button>
       </div>
     </div>
@@ -1498,7 +1505,7 @@
       <button type="button" class="mp-tab" data-cat="custom" onclick="setMpCategory('custom')">カスタム</button>
     </div>
     <div id="mpFreeUseWrap" style="display:none;margin-bottom:8px;">
-      <button type="button" class="primary small" style="width:100%;" id="mpFreeUseBtn" onclick="applySearchTextAsMachine()"></button>
+      <button type="button" class="primary-soft small" style="width:100%;" id="mpFreeUseBtn" onclick="applySearchTextAsMachine()"></button>
     </div>
     <div id="mpCountInfo" style="font-size:11px;color:var(--muted);margin-bottom:6px;"></div>
     <div class="mp-list" id="mpList"></div>
@@ -1598,15 +1605,15 @@
     <div class="storage-info" id="storageInfoBox"></div>
     <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:4px;">登録データの修正・表記ゆれ統合（全ツール同期）</div>
     <div class="btn-row" style="margin-top:4px;margin-bottom:6px;">
-      <button type="button" class="primary" onclick="closeDataModal(); openStoreFixFromLog('rename', '');">店舗名の修正・統合</button>
-      <button type="button" class="primary" onclick="closeDataModal(); openMachineFixFromLog('rename', '');">機種名の修正・統合</button>
+      <button type="button" class="primary-soft" onclick="closeDataModal(); openStoreFixFromLog('rename', '');">店舗名の修正・統合</button>
+      <button type="button" class="primary-soft" onclick="closeDataModal(); openMachineFixFromLog('rename', '');">機種名の修正・統合</button>
     </div>
     <div class="btn-row" style="margin-top:0;margin-bottom:10px;">
       <button type="button" onclick="closeDataModal(); openTagFixFromLog();">カスタムタグ名を変更（過去ログ連動）</button>
     </div>
     <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:4px;">個人収支データ単体</div>
     <div class="btn-row" style="margin-top:4px;">
-      <button type="button" class="primary" onclick="exportJSON()">収支JSON書き出し</button>
+      <button type="button" class="primary-soft" onclick="exportJSON()">収支JSON書き出し</button>
       <button type="button" onclick="exportCSV(false)">全件CSV書き出し</button>
       <button type="button" id="exportFilteredCsvBtn" onclick="exportCSV(true)" style="display:none;">絞込中CSV</button>
     </div>
@@ -1623,7 +1630,7 @@
         狙い台予測・実戦収支＆貯メダル台帳・カスタム機種・共通設定（★お気に入り等）を1つのJSONへ保存します。<strong style="color:#fde68a;">※個人収支を含むため仲間へ共有しないでください。</strong>
       </p>
       <div class="btn-row" style="margin-top:0;">
-        <button type="button" class="primary" onclick="exportFullBundle()">全ツール＋設定を一括保存</button>
+        <button type="button" class="primary-soft" onclick="exportFullBundle()">全ツール＋設定を一括保存</button>
         <button type="button" class="success" onclick="document.getElementById('importFullFile').click()">一括JSONを選択復元</button>
         <input type="file" id="importFullFile" accept=".json,application/json" style="display:none;" onchange="handleFullBundleFile(event)">
       </div>
@@ -2832,7 +2839,7 @@ function renderMedalBankCard() {
       <td>
         <button type="button" class="small warn" onclick="cashoutBankEntryByIdx(${idx})">換金</button>
         <button type="button" class="small" onclick="editBankEntryByIdx(${idx})">修正</button>
-        <button type="button" class="small danger" onclick="deleteBankEntryByIdx(${idx})">×</button>
+        <button type="button" class="small danger" onclick="deleteBankEntryByIdx(${idx})">削除</button>
       </td>
     </tr>`;
   }).join('');
@@ -2864,7 +2871,7 @@ function renderBackupAlert() {
   if (usage.pct >= 70) {
     alerts.push(`<div class="alert danger" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
       <span><strong>端末保存容量の警告 (${usage.pct.toFixed(0)}%):</strong> ブラウザ保存上限（目安5MB）に近づいています。一括バックアップ後に古い予測データの整理を推奨します。</span>
-      <button type="button" class="small primary" onclick="exportFullBundle()">一括バックアップ保存</button>
+      <button type="button" class="small primary-soft" onclick="exportFullBundle()">一括バックアップ保存</button>
     </div>`);
   }
   if (logState.logs.length > 0) {
@@ -2878,7 +2885,7 @@ function renderBackupAlert() {
         : (days === null ? `実戦記録が ${logState.logs.length}件 ありますが未バックアップです` : `前回のバックアップから ${days}日 経過しています`);
       alerts.push(`<div class="alert warn" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
         <span><strong>バックアップ推奨:</strong> ${reason}。</span>
-        <button type="button" class="small primary" onclick="exportFullBundle()">一括バックアップ保存</button>
+        <button type="button" class="small primary-soft" onclick="exportFullBundle()">一括バックアップ保存</button>
       </div>`);
     }
   }
@@ -3600,7 +3607,7 @@ function updateLivePreview() {
           const overPart = inM - remBefore;
           actionHtml = `<div class="bank-warn-actions"><button type="button" class="small warn" onclick="splitSaveReplayAndContinueCash()">上限残枠(${remBefore.toLocaleString()}枚)を保存 → 超過${overPart.toLocaleString()}枚を現金投資へ</button><button type="button" class="small" onclick="switchInvestTypeToCash()">全額を現金投資へ切替</button></div>`;
         } else {
-          actionHtml = `<div class="bank-warn-actions"><button type="button" class="small primary" onclick="switchInvestTypeToCash()">投資区分を「現金投資」へ切替</button></div>`;
+          actionHtml = `<div class="bank-warn-actions"><button type="button" class="small primary-soft" onclick="switchInvestTypeToCash()">投資区分を「現金投資」へ切替</button></div>`;
         }
       }
       warns.push(`<strong>1日再プレイ上限を超過しています（警告）:</strong> 本日の再プレイ累計が <strong>${totalToday.toLocaleString()}枚</strong> となり、上限（${replayLim.toLocaleString()}枚）を <strong>${over.toLocaleString()}枚</strong> 超過します。超過分は「現金投資」で別登録するか、投資区分を見直してください。${actionHtml}`);
@@ -4397,14 +4404,14 @@ function renderSingleLogCard(l, showDate = false) {
 
   return `<div class="log-card">
     <div class="log-head">
-      <div>
+      <div class="log-head-info">
         <div class="log-title">${rateTag}${escapeHtml(l.machine)}${unitTxt}</div>
         <div class="log-meta">${showDate ? `<strong style="color:var(--accent);">${escapeHtml(l.date)}</strong> ｜ ` : ''}${escapeHtml(l.store)} ｜ ${rateTxt}${outTxt}${l.myGames ? ` ｜ ${l.myGames.toLocaleString()}G` : ''}${hoursTxt}</div>
       </div>
-      <div style="display:flex;gap:4px;">
-        <button class="small" onclick="duplicateLog('${escapeHtml(l.id)}')">複製</button>
-        <button class="small" onclick="editLog('${escapeHtml(l.id)}')">編集</button>
-        <button class="small danger" onclick="deleteLog('${escapeHtml(l.id)}')">×</button>
+      <div class="log-head-actions">
+        <button type="button" class="small" onclick="duplicateLog('${escapeHtml(l.id)}')">複製</button>
+        <button type="button" class="small" onclick="editLog('${escapeHtml(l.id)}')">編集</button>
+        <button type="button" class="small danger" onclick="deleteLog('${escapeHtml(l.id)}')">削除</button>
       </div>
     </div>
     <div class="log-nums">
@@ -4530,7 +4537,7 @@ function renderHistory(keepLimit = false) {
   document.getElementById('historyCount').textContent = `${list.length}件 / ${dayOrder.length}日`;
   if (list.length === 0) {
     const smpBtn = logState.logs.length === 0
-      ? ' <button type="button" class="small primary" style="margin-left:6px;" onclick="loadSampleLogs(false)">検証用サンプルを投入</button>'
+      ? ' <button type="button" class="small primary-soft" style="margin-left:6px;" onclick="loadSampleLogs(false)">検証用サンプルを投入</button>'
       : '';
     wrap.innerHTML = `<div class="alert info">該当する実戦履歴がありません。「1. 実戦登録」または「データ管理」から追加できます。${smpBtn}</div>`;
     return;
@@ -4760,7 +4767,7 @@ function renderStats() {
 
   if (logs.length === 0) {
     const smpBtn = logState.logs.length === 0
-      ? ' <button type="button" class="small primary" style="margin-left:6px;" onclick="loadSampleLogs(false)">検証用サンプルを投入</button>'
+      ? ' <button type="button" class="small primary-soft" style="margin-left:6px;" onclick="loadSampleLogs(false)">検証用サンプルを投入</button>'
       : '';
     alertEl.innerHTML = `<div class="alert info">該当する実戦ログがありません。「1. 実戦登録」または「データ管理」から追加してください。${smpBtn}</div>`;
     document.getElementById('summaryBoxes').innerHTML = '';
@@ -6516,7 +6523,7 @@ function showCrossTabSyncBanner() {
   el.innerHTML = `<div class="alert warn alert-dismissible">
     <div class="alert-body" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
       <span><strong>別タブで更新されました:</strong> このまま保存すると別タブの変更を上書きする可能性があります。</span>
-      <button type="button" class="small primary" onclick="reloadFromCrossTabSync()">最新を読み込む</button>
+      <button type="button" class="small primary-soft" onclick="reloadFromCrossTabSync()">最新を読み込む</button>
     </div>
     <button type="button" class="alert-close" title="閉じる" onclick="clearCrossTabSyncBanner()">×</button>
   </div>`;
@@ -6589,7 +6596,7 @@ function showPwaUpdateBanner(waitingWorker) {
   el.innerHTML = `<div class="alert info alert-dismissible">
     <div class="alert-body" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
       <span><strong>最新版が利用可能です:</strong> 再読み込みすると最新バージョンへ切り替わります（保存データは消えません）。</span>
-      <button type="button" class="small primary" onclick="applyPwaUpdateReload()">今すぐ再読み込み</button>
+      <button type="button" class="small primary-soft" onclick="applyPwaUpdateReload()">今すぐ再読み込み</button>
     </div>
     <button type="button" class="alert-close" title="閉じる" onclick="dismissPwaUpdateBanner()">×</button>
   </div>`;
