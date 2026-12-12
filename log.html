@@ -625,20 +625,6 @@
   .filter-fold-body {
     margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border);
   }
-  .filter-fold-grid {
-    display: grid; grid-template-columns: 1fr; gap: 8px;
-  }
-  .history-filter-grid {
-    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
-  }
-  .history-filter-grid .field-full {
-    grid-column: 1 / -1;
-  }
-  @media (min-width: 640px) {
-    .filter-fold-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .history-filter-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .history-filter-grid .field-full { grid-column: auto; }
-  }
   .filter-fold-foot {
     display: flex; justify-content: flex-end; margin-top: 8px; gap: 6px;
   }
@@ -986,7 +972,7 @@
       <p style="font-size:11px;color:var(--muted);margin-top:0;">
         日付ごとに合計差枚・円収支を日計表示します。狙い台予測ツールに同日・同台番号の閉店データがある場合は自動照合します。
       </p>
-      <div class="history-filter-grid" style="margin-bottom:10px;">
+      <div class="form-grid-3" style="margin-bottom:10px;">
         <div class="field">
           <label>期間フィルタ</label>
           <select id="filterPeriod" onchange="onFilterPeriodChange()">
@@ -1004,7 +990,7 @@
             <option value="">すべての店舗</option>
           </select>
         </div>
-        <div class="field field-full">
+        <div class="field">
           <label>機種フィルタ</label>
           <select id="filterMachine" onchange="renderHistory()">
             <option value="">すべての機種</option>
@@ -1037,7 +1023,7 @@
           <span class="filter-fold-sum" id="historyAdvSummary">未指定（日付新しい順）</span>
         </summary>
         <div class="filter-fold-body">
-          <div class="filter-fold-grid">
+          <div class="form-grid-3">
             <div class="field">
               <label>キーワード（メモ・台番）</label>
               <input type="search" id="filterKeyword" maxlength="40" placeholder="例: 末尾3 / 101" oninput="renderHistory()">
@@ -1091,7 +1077,7 @@
           <span class="filter-fold-sum" id="statsFilterSummary">全期間・全店舗・全機種</span>
         </summary>
         <div class="filter-fold-body">
-          <div class="filter-fold-grid">
+          <div class="form-grid-3">
             <div class="field">
               <label>期間</label>
               <select id="statsPeriod" onchange="onStatsPeriodChange()">
