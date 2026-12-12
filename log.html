@@ -3659,8 +3659,8 @@ function resetForm() {
   document.getElementById('inUnit').value = '';
   document.getElementById('inLendRate').value = logState.lastRates.lend;
   document.getElementById('inExchangeRate').value = logState.lastRates.exchange;
-  document.getElementById('inInvestType').value = logState.lastRates.investType || 'cash';
-  document.getElementById('inOutType').value = logState.lastRates.outType || 'cash';
+  document.getElementById('inInvestType').value = 'cash';
+  document.getElementById('inOutType').value = 'cash';
   document.getElementById('inCashK').value = '';
   document.getElementById('inMedalsIn').value = '';
   document.getElementById('inMedalsOut').value = '';
@@ -4034,12 +4034,14 @@ function saveLog(carryNext = false) {
     memo
   };
 
-  logState.lastRates = {
-    lend: lendRate,
-    exchange: exchangeRate,
-    investType: investType === 'carry' ? (logState.lastRates.investType || 'cash') : investType,
-    outType: outType === 'carry' ? (logState.lastRates.outType || 'cash') : outType
-  };
+  if (existingIdx < 0) {
+    logState.lastRates = {
+      lend: lendRate,
+      exchange: exchangeRate,
+      investType: 'cash',
+      outType: 'cash'
+    };
+  }
 
   if (existingIdx >= 0) {
     logState.logs[existingIdx] = record;
@@ -4064,7 +4066,7 @@ function saveLog(carryNext = false) {
     document.getElementById('inLendRate').value = lendRate;
     document.getElementById('inExchangeRate').value = exchangeRate;
     document.getElementById('inInvestType').value = 'carry';
-    document.getElementById('inOutType').value = logState.lastRates.outType || 'cash';
+    document.getElementById('inOutType').value = 'cash';
     updateLivePreview();
     window.scrollTo({ top: 0, behavior: 'smooth' });
     showToast(`保存済 → 台移動（持ち運び目安 ${outMedals.toLocaleString()}枚）`);
