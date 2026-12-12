@@ -1599,9 +1599,6 @@
       </div>
     </div>
 
-    <div class="btn-row">
-      <button type="button" onclick="closeCustomModal()">閉じる</button>
-    </div>
   </div>
 </div>
 
@@ -7234,6 +7231,22 @@ function applyCustomImportCandidate(idx) {
   showToast(`「${item.name}」の名称とタイプをセットしました`);
 }
 
+let customModalInitialSnapshot = '';
+let customModalLastSelectVal = '__new__';
+
+function getCustomModalSnapshot() {
+  const modal = document.getElementById('customModal');
+  if (!modal) return '';
+  const fields = Array.from(modal.querySelectorAll('input, select')).filter(el =>
+    el.id !== 'cmSelect' && el.type !== 'file'
+  );
+  return JSON.stringify(fields.map(el => [
+    el.id,
+    el.value,
+    !!(el.validity && el.validity.badInput)
+  ]));
+}
+
 function openCustomModal() {
   clearFormError('customModalError');
   const sel = document.getElementById('cmSelect');
@@ -7241,18 +7254,30 @@ function openCustomModal() {
   sel.innerHTML = '<option value="__new__">＋ 新しいカスタム機種を作成</option>' +
     keys.map(k => `<option value="${escapeHtml(k)}">編集: ${escapeHtml(customMachines[k].name)}</option>`).join('');
   sel.value = customMachines[currentMachineKey] ? currentMachineKey : '__new__';
-  onCustomSelectChange();
+  onCustomSelectChange(true);
   document.getElementById('customModal').classList.add('open');
 }
 
-function closeCustomModal() {
+function closeCustomModal(force = false) {
+  if (!force && isCustomModalDirty()) {
+    if (!confirm('入力・編集中のカスタム機種データが保存されていません。破棄して閉じますか？')) return;
+  }
   clearFormError('customModalError');
   document.getElementById('customModal').classList.remove('open');
+  customModalInitialSnapshot = '';
 }
 
-function onCustomSelectChange() {
+function onCustomSelectChange(force = false) {
+  const sel = document.getElementById('cmSelect');
+  if (!force && isCustomModalDirty()) {
+    if (!confirm('入力・編集中の内容が保存されていません。破棄して操作モードを切り替えますか？')) {
+      sel.value = customModalLastSelectVal;
+      return;
+    }
+  }
   clearFormError('customModalError');
-  const key = document.getElementById('cmSelect').value;
+  const key = sel.value;
+  customModalLastSelectVal = key;
   const isEdit = key !== '__new__' && !!customMachines[key];
   document.getElementById('cmDeleteBtn').style.display = isEdit ? 'inline-flex' : 'none';
 
@@ -7281,6 +7306,7 @@ function onCustomSelectChange() {
     document.getElementById('cmKoyakuName').value = '';
     renderCustomSpecInputs(null);
   }
+  customModalInitialSnapshot = getCustomModalSnapshot();
 }
 
 function renderCustomSpecInputs(existing) {
@@ -7569,7 +7595,7 @@ function saveCustomMachine() {
     tabs[currentTabIdx] = makeWorkTab(id);
   }
   applyCurrentTabToUI(true);
-  closeCustomModal();
+  closeCustomModal(true);
   showToast(structureChanged
     ? `「${name}」を保存しました（仕様変更に伴い該当タブ入力を初期化）${syncedMsg}`
     : `カスタム機種「${name}」を保存しました${syncedMsg}`);
@@ -7587,7 +7613,7 @@ function deleteCustomMachine() {
   if (currentTabIdx >= draftStore.workTabs.length) currentTabIdx = 0;
   saveCustomMachines();
   applyCurrentTabToUI(true);
-  closeCustomModal();
+  closeCustomModal(true);
   showToast(`「${name}」を削除しました`);
 }
 
@@ -7639,7 +7665,7 @@ function importCustomJSON(e) {
       if (added === 0) throw new Error('有効なカスタム機種が見つかりません（機械割50〜200%・確率分母1.01以上が必要）');
       saveCustomMachines();
       updateMachineTriggerUI();
-      onCustomSelectChange();
+      onCustomSelectChange(true);
       showToast(skipped > 0 ? `${added}件取込（不正スペック ${skipped}件スキップ）` : `カスタム機種 ${added}件を取り込みました`);
     } catch (err) {
       alert('読み込み失敗: ' + err.message);
@@ -7744,7 +7770,7 @@ window.addEventListener('storage', (e) => {
 function isCustomModalDirty() {
   const modal = document.getElementById('customModal');
   if (!modal || !modal.classList.contains('open')) return false;
-  return !!(document.getElementById('cmName')?.value?.trim());
+  return getCustomModalSnapshot() !== customModalInitialSnapshot;
 }
 window.addEventListener('beforeunload', (e) => {
   if (!isCustomModalDirty()) return;
