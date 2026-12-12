@@ -625,6 +625,12 @@
   .filter-fold-body {
     margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border);
   }
+  .filter-fold-grid {
+    display: grid; grid-template-columns: 1fr; gap: 8px;
+  }
+  @media (min-width: 640px) {
+    .filter-fold-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
   .filter-fold-foot {
     display: flex; justify-content: flex-end; margin-top: 8px; gap: 6px;
   }
@@ -1023,7 +1029,7 @@
           <span class="filter-fold-sum" id="historyAdvSummary">未指定（日付新しい順）</span>
         </summary>
         <div class="filter-fold-body">
-          <div class="form-grid-3">
+          <div class="filter-fold-grid">
             <div class="field">
               <label>キーワード（メモ・台番）</label>
               <input type="search" id="filterKeyword" maxlength="40" placeholder="例: 末尾3 / 101" oninput="renderHistory()">
