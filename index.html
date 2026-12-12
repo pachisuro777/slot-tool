@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>狙い台予測分析ツール v2.22.0</title>
+<title>狙い台予測分析ツール v2.22.1</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -624,7 +624,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析</h1>
-      <span class="ver-badge">v2.22.0</span>
+      <span class="ver-badge">v2.22.1</span>
     </div>
     <div class="header-right">
       <button type="button" class="small success" onclick="openLineShareModal('send')">LINE共有</button>
@@ -1101,7 +1101,7 @@
 </div>
 
 <footer>
-  <div>狙い台予測分析ツール v2.22.0</div>
+  <div>狙い台予測分析ツール v2.22.1</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1190,6 +1190,10 @@
     <h2><span id="mmModalTitle">機種の管理</span><button type="button" class="small" onclick="closeMachineManageModal()">閉じる</button></h2>
     <div id="mmModalInfo" style="font-size:12px;color:var(--muted);margin-bottom:6px;"></div>
     <div class="manage-menu-list">
+      <button type="button" class="manage-menu-btn" onclick="launchRenameMachineFromManage()">
+        <span>機種名を変更（手動追加機種）</span>
+        <span class="manage-menu-sub" id="mmRenameSub">全ツール同期</span>
+      </button>
       <button type="button" class="manage-menu-btn" onclick="launchEditRuleFromManage()">
         <span>高挙動の判定基準を編集</span>
         <span class="manage-menu-sub" id="mmRuleSub">-</span>
@@ -2655,12 +2659,28 @@ function openMachineManageModal() {
   const isl = state.islands[islandKey(sid, m.id)] || '';
   document.getElementById('mmModalTitle').textContent = `機種管理｜${m.name}`;
   document.getElementById('mmModalInfo').textContent = `自店データ: ${cntStore}件 ／ 全店合計: ${cntAll}件（${m.ruleType === 'diff' ? 'AT機' : 'Aタイプ'}）`;
+  const isStdM = DEFAULT_MACHINES_LIST.some(d => d.id === m.id);
+  const renSub = document.getElementById('mmRenameSub');
+  if (renSub) renSub.textContent = isStdM ? '標準機種は固定（他機種可）' : '全ツール同期';
   document.getElementById('mmRuleSub').textContent = formatMachineRuleShort(m);
   document.getElementById('mmIslandSub').textContent = isl ? isl : '未設定';
   document.getElementById('machineManageModal').classList.add('open');
 }
 function closeMachineManageModal() {
   document.getElementById('machineManageModal').classList.remove('open');
+}
+function launchRenameMachineFromManage() {
+  closeMachineManageModal();
+  if (!window.SlotDataFix || typeof window.SlotDataFix.openMachineFixModal !== 'function') {
+    alert('data-fix.js が読み込まれていません。同じフォルダに配置してください。');
+    return;
+  }
+  const m = getCurrentMachine();
+  window.SlotDataFix.openMachineFixModal({
+    initialTab: 'rename',
+    initialMachineId: m ? m.id : '',
+    initialMachineName: m ? m.name : ''
+  });
 }
 function launchEditRuleFromManage() {
   closeMachineManageModal();
@@ -5963,7 +5983,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.22.0',
+    version: '2.22.1',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
@@ -6380,15 +6400,21 @@ if (window.SlotDataFix && typeof window.SlotDataFix.init === 'function') {
     host: 'predictor',
     isTestEnv: IS_TEST_ENV,
     getState: () => state,
+    validateRecordValues,
     normStr,
     escapeHtml,
     todayStr,
     cancelEditIfEditing: () => { if (editingRecordId) cancelEditRecord(); },
     showToast,
-    onAfterDataFix: ({ type, dstPredStoreId }) => {
+    onAfterDataFix: ({ domain, type, dstPredStoreId, dstPredMachId }) => {
+      loadFavMachines();
       loadState();
-      if (type === 'merge' && dstPredStoreId && state.stores.some(s => s.id === dstPredStoreId)) {
+      if (domain === 'store' && type === 'merge' && dstPredStoreId && state.stores.some(s => s.id === dstPredStoreId)) {
         state.lastStoreId = dstPredStoreId;
+        saveState(false);
+      }
+      if (domain === 'machine' && type === 'merge' && dstPredMachId && state.machines.some(m => m.id === dstPredMachId)) {
+        state.lastMachineId = dstPredMachId;
         saveState(false);
       }
       populateSelectors();

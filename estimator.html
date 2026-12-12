@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>設定期待度分析ツール v2.21.0</title>
+<title>設定期待度分析ツール v2.22.1</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -999,6 +999,7 @@
 <script src="ocr-engine.js"></script>
 <script src="qr-engine.js"></script>
 <script src="machine-info.js"></script>
+<script src="data-fix.js"></script>
 </head>
 <body>
 
@@ -1006,7 +1007,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>設定期待度分析</h1>
-      <span class="ver-badge">v2.21.0</span>
+      <span class="ver-badge">v2.22.1</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" onclick="openOcrEstModal()">📷写真判別</button>
@@ -1399,7 +1400,7 @@
 </div>
 
 <footer>
-  <div>設定期待度分析ツール v2.21.0</div>
+  <div>設定期待度分析ツール v2.22.1</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -6884,7 +6885,7 @@ function renderStatusShareCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v2.21.0 ｜ ベイズ推定による設定期待度', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v2.22.1 ｜ ベイズ推定による設定期待度', 38, H - 28);
 }
 
 function openShareStatusModal() {
@@ -7406,6 +7407,29 @@ function saveCustomMachine() {
   });
 
   saveCustomMachines();
+
+  let syncedMsg = '';
+  const prevName = prevMachine && prevMachine.name ? String(prevMachine.name).trim() : '';
+  if (prevName && prevName !== name && window.SlotDataFix && typeof window.SlotDataFix.inspectMachineRenameImpact === 'function') {
+    const impact = window.SlotDataFix.inspectMachineRenameImpact(prevName, name);
+    if (impact && impact.hasAny) {
+      const targets = [];
+      if (impact.predManualIds.length > 0 && !impact.predConflict) targets.push(`狙い台予測（データ${impact.predRecCount}件）`);
+      if (impact.logCount > 0) targets.push(`実戦収支ログ（${impact.logCount}件）`);
+      if (impact.hasFav) targets.push('共通★お気に入り');
+      const skipWarn = (impact.predManualIds.length > 0 && impact.predConflict)
+        ? '\n※狙い台予測は変更先と同名機種が既に存在するため自動同期対象外です。'
+        : '';
+      if (confirm(`カスタム機種名を「${prevName}」→「${name}」へ変更しました。\n以下の他ツール側データも同時に新しい機種名へ同期しますか？（実行前に自動Undo退避）\n・${targets.join('\n・')}${skipWarn}`)) {
+        const syncRes = window.SlotDataFix.applyMachineRenameFromEstimator(prevName, name);
+        if (syncRes && syncRes.synced && syncRes.synced.length > 0) {
+          loadFavMachines();
+          syncedMsg = `（${syncRes.synced.join('・')}も同期済）`;
+        }
+      }
+    }
+  }
+
   const hitIdx = tabs.findIndex(t => t.machineKey === id);
   if (hitIdx >= 0) {
     currentTabIdx = hitIdx;
@@ -7420,8 +7444,8 @@ function saveCustomMachine() {
   applyCurrentTabToUI(true);
   closeCustomModal();
   showToast(structureChanged
-    ? `「${name}」を保存しました（仕様変更に伴い該当タブ入力を初期化）`
-    : `カスタム機種「${name}」を保存しました`);
+    ? `「${name}」を保存しました（仕様変更に伴い該当タブ入力を初期化）${syncedMsg}`
+    : `カスタム機種「${name}」を保存しました${syncedMsg}`);
 }
 
 function deleteCustomMachine() {
@@ -7525,6 +7549,17 @@ checkIncomingHandoff();
 updateMachineTriggerUI();
 document.querySelectorAll('.preset-btn[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === currentPreset));
 bindFormErrorAutoClear('customModal', 'customModalError');
+if (window.SlotDataFix && typeof window.SlotDataFix.init === 'function') {
+  window.SlotDataFix.init({
+    host: 'estimator',
+    isTestEnv: IS_TEST_ENV,
+    getCustomMachines: () => customMachines,
+    normStr: normMachineName,
+    escapeHtml,
+    todayStr,
+    showToast
+  });
+}
 renderMachineUI();
 syncAtSimInputsFromState();
 recalc(currentUiMode === 'detail');

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>実戦収支ログ管理ツール v2.22.0</title>
+<title>実戦収支ログ管理ツール v2.22.1</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -667,7 +667,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>実戦収支ログ管理</h1>
-      <span class="ver-badge">v2.22.0</span>
+      <span class="ver-badge">v2.22.1</span>
     </div>
     <div class="header-right">
       <button type="button" class="small primary" onclick="openDataModal()">データ管理</button>
@@ -869,7 +869,10 @@
           </div>
           <div class="custom-inline-err" id="customTagErr" role="alert"></div>
           <div class="custom-tag-manage-list" id="customTagManageList"></div>
-          <div style="font-size:10px;color:var(--muted);margin-top:6px;">※最大15件・16文字以内。追加タグを削除しても過去ログの記録やタグ別成績には残ります（標準7タグはチルト分析連動のため固定）。</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:7px;">
+            <span style="font-size:10px;color:var(--muted);">※最大15件・16文字以内（標準7タグはチルト分析連動のため固定）</span>
+            <button type="button" class="inline-act-btn" onclick="openTagFixFromLog()">タグ名を変更（過去ログ連動）</button>
+          </div>
         </div>
       </div>
 
@@ -1291,7 +1294,7 @@
 </div>
 
 <footer>
-  <div>実戦収支ログ管理ツール v2.22.0</div>
+  <div>実戦収支ログ管理ツール v2.22.1</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1414,9 +1417,13 @@
   <div class="modal">
     <h2><span>個人収支データ管理</span><button type="button" class="small" onclick="closeDataModal()">閉じる</button></h2>
     <div class="storage-info" id="storageInfoBox"></div>
-    <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:4px;">登録店舗の修正・重複統合（全ツール同期）</div>
-    <div class="btn-row" style="margin-top:4px;margin-bottom:10px;">
-      <button type="button" class="primary" onclick="closeDataModal(); openStoreFixFromLog('rename', '');">店舗名を変更・重複店舗を統合</button>
+    <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:4px;">登録データの修正・表記ゆれ統合（全ツール同期）</div>
+    <div class="btn-row" style="margin-top:4px;margin-bottom:6px;">
+      <button type="button" class="primary" onclick="closeDataModal(); openStoreFixFromLog('rename', '');">店舗名の修正・統合</button>
+      <button type="button" class="primary" onclick="closeDataModal(); openMachineFixFromLog('rename', '');">機種名の修正・統合</button>
+    </div>
+    <div class="btn-row" style="margin-top:0;margin-bottom:10px;">
+      <button type="button" onclick="closeDataModal(); openTagFixFromLog();">カスタムタグ名を変更（過去ログ連動）</button>
     </div>
     <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:4px;">個人収支データ単体</div>
     <div class="btn-row" style="margin-top:4px;">
@@ -5278,7 +5285,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.22.0',
+    version: '2.22.1',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
@@ -5610,6 +5617,26 @@ function launchStoreFixFromBankModal() {
   openStoreFixFromLog('rename', cur);
 }
 
+function openMachineFixFromLog(tab, machineName) {
+  if (!window.SlotDataFix || typeof window.SlotDataFix.openMachineFixModal !== 'function') {
+    alert('data-fix.js が読み込まれていません。同じフォルダに配置してください。');
+    return;
+  }
+  const fallbackMach = document.getElementById('inMachine')?.value?.trim() || '';
+  window.SlotDataFix.openMachineFixModal({
+    initialTab: tab || 'rename',
+    initialMachineName: machineName || fallbackMach
+  });
+}
+
+function openTagFixFromLog() {
+  if (!window.SlotDataFix || typeof window.SlotDataFix.openTagFixModal !== 'function') {
+    alert('data-fix.js が読み込まれていません。同じフォルダに配置してください。');
+    return;
+  }
+  window.SlotDataFix.openTagFixModal();
+}
+
 if (window.SlotDataFix && typeof window.SlotDataFix.init === 'function') {
   window.SlotDataFix.init({
     host: 'log',
@@ -5620,14 +5647,27 @@ if (window.SlotDataFix && typeof window.SlotDataFix.init === 'function') {
     todayStr,
     cancelEditIfEditing: () => { if (document.getElementById('editId')?.value) resetForm(); },
     showToast,
-    onAfterDataFix: ({ oldName, newName, srcName, dstName }) => {
+    onAfterDataFix: ({ domain, oldName, newName, srcName, dstName }) => {
+      loadFavMachines();
       loadSharedData();
       loadLogState();
-      const curInStore = document.getElementById('inStore');
-      if (curInStore && curInStore.value.trim()) {
-        const v = curInStore.value.trim();
-        if (oldName && newName && v === oldName) curInStore.value = newName;
-        else if (srcName && dstName && v === srcName) curInStore.value = dstName;
+      if (domain === 'store') {
+        const curInStore = document.getElementById('inStore');
+        if (curInStore && curInStore.value.trim()) {
+          const v = curInStore.value.trim();
+          if (oldName && newName && v === oldName) curInStore.value = newName;
+          else if (srcName && dstName && v === srcName) curInStore.value = dstName;
+        }
+      } else if (domain === 'machine') {
+        const curInMach = document.getElementById('inMachine');
+        if (curInMach && curInMach.value.trim()) {
+          const v = curInMach.value.trim();
+          if (oldName && newName && v === oldName) curInMach.value = newName;
+          else if (srcName && dstName && v === srcName) curInMach.value = dstName;
+        }
+      } else if (domain === 'tag' && oldName && newName && selectedTags.has(oldName)) {
+        selectedTags.delete(oldName);
+        selectedTags.add(newName);
       }
       populateDatalists();
       renderTagChips();

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>管理者チューニング＆診断 v2.21.0</title>
+<title>管理者チューニング＆診断 v2.22.1</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1120">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -204,7 +204,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>管理者モード</h1>
-      <span class="ver-badge">ADMIN v2.21.0</span>
+      <span class="ver-badge">ADMIN v2.22.1</span>
     </div>
     <div class="header-right">
       <button type="button" class="small" id="logoutBtn" style="display:none;" onclick="logoutAdmin()">ロックして戻る</button>
@@ -330,7 +330,7 @@
 </div>
 
 <footer>
-  管理者チューニング＆診断ツール v2.21.0 ｜ テスト適用値はこの端末内のみに保存されます
+  管理者チューニング＆診断ツール v2.22.1 ｜ テスト適用値はこの端末内のみに保存されます
 </footer>
 
 <div id="toast" class="toast"></div>
@@ -615,6 +615,11 @@ function isValidCustomSpecDiag(item) {
       if (!Array.isArray(f.denom) || f.denom.length !== n) return false;
       if (f.denom.some(d => !isFinite(Number(d)) || Number(d) < 1.01 || Number(d) > 100000)) return false;
     }
+  }
+  if (item.atSpec !== undefined && item.atSpec !== null) {
+    if (typeof item.atSpec !== 'object') return false;
+    const c = Number(item.atSpec.ceiling), h = Number(item.atSpec.coinHold);
+    if (!isFinite(c) || c < 50 || c > 5000 || !isFinite(h) || h < 15 || h > 80) return false;
   }
   return true;
 }
