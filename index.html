@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>狙い台予測分析ツール v2.27.4</title>
+<title>狙い台予測分析ツール v2.27.5</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -142,11 +142,25 @@
     border: 1px solid rgba(56, 189, 248, 0.42);
     border-top: 3px solid var(--accent);
     box-shadow: 0 3px 10px rgba(0, 0, 0, 0.32);
-    border-radius: var(--radius); padding: 10px 12px; margin-bottom: 12px;
-    display: grid; grid-template-columns: 1fr; gap: 8px;
+    border-radius: var(--radius); padding: 8px 12px 10px 12px; margin-bottom: 12px;
+    display: grid; grid-template-columns: 1fr; gap: 7px 10px;
   }
   @media (min-width: 640px) {
     .selector-bar { grid-template-columns: 1fr 1fr; }
+  }
+  .selector-bar-head {
+    grid-column: 1 / -1;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid rgba(56, 189, 248, 0.2);
+  }
+  .selector-bar-title {
+    font-size: 12px; font-weight: 800; color: var(--text); letter-spacing: 0.02em;
+  }
+  .selector-scope-pill {
+    font-size: 10px; font-weight: 700; padding: 1px 7px; border-radius: 999px;
+    background: rgba(56, 189, 248, 0.14); color: var(--accent);
+    border: 1px solid rgba(56, 189, 248, 0.42); white-space: nowrap;
   }
   .sel-group { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .sel-head {
@@ -725,7 +739,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析</h1>
-      <span class="ver-badge">v2.27.4</span>
+      <span class="ver-badge">v2.27.5</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -748,7 +762,23 @@
   <div id="backupAlertArea"></div>
   <div id="handoffBanner"></div>
 
+  <div id="tabsDockSlot">
+    <div class="tabs-dock" id="tabsDock">
+      <div class="tabs">
+        <button type="button" class="tab-btn active" data-tab="input" onclick="switchTab('input')">1. データ入力</button>
+        <button type="button" class="tab-btn" data-tab="base" onclick="switchTab('base')">2. 店舗ベース</button>
+        <button type="button" class="tab-btn" data-tab="trend" onclick="switchTab('trend')">3. 傾向分析</button>
+        <button type="button" class="tab-btn" data-tab="predict" onclick="switchTab('predict')">4. 狙い台予測</button>
+      </div>
+      <button type="button" class="tab-pin-btn" id="tabPinBtn" aria-pressed="false" aria-label="1〜4タブをヘッダーへ固定" title="1〜4タブをヘッダーへ固定（ON/OFF）" onclick="toggleStickyTabs()"><svg class="pin-ico" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M9.828.722a.5.5 0 0 1 .354.146l4.95 4.95a.5.5 0 0 1 0 .707c-.48.48-1.072.588-1.503.588-.177 0-.335-.018-.46-.039l-3.134 3.134a5.927 5.927 0 0 1 .16 1.013c.046.702-.032 1.687-.72 2.375a.5.5 0 0 1-.707 0l-2.829-2.828-3.182 3.182c-.195.195-1.219.902-1.414.707-.195-.195.512-1.22.707-1.414l3.182-3.182-2.828-2.829a.5.5 0 0 1 0-.707c.688-.688 1.673-.767 2.375-.72a5.922 5.922 0 0 1 1.013.16l3.134-3.133a2.772 2.772 0 0 1-.04-.461c0-.43.108-1.022.589-1.503a.5.5 0 0 1 .353-.146z"/></svg></button>
+    </div>
+  </div>
+
   <div class="selector-bar">
+    <div class="selector-bar-head">
+      <span class="selector-bar-title">対象店舗・対象機種</span>
+      <span class="selector-scope-pill">全タブ共通</span>
+    </div>
     <div class="sel-group">
       <div class="sel-head">
         <span>対象店舗</span>
@@ -778,18 +808,6 @@
           <span class="picker-trigger-arrow">検索・切替 ▼</span>
         </button>
       </div>
-    </div>
-  </div>
-
-  <div id="tabsDockSlot">
-    <div class="tabs-dock" id="tabsDock">
-      <div class="tabs">
-        <button type="button" class="tab-btn active" data-tab="input" onclick="switchTab('input')">1. データ入力</button>
-        <button type="button" class="tab-btn" data-tab="base" onclick="switchTab('base')">2. 店舗ベース</button>
-        <button type="button" class="tab-btn" data-tab="trend" onclick="switchTab('trend')">3. 傾向分析</button>
-        <button type="button" class="tab-btn" data-tab="predict" onclick="switchTab('predict')">4. 狙い台予測</button>
-      </div>
-      <button type="button" class="tab-pin-btn" id="tabPinBtn" aria-pressed="false" aria-label="1〜4タブをヘッダーへ固定" title="1〜4タブをヘッダーへ固定（ON/OFF）" onclick="toggleStickyTabs()"><svg class="pin-ico" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M9.828.722a.5.5 0 0 1 .354.146l4.95 4.95a.5.5 0 0 1 0 .707c-.48.48-1.072.588-1.503.588-.177 0-.335-.018-.46-.039l-3.134 3.134a5.927 5.927 0 0 1 .16 1.013c.046.702-.032 1.687-.72 2.375a.5.5 0 0 1-.707 0l-2.829-2.828-3.182 3.182c-.195.195-1.219.902-1.414.707-.195-.195.512-1.22.707-1.414l3.182-3.182-2.828-2.829a.5.5 0 0 1 0-.707c.688-.688 1.673-.767 2.375-.72a5.922 5.922 0 0 1 1.013.16l3.134-3.133a2.772 2.772 0 0 1-.04-.461c0-.43.108-1.022.589-1.503a.5.5 0 0 1 .353-.146z"/></svg></button>
     </div>
   </div>
 
@@ -1238,7 +1256,7 @@
 </div>
 
 <footer>
-  <div>狙い台予測分析ツール v2.27.4</div>
+  <div>狙い台予測分析ツール v2.27.5</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -7130,7 +7148,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.27.4',
+    version: '2.27.5',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
