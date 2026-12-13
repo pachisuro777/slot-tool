@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>実戦収支ログ管理ツール v2.27.1</title>
+<title>収支ログ管理・分析ツール v2.27.2</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -743,8 +743,8 @@
 <header>
   <div class="header-top">
     <div class="title-wrap">
-      <h1>実戦収支ログ管理</h1>
-      <span class="ver-badge">v2.27.1</span>
+      <h1>収支ログ管理</h1>
+      <span class="ver-badge">v2.27.2</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -754,8 +754,8 @@
   </div>
   <nav class="global-nav">
     <a class="gnav-item" href="index.html">狙い台予測</a>
-    <a class="gnav-item" href="estimator.html">設定判別</a>
-    <a class="gnav-item active" href="log.html">実戦収支</a>
+    <a class="gnav-item" href="estimator.html">実戦判別</a>
+    <a class="gnav-item active" href="log.html">収支ログ</a>
   </nav>
 </header>
 
@@ -879,7 +879,7 @@
       <!-- 期待値検証＆稼働時間（詳細モード専用） -->
       <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
         <div style="font-size:12px; color:var(--accent); font-weight:700; margin-bottom:6px;">
-          期待値検証＆稼働時間（設定判別ツール連携・任意）<button type="button" class="q-btn" onclick="openGlossary('expected')">?</button>
+          期待値検証＆稼働時間（実戦判別連携・任意）<button type="button" class="q-btn" onclick="openGlossary('expected')">?</button>
         </div>
         <div class="form-grid">
           <div class="field">
@@ -1165,7 +1165,7 @@
             </span>
           </div>
           <p style="font-size:11px;color:var(--muted);margin-top:0;">
-            実戦登録の「再プレイ／貯メダルする」に連動して自動増減します。「換金」は残高からの精算のみを行い、実戦収支へ二重計上しません。
+            実戦登録の「再プレイ／貯メダルする」に連動して自動増減します。「換金」は残高からの精算のみを行い、トータル収支へ二重計上しません。
           </p>
           <div class="stat-boxes" id="bankSummaryBoxes" style="grid-template-columns: repeat(2, 1fr);"></div>
           <div class="table-wrap">
@@ -1480,7 +1480,7 @@
 </div>
 
 <footer>
-  <div>実戦収支ログ管理ツール v2.27.1</div>
+  <div>収支ログ管理・分析ツール v2.27.2</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1590,7 +1590,7 @@
         <div class="lp-val" style="color:var(--accent);" id="coPreviewRemain">-</div>
       </div>
     </div>
-    <p style="font-size:11px;color:var(--muted);margin:8px 0 0 0;">※台帳残高からの精算のみを行い、トータル実戦収支へは二重計上しません。</p>
+    <p style="font-size:11px;color:var(--muted);margin:8px 0 0 0;">※台帳残高からの精算のみを行い、トータル収支へは二重計上しません。</p>
     <div class="btn-row">
       <button type="button" onclick="closeCashoutModal()">キャンセル</button>
       <button type="button" class="warn" id="coSubmitBtn" onclick="executeCashoutModal()">精算を実行する</button>
@@ -1627,7 +1627,7 @@
     <div class="bundle-box">
       <div class="bundle-title">全ツール一括バックアップ＆選択復元（自分用）</div>
       <p class="bundle-desc">
-        狙い台予測・実戦収支＆貯メダル台帳・カスタム機種・共通設定（★お気に入り等）を1つのJSONへ保存します。<strong style="color:#fde68a;">※個人収支を含むため仲間へ共有しないでください。</strong>
+        狙い台予測・収支ログ＆貯メダル台帳・カスタム機種・共通設定（★お気に入り等）を1つのJSONへ保存します。<strong style="color:#fde68a;">※個人収支を含むため仲間へ共有しないでください。</strong>
       </p>
       <div class="btn-row" style="margin-top:0;">
         <button type="button" class="primary-soft" onclick="exportFullBundle()">全ツール＋設定を一括保存</button>
@@ -1643,11 +1643,11 @@
         </label>
         <label class="chk-row" id="brRowLog">
           <input type="checkbox" id="brChkLog">
-          <span id="brLblLog">実戦収支＆貯メダル台帳</span>
+          <span id="brLblLog">収支ログ＆貯メダル台帳</span>
         </label>
         <label class="chk-row" id="brRowCustom">
           <input type="checkbox" id="brChkCustom">
-          <span id="brLblCustom">設定判別 カスタム機種</span>
+          <span id="brLblCustom">実戦判別 カスタム機種</span>
         </label>
         <label class="chk-row" id="brRowPrefs">
           <input type="checkbox" id="brChkPrefs">
@@ -5805,7 +5805,7 @@ function checkHandoffParams() {
     : '';
   document.getElementById('handoffBanner').innerHTML = `
     <div class="alert good alert-dismissible">
-      <div class="alert-body"><strong>設定判別ツールから数値を引き継ぎました:</strong> ${storeTxt}${escapeHtml(machine || '')}${unitTxt} / 期待機械割 ${escapeHtml(expPayout || '-')}%${brTxt} ${warnMsg}</div>
+      <div class="alert-body"><strong>実戦判別から数値を引き継ぎました:</strong> ${storeTxt}${escapeHtml(machine || '')}${unitTxt} / 期待機械割 ${escapeHtml(expPayout || '-')}%${brTxt} ${warnMsg}</div>
       <button type="button" class="alert-close" title="閉じる" onclick="clearHandoffBanner()">×</button>
     </div>
   `;
@@ -5829,7 +5829,7 @@ function openDataModal() {
   const barCol = usage.pct >= 70 ? '#ef4444' : (usage.pct >= 45 ? '#f59e0b' : '#38bdf8');
   const capWarn = usage.pct >= 70 ? ' <strong style="color:#f87171;">※容量逼迫注意</strong>' : '';
   document.getElementById('storageInfoBox').innerHTML =
-    `実戦収支: <strong>${logState.logs.length}件</strong> ／ 貯メダル台帳: <strong>${bankCnt}店舗</strong>（${kb} KB）<br>` +
+    `収支ログ: <strong>${logState.logs.length}件</strong> ／ 貯メダル台帳: <strong>${bankCnt}店舗</strong>（${kb} KB）<br>` +
     `他ツール保持中: 狙い台予測 <strong>${predCnt}件</strong> ／ カスタム機種 <strong>${custCnt}件</strong><br>` +
     `端末合計使用量: <strong>${totKb} KB</strong> / 目安 5,120 KB (<strong>${usage.pct.toFixed(1)}%</strong>)${capWarn}` +
     `<div class="quota-mini-track"><div class="quota-mini-fill" style="width:${Math.max(1, usage.pct).toFixed(1)}%;background:${barCol};"></div></div>`;
@@ -6105,7 +6105,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.27.1',
+    version: '2.27.2',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
@@ -6159,12 +6159,12 @@ function handleFullBundleFile(e) {
         : '狙い台予測（ファイルに未含有）';
       const bankCnt = hasLog && d.personalLog.medalBank ? Object.keys(d.personalLog.medalBank).length : 0;
       const logTxt = hasLog
-        ? `実戦収支＆貯メダル台帳（${d.personalLog.logs.length}件 / ${bankCnt}店舗）`
-        : '実戦収支＆貯メダル台帳（ファイルに未含有）';
+        ? `収支ログ＆貯メダル台帳（${d.personalLog.logs.length}件 / ${bankCnt}店舗）`
+        : '収支ログ＆貯メダル台帳（ファイルに未含有）';
       const custCnt = hasCust ? Object.keys(d.customMachines).length : 0;
       const custTxt = hasCust
-        ? `設定判別 カスタム機種（${custCnt}機種）`
-        : '設定判別 カスタム機種（ファイルに未含有）';
+        ? `実戦判別 カスタム機種（${custCnt}機種）`
+        : '実戦判別 カスタム機種（ファイルに未含有）';
 
       setRow('brRowPred', 'brChkPred', 'brLblPred', hasPred, predTxt);
       setRow('brRowLog', 'brChkLog', 'brLblLog', hasLog, logTxt);
@@ -6201,8 +6201,8 @@ function executeFullBundleRestore() {
 
   const targets = [];
   if (doPred) targets.push('狙い台予測');
-  if (doLog) targets.push('実戦収支＆貯メダル台帳');
-  if (doCust) targets.push('設定判別 カスタム機種');
+  if (doLog) targets.push('収支ログ＆貯メダル台帳');
+  if (doCust) targets.push('実戦判別 カスタム機種');
   if (doPrefs) targets.push('共通設定（★お気に入り・パネル記憶）');
 
   if (targets.length === 0) {
@@ -6386,7 +6386,7 @@ function deleteSampleLogs() {
 }
 
 function clearAllLogs() {
-  if (!confirm('個人の実戦収支データ（貯メダル台帳含む）をすべて削除しますか？（狙い台予測ツールのデータは消えません）')) return;
+  if (!confirm('個人の収支ログデータ（貯メダル台帳含む）をすべて削除しますか？（狙い台予測ツールのデータは消えません）')) return;
   saveLogUndoSnapshot('個人収支データ全削除');
   localStorage.removeItem(LOG_STORAGE_KEY);
   logState = {

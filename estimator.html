@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>設定期待度分析ツール v2.27.1</title>
+<title>実戦設定判別支援ツール v2.27.2</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -1022,8 +1022,8 @@
 <header>
   <div class="header-top">
     <div class="title-wrap">
-      <h1>設定期待度分析</h1>
-      <span class="ver-badge">v2.27.1</span>
+      <h1>実戦設定判別</h1>
+      <span class="ver-badge">v2.27.2</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -1034,8 +1034,8 @@
   </div>
   <nav class="global-nav">
     <a class="gnav-item" href="index.html">狙い台予測</a>
-    <a class="gnav-item active" href="estimator.html">設定判別</a>
-    <a class="gnav-item" href="log.html">実戦収支</a>
+    <a class="gnav-item active" href="estimator.html">実戦判別</a>
+    <a class="gnav-item" href="log.html">収支ログ</a>
   </nav>
 </header>
 
@@ -1408,7 +1408,7 @@
     <div class="result-actions">
       <button type="button" class="primary-soft" onclick="copyResult()">テキストコピー</button>
       <button type="button" class="primary-soft" onclick="openShareStatusModal()">速報・画像・QR共有</button>
-      <button type="button" class="success adv-only" onclick="sendToLog()">収支記録へ →</button>
+      <button type="button" class="success adv-only" onclick="sendToLog()">収支ログへ →</button>
       <button type="button" class="primary-soft adv-only" onclick="sendToPredictor()">狙い台予測へ →</button>
     </div>
     <div class="reset-action-row">
@@ -1419,7 +1419,7 @@
 </div>
 
 <footer>
-  <div>設定期待度分析ツール v2.27.1</div>
+  <div>実戦設定判別支援ツール v2.27.2</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1529,12 +1529,12 @@
     </div>
 
     <div id="cmImportWrap" class="custom-import-box">
-      <div style="font-size:11px;font-weight:700;color:var(--accent);">狙い台予測・実戦収支から1タップ取込（名称・A/ATを同期）</div>
+      <div style="font-size:11px;font-weight:700;color:var(--accent);">狙い台予測・収支ログから1タップ取込（名称・A/ATを同期）</div>
       <div class="quick-chip-row" id="cmImportChips" style="margin-top:5px;"></div>
     </div>
 
     <div class="field" style="margin-bottom:10px;">
-      <label>機種名（狙い台予測・実戦収支と揃えると照合が安定します）</label>
+      <label>機種名（狙い台予測・収支ログと揃えると照合が安定します）</label>
       <input type="text" id="cmName" maxlength="40" placeholder="例: Lパチスロ ○○">
     </div>
 
@@ -3029,7 +3029,7 @@ function checkIncomingHandoff() {
 
   let targetKey = machName ? findMachineKeyByName(machName) : currentMachineKey;
   if (!targetKey) {
-    setHandoffBanner('warn', `<strong>機種未一致:</strong> 狙い台予測から渡された機種「${escapeHtml(machName)}」が設定判別プリセットに見つかりませんでした。手動で選択するか「＋機種管理」から登録してください。`, false);
+    setHandoffBanner('warn', `<strong>機種未一致:</strong> 狙い台予測から渡された機種「${escapeHtml(machName)}」が実戦判別プリセットに見つかりませんでした。手動で選択するか「＋機種管理」から登録してください。`, false);
   } else {
     const m = getMachine(targetKey);
     const cleanUnit = unitParam !== null && unitParam !== '' ? String(unitParam).trim() : '';
@@ -7015,7 +7015,7 @@ function renderStatusShareCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v2.27.1 ｜ ベイズ推定による設定期待度', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v2.27.2 ｜ ベイズ推定による設定期待度', 38, H - 28);
 }
 
 function openShareStatusModal() {
@@ -7574,7 +7574,7 @@ function saveCustomMachine() {
     if (impact && impact.hasAny) {
       const targets = [];
       if (impact.predManualIds.length > 0 && !impact.predConflict) targets.push(`狙い台予測（データ${impact.predRecCount}件）`);
-      if (impact.logCount > 0) targets.push(`実戦収支ログ（${impact.logCount}件）`);
+      if (impact.logCount > 0) targets.push(`収支ログ（${impact.logCount}件）`);
       if (impact.hasFav) targets.push('共通★お気に入り');
       const skipWarn = (impact.predManualIds.length > 0 && impact.predConflict)
         ? '\n※狙い台予測は変更先と同名機種が既に存在するため自動同期対象外です。'

@@ -1,12 +1,12 @@
 {
   "name": "パチスロ分析ツール群",
   "short_name": "スロ分析",
-  "description": "狙い台予測・設定期待度計算・実戦収支ログ",
+  "description": "狙い台予測・実戦設定判別・収支ログ管理",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#0b1120",
+  "background_color": "#0b111e",
+  "theme_color": "#070c16",
   "icons": [
     {
       "src": "icon-192.png?v=2",

@@ -1,4 +1,4 @@
-/* machine-info.js v2.25.0 - 共通「台情報（スペック一覧・時給目安・回数早見・現在値連動・外部検索）」モーダル */
+/* machine-info.js v2.27.2 - 共通「台情報（スペック一覧・時給目安・回数早見・現在値連動・外部検索）」モーダル */
 (function (global) {
   'use strict';
 
@@ -250,7 +250,7 @@
       '.mi-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 6px; }',
       '.mi-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 0; }',
       '.mi-table th, .mi-table td { padding: 6px 5px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }',
-      '.mi-table th { color: var(--muted); font-weight: 700; font-size: 11px; background: rgba(15,23,42,0.55); }',
+      '.mi-table th { color: var(--muted); font-weight: 700; font-size: 11px; background: rgba(11,17,30,0.55); }',
       '.mi-table th:first-child, .mi-table td:first-child { text-align: center; font-weight: 800; }',
       '.mi-table tbody tr:last-child td { border-bottom: none; }',
       '.mi-th-sub { display: block; font-size: 9px; font-weight: 600; color: var(--muted); line-height: 1.15; }',
@@ -268,8 +268,8 @@
       '.mi-details > summary::-webkit-details-marker { display: none; }',
       '.mi-details > summary::after { content: "▸" !important; font-size: 13px !important; color: var(--muted) !important; }',
       '.mi-details[open] > summary::after { content: "▾" !important; color: var(--accent) !important; }',
-      '.mi-details-body { padding: 0 8px 8px 8px; border-top: 1px solid rgba(51,65,85,0.7); }',
-      '.mi-details-body .mi-table-wrap { margin-top: 8px; margin-bottom: 0; border-color: rgba(51,65,85,0.7); }',
+      '.mi-details-body { padding: 0 8px 8px 8px; border-top: 1px solid rgba(46,61,86,0.75); }',
+      '.mi-details-body .mi-table-wrap { margin-top: 8px; margin-bottom: 0; border-color: rgba(46,61,86,0.75); }',
       '.mi-guide-note { font-size: 10px; color: var(--muted); margin: 6px 0 0 0; line-height: 1.45; }',
       '.mi-pred-rule { background: rgba(56,189,248,0.09); border: 1px solid rgba(56,189,248,0.32); border-radius: 8px; padding: 7px 10px; margin-bottom: 8px; font-size: 11px; color: #bae6fd; line-height: 1.45; }',
       '.mi-empty-box { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 11px 12px; margin-bottom: 10px; font-size: 12px; color: var(--muted); line-height: 1.55; }',
@@ -277,7 +277,7 @@
       '.mi-search-sec { margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--border); }',
       '.mi-search-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }',
       '.mi-search-btn { display: inline-flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; padding: 10px 6px; border-radius: 8px; font-size: 12px; font-weight: 700; border: 1px solid var(--border); background: var(--card-alt); color: var(--text); touch-action: manipulation; }',
-      '.mi-search-btn.primary { background: var(--accent-dark); border-color: var(--accent); color: #fff; }',
+      '.mi-search-btn.primary { background: var(--accent-dark); border-color: rgba(56, 189, 248, 0.65); color: #fff; }',
       '.mi-search-btn:active { opacity: 0.78; }'
     ].join('\n');
     document.head.appendChild(st);
@@ -594,7 +594,7 @@
 
       // 6. Predictor rule line (when opened from index.html)
       if (predictorMachine) {
-        html.push('<div class="mi-pred-rule"><strong>予測ツールの高挙動基準:</strong> ' + escapeHtml(formatPredictorRuleLine(predictorMachine)) + '</div>');
+        html.push('<div class="mi-pred-rule"><strong>狙い台予測の高挙動基準:</strong> ' + escapeHtml(formatPredictorRuleLine(predictorMachine)) + '</div>');
       }
 
       // 7. Spec note
@@ -604,13 +604,13 @@
     } else {
       // Unregistered machine fallback
       var ruleHtml = predictorMachine
-        ? ('<div style="margin-top:6px;color:#bae6fd;"><strong>予測ツールの高挙動基準:</strong> ' + escapeHtml(formatPredictorRuleLine(predictorMachine)) + '</div>')
+        ? ('<div style="margin-top:6px;color:#bae6fd;"><strong>狙い台予測の高挙動基準:</strong> ' + escapeHtml(formatPredictorRuleLine(predictorMachine)) + '</div>')
         : '';
       html.push(
         '<div class="mi-empty-box">'
         + '詳細スペック（設定1〜6の確率表）は未収録です。'
         + ruleHtml
-        + '<div style="margin-top:6px;font-size:11px;">※設定判別の「＋機種管理」でカスタム機種として登録すると、ここにも設定別スペックが表示されます。</div>'
+        + '<div style="margin-top:6px;font-size:11px;">※実戦判別の「＋機種管理」でカスタム機種として登録すると、ここにも設定別スペックが表示されます。</div>'
         + '</div>'
       );
     }

@@ -1,4 +1,4 @@
-/* data-fix.js v2.26.0 - 店舗名・機種名・カスタムタグ名の全ツール横断修正＆重複統合（整合性保護・両ツールUndo退避対応） */
+/* data-fix.js v2.27.2 - 店舗名・機種名・カスタムタグ名の全ツール横断修正＆重複統合（整合性保護・両ツールUndo退避対応） */
 (function (global) {
   'use strict';
 
@@ -329,8 +329,8 @@
       '    <div class="df-scope-box">',
       '      <div class="df-scope-title">同時更新する範囲（他ツール検出時は初期ON・貯メダル残高はズレません）</div>',
       '      <label class="df-chk-row" id="dfRenRowPred"><input type="checkbox" id="dfRenChkPred"><div><strong>狙い台予測 (index.html)</strong><span class="df-chk-sub" id="dfRenSubPred">-</span></div></label>',
-      '      <label class="df-chk-row" id="dfRenRowLog"><input type="checkbox" id="dfRenChkLog"><div><strong>実戦収支＆貯メダル台帳 (log.html)</strong><span class="df-chk-sub" id="dfRenSubLog">-</span></div></label>',
-      '      <label class="df-chk-row" id="dfRenRowEst"><input type="checkbox" id="dfRenChkEst"><div><strong>設定判別 保持タブ (estimator.html)</strong><span class="df-chk-sub" id="dfRenSubEst">-</span></div></label>',
+      '      <label class="df-chk-row" id="dfRenRowLog"><input type="checkbox" id="dfRenChkLog"><div><strong>収支ログ＆貯メダル台帳 (log.html)</strong><span class="df-chk-sub" id="dfRenSubLog">-</span></div></label>',
+      '      <label class="df-chk-row" id="dfRenRowEst"><input type="checkbox" id="dfRenChkEst"><div><strong>実戦判別 保持タブ (estimator.html)</strong><span class="df-chk-sub" id="dfRenSubEst">-</span></div></label>',
       '    </div>',
       '    <div id="dfRenWarnBox" class="df-warn-box"></div>',
       '    <div id="dfRenErrBox" class="df-err-box" role="alert"></div>',
@@ -338,7 +338,7 @@
       '      <button type="button" class="small primary" style="width:100%;" id="dfRenSwitchMergeBtn">「重複店舗を統合」タブで既存店舗へ統合する →</button>',
       '    </div>',
       '    <div class="df-note-amber">',
-      '      ※実行直前に、変更対象となるツール（狙い台予測／実戦収支）の直前データを自動でUndo退避します。貯メダル台帳は残高を再計算せずキー名のみ安全に付け替えます。',
+      '      ※実行直前に、変更対象となるツール（狙い台予測／収支ログ）の直前データを自動でUndo退避します。貯メダル台帳は残高を再計算せずキー名のみ安全に付け替えます。',
       '    </div>',
       '    <div class="btn-row" style="margin-top:0;">',
       '      <button type="button" id="dfRenCancelBtn">キャンセル</button>',
@@ -361,8 +361,8 @@
       '    <div class="df-scope-box">',
       '      <div class="df-scope-title">統合を実行するツール（検出時は初期ON）</div>',
       '      <label class="df-chk-row" id="dfMrgRowPred"><input type="checkbox" id="dfMrgChkPred"><div><strong>狙い台予測 (index.html)</strong><span class="df-chk-sub" id="dfMrgSubPred">-</span></div></label>',
-      '      <label class="df-chk-row" id="dfMrgRowLog"><input type="checkbox" id="dfMrgChkLog"><div><strong>実戦収支＆貯メダル台帳 (log.html)</strong><span class="df-chk-sub" id="dfMrgSubLog">-</span></div></label>',
-      '      <label class="df-chk-row" id="dfMrgRowEst"><input type="checkbox" id="dfMrgChkEst"><div><strong>設定判別 保持タブ (estimator.html)</strong><span class="df-chk-sub" id="dfMrgSubEst">-</span></div></label>',
+      '      <label class="df-chk-row" id="dfMrgRowLog"><input type="checkbox" id="dfMrgChkLog"><div><strong>収支ログ＆貯メダル台帳 (log.html)</strong><span class="df-chk-sub" id="dfMrgSubLog">-</span></div></label>',
+      '      <label class="df-chk-row" id="dfMrgRowEst"><input type="checkbox" id="dfMrgChkEst"><div><strong>実戦判別 保持タブ (estimator.html)</strong><span class="df-chk-sub" id="dfMrgSubEst">-</span></div></label>',
       '    </div>',
       '    <div id="dfMrgSummaryGrid" class="df-summary-grid"></div>',
       '    <div id="dfMrgPredConflictBox" class="df-rule-box" style="display:none;">',
@@ -712,7 +712,7 @@
         return l && l.store && l.store !== '未設定ホール' && !exclLogNames.has(l.store) && norm(l.store) === newNorm;
       });
       if (logHit && !bankHit) {
-        collisions.push('実戦収支ログの既存店舗「' + logHit.store + '」');
+        collisions.push('収支ログの既存店舗「' + logHit.store + '」');
         if (!firstHitExact) firstHitExact = logHit.store;
       }
     }
@@ -764,10 +764,10 @@
       summaryLines.push('・狙い台予測: 店舗名変更（データ ' + tgt.predRecCount + '件・設定維持）');
     }
     if (doLog && domains.log && (tgt.logExactCount > 0 || tgt.bankTargetKeys.length > 0)) {
-      summaryLines.push('・実戦収支: ログ ' + tgt.logExactCount + '件' + (tgt.bankTargetKeys.length > 0 ? ' ＋ 貯メダル台帳(残高維持)' : ''));
+      summaryLines.push('・収支ログ: ログ ' + tgt.logExactCount + '件' + (tgt.bankTargetKeys.length > 0 ? ' ＋ 貯メダル台帳(残高維持)' : ''));
     }
     if (doEst && domains.est && tgt.estTabCount > 0) {
-      summaryLines.push('・設定判別: 保持中タブ ' + tgt.estTabCount + '件');
+      summaryLines.push('・実戦判別: 保持中タブ ' + tgt.estTabCount + '件');
     }
 
     if (!confirm('店舗名を「' + entry.name + '」→「' + newName + '」へ変更しますか？\n' + summaryLines.join('\n'))) return;
@@ -1079,10 +1079,10 @@
     if (doLog && p.logAvail) {
       let bTxt = '';
       if (p.srcBank) bTxt = ' ＋ 貯メダル台帳統合（統合後 ' + p.bankAfterBal.toLocaleString() + '枚）';
-      lines.push('・実戦収支: ログ ' + p.logCount + '件統合' + bTxt);
+      lines.push('・収支ログ: ログ ' + p.logCount + '件統合' + bTxt);
     }
     if (doEst && p.estAvail) {
-      lines.push('・設定判別: 保持タブ ' + p.estCount + '件の店舗名統一');
+      lines.push('・実戦判別: 保持タブ ' + p.estCount + '件の店舗名統一');
     }
 
     if (!confirm('「' + srcE.name + '」を「' + dstE.name + '」へ統合しますか？\n' + lines.join('\n'))) return;
@@ -1361,8 +1361,8 @@
       '    <div class="df-scope-box">',
       '      <div class="df-scope-title">同時更新する範囲（検出時は初期ON）</div>',
       '      <label class="df-chk-row" id="dfmRenRowPred"><input type="checkbox" id="dfmRenChkPred"><div><strong>狙い台予測・手動追加機種 (index.html)</strong><span class="df-chk-sub" id="dfmRenSubPred">-</span></div></label>',
-      '      <label class="df-chk-row" id="dfmRenRowCust"><input type="checkbox" id="dfmRenChkCust"><div><strong>設定判別・カスタム機種 (estimator.html)</strong><span class="df-chk-sub" id="dfmRenSubCust">-</span></div></label>',
-      '      <label class="df-chk-row" id="dfmRenRowLog"><input type="checkbox" id="dfmRenChkLog"><div><strong>実戦収支ログ (log.html)</strong><span class="df-chk-sub" id="dfmRenSubLog">-</span></div></label>',
+      '      <label class="df-chk-row" id="dfmRenRowCust"><input type="checkbox" id="dfmRenChkCust"><div><strong>実戦判別・カスタム機種 (estimator.html)</strong><span class="df-chk-sub" id="dfmRenSubCust">-</span></div></label>',
+      '      <label class="df-chk-row" id="dfmRenRowLog"><input type="checkbox" id="dfmRenChkLog"><div><strong>収支ログ (log.html)</strong><span class="df-chk-sub" id="dfmRenSubLog">-</span></div></label>',
       '      <label class="df-chk-row" id="dfmRenRowFav"><input type="checkbox" id="dfmRenChkFav"><div><strong>共通 ★お気に入り機種</strong><span class="df-chk-sub" id="dfmRenSubFav">-</span></div></label>',
       '    </div>',
       '    <div id="dfmRenInfoBox" class="df-info-box"></div>',
@@ -1371,7 +1371,7 @@
       '      <button type="button" class="small primary" style="width:100%;" id="dfmRenSwitchMergeBtn">「重複機種を統合」タブで既存機種へ統合する →</button>',
       '    </div>',
       '    <div class="df-note-amber">',
-      '      ※実行前に変更対象ツール（狙い台予測／実戦収支）の直前データを自動でUndo退避します。',
+      '      ※実行前に変更対象ツール（狙い台予測／収支ログ）の直前データを自動でUndo退避します。',
       '    </div>',
       '    <div class="btn-row" style="margin-top:0;">',
       '      <button type="button" id="dfmRenCancelBtn">キャンセル</button>',
@@ -1395,7 +1395,7 @@
       '    <div class="df-scope-box">',
       '      <div class="df-scope-title">統合を実行する範囲（検出時は初期ON）</div>',
       '      <label class="df-chk-row" id="dfmMrgRowPred"><input type="checkbox" id="dfmMrgChkPred"><div><strong>狙い台予測・手動追加機種 (index.html)</strong><span class="df-chk-sub" id="dfmMrgSubPred">-</span></div></label>',
-      '      <label class="df-chk-row" id="dfmMrgRowLog"><input type="checkbox" id="dfmMrgChkLog"><div><strong>実戦収支ログ (log.html)</strong><span class="df-chk-sub" id="dfmMrgSubLog">-</span></div></label>',
+      '      <label class="df-chk-row" id="dfmMrgRowLog"><input type="checkbox" id="dfmMrgChkLog"><div><strong>収支ログ (log.html)</strong><span class="df-chk-sub" id="dfmMrgSubLog">-</span></div></label>',
       '      <label class="df-chk-row" id="dfmMrgRowFav"><input type="checkbox" id="dfmMrgChkFav"><div><strong>共通 ★お気に入り機種</strong><span class="df-chk-sub" id="dfmMrgSubFav">-</span></div></label>',
       '    </div>',
       '    <div id="dfmMrgSummaryGrid" class="df-summary-grid"></div>',
@@ -1407,7 +1407,7 @@
       '    </div>',
       '    <div id="dfmMrgErrBox" class="df-err-box" role="alert"></div>',
       '    <div class="df-note-amber">',
-      '      ※標準40機種は予測データから誤削除されないよう保護しています（ログ側のみ統合可）。設定判別のカスタム機種はスペック構造が異なるため自動統合しません（不要時は設定判別の「＋機種管理」から削除してください）。',
+      '      ※標準40機種は予測データから誤削除されないよう保護しています（ログ側のみ統合可）。実戦判別のカスタム機種はスペック構造が異なるため自動統合しません（不要時は実戦判別の「＋機種管理」から削除してください）。',
       '    </div>',
       '    <div class="btn-row" style="margin-top:0;">',
       '      <button type="button" id="dfmMrgCancelBtn">キャンセル</button>',
@@ -1659,7 +1659,7 @@
     if (doCust) {
       const stdHit = Object.values(stdMeta.stdMap).find(function (sm) { return sm && norm(sm.name) === newNorm; });
       if (stdHit) {
-        collisions.push('設定判別の標準プリセット「' + stdHit.name + '」');
+        collisions.push('実戦判別の標準プリセット「' + stdHit.name + '」');
         if (!firstHitExact) firstHitExact = stdHit.name;
       } else if (domains.custom) {
         const exclK = new Set(tgt.customKeys);
@@ -1667,7 +1667,7 @@
           return !exclK.has(k) && domains.custom[k] && norm(domains.custom[k].name) === newNorm;
         });
         if (dupK) {
-          collisions.push('設定判別の別カスタム機種「' + domains.custom[dupK].name + '」');
+          collisions.push('実戦判別の別カスタム機種「' + domains.custom[dupK].name + '」');
           if (!firstHitExact) firstHitExact = domains.custom[dupK].name;
         }
       }
@@ -1691,7 +1691,7 @@
         return l && l.machine && l.machine !== entry.name && norm(l.machine) === newNorm;
       });
       if (existingLogHit) {
-        infoBox.textContent = '※実戦収支ログでは既存の「' + existingLogHit.machine + '」と同じ表記（または同系統）へ統一されます。';
+        infoBox.textContent = '※収支ログでは既存の「' + existingLogHit.machine + '」と同じ表記（または同系統）へ統一されます。';
         infoBox.classList.add('show');
       }
     }
@@ -1729,8 +1729,8 @@
 
     const lines = [];
     if (doPred && tgt.predManualIds.length > 0) lines.push('・狙い台予測: 手動機種名を変更（データ ' + tgt.predRecCount + '件維持）');
-    if (doCust && tgt.customKeys.length > 0) lines.push('・設定判別: カスタム機種 ' + tgt.customKeys.length + '件の名称変更');
-    if (doLog && tgt.logCount > 0) lines.push('・実戦収支: ログ ' + tgt.logCount + '件の機種名変更');
+    if (doCust && tgt.customKeys.length > 0) lines.push('・実戦判別: カスタム機種 ' + tgt.customKeys.length + '件の名称変更');
+    if (doLog && tgt.logCount > 0) lines.push('・収支ログ: ログ ' + tgt.logCount + '件の機種名変更');
     if (doFav && tgt.hasFav) lines.push('・共通★お気に入り: 登録名称を更新');
 
     if (!confirm('機種名を「' + entry.name + '」→「' + newName + '」へ変更しますか？\n' + lines.join('\n'))) return;
@@ -2009,7 +2009,7 @@
       lines.push('・狙い台予測: 新規移管 ' + p.predNew + '件 / 更新 ' + p.predUpdate + '件 / 既存保護 ' + p.predSkip + '件');
     }
     if (doLog && p.logAvail) {
-      lines.push('・実戦収支: ログ ' + p.logCount + '件を「' + dstE.name + '」へ統合');
+      lines.push('・収支ログ: ログ ' + p.logCount + '件を「' + dstE.name + '」へ統合');
     }
     if (doFav && p.favAvail) {
       lines.push('・共通★お気に入り: 統合先へ引き継ぎ');
@@ -2186,7 +2186,7 @@
       '  <div id="dftInfoBox" class="df-info-box"></div>',
       '  <div id="dftErrBox" class="df-err-box" role="alert"></div>',
       '  <div class="df-note-amber">',
-      '    ※実行前に実戦収支データを自動でUndo退避します。既存の別カスタムタグと同名を指定した場合は1つのタグへ統合され、同一ログ内の重複タグは自動整理されます。',
+      '    ※実行前に収支ログデータを自動でUndo退避します。既存の別カスタムタグと同名を指定した場合は1つのタグへ統合され、同一ログ内の重複タグは自動整理されます。',
       '  </div>',
       '  <div class="btn-row" style="margin-top:0;">',
       '    <button type="button" id="dftCancelBtn">キャンセル</button>',
@@ -2434,7 +2434,7 @@
       });
       if (!domains.log.backupMeta) domains.log.backupMeta = { lastExportAt: null, changes: 0 };
       domains.log.backupMeta.changes = (Number(domains.log.backupMeta.changes) || 0) + 1;
-      try { localStorage.setItem(domains.keys.log, JSON.stringify(domains.log)); synced.push('実戦収支(' + impact.logCount + '件)'); } catch (e) {}
+      try { localStorage.setItem(domains.keys.log, JSON.stringify(domains.log)); synced.push('収支ログ(' + impact.logCount + '件)'); } catch (e) {}
     }
 
     if (impact.hasFav) {

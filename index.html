@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>狙い台予測分析ツール v2.27.1</title>
+<title>狙い台予測分析ツール v2.27.2</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -689,7 +689,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析</h1>
-      <span class="ver-badge">v2.27.1</span>
+      <span class="ver-badge">v2.27.2</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -700,8 +700,8 @@
   </div>
   <nav class="global-nav">
     <a class="gnav-item active" href="index.html">狙い台予測</a>
-    <a class="gnav-item" href="estimator.html">設定判別</a>
-    <a class="gnav-item" href="log.html">実戦収支</a>
+    <a class="gnav-item" href="estimator.html">実戦判別</a>
+    <a class="gnav-item" href="log.html">収支ログ</a>
   </nav>
 </header>
 
@@ -1196,7 +1196,7 @@
 </div>
 
 <footer>
-  <div>狙い台予測分析ツール v2.27.1</div>
+  <div>狙い台予測分析ツール v2.27.2</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1243,7 +1243,7 @@
     </div>
     <div style="font-size:11px;color:var(--muted);">
       ※島配置・一括取込列順は、統合先が未設定の場合のみ自動引き継ぎされます。<br>
-      ※実戦収支ログ（log.html）内の旧機種名文字列は自動変更されません。
+      ※収支ログ（log.html）内の旧機種名文字列は自動変更されません。
     </div>
     <div class="btn-row">
       <button type="button" class="primary" id="mergeExecBtn" onclick="executeMachineMerge()">データ統合を実行</button>
@@ -1389,7 +1389,7 @@
       <div class="quick-chip-row" id="restoreArchivedStoreChips"></div>
     </div>
     <div id="storeImportBox" class="import-suggest-box">
-      <div style="font-size:11px;font-weight:700;color:var(--accent);">実戦収支（貯メダル台帳・ログ）から1タップ取込</div>
+      <div style="font-size:11px;font-weight:700;color:var(--accent);">収支ログ（貯メダル台帳・履歴）から1タップ取込</div>
       <div class="quick-chip-row" id="storeImportChips"></div>
     </div>
     <div class="field">
@@ -1412,7 +1412,7 @@
       <div class="quick-chip-row" id="restoreHiddenMachChips"></div>
     </div>
     <div id="machImportBox" class="import-suggest-box">
-      <div style="font-size:11px;font-weight:700;color:var(--accent);">設定判別カスタム機種・実戦収支から1タップ取込</div>
+      <div style="font-size:11px;font-weight:700;color:var(--accent);">実戦判別カスタム機種・収支ログから1タップ取込</div>
       <div class="quick-chip-row" id="machImportChips"></div>
     </div>
     <div class="field" style="margin-bottom:8px;">
@@ -1516,7 +1516,7 @@
     </div>
     <div style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5;">
       ※島移動や台番変更があった場合、この日付以降の稼働データのみを「店舗ベース（選択機種）・傾向分析・狙い台予測」の集計対象にします。<br>
-      ※それ以前の過去データ自体は削除されず、「1. データ入力」や実戦収支の閉店照合ではそのまま参照できます。
+      ※それ以前の過去データ自体は削除されず、「1. データ入力」や収支ログの閉店照合ではそのまま参照できます。
     </div>
     <div id="relocModalError" class="form-error-box" role="alert"></div>
     <div class="btn-row">
@@ -1571,7 +1571,7 @@
     </div>
     <div style="font-size:10px;color:var(--muted);margin-top:6px;">※日付をタップすると「1. データ入力」の該当台へ直接ジャンプします（薄い行は現在の期間・フィルタ対象外）。</div>
     <div class="btn-row">
-      <button type="button" class="primary-soft" id="uhGoEstBtn" onclick="goToEstimatorFromUnitModal()">この台を設定判別へ →</button>
+      <button type="button" class="primary-soft" id="uhGoEstBtn" onclick="goToEstimatorFromUnitModal()">この台を実戦判別へ →</button>
     </div>
   </div>
 </div>
@@ -3032,7 +3032,7 @@ function archiveCurrentStore() {
   if (!st) return;
   const cnt = state.records.filter(r => r.storeId === st.id).length;
   if (!confirm(`店舗「${st.name}」（登録データ ${cnt}件）を一覧から非表示（アーカイブ）にしますか？
-※過去データや実戦収支の閉店照合データは消えず、「＋追加」画面からいつでも再表示できます。`)) return;
+※過去データや収支ログの閉店照合データは消えず、「＋追加」画面からいつでも再表示できます。`)) return;
   saveUndoSnapshot(`店舗非表示(${st.name})`);
   if (editingRecordId) cancelEditRecord();
   st.archived = true;
@@ -6601,7 +6601,7 @@ function goToEstimatorFromUnitModal() {
 }
 
 
-// === 設定判別からの閉店データ受け取り ===
+// === 実戦判別からの閉店データ受け取り ===
 function clearHandoffBanner() {
   const el = document.getElementById('handoffBanner');
   if (el) el.innerHTML = '';
@@ -6690,7 +6690,7 @@ function checkIncomingHandoff() {
 
   document.getElementById('handoffBanner').innerHTML = `
     <div class="alert good alert-dismissible">
-      <div class="alert-body"><strong>設定判別からデータを仮セットしました:</strong> 対象店舗（現在: <strong>${escapeHtml(getCurrentStore().name)}</strong>）と稼働日を確認してから「この台を登録 / 更新」を押してください。${restoredMachNote}${storeSwitchHtml}</div>
+      <div class="alert-body"><strong>実戦判別からデータを仮セットしました:</strong> 対象店舗（現在: <strong>${escapeHtml(getCurrentStore().name)}</strong>）と稼働日を確認してから「この台を登録 / 更新」を押してください。${restoredMachNote}${storeSwitchHtml}</div>
       <button type="button" class="alert-close" title="閉じる" onclick="clearHandoffBanner()">×</button>
     </div>
   `;
@@ -6754,7 +6754,7 @@ function openDataModal() {
   const capWarn = usage.pct >= 70 ? ' <strong style="color:#f87171;">※容量逼迫注意</strong>' : '';
   document.getElementById('storageInfoBox').innerHTML =
     `狙い台予測: <strong>${state.stores.length}店舗</strong> ／ <strong>${state.records.length}件</strong>（${kb} KB）<br>` +
-    `他ツール保持中: 実戦収支 <strong>${logCnt}件</strong> ／ カスタム機種 <strong>${custCnt}件</strong><br>` +
+    `他ツール保持中: 収支ログ <strong>${logCnt}件</strong> ／ カスタム機種 <strong>${custCnt}件</strong><br>` +
     `端末合計使用量: <strong>${totKb} KB</strong> / 目安 5,120 KB (<strong>${usage.pct.toFixed(1)}%</strong>)${capWarn}` +
     `<div class="quota-mini-track"><div class="quota-mini-fill" style="width:${Math.max(1, usage.pct).toFixed(1)}%;background:${barCol};"></div></div>`;
   const fBtn = document.getElementById('exportFilteredCsvBtn');
@@ -7018,7 +7018,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.27.1',
+    version: '2.27.2',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
@@ -7067,8 +7067,8 @@ function handleFullBundleFile(e) {
         document.getElementById(lId).textContent = txt;
       };
       setRow('brRowPred', 'brChkPred', 'brLblPred', hasPred, hasPred ? `狙い台予測（${d.predictor.stores.length}店舗 / ${d.predictor.records.length}件）` : '狙い台予測（未含有）');
-      setRow('brRowLog', 'brChkLog', 'brLblLog', hasLog, hasLog ? `実戦収支＆貯メダル台帳（${d.personalLog.logs.length}件 / ${bankCnt}店舗）` : '実戦収支＆貯メダル台帳（未含有）');
-      setRow('brRowCustom', 'brChkCustom', 'brLblCustom', hasCust, hasCust ? `設定判別 カスタム機種（${Object.keys(d.customMachines).length}機種）` : '設定判別 カスタム機種（未含有）');
+      setRow('brRowLog', 'brChkLog', 'brLblLog', hasLog, hasLog ? `収支ログ＆貯メダル台帳（${d.personalLog.logs.length}件 / ${bankCnt}店舗）` : '収支ログ＆貯メダル台帳（未含有）');
+      setRow('brRowCustom', 'brChkCustom', 'brLblCustom', hasCust, hasCust ? `実戦判別 カスタム機種（${Object.keys(d.customMachines).length}機種）` : '実戦判別 カスタム機種（未含有）');
       setRow('brRowPrefs', 'brChkPrefs', 'brLblPrefs', hasPrefs, hasPrefs ? `共通設定（★お気に入り${favCnt}件・パネル記憶）` : '共通設定（未含有・旧版バックアップ）');
 
       const expStr = parsed.exportedAt ? parsed.exportedAt.slice(0, 10) : '日付不明';
@@ -7098,8 +7098,8 @@ function executeFullBundleRestore() {
   const doPrefs = document.getElementById('brChkPrefs').checked && !document.getElementById('brChkPrefs').disabled;
   const targets = [];
   if (doPred) targets.push('狙い台予測');
-  if (doLog) targets.push('実戦収支＆貯メダル台帳');
-  if (doCust) targets.push('設定判別 カスタム機種');
+  if (doLog) targets.push('収支ログ＆貯メダル台帳');
+  if (doCust) targets.push('実戦判別 カスタム機種');
   if (doPrefs) targets.push('共通設定（★お気に入り・パネル記憶）');
   if (targets.length === 0) { alert('復元する領域を1つ以上選択してください'); return; }
 
@@ -7328,7 +7328,7 @@ function deleteSampleData() {
 }
 
 function clearAllData() {
-  if (!confirm('狙い台予測の全データを初期化しますか？（実戦収支・設定判別のデータは消えません）')) return;
+  if (!confirm('狙い台予測の全データを初期化しますか？（収支ログ・実戦判別のデータは消えません）')) return;
   saveUndoSnapshot('予測データ全初期化');
   localStorage.removeItem(STORAGE_KEY);
   state = {

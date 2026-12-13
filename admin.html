@@ -3,27 +3,30 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>管理者チューニング＆診断 v2.26.0</title>
+<title>管理者チューニング＆診断 v2.27.2</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0b1120">
+<meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
   @view-transition { navigation: auto; }
   :root {
-    --bg: #0f172a;
-    --card: #1e293b;
-    --card-alt: #263348;
-    --border: #334155;
+    --bg: #0b111e;
+    --card: #162032;
+    --card-alt: #212e45;
+    --border: #2e3d56;
     --text: #f1f5f9;
     --muted: #94a3b8;
     --accent: #38bdf8;
-    --accent-dark: #0284c7;
-    --green: #22c55e;
-    --green-bg: rgba(34, 197, 94, 0.16);
+    --accent-dark: #0369a1;
+    --green: #10b981;
+    --green-dark: #047857;
+    --green-bg: rgba(16, 185, 129, 0.14);
     --amber: #f59e0b;
-    --amber-bg: rgba(245, 158, 11, 0.16);
+    --amber-dark: #b45309;
+    --amber-bg: rgba(245, 158, 11, 0.15);
     --red: #ef4444;
-    --red-bg: rgba(239, 68, 68, 0.16);
+    --red-dark: #991b1b;
+    --red-bg: rgba(239, 68, 68, 0.14);
     --radius: 10px;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -35,7 +38,7 @@
     padding-bottom: 44px;
   }
   header {
-    background: #0b1120; border-bottom: 1px solid var(--border);
+    background: #070c16; border-bottom: 1px solid var(--border);
     padding: 9px 12px; position: sticky; top: 0; z-index: 60;
   }
   .header-top {
@@ -71,8 +74,8 @@
   .gnav-item {
     padding: 9px 6px; font-size: 12px; font-weight: 800; text-align: center;
     border-radius: 9px; text-decoration: none;
-    background: linear-gradient(180deg, #2b3a52 0%, #1e293b 100%);
-    color: #cbd5e1; border: 1px solid #475569;
+    background: linear-gradient(180deg, #1f2b40 0%, #162032 100%);
+    color: #cbd5e1; border: 1px solid #334563;
     display: flex; align-items: center; justify-content: center;
   }
   .gnav-item:active { opacity: 0.8; }
@@ -96,10 +99,10 @@
     white-space: nowrap;
   }
   button:active { opacity: 0.75; }
-  button.primary { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
-  button.success { background: #15803d; border-color: var(--green); color: #fff; }
-  button.warn { background: #b45309; border-color: var(--amber); color: #fff; }
-  button.danger { background: #991b1b; border-color: var(--red); color: #fff; }
+  button.primary { background: var(--accent-dark); border-color: rgba(56, 189, 248, 0.65); color: #fff; }
+  button.success { background: var(--green-dark); border-color: rgba(16, 185, 129, 0.70); color: #fff; }
+  button.warn { background: var(--amber-dark); border-color: rgba(245, 158, 11, 0.70); color: #fff; }
+  button.danger { background: var(--red-dark); border-color: rgba(239, 68, 68, 0.65); color: #fff; }
   button.small { padding: 4px 8px; font-size: 11px; }
   button:disabled { opacity: 0.45; cursor: not-allowed; }
 
@@ -185,7 +188,8 @@
 
   .toast {
     position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
-    background: #0ea5e9; color: #fff; padding: 9px 16px; border-radius: 999px;
+    background: var(--accent-dark); color: #fff; padding: 9px 16px; border-radius: 999px;
+    border: 1px solid rgba(56, 189, 248, 0.55); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
     font-weight: 700; font-size: 13px; z-index: 200;
     opacity: 0; pointer-events: none; transition: opacity 0.2s;
   }
@@ -213,7 +217,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>管理者モード</h1>
-      <span class="ver-badge">ADMIN v2.26.0</span>
+      <span class="ver-badge">ADMIN v2.27.2</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -222,8 +226,8 @@
   </div>
   <nav class="global-nav">
     <a class="gnav-item" href="index.html">狙い台予測</a>
-    <a class="gnav-item" href="estimator.html">設定判別</a>
-    <a class="gnav-item" href="log.html">実戦収支</a>
+    <a class="gnav-item" href="estimator.html">実戦判別</a>
+    <a class="gnav-item" href="log.html">収支ログ</a>
   </nav>
 </header>
 
@@ -259,7 +263,7 @@
 
       <div class="card">
         <h2>
-          <span>設定判別（estimator.html）パラメータ</span>
+          <span>実戦判別（estimator.html）パラメータ</span>
           <button type="button" class="small" onclick="resetSectionInputs('est')">標準値へ戻す</button>
         </h2>
         <div id="estParamList"></div>
@@ -341,7 +345,7 @@
 </div>
 
 <footer>
-  管理者チューニング＆診断ツール v2.26.0 ｜ テスト適用値はこの端末内のみに保存されます
+  管理者チューニング＆診断ツール v2.27.2 ｜ テスト適用値はこの端末内のみに保存されます
 </footer>
 
 <div id="toast" class="toast"></div>
@@ -643,14 +647,14 @@ function runReadOnlyDiagnostics() {
   const keyDefs = [
     { key: PRED_KEY, label: '狙い台予測 データ' },
     { key: PRED_UNDO_KEY, label: '狙い台予測 Undo退避' },
-    { key: LOG_KEY, label: '実戦収支＆貯メダル台帳' },
-    { key: LOG_UNDO_KEY, label: '実戦収支 Undo退避' },
-    { key: EST_KEY, label: '設定判別 下書き・タブ' },
-    { key: CUSTOM_KEY, label: '設定判別 カスタム機種' },
+    { key: LOG_KEY, label: '収支ログ＆貯メダル台帳' },
+    { key: LOG_UNDO_KEY, label: '収支ログ Undo退避' },
+    { key: EST_KEY, label: '実戦判別 下書き・タブ' },
+    { key: CUSTOM_KEY, label: '実戦判別 カスタム機種' },
     { key: FAV_KEY, label: '共通お気に入り機種' },
     { key: UI_MODE_KEY, label: '表示モード設定' },
-    { key: EST_FOLDS_KEY, label: '設定判別 折りたたみ開閉記憶' },
-    { key: LOG_FOLDS_KEY, label: '実戦収支 折りたたみ開閉記憶' },
+    { key: EST_FOLDS_KEY, label: '実戦判別 折りたたみ開閉記憶' },
+    { key: LOG_FOLDS_KEY, label: '収支ログ 折りたたみ開閉記憶' },
     { key: overrideKey, label: '管理者オーバーライド' }
   ];
 
@@ -757,10 +761,10 @@ function runReadOnlyDiagnostics() {
     if (badStoreStarts.length > 0) findings.push({ cls: 'warn', title: `狙い台予測: 店舗全体起算日の不整合 ${badStoreStarts.length}件`, items: badStoreStarts.slice(0, 8) });
   }
 
-  // 2. 実戦収支＆貯メダル台帳
+  // 2. 収支ログ＆貯メダル台帳
   const logD = readJsonSafe(LOG_KEY);
   if (logD && logD.__parseError) {
-    findings.push({ cls: 'danger', title: '実戦収支: JSONパース異常', items: [logD.__parseError] });
+    findings.push({ cls: 'danger', title: '収支ログ: JSONパース異常', items: [logD.__parseError] });
   } else if (logD) {
     const bankNormMap = {};
     Object.keys(logD.medalBank || {}).forEach(k => {
@@ -786,7 +790,7 @@ function runReadOnlyDiagnostics() {
         badLogs.push(`${l ? l.date : '?'} ${l ? l.machine : '?'} (in=${l ? l.inMedals : '?'}, out=${l ? l.outMedals : '?'}, G=${mg})`);
       }
     });
-    if (badLogs.length > 0) findings.push({ cls: 'warn', title: `実戦収支: 異常値ログ ${badLogs.length}件`, items: badLogs.slice(0, 8) });
+    if (badLogs.length > 0) findings.push({ cls: 'warn', title: `収支ログ: 異常値ログ ${badLogs.length}件`, items: badLogs.slice(0, 8) });
 
     const badBankHist = [];
     if (Array.isArray(logD.bankHistory)) {
@@ -800,7 +804,7 @@ function runReadOnlyDiagnostics() {
     if (badBankHist.length > 0) findings.push({ cls: 'warn', title: `貯メダル換金・調整履歴: 異常項目 ${badBankHist.length}件`, items: badBankHist.slice(0, 8) });
   }
 
-  // 3. 設定判別カスタム機種・過去日スロット
+  // 3. 実戦判別カスタム機種・過去日スロット
   const cust = readJsonSafe(CUSTOM_KEY);
   if (cust && cust.__parseError) {
     findings.push({ cls: 'danger', title: 'カスタム機種: JSONパース異常', items: [cust.__parseError] });
