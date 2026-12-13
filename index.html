@@ -1984,8 +1984,16 @@ const GLOSSARY = {
   }
 };
 
+const DEFAULT_STORES_LIST = [
+  { id: 's_dstation_shinkaichi', name: 'Super D’station新開地店' },
+  { id: 's1', name: 'マイホール1' }
+];
+function cloneDefaultStores() {
+  return DEFAULT_STORES_LIST.map(s => ({ ...s }));
+}
+
 let state = {
-  stores: [{ id: 's1', name: 'マイホール1' }],
+  stores: cloneDefaultStores(),
   machines: [],
   hiddenDefaultMachineIds: [],
   records: [],
@@ -1998,7 +2006,7 @@ let state = {
   storeStartDateByStoreId: {},
   predDecayHalfLife: 'auto',
   autoNextUnit: false,
-  lastStoreId: 's1',
+  lastStoreId: DEFAULT_STORES_LIST[0].id,
   lastMachineId: 'm1',
   backupMeta: { lastExportAt: null, changes: 0 }
 };
@@ -2311,7 +2319,7 @@ function sanitizeStoreList(rawStores) {
       list.push(obj);
     });
   }
-  if (list.length === 0) list.push({ id: 's1', name: 'マイホール1' });
+  if (list.length === 0) list.push(...cloneDefaultStores());
   if (!list.some(s => !s.archived)) delete list[0].archived;
   return { stores: list, idMap };
 }
@@ -2498,6 +2506,8 @@ function loadState() {
       backupMeta: (parsed.backupMeta && typeof parsed.backupMeta === 'object') ? parsed.backupMeta : { lastExportAt: null, changes: 0 }
     };
   } else {
+    state.stores = cloneDefaultStores();
+    state.lastStoreId = state.stores[0] ? state.stores[0].id : 's1';
     state.machines = cloneDefaultMachines();
     state.hiddenDefaultMachineIds = [];
     state.lastMachineId = state.machines[0] ? state.machines[0].id : 'm1';
@@ -7704,7 +7714,7 @@ function deleteSampleData() {
       });
     });
   });
-  if (state.stores.length === 0) state.stores = [{ id: 's1', name: 'マイホール1' }];
+  if (state.stores.length === 0) state.stores = cloneDefaultStores();
   if (!state.stores.some(s => !s.archived) && state.stores[0]) delete state.stores[0].archived;
   if (!getActiveStores().some(s => s.id === state.lastStoreId)) state.lastStoreId = getActiveStores()[0].id;
   const removed = before - state.records.length;
@@ -7720,7 +7730,7 @@ function clearAllData() {
   saveUndoSnapshot('予測データ全初期化');
   localStorage.removeItem(STORAGE_KEY);
   state = {
-    stores: [{ id: 's1', name: 'マイホール1' }],
+    stores: cloneDefaultStores(),
     machines: cloneDefaultMachines(),
     hiddenDefaultMachineIds: [],
     records: [],
@@ -7733,7 +7743,7 @@ function clearAllData() {
     storeStartDateByStoreId: {},
     predDecayHalfLife: 'auto',
     autoNextUnit: false,
-    lastStoreId: 's1',
+    lastStoreId: DEFAULT_STORES_LIST[0].id,
     lastMachineId: 'm1',
     backupMeta: { lastExportAt: null, changes: 0 }
   };
