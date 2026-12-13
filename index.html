@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>狙い台予測分析ツール v2.27.3</title>
+<title>狙い台予測分析ツール v2.27.4</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -223,12 +223,12 @@
     display: flex; align-items: stretch; gap: 5px;
     margin-bottom: 10px;
   }
-  .tabs-dock.is-sticky {
-    position: sticky; top: var(--header-h, 96px); z-index: 50;
-    background: rgba(11, 17, 30, 0.94);
-    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-    margin: 0 -12px 10px -12px; padding: 6px 12px;
-    border-bottom: 1px solid var(--border);
+  header .tabs-dock {
+    max-width: 860px; margin: 8px auto 0 auto;
+    padding-top: 8px;
+    border-top: 1px solid rgba(46, 61, 86, 0.75);
+  }
+  body.tabs-sticky-on header {
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
   }
   .tabs {
@@ -240,6 +240,7 @@
     background: var(--card); border: 1px solid var(--border); color: var(--muted);
     border-radius: 8px; font-weight: 700;
   }
+  header .tab-btn { padding: 7px 4px; }
   .tab-btn.active { background: var(--accent-dark); color: #fff; border-color: var(--accent); }
   .tab-pin-btn {
     flex-shrink: 0; width: 34px; padding: 0;
@@ -256,12 +257,13 @@
   body.tabs-sticky-on select,
   body.tabs-sticky-on textarea,
   body.tabs-sticky-on #dayListTitle {
-    scroll-margin-top: calc(var(--header-h, 96px) + 56px);
+    scroll-margin-top: calc(var(--header-h, 148px) + 12px);
   }
   @media (max-width: 420px) {
     .tabs-dock { gap: 4px; }
     .tabs { gap: 4px; }
     .tab-btn { font-size: 10px; padding: 8px 1px; }
+    header .tab-btn { padding: 7px 1px; }
     .tab-pin-btn { width: 29px; }
   }
 
@@ -723,7 +725,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析</h1>
-      <span class="ver-badge">v2.27.3</span>
+      <span class="ver-badge">v2.27.4</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -737,6 +739,7 @@
     <a class="gnav-item" href="estimator.html">実戦判別</a>
     <a class="gnav-item" href="log.html">収支ログ</a>
   </nav>
+  <div id="headerTabsSlot"></div>
 </header>
 
 <div class="container">
@@ -778,14 +781,16 @@
     </div>
   </div>
 
-  <div class="tabs-dock" id="tabsDock">
-    <div class="tabs">
-      <button type="button" class="tab-btn active" data-tab="input" onclick="switchTab('input')">1. データ入力</button>
-      <button type="button" class="tab-btn" data-tab="base" onclick="switchTab('base')">2. 店舗ベース</button>
-      <button type="button" class="tab-btn" data-tab="trend" onclick="switchTab('trend')">3. 傾向分析</button>
-      <button type="button" class="tab-btn" data-tab="predict" onclick="switchTab('predict')">4. 狙い台予測</button>
+  <div id="tabsDockSlot">
+    <div class="tabs-dock" id="tabsDock">
+      <div class="tabs">
+        <button type="button" class="tab-btn active" data-tab="input" onclick="switchTab('input')">1. データ入力</button>
+        <button type="button" class="tab-btn" data-tab="base" onclick="switchTab('base')">2. 店舗ベース</button>
+        <button type="button" class="tab-btn" data-tab="trend" onclick="switchTab('trend')">3. 傾向分析</button>
+        <button type="button" class="tab-btn" data-tab="predict" onclick="switchTab('predict')">4. 狙い台予測</button>
+      </div>
+      <button type="button" class="tab-pin-btn" id="tabPinBtn" aria-pressed="false" aria-label="1〜4タブをヘッダーへ固定" title="1〜4タブをヘッダーへ固定（ON/OFF）" onclick="toggleStickyTabs()"><svg class="pin-ico" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M9.828.722a.5.5 0 0 1 .354.146l4.95 4.95a.5.5 0 0 1 0 .707c-.48.48-1.072.588-1.503.588-.177 0-.335-.018-.46-.039l-3.134 3.134a5.927 5.927 0 0 1 .16 1.013c.046.702-.032 1.687-.72 2.375a.5.5 0 0 1-.707 0l-2.829-2.828-3.182 3.182c-.195.195-1.219.902-1.414.707-.195-.195.512-1.22.707-1.414l3.182-3.182-2.828-2.829a.5.5 0 0 1 0-.707c.688-.688 1.673-.767 2.375-.72a5.922 5.922 0 0 1 1.013.16l3.134-3.133a2.772 2.772 0 0 1-.04-.461c0-.43.108-1.022.589-1.503a.5.5 0 0 1 .353-.146z"/></svg></button>
     </div>
-    <button type="button" class="tab-pin-btn" id="tabPinBtn" aria-pressed="false" aria-label="1〜4タブを画面上部に固定" title="1〜4タブを画面上部に固定（ON/OFF）" onclick="toggleStickyTabs()"><svg class="pin-ico" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M9.828.722a.5.5 0 0 1 .354.146l4.95 4.95a.5.5 0 0 1 0 .707c-.48.48-1.072.588-1.503.588-.177 0-.335-.018-.46-.039l-3.134 3.134a5.927 5.927 0 0 1 .16 1.013c.046.702-.032 1.687-.72 2.375a.5.5 0 0 1-.707 0l-2.829-2.828-3.182 3.182c-.195.195-1.219.902-1.414.707-.195-.195.512-1.22.707-1.414l3.182-3.182-2.828-2.829a.5.5 0 0 1 0-.707c.688-.688 1.673-.767 2.375-.72a5.922 5.922 0 0 1 1.013.16l3.134-3.133a2.772 2.772 0 0 1-.04-.461c0-.43.108-1.022.589-1.503a.5.5 0 0 1 .353-.146z"/></svg></button>
   </div>
 
   <div class="period-bar" id="analysisPeriodBar" style="display:none;">
@@ -1233,7 +1238,7 @@
 </div>
 
 <footer>
-  <div>狙い台予測分析ツール v2.27.3</div>
+  <div>狙い台予測分析ツール v2.27.4</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -3876,15 +3881,20 @@ function syncStickyHeaderHeight() {
 
 function applyStickyTabsUI() {
   const dock = document.getElementById('tabsDock');
+  const headerSlot = document.getElementById('headerTabsSlot');
+  const homeSlot = document.getElementById('tabsDockSlot');
   const btn = document.getElementById('tabPinBtn');
-  if (dock) dock.classList.toggle('is-sticky', stickyTabsEnabled);
+  if (dock && headerSlot && homeSlot) {
+    const target = stickyTabsEnabled ? headerSlot : homeSlot;
+    if (dock.parentNode !== target) target.appendChild(dock);
+  }
   if (btn) {
     btn.classList.toggle('active', stickyTabsEnabled);
     btn.setAttribute('aria-pressed', stickyTabsEnabled ? 'true' : 'false');
-    btn.title = stickyTabsEnabled ? '1〜4タブ固定中（タップで解除）' : '1〜4タブを画面上部に固定（ON/OFF）';
+    btn.title = stickyTabsEnabled ? '1〜4タブ固定中（タップで解除）' : '1〜4タブをヘッダーへ固定（ON/OFF）';
   }
   document.body.classList.toggle('tabs-sticky-on', stickyTabsEnabled);
-  if (stickyTabsEnabled) syncStickyHeaderHeight();
+  syncStickyHeaderHeight();
 }
 
 function loadStickyTabsPref() {
@@ -3924,9 +3934,10 @@ function switchTab(tabId, skipScroll = false) {
   refreshAllViews();
   if (!skipScroll && stickyTabsEnabled) {
     const h = document.querySelector('header');
-    const headerH = h ? h.getBoundingClientRect().height : 96;
+    const headerH = h ? h.getBoundingClientRect().height : 144;
     const selBar = document.querySelector('.selector-bar');
-    const targetY = selBar ? Math.max(0, Math.round(selBar.offsetTop + selBar.offsetHeight + 12 - headerH)) : 0;
+    const selRect = selBar ? selBar.getBoundingClientRect() : null;
+    const targetY = selRect ? Math.max(0, Math.round(selRect.bottom + window.scrollY + 4 - headerH)) : 0;
     if (window.scrollY > targetY + 24) {
       window.scrollTo({ top: targetY, behavior: 'auto' });
     }
@@ -7119,7 +7130,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.27.3',
+    version: '2.27.4',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
