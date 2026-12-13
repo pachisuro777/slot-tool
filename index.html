@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>狙い台予測分析ツール v2.27.6</title>
+<title>狙い台予測分析ツール v2.28.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -619,6 +619,18 @@
     border-radius: 6px; padding: 6px 8px; margin-top: 6px; line-height: 1.4;
   }
   .bulk-custom-err.show { display: block; }
+  .ai-bridge-box {
+    background: rgba(16, 185, 129, 0.08);
+    border: 1px solid rgba(16, 185, 129, 0.42);
+    border-radius: 8px; padding: 8px 10px; margin-bottom: 8px;
+  }
+  .ai-bridge-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+    font-size: 11px; font-weight: 700; color: #4ade80; margin-bottom: 6px;
+  }
+  .ai-bridge-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .ai-bridge-btns button { flex: 1; min-width: 120px; padding: 6px 8px; font-size: 11px; }
+  .ai-bridge-note { font-size: 10px; color: var(--muted); margin-top: 5px; line-height: 1.4; }
   .ocr-preset-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; }
   .preset-btn {
     padding: 7px 4px; font-size: 11px; text-align: center;
@@ -745,7 +757,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析</h1>
-      <span class="ver-badge">v2.27.6</span>
+      <span class="ver-badge">v2.28.0</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -917,7 +929,7 @@
           <label>差枚数</label>
           <div class="sign-input-row">
             <button type="button" class="sign-toggle-btn" title="プラス・マイナス反転" onclick="toggleIndexDiffSign()">±</button>
-            <input type="number" id="inDiff" inputmode="numeric" min="-25000" max="25000" placeholder="例: 1500">
+            <input type="number" id="inDiff" inputmode="numeric" min="-25000" max="25000" placeholder="空欄可 (例: 1500)">
           </div>
         </div>
       </div>
@@ -1262,7 +1274,7 @@
 </div>
 
 <footer>
-  <div>狙い台予測分析ツール v2.27.6</div>
+  <div>狙い台予測分析ツール v2.28.0</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1695,12 +1707,25 @@
 <div id="bulkModal" class="modal-backdrop">
   <div class="modal">
     <h2><span>スマート一括取込</span><button type="button" class="small" onclick="closeBulkModal()">閉じる</button></h2>
+    <div class="ai-bridge-box">
+      <div class="ai-bridge-head">
+        <span>外部AI読取ブリッジ（スクショ→AI→貼付）</span>
+        <span id="aiBridgeTargetHint" style="font-size:10px;color:var(--muted);font-weight:600;"></span>
+      </div>
+      <div class="ai-bridge-btns">
+        <button type="button" class="success" onclick="copyAiBulkPrompt()">AI読取プロンプトをコピー</button>
+        <button type="button" class="primary-soft" onclick="pasteBulkFromClipboard()">クリップボードから貼付</button>
+      </div>
+      <div class="ai-bridge-note">
+        ※対象サイトの規約を確認のうえ、同じ日付タブのスクショとプロンプトを外部AIへ送り、返ってきたテキストを貼り付けてください（差枚「-」・空欄は未入力扱い）。
+      </div>
+    </div>
     <div class="field" style="margin-bottom:8px;">
       <label>列順プリセット（店舗×機種ごとに自動記憶）</label>
       <select id="bulkFormatSelect" onchange="onBulkFormatChange()">
-        <option value="std">標準（台番 / 総G / BIG / REG / 差枚）</option>
-        <option value="site7">サイトセブン系（台番 / BIG / REG / 総G / 差枚）</option>
-        <option value="at_simple">AT機簡易（台番 / 総G / 初当り / 差枚）</option>
+        <option value="std">標準（台番 / 総G / BIG / REG / 差枚・空欄可）</option>
+        <option value="site7">サイトセブン系（台番 / BIG / REG / 総G / 差枚・空欄可）</option>
+        <option value="at_simple">AT機簡易（台番 / 総G / 初当り / 差枚・空欄可）</option>
         <option value="custom">任意列順（カスタム）</option>
       </select>
     </div>
@@ -1724,10 +1749,10 @@
         <button type="button" onclick="clearBulkCustomCols()">クリア</button>
       </div>
       <div style="margin-top:6px;">
-        <label class="inline-chk"><input type="checkbox" id="bulkCustomDashZeroChk" checked onchange="previewBulkText()"> 単独の「-」「―」を空列(0)として数える（AT列欠損のズレ防止）</label>
+        <label class="inline-chk"><input type="checkbox" id="bulkCustomDashZeroChk" checked onchange="previewBulkText()"> 単独の「-」「―」を空列として数える（差枚列は未入力・他列は0扱い）</label>
       </div>
       <div style="font-size:10px;color:var(--muted);margin-top:4px;">
-        ※確率表記（1/xxx）は自動で除外されるため列に含めません。未指定の項目（差枚等）は0扱いになります。
+        ※確率表記（1/xxx）は自動で除外されるため列に含めません。差枚未指定時は未入力(-)扱いになります。
       </div>
       <div class="bulk-custom-err" id="bulkCustomErr" role="alert"></div>
     </div>
@@ -1736,10 +1761,10 @@
       <button type="button" class="primary-soft small" onclick="openOcrBulkModal()">画像からテキスト抽出 (β)</button>
     </div>
     <div class="field">
-      <label>データ貼り付け（1行1台・空白/タブ/カンマ区切り）</label>
+      <label>データ貼り付け（1行1台・空白/タブ/カンマ区切り・差枚空欄は「-」可）</label>
       <textarea id="bulkTextarea" rows="5" maxlength="50000" placeholder="例:
-101 7200 32 28 2100
-102 6800 22 18 -850" oninput="previewBulkText()"></textarea>
+811 3142 11 7 -
+812 3123 11 13 +1200" oninput="previewBulkText()"></textarea>
     </div>
     <div id="bulkPreviewArea" style="margin-top:8px;"></div>
     <div class="btn-row">
@@ -2351,19 +2376,21 @@ function sanitizeRecord(r, machineMapOpt) {
   const games = Number(r.games);
   const big = Number(r.big || 0);
   const reg = Number(r.reg || 0);
-  const diff = (r.diff === '' || r.diff === null || r.diff === undefined) ? 0 : Number(r.diff);
-  if (!isFinite(unit) || !isFinite(games) || !isFinite(big) || !isFinite(reg) || !isFinite(diff)) return null;
-  const u = Math.round(unit), g = Math.round(games), b = Math.round(big), rg = Math.round(reg), d = Math.round(diff);
-  if (u < 0 || u > 99999 || g <= 0 || g > 15000 || b < 0 || b > 300 || rg < 0 || rg > 500 || d < -25000 || d > 25000) {
+  const diffEmpty = (r.diff === '' || r.diff === null || r.diff === undefined);
+  const diffNum = diffEmpty ? null : Number(r.diff);
+  if (!isFinite(unit) || !isFinite(games) || !isFinite(big) || !isFinite(reg) || (diffNum !== null && !isFinite(diffNum))) return null;
+  const u = Math.round(unit), g = Math.round(games), b = Math.round(big), rg = Math.round(reg);
+  const d = diffNum === null ? null : Math.round(diffNum);
+  if (u < 0 || u > 99999 || g <= 0 || g > 15000 || b < 0 || b > 300 || rg < 0 || rg > 500 || (d !== null && (d < -25000 || d > 25000))) {
     return null;
   }
   if (b > g || rg > g) return null;
-  if (d < -3 * g) return null;
+  if (d !== null && d < -3 * g) return null;
   const machObj = machineMapOpt ? machineMapOpt[String(r.machineId)] : null;
   if (machObj && machObj.ruleType === 'comb') {
     if (b > 200 || rg > 200 || (b + rg) > 300 || (b + rg) > g) return null;
     if (g >= 200 && (b + rg) > g / 15) return null;
-    if (d > b * 350 + rg * 150 + 1000) return null;
+    if (d !== null && d > b * 350 + rg * 150 + 1000) return null;
   } else if (machObj && machObj.ruleType === 'diff') {
     if (/カバネリ/.test(machObj.name || '') && rg > b) return null;
     if (g >= 200 && b > g / 15) return null;
@@ -4138,13 +4165,15 @@ function evalRecord(r, machine) {
   const minG = Number(m.minGames) || 3000;
   if (r.games < minG) return { status: 'short', label: '回転不足', unfired: false };
 
+  const hasD = (r.diff !== null && r.diff !== undefined && r.diff !== '' && isFinite(Number(r.diff)));
   if (m.ruleType === 'comb') {
     const comb = (r.big + r.reg) > 0 ? r.games / (r.big + r.reg) : Infinity;
     const regP = r.reg > 0 ? r.games / r.reg : Infinity;
     const isHigh = comb <= (m.combThreshold || 135) && (m.regThreshold <= 0 || regP <= m.regThreshold);
-    const unfired = (m.regThreshold > 0 && regP <= m.regThreshold && r.diff < 0);
+    const unfired = (m.regThreshold > 0 && regP <= m.regThreshold && hasD && r.diff < 0);
     return { status: isHigh ? 'high' : 'low', label: isHigh ? '高挙動' : '低挙動', unfired };
   } else {
+    if (!hasD) return { status: 'short', label: '差枚未入力', unfired: false };
     const dLimRaw = (m.diffThreshold !== undefined && m.diffThreshold !== null && m.diffThreshold !== '') ? Number(m.diffThreshold) : 1500;
     const isHigh = r.diff >= (isFinite(dLimRaw) ? dLimRaw : 1500);
     const firstP = r.big > 0 ? r.games / r.big : Infinity;
@@ -4255,19 +4284,20 @@ function validateRecordValues(unit, games, big, reg, diff, m) {
   if (!Number.isInteger(big) || big < 0 || !Number.isInteger(reg) || reg < 0) {
     return '当たり回数は 0 以上の整数で入力してください';
   }
-  if (!Number.isInteger(diff) || diff < -25000 || diff > 25000) {
-    return '差枚数は -25,000〜+25,000 の整数で入力してください';
+  const hasD = (diff !== null && diff !== undefined && diff !== '');
+  if (hasD && (!Number.isInteger(diff) || diff < -25000 || diff > 25000)) {
+    return '差枚数は -25,000〜+25,000 の整数で入力してください（未取得時は空欄）';
   }
   if (games === 0 && (big > 0 || reg > 0)) {
     return '総回転数が0Gのまま当たり回数が入力されています';
   }
-  if (games === 0 && diff !== 0) {
+  if (games === 0 && hasD && diff !== 0) {
     return '総回転数が0Gのまま差枚数が入力されています';
   }
   if (games === 0) {
     return '総回転数は 1〜15,000 の整数で入力してください（0Gの空データは登録できません）';
   }
-  if (diff < -3 * games) {
+  if (hasD && diff < -3 * games) {
     return `差枚数 (${fmtSign(diff, '枚')}) が総回転数の物理的下限 (${fmtSign(-3 * games, '枚')}) を下回っています`;
   }
   if (m && m.ruleType === 'comb') {
@@ -4284,7 +4314,7 @@ function validateRecordValues(unit, games, big, reg, diff, m) {
       return `BIG+REG合算 (1/${(games / (big + reg)).toFixed(1)}) が異常値です（200G以上では1/15.0未満は登録できません）`;
     }
     const maxADiff = big * 350 + reg * 150 + 1000;
-    if (diff > maxADiff) {
+    if (hasD && diff > maxADiff) {
       return `差枚数 (${fmtSign(diff, '枚')}) がAタイプのボーナス獲得上限目安 (${fmtSign(maxADiff, '枚')}) を超えています`;
     }
   } else {
@@ -4310,7 +4340,7 @@ function validateRecordValues(unit, games, big, reg, diff, m) {
 function getRecordWarnings(games, big, reg, diff, m) {
   const warns = [];
   if (games > 12000) warns.push(`総回転数が ${games.toLocaleString()}G と極端です（桁ミス確認）。`);
-  if (Math.abs(diff) > 19000) warns.push(`差枚数が ${fmtSign(diff, '枚')} とコンプリート上限目安(±19,000枚)を超えています（桁ミス確認）。`);
+  if (diff !== null && diff !== undefined && Math.abs(diff) > 19000) warns.push(`差枚数が ${fmtSign(diff, '枚')} とコンプリート上限目安(±19,000枚)を超えています（桁ミス確認）。`);
   if (m && m.ruleType === 'comb' && games >= 500 && (big + reg) > 0 && (games / (big + reg)) < 50) {
     warns.push(`BIG+REG合算が 1/${(games / (big + reg)).toFixed(1)} と異常に軽いです（桁ミス確認）。`);
   } else if (m && m.ruleType === 'diff' && games >= 500 && big > 0 && (games / big) < 50) {
@@ -4363,7 +4393,7 @@ function validateManualFormLive() {
   const games = gRaw === '' ? 0 : Number(gRaw);
   const big = bRaw === '' ? 0 : Number(bRaw);
   const reg = rRaw === '' ? 0 : Number(rRaw);
-  const diff = dRaw === '' ? 0 : Number(dRaw);
+  const diff = dRaw === '' ? null : Number(dRaw);
   const err = validateRecordValues(unit, games, big, reg, diff, m);
   if (err) showFormError('manualFormError', err, null);
   else clearFormError('manualFormError');
@@ -4408,7 +4438,8 @@ function saveManualRecord(forceNextUnit) {
   const games = parseOptInt('inGames');
   const big = parseOptInt('inBig');
   const reg = parseOptInt('inReg');
-  const diff = parseOptInt('inDiff');
+  const diffStr = document.getElementById('inDiff').value.trim();
+  const diff = diffStr === '' ? null : Number(diffStr);
   const memo = (document.getElementById('inMemo')?.value || '').trim();
   if (memo.length > 200) { showFormError('manualFormError', 'メモは200文字以内で入力してください', 'inMemo'); return; }
 
@@ -4494,7 +4525,7 @@ function editRecord(id) {
   document.getElementById('inGames').value = r.games;
   document.getElementById('inBig').value = r.big;
   document.getElementById('inReg').value = r.reg;
-  document.getElementById('inDiff').value = r.diff;
+  document.getElementById('inDiff').value = (r.diff !== null && r.diff !== undefined) ? r.diff : '';
   if (document.getElementById('inMemo')) document.getElementById('inMemo').value = r.memo || '';
   document.getElementById('formTitle').textContent = `#${r.unit} を編集中`;
   document.getElementById('cancelEditBtn').style.display = 'inline-flex';
@@ -5052,6 +5083,12 @@ function openBulkModal() {
   const dz = document.getElementById('bulkCustomDashZeroChk');
   if (dz) dz.checked = savedCustom.dashZero;
   syncBulkCustomBoxUI();
+  const hintEl = document.getElementById('aiBridgeTargetHint');
+  if (hintEl && m) {
+    hintEl.textContent = m.ruleType === 'diff'
+      ? `${m.name} (AT機)`
+      : `${m.name} (Aタイプ・推奨)`;
+  }
   document.getElementById('bulkMixedModeChk').checked = false;
   document.getElementById('bulkTextarea').value = '';
   document.getElementById('bulkPreviewArea').innerHTML = '';
@@ -5061,6 +5098,103 @@ function openBulkModal() {
 }
 function closeBulkModal() {
   document.getElementById('bulkModal').classList.remove('open');
+}
+
+function buildAiBulkPromptText() {
+  const m = getCurrentMachine();
+  const mName = m ? m.name : '対象機種';
+  const isAT = m && m.ruleType === 'diff';
+  if (isAT) {
+    return [
+      `添付したパチスロデータ一覧（${mName}）のスクリーンショットから、各台のデータを抽出してください。`,
+      '',
+      '【出力ルール】',
+      '・1行1台で「台番 累計ゲーム 初当り回数 差枚数」の半角スペース区切りで出力すること（差枚数の記載がない場合は末尾を「-」にすること）',
+      '・説明文や見出しは不要、プレーンテキストのみ出力すること',
+      '・グラフ、サイトロゴ、上部の並び替えボタンや日付タブは無視すること',
+      '・AT/ART総回数に連チャン信号が含まれる表示の場合は、初当り回数として誤用せず「0」または画面記載の初当り回数のみ出力すること',
+      '・台番号の先頭ゼロは省くこと（例：0811 → 811）',
+      '・累計ゲームが0の台、および画面端で見切れて項目を確認できない台は出力しないこと',
+      '・複数枚の画像に同じ台番号が含まれる場合は重複させず1行にまとめること',
+      '・読み取りに自信がない行は末尾に「 ?」を付けること'
+    ].join('\n');
+  }
+  return [
+    `添付したパチスロデータ一覧（${mName}）のスクリーンショットから、各台のデータを抽出してください。`,
+    '',
+    '【出力ルール】',
+    '・1行1台で「台番 累計ゲーム BIG REG -」の半角スペース区切りで出力すること（差枚数の記載がある場合は末尾「-」の代わりに符号付き整数で出力）',
+    '・説明文や見出しは不要、プレーンテキストのみ出力すること',
+    '・グラフ、サイトロゴ、上部の並び替えボタンや日付タブ、AT/ART回数は無視すること',
+    '・台番号の先頭ゼロは省くこと（例：0811 → 811）',
+    '・累計ゲームが0の台、および画面端で見切れて4項目すべて確認できない台は出力しないこと',
+    '・複数枚の画像に同じ台番号が含まれる場合は重複させず1行にまとめること',
+    '・読み取りに自信がない行は末尾に「 ?」を付けること'
+  ].join('\n');
+}
+
+function copyAiBulkPrompt() {
+  const m = getCurrentMachine();
+  const isAT = m && m.ruleType === 'diff';
+  const fSel = document.getElementById('bulkFormatSelect');
+  if (fSel) {
+    const targetFmt = isAT ? 'at_simple' : 'std';
+    if (fSel.value !== targetFmt) {
+      fSel.value = targetFmt;
+      syncBulkCustomBoxUI();
+      previewBulkText();
+    }
+  }
+  const promptText = buildAiBulkPromptText();
+  const okMsg = isAT
+    ? 'AT機用AI読取プロンプトをコピーしました（列順：AT機簡易へ切替）'
+    : 'Aタイプ用AI読取プロンプトをコピーしました（列順：標準へ切替）';
+  const fallback = () => {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = promptText;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast(okMsg);
+    } catch (e) {
+      showToast('コピーに失敗しました');
+    }
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(promptText).then(() => showToast(okMsg)).catch(fallback);
+  } else {
+    fallback();
+  }
+}
+
+async function pasteBulkFromClipboard() {
+  if (!navigator.clipboard || typeof navigator.clipboard.readText !== 'function') {
+    showToast('このブラウザはボタン貼付非対応です。下の入力欄を長押しして貼り付けてください');
+    const ta = document.getElementById('bulkTextarea');
+    if (ta) ta.focus();
+    return;
+  }
+  try {
+    const clipText = await navigator.clipboard.readText();
+    if (!clipText || !clipText.trim()) {
+      showToast('クリップボードにテキストがありません');
+      return;
+    }
+    const ta = document.getElementById('bulkTextarea');
+    ta.value = clipText;
+    previewBulkText();
+    showToast(bulkParsedRows.length > 0
+      ? `クリップボードから ${bulkParsedRows.length}台分 を読み取りました`
+      : '貼り付けましたが台データ行を検出できませんでした（列順・内容を確認してください）');
+  } catch (e) {
+    showToast('クリップボード読取が許可されていません。下の入力欄へ直接貼り付けてください');
+    const ta = document.getElementById('bulkTextarea');
+    if (ta) ta.focus();
+  }
 }
 
 function detectMachineIdFromLine(rawLine, fallbackMid) {
@@ -5078,11 +5212,39 @@ function detectMachineIdFromLine(rawLine, fallbackMid) {
   return best || fallbackMid;
 }
 
+function tokenizeBulkLine(line) {
+  let s = String(line || '').trim();
+  const uncertain = /[?？]\s*$/.test(s);
+  s = s.replace(/[?？\s]+$/g, '');
+  s = s.replace(/^[・•\*]+\s*/, '').replace(/^-\s+/, '');
+  s = s.replace(/1\s*\/\s*\d+(?:\.\d+)?/g, ' ');
+  s = s.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/[－−]/g, '-').replace(/[＋]/g, '+');
+  const isPureCsv = !/[\s\t|｜]/.test(s) && (s.match(/,/g) || []).length >= 2;
+  if (!isPureCsv) {
+    s = s.replace(/(\d),(\d{3})(?!\d)/g, '$1$2').replace(/(\d),(\d{3})(?!\d)/g, '$1$2');
+  }
+  s = s.replace(/[,\t|｜]/g, ' ');
+  s = s.replace(/(^|\s)ー(?=\d)/g, '$1-');
+
+  const tokens = [];
+  const re = /(?:^|\s)([-―─ー]+)(?=$|\s)|([+-]?\d+(?:\.\d+)?)/g;
+  let m;
+  while ((m = re.exec(s)) !== null) {
+    if (m[1] !== undefined) {
+      tokens.push({ isDash: true, val: null });
+    } else if (m[2] !== undefined) {
+      tokens.push({ isDash: false, val: Number(m[2]) });
+    }
+  }
+  return { tokens, uncertain };
+}
+
 function parseBulkLines(text, fmt, mixedMode) {
   const curMid = getCurrentMachineId();
   const isCustom = (fmt === 'custom');
   let uIdx = 0, gIdx = 1, bIdx = 2, rIdx = 3, dIdx = 4;
-  let dashZero = false;
+  let dashZero = true;
   if (isCustom) {
     uIdx = bulkCustomCols.indexOf('u');
     gIdx = bulkCustomCols.indexOf('g');
@@ -5096,47 +5258,59 @@ function parseBulkLines(text, fmt, mixedMode) {
   const minReqNums = isCustom ? (Math.max(uIdx, gIdx) + 1) : 3;
   const lines = String(text || '').split(/\r?\n/);
   const rows = [];
+  const valNum = (arr, i, defVal) => {
+    if (i < 0 || i >= arr.length) return defVal;
+    const t = arr[i];
+    if (!t || t.isDash) return defVal;
+    return t.val;
+  };
+  const valDiff = (arr, i) => {
+    if (i < 0 || i >= arr.length) return null;
+    const t = arr[i];
+    if (!t || t.isDash) return null;
+    return t.val;
+  };
+
   lines.forEach(raw => {
     const trimmed = raw.trim();
     if (!trimmed) return;
-    let clean = trimmed.replace(/1\s*\/\s*\d+(?:\.\d+)?/g, ' ');
-    clean = clean.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
-      .replace(/[－−ー]/g, '-').replace(/[＋]/g, '+').replace(/,/g, '');
-    if (isCustom && dashZero) {
-      clean = clean.replace(/(^|\s)[-―─]+(?=\s|$)/g, '$10');
-    }
-    const nums = (clean.match(/[+-]?\d+(?:\.\d+)?/g) || []).map(Number);
-    if (nums.length < minReqNums) return;
-    let unit = 0, games = 0, big = 0, reg = 0, diff = 0;
+    if (/^```/.test(trimmed) || /^[-=─―\s|｜]+$/.test(trimmed)) return;
+    const { tokens: allTokens, uncertain } = tokenizeBulkLine(trimmed);
+    const numCount = allTokens.filter(t => !t.isDash).length;
+    if (numCount < 3) return;
+    const useTokens = (isCustom && dashZero) ? allTokens : allTokens.filter(t => !t.isDash);
+    if (useTokens.length < minReqNums) return;
+
+    let unit = NaN, games = 0, big = 0, reg = 0, diff = null;
     if (isCustom) {
-      unit = nums[uIdx];
-      games = nums[gIdx];
-      big = (bIdx >= 0 && nums[bIdx] !== undefined) ? nums[bIdx] : 0;
-      reg = (rIdx >= 0 && nums[rIdx] !== undefined) ? nums[rIdx] : 0;
-      diff = (dIdx >= 0 && nums[dIdx] !== undefined) ? nums[dIdx] : 0;
+      unit = valNum(useTokens, uIdx, NaN);
+      games = valNum(useTokens, gIdx, 0);
+      big = bIdx >= 0 ? valNum(useTokens, bIdx, 0) : 0;
+      reg = rIdx >= 0 ? valNum(useTokens, rIdx, 0) : 0;
+      diff = dIdx >= 0 ? valDiff(useTokens, dIdx) : null;
     } else if (fmt === 'site7') {
-      unit = nums[0];
-      big = nums[1] !== undefined ? nums[1] : 0;
-      reg = nums[2] !== undefined ? nums[2] : 0;
-      games = nums[3] !== undefined ? nums[3] : 0;
-      diff = nums[4] !== undefined ? nums[4] : 0;
+      unit = valNum(useTokens, 0, NaN);
+      big = valNum(useTokens, 1, 0);
+      reg = valNum(useTokens, 2, 0);
+      games = valNum(useTokens, 3, 0);
+      diff = valDiff(useTokens, 4);
     } else if (fmt === 'at_simple') {
-      unit = nums[0];
-      games = nums[1] !== undefined ? nums[1] : 0;
-      big = nums[2] !== undefined ? nums[2] : 0;
+      unit = valNum(useTokens, 0, NaN);
+      games = valNum(useTokens, 1, 0);
+      big = valNum(useTokens, 2, 0);
       reg = 0;
-      diff = nums[3] !== undefined ? nums[3] : 0;
+      diff = valDiff(useTokens, 3);
     } else {
-      unit = nums[0];
-      games = nums[1] !== undefined ? nums[1] : 0;
-      big = nums[2] !== undefined ? nums[2] : 0;
-      reg = nums[3] !== undefined ? nums[3] : 0;
-      diff = nums[4] !== undefined ? nums[4] : 0;
+      unit = valNum(useTokens, 0, NaN);
+      games = valNum(useTokens, 1, 0);
+      big = valNum(useTokens, 2, 0);
+      reg = valNum(useTokens, 3, 0);
+      diff = valDiff(useTokens, 4);
     }
     const mid = mixedMode ? detectMachineIdFromLine(trimmed, curMid) : curMid;
     const m = state.machines.find(x => x.id === mid) || getCurrentMachine();
     const err = validateRecordValues(unit, games, big, reg, diff, m);
-    rows.push({ checked: true, machineId: mid, unit, games, big, reg, diff, err, badFields: {} });
+    rows.push({ checked: true, machineId: mid, unit, games, big, reg, diff, err, uncertain, badFields: {} });
   });
   return rows;
 }
@@ -5151,13 +5325,41 @@ function getBulkBatchDupKeys() {
   return new Set(Object.keys(cntMap).filter(k => cntMap[k] >= 2));
 }
 
+function getBulkMissingUnits() {
+  const byMach = {};
+  bulkParsedRows.forEach(r => {
+    if (!r.checked || !Number.isInteger(r.unit)) return;
+    if (!byMach[r.machineId]) byMach[r.machineId] = new Set();
+    byMach[r.machineId].add(r.unit);
+  });
+  const missing = [];
+  Object.values(byMach).forEach(uSet => {
+    const arr = Array.from(uSet).sort((a, b) => a - b);
+    for (let i = 1; i < arr.length; i++) {
+      const gap = arr[i] - arr[i - 1];
+      if (gap >= 2 && gap <= 4) {
+        for (let u = arr[i - 1] + 1; u < arr[i]; u++) {
+          if (!missing.includes(u)) missing.push(u);
+        }
+      }
+    }
+  });
+  return missing.sort((a, b) => a - b);
+}
+
 function updateBulkPreviewStatuses() {
   const dupKeySet = getBulkBatchDupKeys();
+  const missingUnits = getBulkMissingUnits();
   const hasErr = bulkParsedRows.some(r => r.checked && !!r.err);
+  const uncertainCnt = bulkParsedRows.filter(r => r.checked && !r.err && r.uncertain).length;
   const dupNote = dupKeySet.size > 0 ? `／<strong style="color:#fbbf24;">同一バッチ内重複 ${dupKeySet.size}組あり</strong>` : '';
+  const uncNote = uncertainCnt > 0 ? `／<strong style="color:#fbbf24;">要確認(?) ${uncertainCnt}件</strong>` : '';
+  const missNote = missingUnits.length > 0
+    ? `／<strong style="color:#fbbf24;">欠番注意: ${missingUnits.slice(0, 6).map(u => '#' + u).join('・')}${missingUnits.length > 6 ? ' 他' : ''}</strong>`
+    : '';
   const headEl = document.getElementById('bulkPreviewHeader');
   if (headEl) {
-    headEl.innerHTML = `解析結果: ${bulkParsedRows.length}台（直接修正・チェック解除可${hasErr ? '／赤行の矛盾を修正してください' : ''}${dupNote}）`;
+    headEl.innerHTML = `解析結果: ${bulkParsedRows.length}台（直接修正・チェック解除可${hasErr ? '／赤行の矛盾を修正してください' : ''}${dupNote}${uncNote}${missNote}）`;
   }
   bulkParsedRows.forEach((r, idx) => {
     const td = document.getElementById('bulkRowStatus_' + idx);
@@ -5165,7 +5367,9 @@ function updateBulkPreviewStatuses() {
     const isDup = r.checked && Number.isInteger(r.unit) && dupKeySet.has(`${r.machineId}_${r.unit}`);
     td.innerHTML = r.err
       ? `<span class="badge low">${escapeHtml(r.err)}</span>`
-      : (isDup ? '<span class="badge unfired">バッチ重複</span>' : '<span class="badge high">OK</span>');
+      : (isDup
+          ? '<span class="badge unfired">バッチ重複</span>'
+          : (r.uncertain ? '<span class="badge unfired">要確認(?)</span>' : '<span class="badge high">OK</span>'));
   });
   updateBulkCommitButtonState();
 }
@@ -5206,8 +5410,12 @@ function setBulkRowField(idx, field, rawVal, inputEl) {
     delete r.badFields[field];
     if (inputEl) inputEl.classList.remove('input-err');
     const s = String(rawVal ?? '').trim();
-    if (s === '') r[field] = (field === 'unit') ? NaN : 0;
-    else r[field] = Number(s);
+    if (s === '') {
+      r[field] = (field === 'unit') ? NaN : (field === 'diff' ? null : 0);
+    } else {
+      r[field] = Number(s);
+    }
+    if (r.uncertain) r.uncertain = false;
   }
   revalidateBulkRow(idx);
 }
@@ -5246,7 +5454,7 @@ function renderBulkPreviewTable() {
             <td><input type="number" inputmode="numeric" min="1" max="15000" class="preview-input" value="${isFinite(r.games) ? r.games : ''}" oninput="setBulkRowField(${idx},'games',this.value,this)" onchange="setBulkRowField(${idx},'games',this.value,this)"></td>
             <td><input type="number" inputmode="numeric" min="0" max="300" class="preview-input" value="${isFinite(r.big) ? r.big : ''}" oninput="setBulkRowField(${idx},'big',this.value,this)" onchange="setBulkRowField(${idx},'big',this.value,this)"></td>
             <td><input type="number" inputmode="numeric" min="0" max="500" class="preview-input" value="${isFinite(r.reg) ? r.reg : ''}" oninput="setBulkRowField(${idx},'reg',this.value,this)" onchange="setBulkRowField(${idx},'reg',this.value,this)"></td>
-            <td><input type="number" inputmode="numeric" min="-25000" max="25000" class="preview-input" value="${isFinite(r.diff) ? r.diff : ''}" oninput="setBulkRowField(${idx},'diff',this.value,this)" onchange="setBulkRowField(${idx},'diff',this.value,this)"></td>
+            <td><input type="number" inputmode="numeric" min="-25000" max="25000" class="preview-input" placeholder="-" value="${(r.diff !== null && r.diff !== undefined && isFinite(r.diff)) ? r.diff : ''}" oninput="setBulkRowField(${idx},'diff',this.value,this)" onchange="setBulkRowField(${idx},'diff',this.value,this)"></td>
             <td id="bulkRowStatus_${idx}"></td>
           </tr>`).join('')}
         </tbody>
@@ -5275,6 +5483,8 @@ function commitBulkRecords() {
 
   const warns = [];
   if (date > todayStr()) warns.push(`稼働日 (${date}) が未来日です。`);
+  const uncRows = targets.filter(r => r.uncertain);
+  if (uncRows.length > 0) warns.push(`AIが「要確認(?)」とマークした行が ${uncRows.length}件 あります（プレビューで数値を確認済みですか？）。`);
   const extreme = targets.filter(r => {
     const rm = state.machines.find(x => x.id === r.machineId) || getCurrentMachine();
     return getRecordWarnings(r.games, r.big, r.reg, r.diff, rm).length > 0;
@@ -5286,6 +5496,7 @@ function commitBulkRecords() {
   if (dupUnits.length > 0) warns.push(`同一日・同一台番の既存データ ${dupUnits.length}件 を上書きします。`);
   if (warns.length > 0 && !confirm('確認:\n・' + warns.join('\n・') + '\n\n登録を実行しますか？')) return;
 
+  saveUndoSnapshot(`一括取込(${date} ${targets.length}台)`);
   const fmtKey = islandKey(sid, getCurrentMachineId());
   state.bulkFormatByKey[fmtKey] = fmt;
   if (fmt === 'custom') {
@@ -5570,8 +5781,10 @@ function calcDateTailStats(recs, fixedMachine) {
       t.valid++;
       if (ev.status === 'high') t.high++;
     }
-    t.diffSum += r.diff;
-    t.diffCnt++;
+    if (r.diff !== null && r.diff !== undefined) {
+      t.diffSum += r.diff;
+      t.diffCnt++;
+    }
   });
   return tails;
 }
@@ -5662,11 +5875,11 @@ function renderAtBaseCard(recs, m) {
   }
   card.style.display = 'block';
 
-  const allDiffs = recs.map(r => r.diff);
-  const allAvg = Math.round(allDiffs.reduce((a, b) => a + b, 0) / allDiffs.length);
-  const allMed = Math.round(calcMedian(allDiffs));
-  const allPosRate = (allDiffs.filter(d => d > 0).length / allDiffs.length) * 100;
-  const gap = allAvg - allMed;
+  const allDiffs = recs.filter(r => r.diff !== null && r.diff !== undefined).map(r => r.diff);
+  const allAvg = allDiffs.length > 0 ? Math.round(allDiffs.reduce((a, b) => a + b, 0) / allDiffs.length) : null;
+  const allMed = allDiffs.length > 0 ? Math.round(calcMedian(allDiffs)) : null;
+  const allPosRate = allDiffs.length > 0 ? (allDiffs.filter(d => d > 0).length / allDiffs.length) * 100 : null;
+  const gap = (allAvg !== null && allMed !== null) ? (allAvg - allMed) : null;
 
   const pLbl = analysisPeriod === 'all' ? '全期間' : `直近${analysisPeriod}日`;
   document.getElementById('atBaseSummary').innerHTML = `
@@ -5675,30 +5888,31 @@ function renderAtBaseCard(recs, m) {
       <div class="lbl">${pLbl} 差枚中央値</div>
     </div>
     <div class="stat-box">
-      <div class="val" style="color:${allPosRate >= 45 ? '#4ade80' : 'var(--accent)'};">${allPosRate.toFixed(1)}%</div>
+      <div class="val" style="color:${allPosRate !== null && allPosRate >= 45 ? '#4ade80' : 'var(--accent)'};">${allPosRate !== null ? allPosRate.toFixed(1) + '%' : '-'}</div>
       <div class="lbl">${pLbl} プラス台率</div>
     </div>
     <div class="stat-box">
-      <div class="val" style="color:${gap >= 400 ? '#fbbf24' : 'var(--muted)'};">${fmtSign(gap, '枚')}</div>
+      <div class="val" style="color:${gap !== null && gap >= 400 ? '#fbbf24' : 'var(--muted)'};">${fmtSign(gap, '枚')}</div>
       <div class="lbl">平均 − 中央値 (偏り)</div>
     </div>
   `;
 
   document.getElementById('atBaseBody').innerHTML = Object.keys(DAY_TYPE_LABELS).map(k => {
-    const arr = recs.filter(r => (r.dayType || 'normal') === k).map(r => r.diff);
-    if (arr.length === 0) return '';
-    const avg = Math.round(arr.reduce((a, b) => a + b, 0) / arr.length);
-    const med = Math.round(calcMedian(arr));
+    const dtRecs = recs.filter(r => (r.dayType || 'normal') === k);
+    if (dtRecs.length === 0) return '';
+    const arr = dtRecs.filter(r => r.diff !== null && r.diff !== undefined).map(r => r.diff);
+    const avg = arr.length > 0 ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : null;
+    const med = arr.length > 0 ? Math.round(calcMedian(arr)) : null;
     const posCnt = arr.filter(d => d > 0).length;
-    const posRate = (posCnt / arr.length * 100).toFixed(1);
-    const over3k = arr.filter(d => d >= 3000).length;
+    const posTxt = arr.length > 0 ? `${(posCnt / arr.length * 100).toFixed(1)}% (${posCnt}/${arr.length})` : '-';
+    const over3k = arr.length > 0 ? `${arr.filter(d => d >= 3000).length}台` : '-';
     return `<tr>
       <td><strong>${DAY_TYPE_LABELS[k]}</strong></td>
-      <td>${arr.length}台</td>
+      <td>${dtRecs.length}台</td>
       <td class="${signClass(avg)}">${fmtSign(avg)}</td>
       <td><strong class="${signClass(med)}">${fmtSign(med)}</strong></td>
-      <td>${posRate}% (${posCnt}/${arr.length})</td>
-      <td>${over3k}台</td>
+      <td>${posTxt}</td>
+      <td>${over3k}</td>
     </tr>`;
   }).join('');
 }
@@ -5730,19 +5944,20 @@ function renderBaseTab() {
   } else {
     const byType = {};
     Object.keys(DAY_TYPE_LABELS).forEach(k => {
-      byType[k] = { count: 0, valid: 0, high: 0, games: 0, big: 0, bonus: 0, diffSum: 0 };
+      byType[k] = { count: 0, valid: 0, high: 0, games: 0, big: 0, bonus: 0, diffSum: 0, diffCnt: 0 };
     });
-    const byWd = Array.from({ length: 7 }, () => ({ count: 0, valid: 0, high: 0, games: 0, diffSum: 0 }));
+    const byWd = Array.from({ length: 7 }, () => ({ count: 0, valid: 0, high: 0, games: 0, diffSum: 0, diffCnt: 0 }));
 
     scopeRecs.forEach(r => {
       const mach = isAllScope ? state.machines.find(x => x.id === r.machineId) : m;
       const ev = evalRecord(r, mach);
+      const hasD = (r.diff !== null && r.diff !== undefined);
       const t = byType[r.dayType] || byType.normal;
       t.count++;
       t.games += r.games;
       t.big += r.big;
       t.bonus += (r.big + r.reg);
-      t.diffSum += r.diff;
+      if (hasD) { t.diffSum += r.diff; t.diffCnt++; }
       if (ev.status !== 'short') {
         t.valid++;
         if (ev.status === 'high') t.high++;
@@ -5752,7 +5967,7 @@ function renderBaseTab() {
         const w = byWd[wd];
         w.count++;
         w.games += r.games;
-        w.diffSum += r.diff;
+        if (hasD) { w.diffSum += r.diff; w.diffCnt++; }
         if (ev.status !== 'short') {
           w.valid++;
           if (ev.status === 'high') w.high++;
@@ -5768,8 +5983,8 @@ function renderBaseTab() {
     if (scopeRecs.length < 20) {
       alerts.push('<div class="alert warn"><strong>サンプル不足:</strong> 対象期間内の延べ台数が20台未満のため、確率のブレの影響を大きく受けます。</div>');
     }
-    if (byType.normal.count >= 5 && (byType.normal.diffSum / byType.normal.count) < -200) {
-      alerts.push(`<div class="alert danger"><strong>通常日の回収傾向:</strong> 通常日の平均差枚が <strong>${Math.round(byType.normal.diffSum / byType.normal.count)}枚</strong> です。通常日の稼働は慎重に判断してください。</div>`);
+    if (byType.normal.diffCnt >= 5 && (byType.normal.diffSum / byType.normal.diffCnt) < -200) {
+      alerts.push(`<div class="alert danger"><strong>通常日の回収傾向:</strong> 通常日の平均差枚が <strong>${Math.round(byType.normal.diffSum / byType.normal.diffCnt)}枚</strong> です。通常日の稼働は慎重に判断してください。</div>`);
     }
     if (byType.special.valid >= 5 && (byType.special.high / byType.special.valid) >= 0.25) {
       alerts.push(`<div class="alert good"><strong>特定日の還元傾向:</strong> 特定日の高挙動率が <strong>${Math.round(byType.special.high / byType.special.valid * 100)}%</strong> あり、狙い台選定の優位性が期待できます。</div>`);
@@ -5782,7 +5997,7 @@ function renderBaseTab() {
       const d = byType[k];
       if (d.count === 0) return '';
       const avgG = Math.round(d.games / d.count);
-      const avgDiff = Math.round(d.diffSum / d.count);
+      const avgDiff = d.diffCnt > 0 ? Math.round(d.diffSum / d.diffCnt) : null;
       const rate = d.valid > 0 ? (d.high / d.valid * 100).toFixed(1) + '%' : '-';
       const denomHits = isAT ? d.big : d.bonus;
       const comb = (!isAllScope && denomHits > 0) ? '1/' + (d.games / denomHits).toFixed(1) : '-';
@@ -5816,7 +6031,7 @@ function renderBaseTab() {
     wdBody.innerHTML = byWd.map((w, i) => {
       if (w.count === 0) return '';
       const avgG = Math.round(w.games / w.count);
-      const avgDiff = Math.round(w.diffSum / w.count);
+      const avgDiff = w.diffCnt > 0 ? Math.round(w.diffSum / w.diffCnt) : null;
       const rate = w.valid > 0 ? (w.high / w.valid * 100).toFixed(1) + '%' : '-';
       return `<tr>
         <td><strong>${WEEKDAYS[i]}曜</strong></td>
@@ -5837,13 +6052,16 @@ function renderBaseTab() {
     const allRecs = getFilteredRecords(sid, null, false);
     const byM = {};
     allRecs.forEach(r => {
-      if (!byM[r.machineId]) byM[r.machineId] = { mid: r.machineId, n: 0, diff: 0, pos: 0, high: 0, valid: 0 };
+      if (!byM[r.machineId]) byM[r.machineId] = { mid: r.machineId, n: 0, diff: 0, diffCnt: 0, pos: 0, high: 0, valid: 0 };
       const b = byM[r.machineId];
       const mach = state.machines.find(x => x.id === r.machineId);
       const ev = evalRecord(r, mach);
       b.n++;
-      b.diff += r.diff;
-      if (r.diff > 0) b.pos++;
+      if (r.diff !== null && r.diff !== undefined) {
+        b.diff += r.diff;
+        b.diffCnt++;
+        if (r.diff > 0) b.pos++;
+      }
       if (ev.status !== 'short') {
         b.valid++;
         if (ev.status === 'high') b.high++;
@@ -5859,14 +6077,14 @@ function renderBaseTab() {
             <tbody>
               ${rows.map(b => {
                 const mach = state.machines.find(x => x.id === b.mid);
-                const avg = b.diff / b.n;
-                const pr = (b.pos / b.n * 100).toFixed(0);
+                const avg = b.diffCnt > 0 ? (b.diff / b.diffCnt) : null;
+                const pr = b.diffCnt > 0 ? ((b.pos / b.diffCnt * 100).toFixed(0) + '%') : '-';
                 const hr = b.valid > 0 ? (b.high / b.valid * 100).toFixed(1) + '%' : '-';
                 return `<tr>
                   <td><strong>${escapeHtml(mach ? mach.name : b.mid)}</strong></td>
                   <td>${b.n}台</td>
                   <td class="${signClass(avg)}">${fmtSign(avg, '枚')}</td>
-                  <td>${pr}%</td>
+                  <td>${pr}</td>
                   <td>${hr}</td>
                 </tr>`;
               }).join('')}
@@ -5890,13 +6108,16 @@ function renderBaseTab() {
     return;
   }
 
-  let totG = 0, totDiff = 0, posCnt = 0, highCnt = 0, validCnt = 0;
+  let totG = 0, totDiff = 0, diffCnt = 0, posCnt = 0, highCnt = 0, validCnt = 0;
   const diffs = [];
   machRecs.forEach(r => {
     totG += r.games;
-    totDiff += r.diff;
-    diffs.push(r.diff);
-    if (r.diff > 0) posCnt++;
+    if (r.diff !== null && r.diff !== undefined) {
+      totDiff += r.diff;
+      diffCnt++;
+      diffs.push(r.diff);
+      if (r.diff > 0) posCnt++;
+    }
     const ev = evalRecord(r, m);
     if (ev.status !== 'short') {
       validCnt++;
@@ -5904,16 +6125,16 @@ function renderBaseTab() {
     }
   });
   const avgG = Math.round(totG / machRecs.length);
-  const avgDiff = totDiff / machRecs.length;
-  const medDiff = calcMedian(diffs);
-  const posRate = (posCnt / machRecs.length * 100).toFixed(1);
+  const avgDiff = diffCnt > 0 ? (totDiff / diffCnt) : null;
+  const medDiff = diffs.length > 0 ? calcMedian(diffs) : null;
+  const posRateTxt = diffCnt > 0 ? ((posCnt / diffCnt * 100).toFixed(1) + '%') : '-';
   const highRate = validCnt > 0 ? (highCnt / validCnt * 100).toFixed(1) + '%' : '-';
 
   sumBoxes.innerHTML = `
     <div class="stat-box"><div class="val">${machRecs.length}台</div><div class="lbl">延べ台数 (平均${avgG.toLocaleString()}G)</div></div>
-    <div class="stat-box"><div class="val ${signClass(avgDiff)}">${fmtSign(avgDiff, '枚')}</div><div class="lbl">平均差枚</div></div>
+    <div class="stat-box"><div class="val ${signClass(avgDiff)}">${fmtSign(avgDiff, '枚')}</div><div class="lbl">平均差枚${diffCnt > 0 && diffCnt < machRecs.length ? ` (${diffCnt}台)` : ''}</div></div>
     <div class="stat-box"><div class="val ${signClass(isMachAT ? medDiff : (highCnt > 0 ? 1 : 0))}">${isMachAT ? fmtSign(medDiff, '枚') : highRate}</div><div class="lbl">${isMachAT ? '差枚中央値' : '高挙動率 (' + highCnt + '/' + validCnt + ')'}</div></div>
-    <div class="stat-box"><div class="val">${posRate}%</div><div class="lbl">プラス台比率 (${posCnt}/${machRecs.length})</div></div>
+    <div class="stat-box"><div class="val">${posRateTxt}</div><div class="lbl">プラス台比率 (${diffCnt > 0 ? posCnt + '/' + diffCnt : '差枚なし'})</div></div>
   `;
 
   const byDate = {};
@@ -5928,9 +6149,9 @@ function renderBaseTab() {
     const g = d.list.reduce((s, r) => s + r.games, 0);
     const b = d.list.reduce((s, r) => s + r.big, 0);
     const rg = d.list.reduce((s, r) => s + r.reg, 0);
-    const df = d.list.reduce((s, r) => s + r.diff, 0);
-    const avg = df / d.list.length;
-    const med = calcMedian(d.list.map(r => r.diff));
+    const dayDiffs = d.list.filter(r => r.diff !== null && r.diff !== undefined).map(r => r.diff);
+    const avg = dayDiffs.length > 0 ? (dayDiffs.reduce((s, v) => s + v, 0) / dayDiffs.length) : null;
+    const med = dayDiffs.length > 0 ? calcMedian(dayDiffs) : null;
     let vCnt = 0, hCnt = 0;
     d.list.forEach(r => {
       const ev = evalRecord(r, m);
@@ -6101,11 +6322,11 @@ function renderTrendTab() {
   allMachineRecs.forEach(r => { byKey[`${r.date}_${r.unit}`] = r; });
 
   const prevBuckets = {
-    low:     { lbl: '前日 低挙動（上げ狙い傾向）', n: 0, nextHigh: 0, nextValid: 0, nextDiff: 0 },
-    high:    { lbl: '前日 高挙動（据え置き傾向）', n: 0, nextHigh: 0, nextValid: 0, nextDiff: 0 },
-    negDiff: { lbl: '前日 差枚マイナス（凹み上げ）', n: 0, nextHigh: 0, nextValid: 0, nextDiff: 0 },
-    unfired: { lbl: '前日 不発高挙動（リベンジ）', n: 0, nextHigh: 0, nextValid: 0, nextDiff: 0 },
-    short:   { lbl: '前日 回転数不足', n: 0, nextHigh: 0, nextValid: 0, nextDiff: 0 }
+    low:     { lbl: '前日 低挙動（上げ狙い傾向）', n: 0, nextHigh: 0, nextValid: 0, nextDiff: 0, nextDiffCnt: 0 },
+    high:    { lbl: '前日 高挙動（据え置き傾向）', n: 0, nextHigh: 0, nextValid: 0, nextDiff: 0, nextDiffCnt: 0 },
+    negDiff: { lbl: '前日 差枚マイナス（凹み上げ）', n: 0, nextHigh: 0, nextValid: 0, nextDiff: 0, nextDiffCnt: 0 },
+    unfired: { lbl: '前日 不発高挙動（リベンジ）', n: 0, nextHigh: 0, nextValid: 0, nextDiff: 0, nextDiffCnt: 0 },
+    short:   { lbl: '前日 回転数不足', n: 0, nextHigh: 0, nextValid: 0, nextDiff: 0, nextDiffCnt: 0 }
   };
   recs.forEach(r => {
     const prev = byKey[`${addDays(r.date, -1)}_${r.unit}`];
@@ -6114,13 +6335,13 @@ function renderTrendTab() {
     const cev = evalRecord(r, m);
     const addB = (bk) => {
       bk.n++;
-      bk.nextDiff += r.diff;
+      if (r.diff !== null && r.diff !== undefined) { bk.nextDiff += r.diff; bk.nextDiffCnt++; }
       if (cev.status !== 'short') { bk.nextValid++; if (cev.status === 'high') bk.nextHigh++; }
     };
     if (pev.status === 'low') addB(prevBuckets.low);
     else if (pev.status === 'high') addB(prevBuckets.high);
     else if (pev.status === 'short') addB(prevBuckets.short);
-    if (prev.diff < 0) addB(prevBuckets.negDiff);
+    if (prev.diff !== null && prev.diff !== undefined && prev.diff < 0) addB(prevBuckets.negDiff);
     if (pev.unfired) addB(prevBuckets.unfired);
   });
 
@@ -6135,7 +6356,7 @@ function renderTrendTab() {
 
   prevBody.innerHTML = Object.values(prevBuckets).map(b => {
     if (b.n === 0) return `<tr><td>${b.lbl}</td><td>0件</td><td>-</td><td>-</td></tr>`;
-    const avg = b.nextDiff / b.n;
+    const avg = b.nextDiffCnt > 0 ? (b.nextDiff / b.nextDiffCnt) : null;
     const hr = b.nextValid > 0 ? `${(b.nextHigh / b.nextValid * 100).toFixed(1)}% (${b.nextHigh}/${b.nextValid})` : '-';
     return `<tr>
       <td>${b.lbl}</td>
@@ -6170,9 +6391,9 @@ function renderTrendTab() {
     : `<div style="font-size:11px;color:var(--muted);margin-bottom:6px;">※島配置未設定のため、登録台番の最小(#${minU})〜最大(#${maxU})から簡易判定しています。</div>`;
 
   const posMap = {
-    '角台': { k: '角台', n: 0, games: 0, reg: 0, diff: 0, pos: 0, high: 0, valid: 0 },
-    '角2':  { k: '角2',  n: 0, games: 0, reg: 0, diff: 0, pos: 0, high: 0, valid: 0 },
-    '中台': { k: '中台', n: 0, games: 0, reg: 0, diff: 0, pos: 0, high: 0, valid: 0 }
+    '角台': { k: '角台', n: 0, games: 0, reg: 0, diff: 0, diffCnt: 0, pos: 0, high: 0, valid: 0 },
+    '角2':  { k: '角2',  n: 0, games: 0, reg: 0, diff: 0, diffCnt: 0, pos: 0, high: 0, valid: 0 },
+    '中台': { k: '中台', n: 0, games: 0, reg: 0, diff: 0, diffCnt: 0, pos: 0, high: 0, valid: 0 }
   };
   recs.forEach(r => {
     const p = getUnitPosition(r.unit, ranges, minU, maxU);
@@ -6181,8 +6402,11 @@ function renderTrendTab() {
     b.n++;
     b.games += (Number(r.games) || 0);
     b.reg += (Number(r.reg) || 0);
-    b.diff += r.diff;
-    if (r.diff > 0) b.pos++;
+    if (r.diff !== null && r.diff !== undefined) {
+      b.diff += r.diff;
+      b.diffCnt++;
+      if (r.diff > 0) b.pos++;
+    }
     const ev = evalRecord(r, m);
     if (ev.status !== 'short') { b.valid++; if (ev.status === 'high') b.high++; }
   });
@@ -6197,7 +6421,8 @@ function renderTrendTab() {
   const basePriorRate = calcBasePriorHighRate(recs, m);
   posBody.innerHTML = Object.values(posMap).map(b => {
     if (b.n === 0) return `<tr><td>${b.k}</td><td>0台</td><td>-</td>${isAT ? '' : '<td>-</td>'}<td>-</td><td>-</td></tr>`;
-    const avg = b.diff / b.n;
+    const avg = b.diffCnt > 0 ? (b.diff / b.diffCnt) : null;
+    const posTxt = b.diffCnt > 0 ? ((b.pos / b.diffCnt * 100).toFixed(0) + '%') : '-';
     const rel = getReliabilityMeta(b.valid);
     const smPct = b.valid > 0 ? (calcSmoothedRate(b.high, b.valid, basePriorRate, TUNING_PRED.smoothTailPosWeight) * 100).toFixed(0) : null;
     const hr = b.valid > 0
@@ -6209,7 +6434,7 @@ function renderTrendTab() {
       <td>${hr}</td>
       ${fmtTotalRegCell(b.games, b.reg)}
       <td class="${signClass(avg)}">${fmtSign(avg, '枚')}</td>
-      <td>${(b.pos / b.n * 100).toFixed(0)}%</td>
+      <td>${posTxt}</td>
     </tr>`;
   }).join('');
 
@@ -6222,8 +6447,10 @@ function renderTrendTab() {
     b.n++;
     b.games += (Number(r.games) || 0);
     b.reg += (Number(r.reg) || 0);
-    b.diffs.push(r.diff);
-    if (r.diff > 0) b.pos++;
+    if (r.diff !== null && r.diff !== undefined) {
+      b.diffs.push(r.diff);
+      if (r.diff > 0) b.pos++;
+    }
     const ev = evalRecord(r, m);
     if (ev.status !== 'short') { b.valid++; if (ev.status === 'high') b.high++; }
   });
@@ -6250,7 +6477,8 @@ function renderTrendTab() {
     return hb - ha || b.n - a.n;
   });
   tailBody.innerHTML = tailRows.map(b => {
-    const dVal = isAT ? calcMedian(b.diffs) : (b.diffs.reduce((s, v) => s + v, 0) / b.n);
+    const dVal = b.diffs.length > 0 ? (isAT ? calcMedian(b.diffs) : (b.diffs.reduce((s, v) => s + v, 0) / b.diffs.length)) : null;
+    const posTxt = b.diffs.length > 0 ? ((b.pos / b.diffs.length * 100).toFixed(0) + '%') : '-';
     const rel = getReliabilityMeta(b.valid);
     const smPct = b.valid > 0 ? (calcSmoothedRate(b.high, b.valid, basePriorRate, TUNING_PRED.smoothTailPosWeight) * 100).toFixed(0) : null;
     const hr = b.valid > 0
@@ -6262,7 +6490,7 @@ function renderTrendTab() {
       <td>${hr}</td>
       ${fmtTotalRegCell(b.games, b.reg)}
       <td class="${signClass(dVal)}">${fmtSign(dVal, '枚')}</td>
-      <td>${(b.pos / b.n * 100).toFixed(0)}%</td>
+      <td>${posTxt}</td>
     </tr>`;
   }).join('');
 
@@ -6373,11 +6601,14 @@ function renderPredictTab() {
     alerts.push(`<div class="alert warn"><strong>サンプル不足 (${recs.length}件):</strong> 20〜30台未満の段階では一時的な出玉の偏りがスコアに強く出ます。</div>`);
   }
   if (sameDtRecs.length >= 3) {
-    const avgDt = sameDtRecs.reduce((s, r) => s + r.diff, 0) / sameDtRecs.length;
+    const dtDiffs = sameDtRecs.filter(r => r.diff !== null && r.diff !== undefined);
+    const avgDt = dtDiffs.length > 0 ? (dtDiffs.reduce((s, r) => s + r.diff, 0) / dtDiffs.length) : null;
     const hDt = sameDtRecs.filter(r => evalRecord(r, m).status === 'high').length;
     const vDt = sameDtRecs.filter(r => evalRecord(r, m).status !== 'short').length;
     const rateTxt = vDt > 0 ? `${(hDt / vDt * 100).toFixed(1)}%` : '-';
-    const cls = avgDt >= 0 ? 'good' : (avgDt < -150 ? 'danger' : 'info');
+    const cls = avgDt !== null
+      ? (avgDt >= 0 ? 'good' : (avgDt < -150 ? 'danger' : 'info'))
+      : (vDt >= 3 && (hDt / vDt) >= 0.25 ? 'good' : 'info');
     alerts.push(`<div class="alert ${cls}"><strong>${DAY_TYPE_LABELS[predDayType]}の実績 (${sameDtRecs.length}台):</strong> 平均差枚 <strong>${fmtSign(avgDt, '枚')}</strong> ／ 高挙動率 <strong>${rateTxt}</strong></div>`);
   }
   const predDigit = Number(predDate.slice(8, 10)) % 10;
@@ -6469,7 +6700,7 @@ function renderPredictTab() {
     const w = weightOfDate(r.date);
     if (pev.status === 'high') { sueN++; sueWV += w; if (cev.status === 'high') sueWH += w; }
     else if (pev.status === 'low') { ageN++; ageWV += w; if (cev.status === 'high') ageWH += w; }
-    if (pr.diff < 0) { negN++; negWV += w; if (cev.status === 'high') negWH += w; }
+    if (pr.diff !== null && pr.diff !== undefined && pr.diff < 0) { negN++; negWV += w; if (cev.status === 'high') negWH += w; }
   });
   const sueRate = sueN >= 2 ? calcSmoothedRate(sueWH, sueWV, basePriorRate, TUNING_PRED.smoothPrevWeight) : 0;
   const ageRate = ageN >= 2 ? calcSmoothedRate(ageWH, ageWV, basePriorRate, TUNING_PRED.smoothPrevWeight) : 0;
@@ -6484,16 +6715,21 @@ function renderPredictTab() {
       uWV += w;
       if (evalRecord(r, m).status === 'high') { highCnt++; uWH += w; }
     });
-    let uWTot = 0, uWDiffSum = 0;
+    let uDiffCnt = 0, uDiffSum = 0, uWTotDiff = 0, uWDiffSum = 0;
+    let uTotG = 0, uTotB = 0, uTotR = 0;
     uRecs.forEach(r => {
-      const w = weightOfDate(r.date);
-      uWTot += w;
-      uWDiffSum += r.diff * w;
+      uTotG += (Number(r.games) || 0);
+      uTotB += (Number(r.big) || 0);
+      uTotR += (Number(r.reg) || 0);
+      if (r.diff !== null && r.diff !== undefined) {
+        const w = weightOfDate(r.date);
+        uDiffCnt++;
+        uDiffSum += r.diff;
+        uWTotDiff += w;
+        uWDiffSum += r.diff * w;
+      }
     });
     const uSmoothedRate = valid.length > 0 ? calcSmoothedRate(uWH, uWV, basePriorRate, TUNING_PRED.smoothUnitWeight) : basePriorRate;
-    const avgDiff = uRecs.reduce((s, r) => s + r.diff, 0) / uRecs.length;
-    const effAvgDiff = uWTot > 0 ? (uWDiffSum / uWTot) : avgDiff;
-    const shrunkDiff = effAvgDiff * (uWTot / (uWTot + TUNING_PRED.diffShrinkK));
     const rel = getReliabilityMeta(valid.length);
 
     const tail = Math.abs(unit) % 10;
@@ -6507,11 +6743,22 @@ function renderPredictTab() {
     score += (uSmoothedRate - basePriorRate) * TUNING_PRED.weightUnitRate + Math.max(0, uSmoothedRate - basePriorRate) * 10;
     if (highCnt > 0) reasons.push(`台実績:高挙動${highCnt}/${valid.length}(${corrTag}${(uSmoothedRate * 100).toFixed(0)}%)`);
 
-    score += Math.max(-10, Math.min(12, shrunkDiff / 180));
-    if (decayInfo.active && Math.abs(effAvgDiff - avgDiff) >= 200) {
-      reasons.push(`平均${fmtSign(avgDiff, '枚')}(直近重視${fmtSign(effAvgDiff, '枚')})`);
-    } else {
-      reasons.push(`平均${fmtSign(avgDiff, '枚')}`);
+    if (uDiffCnt > 0) {
+      const avgDiff = uDiffSum / uDiffCnt;
+      const effAvgDiff = uWTotDiff > 0 ? (uWDiffSum / uWTotDiff) : avgDiff;
+      const shrunkDiff = effAvgDiff * (uWTotDiff / (uWTotDiff + TUNING_PRED.diffShrinkK));
+      score += Math.max(-10, Math.min(12, shrunkDiff / 180));
+      if (decayInfo.active && Math.abs(effAvgDiff - avgDiff) >= 200) {
+        reasons.push(`平均${fmtSign(avgDiff, '枚')}(直近重視${fmtSign(effAvgDiff, '枚')})`);
+      } else {
+        reasons.push(`平均${fmtSign(avgDiff, '枚')}`);
+      }
+    } else if (m && m.ruleType === 'comb' && uTotG > 0 && (uTotB + uTotR) > 0) {
+      const combStr = `1/${(uTotG / (uTotB + uTotR)).toFixed(1)}`;
+      const regStr = uTotR > 0 ? `・REG 1/${(uTotG / uTotR).toFixed(0)}` : '';
+      reasons.push(`通算合算${combStr}${regStr}`);
+    } else if (uTotG > 0) {
+      reasons.push(`平均${Math.round(uTotG / uRecs.length).toLocaleString()}G`);
     }
 
     if (tailHighRate[tail] >= Math.max(0.28, basePriorRate + 0.08)) {
@@ -6543,7 +6790,7 @@ function renderPredictTab() {
         score += TUNING_PRED.weightAge;
         reasons.push('前日低挙動×上げ傾向');
       }
-      if (prevRec.diff < -500 && negRate >= 0.28) {
+      if (prevRec.diff !== null && prevRec.diff !== undefined && prevRec.diff < -500 && negRate >= 0.28) {
         score += Math.round(negRate * 10);
         reasons.push(`前日凹み(${fmtSign(prevRec.diff)})上げ傾向`);
       }
@@ -6668,8 +6915,9 @@ function openUnitHistoryModal(unit) {
     sumBoxes.innerHTML = '';
   } else {
     const avgG = Math.round(summaryRecs.reduce((s, r) => s + r.games, 0) / summaryRecs.length);
-    const avgDiff = summaryRecs.reduce((s, r) => s + r.diff, 0) / summaryRecs.length;
-    const medDiff = calcMedian(summaryRecs.map(r => r.diff));
+    const uhDiffs = summaryRecs.filter(r => r.diff !== null && r.diff !== undefined).map(r => r.diff);
+    const avgDiff = uhDiffs.length > 0 ? (uhDiffs.reduce((s, v) => s + v, 0) / uhDiffs.length) : null;
+    const medDiff = uhDiffs.length > 0 ? calcMedian(uhDiffs) : null;
     let vCnt = 0, hCnt = 0, unfCnt = 0;
     summaryRecs.forEach(r => {
       const ev = evalRecord(r, m);
@@ -7032,7 +7280,7 @@ function exportCSV(filteredOnly = false) {
       csvEsc(r.games),
       csvEsc(r.big),
       csvEsc(r.reg),
-      csvEsc(r.diff),
+      csvEsc(r.diff !== null && r.diff !== undefined ? r.diff : ''),
       csvEscText(r.memo || '')
     ].join(',');
   });
@@ -7154,7 +7402,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.27.6',
+    version: '2.28.0',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {

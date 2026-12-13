@@ -1,4 +1,4 @@
-/* data-fix.js v2.27.2 - 店舗名・機種名・カスタムタグ名の全ツール横断修正＆重複統合（整合性保護・両ツールUndo退避対応） */
+/* data-fix.js v2.28.0 - 店舗名・機種名・カスタムタグ名の全ツール横断修正＆重複統合（整合性保護・差枚未入力対応・両ツールUndo退避対応） */
 (function (global) {
   'use strict';
 
@@ -161,13 +161,14 @@
     const g = Number(r.games) || 0;
     const b = Number(r.big) || 0;
     const rg = Number(r.reg) || 0;
-    const d = Number(r.diff) || 0;
+    const hasD = (r.diff !== null && r.diff !== undefined && r.diff !== '');
+    const d = hasD ? Number(r.diff) : null;
     if (g <= 0 || g > 15000) return '総回転数が範囲外です';
-    if (d < -25000 || d > 25000 || d < -3 * g) return '差枚数が範囲外です';
+    if (hasD && (!isFinite(d) || d < -25000 || d > 25000 || d < -3 * g)) return '差枚数が範囲外です';
     if (m && m.ruleType === 'comb') {
       if (b > 200 || rg > 200 || (b + rg) > 300 || (b + rg) > g) return 'Aタイプのボーナス回数上限を超えています';
       if (g >= 200 && (b + rg) > g / 15) return 'Aタイプ合算確率が異常値です';
-      if (d > b * 350 + rg * 150 + 1000) return '差枚数がAタイプ獲得上限を超えています';
+      if (hasD && d > b * 350 + rg * 150 + 1000) return '差枚数がAタイプ獲得上限を超えています';
     } else if (m && m.ruleType === 'diff') {
       if (b > 300 || rg > 500 || b > g || rg > g) return 'AT機の当たり回数上限を超えています';
       if (/カバネリ/.test(m.name || '') && rg > b) return 'ST初当りがボーナス初当りを超えています';

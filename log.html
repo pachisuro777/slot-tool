@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>収支ログ管理・分析ツール v2.27.6</title>
+<title>収支ログ管理・分析ツール v2.28.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -786,7 +786,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>収支ログ分析</h1>
-      <span class="ver-badge">v2.27.6</span>
+      <span class="ver-badge">v2.28.0</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -1528,7 +1528,7 @@
 </div>
 
 <footer>
-  <div>収支ログ管理・分析ツール v2.27.6</div>
+  <div>収支ログ管理・分析ツール v2.28.0</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -2334,9 +2334,10 @@ function evalSharedRecord(rec, machine) {
     const passReg = regLim > 0 ? (regProb <= regLim) : true;
     isHigh = passComb && passReg;
   } else {
+    if (diff === null) return { status: 'short', label: '差枚未入力', isAt, comb, firstHit, diff };
     const dLimRaw = (machine && machine.diffThreshold !== undefined && machine.diffThreshold !== null && machine.diffThreshold !== '') ? Number(machine.diffThreshold) : 1500;
     const dLim = isFinite(dLimRaw) ? dLimRaw : 1500;
-    isHigh = diff !== null && diff >= dLim;
+    isHigh = diff >= dLim;
   }
   return { status: isHigh ? 'high' : 'low', label: isHigh ? '高挙動' : '低〜中', isAt, comb, firstHit, diff };
 }
@@ -6216,7 +6217,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.27.6',
+    version: '2.28.0',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
@@ -6392,18 +6393,19 @@ function executeFullBundleRestore() {
           const mid = mMap[String(r.machineId)] || sanitizeSafeId(r.machineId, 'm');
           const dt = String(r.date || '').slice(0, 10);
           const u = Math.round(Number(r.unit)), g = Math.round(Number(r.games)), b = Math.round(Number(r.big || 0)), rg = Math.round(Number(r.reg || 0));
-          const df = (r.diff === '' || r.diff === null || r.diff === undefined) ? 0 : Math.round(Number(r.diff));
+          const dfEmpty = (r.diff === '' || r.diff === null || r.diff === undefined);
+          const dfNum = dfEmpty ? null : Number(r.diff);
+          const df = (dfNum !== null && isFinite(dfNum)) ? Math.round(dfNum) : null;
           let ok = isValidDateStr(dt)
             && isFinite(u) && u >= 0 && u <= 99999
             && isFinite(g) && g >= 1 && g <= 15000
             && isFinite(b) && b >= 0 && b <= 300
             && isFinite(rg) && rg >= 0 && rg <= 500
-            && isFinite(df) && df >= -25000 && df <= 25000
-            && df >= -3 * g
+            && (dfEmpty || (dfNum !== null && isFinite(dfNum) && df >= -25000 && df <= 25000 && df >= -3 * g))
             && b <= g && rg <= g;
           const mObj = pMachMap[mid];
           if (ok && mObj && mObj.ruleType === 'comb') {
-            if (b > 200 || rg > 200 || (b + rg) > 300 || (b + rg) > g || (g >= 200 && (b + rg) > g / 15) || df > b * 350 + rg * 150 + 1000) ok = false;
+            if (b > 200 || rg > 200 || (b + rg) > 300 || (b + rg) > g || (g >= 200 && (b + rg) > g / 15) || (df !== null && df > b * 350 + rg * 150 + 1000)) ok = false;
           } else if (ok) {
             if (mObj && /カバネリ/.test(mObj.name || '') && rg > b) ok = false;
             if (g >= 200 && b > g / 15) ok = false;

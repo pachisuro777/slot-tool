@@ -1,4 +1,4 @@
-/* share-merge.js v2.26.0 - 狙い台予測「台データ LINE共有・取込（圧縮URL＆貼り付け取込）＋共通・安全マージ確認モーダル」 */
+/* share-merge.js v2.28.0 - 狙い台予測「台データ LINE共有・取込（圧縮URL＆貼り付け取込）＋共通・安全マージ確認モーダル（差枚未入力対応）」 */
 (function (global) {
   'use strict';
 
@@ -987,7 +987,9 @@
       if (!ex) {
         newCount++;
       } else {
-        const isDiff = (ex.games !== r.games || ex.big !== r.big || ex.reg !== r.reg || ex.diff !== r.diff || ex.dayType !== r.dayType || (ex.memo || '') !== (r.memo || ''));
+        const exDiff = (ex.diff === undefined ? null : ex.diff);
+        const inDiff = (r.diff === undefined ? null : r.diff);
+        const isDiff = (ex.games !== r.games || ex.big !== r.big || ex.reg !== r.reg || exDiff !== inDiff || ex.dayType !== r.dayType || (ex.memo || '') !== (r.memo || ''));
         if (isDiff) dupDiffCount++;
         else dupSameCount++;
 
@@ -1171,7 +1173,9 @@
             skippedDup++;
           }
         } else {
-          const isDiff = (ex.games !== mapped.games || ex.big !== mapped.big || ex.reg !== mapped.reg || ex.diff !== mapped.diff || ex.dayType !== mapped.dayType || (ex.memo || '') !== (mapped.memo || ''));
+          const exDiff = (ex.diff === undefined ? null : ex.diff);
+          const inDiff = (mapped.diff === undefined ? null : mapped.diff);
+          const isDiff = (ex.games !== mapped.games || ex.big !== mapped.big || ex.reg !== mapped.reg || exDiff !== inDiff || ex.dayType !== mapped.dayType || (ex.memo || '') !== (mapped.memo || ''));
           if (isDiff) {
             stObj.records[idx] = Object.assign({}, ex, mapped, { id: ex.id });
             updated++;
