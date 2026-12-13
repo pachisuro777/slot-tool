@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>狙い台予測分析ツール v2.27.2</title>
+<title>狙い台予測分析ツール v2.27.3</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -219,9 +219,21 @@
     color: #fbbf24; border-color: rgba(245, 158, 11, 0.6); background: var(--amber-bg);
   }
 
-  .tabs {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
+  .tabs-dock {
+    display: flex; align-items: stretch; gap: 5px;
     margin-bottom: 10px;
+  }
+  .tabs-dock.is-sticky {
+    position: sticky; top: var(--header-h, 96px); z-index: 50;
+    background: rgba(11, 17, 30, 0.94);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    margin: 0 -12px 10px -12px; padding: 6px 12px;
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  }
+  .tabs {
+    flex: 1; min-width: 0;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
   }
   .tab-btn {
     padding: 9px 4px; font-size: 12px; text-align: center;
@@ -229,7 +241,29 @@
     border-radius: 8px; font-weight: 700;
   }
   .tab-btn.active { background: var(--accent-dark); color: #fff; border-color: var(--accent); }
-  @media (max-width: 420px) { .tab-btn { font-size: 11px; padding: 8px 2px; } }
+  .tab-pin-btn {
+    flex-shrink: 0; width: 34px; padding: 0;
+    background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    border-radius: 8px;
+  }
+  .tab-pin-btn .pin-ico { transition: transform 0.16s ease; display: block; }
+  .tab-pin-btn.active {
+    background: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.72); color: var(--accent);
+  }
+  .tab-pin-btn.active .pin-ico { transform: rotate(-45deg); }
+  body.tabs-sticky-on .card,
+  body.tabs-sticky-on input,
+  body.tabs-sticky-on select,
+  body.tabs-sticky-on textarea,
+  body.tabs-sticky-on #dayListTitle {
+    scroll-margin-top: calc(var(--header-h, 96px) + 56px);
+  }
+  @media (max-width: 420px) {
+    .tabs-dock { gap: 4px; }
+    .tabs { gap: 4px; }
+    .tab-btn { font-size: 10px; padding: 8px 1px; }
+    .tab-pin-btn { width: 29px; }
+  }
 
   .panel { display: none; }
   .panel.active { display: block; }
@@ -689,7 +723,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析</h1>
-      <span class="ver-badge">v2.27.2</span>
+      <span class="ver-badge">v2.27.3</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -744,11 +778,14 @@
     </div>
   </div>
 
-  <div class="tabs">
-    <button type="button" class="tab-btn active" data-tab="input" onclick="switchTab('input')">1. データ入力</button>
-    <button type="button" class="tab-btn" data-tab="base" onclick="switchTab('base')">2. 店舗ベース</button>
-    <button type="button" class="tab-btn" data-tab="trend" onclick="switchTab('trend')">3. 傾向分析</button>
-    <button type="button" class="tab-btn" data-tab="predict" onclick="switchTab('predict')">4. 狙い台予測</button>
+  <div class="tabs-dock" id="tabsDock">
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-tab="input" onclick="switchTab('input')">1. データ入力</button>
+      <button type="button" class="tab-btn" data-tab="base" onclick="switchTab('base')">2. 店舗ベース</button>
+      <button type="button" class="tab-btn" data-tab="trend" onclick="switchTab('trend')">3. 傾向分析</button>
+      <button type="button" class="tab-btn" data-tab="predict" onclick="switchTab('predict')">4. 狙い台予測</button>
+    </div>
+    <button type="button" class="tab-pin-btn" id="tabPinBtn" aria-pressed="false" aria-label="1〜4タブを画面上部に固定" title="1〜4タブを画面上部に固定（ON/OFF）" onclick="toggleStickyTabs()"><svg class="pin-ico" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M9.828.722a.5.5 0 0 1 .354.146l4.95 4.95a.5.5 0 0 1 0 .707c-.48.48-1.072.588-1.503.588-.177 0-.335-.018-.46-.039l-3.134 3.134a5.927 5.927 0 0 1 .16 1.013c.046.702-.032 1.687-.72 2.375a.5.5 0 0 1-.707 0l-2.829-2.828-3.182 3.182c-.195.195-1.219.902-1.414.707-.195-.195.512-1.22.707-1.414l3.182-3.182-2.828-2.829a.5.5 0 0 1 0-.707c.688-.688 1.673-.767 2.375-.72a5.922 5.922 0 0 1 1.013.16l3.134-3.133a2.772 2.772 0 0 1-.04-.461c0-.43.108-1.022.589-1.503a.5.5 0 0 1 .353-.146z"/></svg></button>
   </div>
 
   <div class="period-bar" id="analysisPeriodBar" style="display:none;">
@@ -1196,7 +1233,7 @@
 </div>
 
 <footer>
-  <div>狙い台予測分析ツール v2.27.2</div>
+  <div>狙い台予測分析ツール v2.27.3</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1837,6 +1874,7 @@ const CUSTOM_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_estimator_c
 const FAV_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_fav_machines_v1';
 const EST_FOLDS_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_est_folds_v1';
 const LOG_FOLDS_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_log_folds_v1';
+const STICKY_TABS_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_sticky_tabs_v1';
 const FULL_BUNDLE_TYPE = 'slot_tools_full_backup_v1';
 const FULL_BUNDLE_TYPE_ALT = 'neraidai_slot_tools_full_bundle_v1';
 
@@ -3825,13 +3863,74 @@ function saveIslandConfig() {
   showToast('島配置を保存しました');
 }
 
+let stickyTabsEnabled = false;
+
+function syncStickyHeaderHeight() {
+  const h = document.querySelector('header');
+  if (!h) return;
+  const rect = h.getBoundingClientRect();
+  if (rect && rect.height > 0) {
+    document.documentElement.style.setProperty('--header-h', Math.round(rect.height) + 'px');
+  }
+}
+
+function applyStickyTabsUI() {
+  const dock = document.getElementById('tabsDock');
+  const btn = document.getElementById('tabPinBtn');
+  if (dock) dock.classList.toggle('is-sticky', stickyTabsEnabled);
+  if (btn) {
+    btn.classList.toggle('active', stickyTabsEnabled);
+    btn.setAttribute('aria-pressed', stickyTabsEnabled ? 'true' : 'false');
+    btn.title = stickyTabsEnabled ? '1〜4タブ固定中（タップで解除）' : '1〜4タブを画面上部に固定（ON/OFF）';
+  }
+  document.body.classList.toggle('tabs-sticky-on', stickyTabsEnabled);
+  if (stickyTabsEnabled) syncStickyHeaderHeight();
+}
+
+function loadStickyTabsPref() {
+  try {
+    stickyTabsEnabled = localStorage.getItem(STICKY_TABS_KEY) === '1';
+  } catch (e) {
+    stickyTabsEnabled = false;
+  }
+  applyStickyTabsUI();
+}
+
+function toggleStickyTabs() {
+  stickyTabsEnabled = !stickyTabsEnabled;
+  try {
+    localStorage.setItem(STICKY_TABS_KEY, stickyTabsEnabled ? '1' : '0');
+  } catch (e) {}
+  applyStickyTabsUI();
+  showToast(stickyTabsEnabled ? '1〜4タブの固定をONにしました' : '1〜4タブの固定を解除しました');
+}
+
+function initStickyTabs() {
+  syncStickyHeaderHeight();
+  loadStickyTabsPref();
+  const h = document.querySelector('header');
+  if (h && typeof ResizeObserver === 'function') {
+    new ResizeObserver(syncStickyHeaderHeight).observe(h);
+  }
+  window.addEventListener('resize', syncStickyHeaderHeight);
+}
+
 // === タブ・期間・特定日フィルタ ===
-function switchTab(tabId) {
+function switchTab(tabId, skipScroll = false) {
   currentTab = tabId;
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + tabId));
   document.getElementById('analysisPeriodBar').style.display = tabId === 'input' ? 'none' : 'flex';
   refreshAllViews();
+  if (!skipScroll && stickyTabsEnabled) {
+    const h = document.querySelector('header');
+    const headerH = h ? h.getBoundingClientRect().height : 96;
+    const selBar = document.querySelector('.selector-bar');
+    const targetY = selBar ? Math.max(0, Math.round(selBar.offsetTop + selBar.offsetHeight + 12 - headerH)) : 0;
+    if (window.scrollY > targetY + 24) {
+      window.scrollTo({ top: targetY, behavior: 'auto' });
+    }
+  }
 }
 
 function setAnalysisPeriod(p) {
@@ -4089,7 +4188,7 @@ function jumpToInputDate(dt, unitOpt = null) {
   }
   jumpHighlightUnit = (unitOpt !== null && unitOpt !== undefined && isFinite(Number(unitOpt))) ? Number(unitOpt) : null;
   document.getElementById('inDate').value = dt;
-  switchTab('input');
+  switchTab('input', true);
   onInputDateChange();
   const listTitle = document.getElementById('dayListTitle');
   if (listTitle) {
@@ -7010,15 +7109,17 @@ function exportFullBundle() {
   const favData = readLocalJsonSafe(FAV_MACHINES_KEY);
   const foldsData = readLocalJsonSafe(EST_FOLDS_KEY);
   const logFoldsData = readLocalJsonSafe(LOG_FOLDS_KEY);
+  const stickyRaw = (() => { try { return localStorage.getItem(STICKY_TABS_KEY); } catch (e) { return null; } })();
   const prefsObj = {
     favMachines: Array.isArray(favData) ? favData : [],
     estFolds: (foldsData && typeof foldsData === 'object' && !Array.isArray(foldsData)) ? foldsData : null,
-    logFolds: (logFoldsData && typeof logFoldsData === 'object' && !Array.isArray(logFoldsData)) ? logFoldsData : null
+    logFolds: (logFoldsData && typeof logFoldsData === 'object' && !Array.isArray(logFoldsData)) ? logFoldsData : null,
+    stickyTabs: stickyRaw === '1'
   };
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.27.2',
+    version: '2.27.3',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
@@ -7054,7 +7155,7 @@ function handleFullBundleFile(e) {
       const hasPred = !!(d.predictor && Array.isArray(d.predictor.stores) && Array.isArray(d.predictor.records));
       const hasLog = !!(d.personalLog && Array.isArray(d.personalLog.logs));
       const hasCust = !!(d.customMachines && typeof d.customMachines === 'object' && !Array.isArray(d.customMachines));
-      const hasPrefs = !!(d.preferences && typeof d.preferences === 'object' && (Array.isArray(d.preferences.favMachines) || (d.preferences.estFolds && typeof d.preferences.estFolds === 'object') || (d.preferences.logFolds && typeof d.preferences.logFolds === 'object')));
+      const hasPrefs = !!(d.preferences && typeof d.preferences === 'object' && (Array.isArray(d.preferences.favMachines) || (d.preferences.estFolds && typeof d.preferences.estFolds === 'object') || (d.preferences.logFolds && typeof d.preferences.logFolds === 'object') || typeof d.preferences.stickyTabs === 'boolean'));
       const favCnt = (hasPrefs && Array.isArray(d.preferences.favMachines)) ? d.preferences.favMachines.length : 0;
       const bankCnt = (hasLog && d.personalLog.medalBank && typeof d.personalLog.medalBank === 'object')
         ? Object.keys(d.personalLog.medalBank).length : 0;
@@ -7188,6 +7289,10 @@ function executeFullBundleRestore() {
       }
       if (d.preferences.logFolds && typeof d.preferences.logFolds === 'object' && !Array.isArray(d.preferences.logFolds)) {
         localStorage.setItem(LOG_FOLDS_KEY, JSON.stringify(d.preferences.logFolds));
+      }
+      if (typeof d.preferences.stickyTabs === 'boolean') {
+        localStorage.setItem(STICKY_TABS_KEY, d.preferences.stickyTabs ? '1' : '0');
+        loadStickyTabsPref();
       }
     }
     populateSelectors();
@@ -7401,6 +7506,7 @@ bindFormErrorAutoClear('specialRuleModal', 'specialRuleError');
 bindFormErrorAutoClear('islandModal', 'islandModalError');
 bindFormErrorAutoClear('relocationModal', 'relocModalError');
 bindFormErrorAutoClear('storeStartDateModal', 'ssdModalError');
+initStickyTabs();
 checkIncomingHandoff();
 refreshAllViews();
 if (window.SlotShareMerge && typeof window.SlotShareMerge.init === 'function') {
@@ -7528,6 +7634,8 @@ function reloadFromCrossTabSync() {
 window.addEventListener('storage', (e) => {
   if (e && e.key === STORAGE_KEY) {
     showCrossTabSyncBanner();
+  } else if (e && e.key === STICKY_TABS_KEY) {
+    loadStickyTabsPref();
   }
 });
 
