@@ -619,23 +619,44 @@
     border-radius: 6px; padding: 6px 8px; margin-top: 6px; line-height: 1.4;
   }
   .bulk-custom-err.show { display: block; }
-  .bulk-date-bar {
-    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+  #machinePickerModal, #ocrBulkModal { z-index: 130; }
+  .bulk-target-box {
     background: rgba(56, 189, 248, 0.08);
     border: 1px solid rgba(56, 189, 248, 0.38);
-    border-radius: 8px; padding: 6px 9px; margin-bottom: 8px;
+    border-radius: 8px; padding: 7px 9px; margin-bottom: 8px;
   }
-  .bulk-date-bar.is-today {
+  .bulk-target-box.is-today {
     background: var(--amber-bg);
     border-color: rgba(245, 158, 11, 0.58);
   }
+  .bulk-target-grid {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px;
+    margin-bottom: 6px;
+  }
+  .bulk-target-item { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .bulk-target-lbl { font-size: 10px; font-weight: 700; color: var(--muted); }
+  .bulk-target-item select {
+    padding: 5px 7px; font-size: 13px; font-weight: 700; height: 34px;
+  }
+  .bulk-mach-btn {
+    width: 100%; height: 34px; padding: 5px 8px; justify-content: space-between; gap: 4px;
+    background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px;
+    font-size: 13px; font-weight: 700; text-align: left;
+  }
+  .bulk-mach-btn-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .bulk-mach-btn-arr { font-size: 10px; color: var(--accent); flex-shrink: 0; }
+  .bulk-date-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+    padding-top: 6px; border-top: 1px dashed rgba(56, 189, 248, 0.28);
+  }
+  .bulk-target-box.is-today .bulk-date-row { border-top-color: rgba(245, 158, 11, 0.4); }
   .bulk-date-main {
-    display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0;
+    display: flex; align-items: center; gap: 5px; flex-wrap: wrap; min-width: 0;
   }
   .bulk-date-lbl {
     font-size: 11px; font-weight: 800; color: var(--accent); white-space: nowrap;
   }
-  .bulk-date-bar.is-today .bulk-date-lbl { color: #fde68a; }
+  .bulk-target-box.is-today .bulk-date-lbl { color: #fde68a; }
   .bulk-date-main input[type="date"] {
     width: auto; padding: 3px 6px; font-size: 14px; font-weight: 700;
   }
@@ -645,6 +666,29 @@
   }
   .bulk-date-nav {
     display: inline-flex; gap: 4px; align-items: center; flex-shrink: 0;
+  }
+  .bulk-opt-fold {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 7px 10px; margin-top: 10px;
+  }
+  .bulk-opt-fold.active-opt {
+    border-color: rgba(56, 189, 248, 0.55); background: rgba(56, 189, 248, 0.08);
+  }
+  .bulk-opt-fold > summary {
+    cursor: pointer; list-style: none; font-size: 11px; font-weight: 700;
+    color: var(--muted); display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; user-select: none;
+  }
+  .bulk-opt-fold > summary::-webkit-details-marker { display: none; }
+  .bulk-opt-fold > summary::after { content: "▸"; font-size: 13px; flex-shrink: 0; }
+  .bulk-opt-fold[open] > summary::after { content: "▾"; color: var(--accent); }
+  .bulk-opt-sum {
+    flex: 1; min-width: 0; text-align: right; color: var(--text);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600;
+  }
+  .bulk-opt-fold.active-opt .bulk-opt-sum { color: var(--accent); }
+  .bulk-opt-body {
+    margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border);
   }
   .ai-bridge-box {
     background: rgba(16, 185, 129, 0.08);
@@ -1755,19 +1799,34 @@
   </div>
 </div>
 
-<!-- スマート一括取込モーダル（混在モード・直接修正対応） -->
+<!-- スマート一括取込モーダル（店舗・機種・稼働日完結／詳細オプション折りたたみ） -->
 <div id="bulkModal" class="modal-backdrop">
   <div class="modal">
     <h2><span>スマート一括取込</span><button type="button" class="small" onclick="closeBulkModal()">閉じる</button></h2>
-    <div class="bulk-date-bar" id="bulkDateBar">
-      <div class="bulk-date-main">
-        <span class="bulk-date-lbl">登録先稼働日</span>
-        <input type="date" id="bulkDateInput" min="2000-01-01" max="2099-12-31" onchange="onBulkDateChange()">
-        <span id="bulkDateMeta" class="bulk-date-meta"></span>
+    <div class="bulk-target-box" id="bulkDateBar">
+      <div class="bulk-target-grid">
+        <div class="bulk-target-item">
+          <span class="bulk-target-lbl">登録店舗</span>
+          <select id="bulkStoreSelect" onchange="onBulkStoreChange()"></select>
+        </div>
+        <div class="bulk-target-item">
+          <span class="bulk-target-lbl">登録機種</span>
+          <button type="button" class="bulk-mach-btn" id="bulkMachineBtn" onclick="openMachinePickerFromBulk()">
+            <span class="bulk-mach-btn-name" id="bulkMachineBtnName">-</span>
+            <span class="bulk-mach-btn-arr">切替 ▼</span>
+          </button>
+        </div>
       </div>
-      <div class="bulk-date-nav">
-        <button type="button" class="small" onclick="shiftBulkDate(-1)">◀ 前日</button>
-        <button type="button" class="small" onclick="shiftBulkDate(1)">翌日 ▶</button>
+      <div class="bulk-date-row">
+        <div class="bulk-date-main">
+          <span class="bulk-date-lbl">登録先稼働日</span>
+          <input type="date" id="bulkDateInput" min="2000-01-01" max="2099-12-31" onchange="onBulkDateChange()">
+          <span id="bulkDateMeta" class="bulk-date-meta"></span>
+        </div>
+        <div class="bulk-date-nav">
+          <button type="button" class="small" onclick="shiftBulkDate(-1)">◀ 前日</button>
+          <button type="button" class="small" onclick="shiftBulkDate(1)">翌日 ▶</button>
+        </div>
       </div>
     </div>
     <div class="ai-bridge-box">
@@ -1782,8 +1841,8 @@
       <details class="ai-bridge-guide" id="aiBridgeGuideDetails">
         <summary><span>はじめての使い方（Android・無料版Gemini対応）</span></summary>
         <ol class="ai-bridge-steps">
-          <li>事前に<strong>店舗・機種</strong>を合わせ、上部の<strong>登録先稼働日</strong>を確認してから<strong>「AI読取プロンプトをコピー」</strong>を押す（混在モードはOFFのまま）</li>
-          <li>Chromeでデータサイトの<strong>同じ日付タブ（前日分など）</strong>を開き、<strong>「共有」→「ロングスクリーンショット」</strong>で対象台を範囲選択し、確定画面から<strong>「共有」→ Gemini</strong>へ送る</li>
+          <li>上の枠で<strong>店舗・機種・稼働日</strong>を合わせ、<strong>「AI読取プロンプトをコピー」</strong>を押す</li>
+          <li>Chromeでデータサイトの<strong>同じ日付タブ（前日分など）</strong>を開き、<strong>右上の「⋮」→「共有」→「ロングスクリーンショット」</strong>で対象台を範囲選択し、確定画面から<strong>「共有」→ Gemini</strong>へ送る</li>
           <li>Geminiで<strong>新しいチャット</strong>になっていることを確認し、プロンプトを貼り付けて送信</li>
           <li>返ってきたテキストをコピー → この画面の<strong>「クリップボードから貼付」</strong>を押し、日付とプレビューを確認後に確定登録</li>
         </ol>
@@ -1792,46 +1851,6 @@
           時短のコツ（Gboard固定・辞書登録）は <a href="help.html#ai-bridge-guide">ガイド（項目7）</a> を参照。
         </div>
       </details>
-    </div>
-    <div class="field" style="margin-bottom:8px;">
-      <label>列順プリセット（店舗×機種ごとに自動記憶）</label>
-      <select id="bulkFormatSelect" onchange="onBulkFormatChange()">
-        <option value="std">標準（台番 / 総G / BIG / REG / 差枚・空欄可）</option>
-        <option value="site7">サイトセブン系（台番 / BIG / REG / 総G / 差枚・空欄可）</option>
-        <option value="at_simple">AT機簡易（台番 / 総G / 初当り / 差枚・空欄可）</option>
-        <option value="custom">任意列順（カスタム）</option>
-      </select>
-    </div>
-    <div class="bulk-custom-box" id="bulkCustomColsBox">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:11px;">
-        <strong style="color:var(--accent);">任意列順の設定（左から順に指定・最大12列）</strong>
-        <span style="display:inline-flex;gap:4px;flex-wrap:wrap;">
-          <button type="button" class="small" onclick="applyBulkCustomPreset('8col')">8項目サイト用</button>
-          <button type="button" class="small" onclick="applyBulkCustomPreset('a_nodiff')">差枚なしA</button>
-        </span>
-      </div>
-      <div class="bulk-col-seq" id="bulkCustomColSeq"></div>
-      <div class="bulk-col-btns">
-        <button type="button" onclick="addBulkCustomCol('u')">+ 台番</button>
-        <button type="button" onclick="addBulkCustomCol('g')">+ 総G</button>
-        <button type="button" onclick="addBulkCustomCol('b')">+ BIG/初</button>
-        <button type="button" onclick="addBulkCustomCol('r')">+ REG/ST</button>
-        <button type="button" onclick="addBulkCustomCol('d')">+ 差枚</button>
-        <button type="button" onclick="addBulkCustomCol('-')">+ 無視</button>
-        <button type="button" onclick="popBulkCustomCol()">←1列戻す</button>
-        <button type="button" onclick="clearBulkCustomCols()">クリア</button>
-      </div>
-      <div style="margin-top:6px;">
-        <label class="inline-chk"><input type="checkbox" id="bulkCustomDashZeroChk" checked onchange="previewBulkText()"> 単独の「-」「―」を空列として数える（差枚列は未入力・他列は0扱い）</label>
-      </div>
-      <div style="font-size:10px;color:var(--muted);margin-top:4px;">
-        ※確率表記（1/xxx）は自動で除外されるため列に含めません。差枚未指定時は未入力(-)扱いになります。
-      </div>
-      <div class="bulk-custom-err" id="bulkCustomErr" role="alert"></div>
-    </div>
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-      <label class="inline-chk"><input type="checkbox" id="bulkMixedModeChk" onchange="previewBulkText()"> 混在モード（行単位で機種を自動照合・個別指定）</label>
-      <button type="button" class="primary-soft small" onclick="openOcrBulkModal()">画像からテキスト抽出 (β)</button>
     </div>
     <div class="field">
       <label>データ貼り付け（1行1台・空白/タブ/カンマ区切り・差枚空欄は「-」可）</label>
@@ -1843,6 +1862,54 @@
     <div class="btn-row">
       <button type="button" class="primary" id="bulkCommitBtn" onclick="commitBulkRecords()" disabled>チェックした台を確定登録</button>
     </div>
+    <details class="bulk-opt-fold" id="bulkOptFold">
+      <summary>
+        <span>詳細オプション（手動コピペ列順・混在・ブラウザOCR）</span>
+        <span class="bulk-opt-sum" id="bulkOptSummary">列順:標準</span>
+      </summary>
+      <div class="bulk-opt-body">
+        <div class="field" style="margin-bottom:8px;">
+          <label>列順プリセット（店舗×機種ごとに自動記憶）</label>
+          <select id="bulkFormatSelect" onchange="onBulkFormatChange()">
+            <option value="std">標準（台番 / 総G / BIG / REG / 差枚・空欄可）</option>
+            <option value="site7">サイトセブン系（台番 / BIG / REG / 総G / 差枚・空欄可）</option>
+            <option value="at_simple">AT機簡易（台番 / 総G / 初当り / 差枚・空欄可）</option>
+            <option value="custom">任意列順（カスタム）</option>
+          </select>
+        </div>
+        <div class="bulk-custom-box" id="bulkCustomColsBox">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:11px;">
+            <strong style="color:var(--accent);">任意列順の設定（左から順に指定・最大12列）</strong>
+            <span style="display:inline-flex;gap:4px;flex-wrap:wrap;">
+              <button type="button" class="small" onclick="applyBulkCustomPreset('8col')">8項目サイト用</button>
+              <button type="button" class="small" onclick="applyBulkCustomPreset('a_nodiff')">差枚なしA</button>
+            </span>
+          </div>
+          <div class="bulk-col-seq" id="bulkCustomColSeq"></div>
+          <div class="bulk-col-btns">
+            <button type="button" onclick="addBulkCustomCol('u')">+ 台番</button>
+            <button type="button" onclick="addBulkCustomCol('g')">+ 総G</button>
+            <button type="button" onclick="addBulkCustomCol('b')">+ BIG/初</button>
+            <button type="button" onclick="addBulkCustomCol('r')">+ REG/ST</button>
+            <button type="button" onclick="addBulkCustomCol('d')">+ 差枚</button>
+            <button type="button" onclick="addBulkCustomCol('-')">+ 無視</button>
+            <button type="button" onclick="popBulkCustomCol()">←1列戻す</button>
+            <button type="button" onclick="clearBulkCustomCols()">クリア</button>
+          </div>
+          <div style="margin-top:6px;">
+            <label class="inline-chk"><input type="checkbox" id="bulkCustomDashZeroChk" checked onchange="previewBulkText()"> 単独の「-」「―」を空列として数える（差枚列は未入力・他列は0扱い）</label>
+          </div>
+          <div style="font-size:10px;color:var(--muted);margin-top:4px;">
+            ※確率表記（1/xxx）は自動で除外されるため列に含めません。差枚未指定時は未入力(-)扱いになります。
+          </div>
+          <div class="bulk-custom-err" id="bulkCustomErr" role="alert"></div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <label class="inline-chk"><input type="checkbox" id="bulkMixedModeChk" onchange="onBulkMixedModeChange()"> 混在モード（行単位で機種を自動照合・個別指定）</label>
+          <button type="button" class="primary-soft small" onclick="openOcrBulkModal()">画像からテキスト抽出 (β)</button>
+        </div>
+      </div>
+    </details>
   </div>
 </div>
 
@@ -2938,8 +3005,13 @@ function selectMachineFromPicker(mid) {
   if (editingRecordId) {
     if (!confirm('編集中の台データがあります。変更を破棄して機種を切り替えますか？')) return;
   }
+  const prevM = getCurrentMachine();
+  const prevRuleType = prevM ? prevM.ruleType : 'comb';
   state.lastMachineId = mid;
   onStoreOrMachineChange(true);
+  if (document.getElementById('bulkModal')?.classList.contains('open')) {
+    syncBulkAfterMachineChange(prevRuleType);
+  }
 }
 
 // === 機種データ統合モーダル ===
@@ -5111,8 +5183,28 @@ function syncBulkCustomBoxUI() {
   if (fmt === 'custom') renderBulkCustomColSeq();
 }
 
+function updateBulkOptSummary() {
+  const fold = document.getElementById('bulkOptFold');
+  const sumEl = document.getElementById('bulkOptSummary');
+  if (!fold || !sumEl) return;
+  const fmt = document.getElementById('bulkFormatSelect')?.value || 'std';
+  const fmtNames = { std: '標準', site7: 'サイトセブン', at_simple: 'AT機簡易', custom: 'カスタム' };
+  const mixed = !!document.getElementById('bulkMixedModeChk')?.checked;
+  const parts = [`列順:${fmtNames[fmt] || fmt}`];
+  if (mixed) parts.push('混在ON');
+  sumEl.textContent = parts.join('・');
+  const isCustomOrMixed = (fmt === 'custom' || fmt === 'site7' || mixed);
+  fold.classList.toggle('active-opt', isCustomOrMixed);
+}
+
 function onBulkFormatChange() {
   syncBulkCustomBoxUI();
+  updateBulkOptSummary();
+  previewBulkText();
+}
+
+function onBulkMixedModeChange() {
+  updateBulkOptSummary();
   previewBulkText();
 }
 
@@ -5155,31 +5247,109 @@ function applyBulkCustomPreset(name) {
   previewBulkText();
 }
 
-function openBulkModal() {
+function syncBulkTargetHeaderUI() {
+  const sSel = document.getElementById('bulkStoreSelect');
+  if (sSel) {
+    const activeStores = getActiveStores();
+    sSel.innerHTML = activeStores.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`).join('');
+    sSel.value = getCurrentStoreId();
+  }
+  const m = getCurrentMachine();
+  const mNameEl = document.getElementById('bulkMachineBtnName');
+  if (mNameEl && m) {
+    const star = isFavMachine(m.name) ? '★ ' : '';
+    mNameEl.textContent = `${star}${m.name}`;
+  }
+  const hintEl = document.getElementById('aiBridgeTargetHint');
+  if (hintEl && m) {
+    hintEl.textContent = m.ruleType === 'diff' ? 'AT機用プロンプト' : 'Aタイプ用プロンプト';
+  }
+}
+
+function loadBulkSavedFormatForContext() {
   const key = islandKey(getCurrentStoreId(), getCurrentMachineId());
   const m = getCurrentMachine();
   const savedFmt = state.bulkFormatByKey[key] || (m && m.ruleType === 'diff' ? 'at_simple' : 'std');
   const fSel = document.getElementById('bulkFormatSelect');
-  fSel.value = Array.from(fSel.options).some(o => o.value === savedFmt) ? savedFmt : 'std';
+  if (fSel) {
+    fSel.value = Array.from(fSel.options).some(o => o.value === savedFmt) ? savedFmt : 'std';
+  }
   const savedCustom = sanitizeBulkCustomConfig(state.bulkCustomColsByKey && state.bulkCustomColsByKey[key]);
   bulkCustomCols = [...savedCustom.cols];
   const dz = document.getElementById('bulkCustomDashZeroChk');
   if (dz) dz.checked = savedCustom.dashZero;
   syncBulkCustomBoxUI();
-  const hintEl = document.getElementById('aiBridgeTargetHint');
-  if (hintEl && m) {
-    hintEl.textContent = m.ruleType === 'diff'
-      ? `${m.name} (AT機)`
-      : `${m.name} (Aタイプ・推奨)`;
-  }
+  updateBulkOptSummary();
+}
+
+function openBulkModal() {
+  syncBulkTargetHeaderUI();
+  loadBulkSavedFormatForContext();
   const gDet = document.getElementById('aiBridgeGuideDetails');
   if (gDet) gDet.open = false;
+  const optFold = document.getElementById('bulkOptFold');
+  if (optFold) optFold.open = false;
   document.getElementById('bulkMixedModeChk').checked = false;
   document.getElementById('bulkTextarea').value = '';
   document.getElementById('bulkPreviewArea').innerHTML = '';
   bulkParsedRows = [];
+  updateBulkOptSummary();
   syncBulkDateBar();
   document.getElementById('bulkModal').classList.add('open');
+}
+
+function onBulkStoreChange() {
+  const sSel = document.getElementById('bulkStoreSelect');
+  if (!sSel) return;
+  const newSid = sSel.value;
+  if (newSid === getCurrentStoreId()) return;
+  if (editingRecordId) {
+    if (!confirm('編集中の台データがあります。変更を破棄して店舗を切り替えますか？')) {
+      sSel.value = getCurrentStoreId();
+      return;
+    }
+  }
+  const mainSel = document.getElementById('storeSelect');
+  if (mainSel) mainSel.value = newSid;
+  onStoreOrMachineChange(true);
+  onInputDateChange();
+  syncBulkTargetHeaderUI();
+  const taVal = (document.getElementById('bulkTextarea')?.value || '').trim();
+  if (!taVal) {
+    loadBulkSavedFormatForContext();
+  } else {
+    updateBulkOptSummary();
+  }
+  syncBulkDateBar();
+}
+
+function openMachinePickerFromBulk() {
+  openMachinePicker();
+}
+
+function syncBulkAfterMachineChange(prevRuleType) {
+  onInputDateChange();
+  syncBulkTargetHeaderUI();
+  const newM = getCurrentMachine();
+  const newRuleType = newM ? newM.ruleType : 'comb';
+  const taVal = (document.getElementById('bulkTextarea')?.value || '').trim();
+  const mixed = !!document.getElementById('bulkMixedModeChk')?.checked;
+  if (!taVal) {
+    loadBulkSavedFormatForContext();
+  } else if (mixed) {
+    updateBulkPreviewStatuses();
+    updateBulkOptSummary();
+  } else if (newRuleType !== prevRuleType) {
+    loadBulkSavedFormatForContext();
+    previewBulkText();
+  } else if (newM && bulkParsedRows.length > 0) {
+    bulkParsedRows.forEach((r, i) => {
+      r.machineId = newM.id;
+      revalidateBulkRow(i);
+    });
+    updateBulkOptSummary();
+  }
+  syncBulkDateBar();
 }
 
 function syncBulkDateBar() {
@@ -5269,6 +5439,7 @@ function copyAiBulkPrompt() {
     if (fSel.value !== targetFmt) {
       fSel.value = targetFmt;
       syncBulkCustomBoxUI();
+      updateBulkOptSummary();
       previewBulkText();
     }
   }
