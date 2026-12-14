@@ -646,26 +646,32 @@
   .bulk-mach-btn-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .bulk-mach-btn-arr { font-size: 10px; color: var(--accent); flex-shrink: 0; }
   .bulk-date-row {
-    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+    display: flex; flex-direction: column; gap: 4px;
     padding-top: 6px; border-top: 1px dashed rgba(56, 189, 248, 0.28);
   }
   .bulk-target-box.is-today .bulk-date-row { border-top-color: rgba(245, 158, 11, 0.4); }
-  .bulk-date-main {
-    display: flex; align-items: center; gap: 5px; flex-wrap: wrap; min-width: 0;
+  .bulk-date-head {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-height: 18px;
   }
   .bulk-date-lbl {
     font-size: 11px; font-weight: 800; color: var(--accent); white-space: nowrap;
   }
   .bulk-target-box.is-today .bulk-date-lbl { color: #fde68a; }
-  .bulk-date-main input[type="date"] {
-    width: auto; padding: 3px 6px; font-size: 14px; font-weight: 700;
-  }
   .bulk-date-meta {
     font-size: 11px; color: var(--muted); font-weight: 600;
     display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap;
   }
+  .bulk-date-ctrl {
+    display: flex; align-items: center; gap: 6px; flex-wrap: nowrap;
+  }
+  .bulk-date-ctrl input[type="date"] {
+    flex: 1; min-width: 0; height: 34px; padding: 4px 8px; font-size: 14px; font-weight: 700;
+  }
   .bulk-date-nav {
     display: inline-flex; gap: 4px; align-items: center; flex-shrink: 0;
+  }
+  .bulk-date-nav button {
+    height: 34px; padding: 0 8px;
   }
   .bulk-opt-fold {
     background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
@@ -723,6 +729,12 @@
     font-size: 11px; color: var(--text); line-height: 1.5;
   }
   .ai-bridge-steps li { margin-bottom: 3px; }
+  .copy-ico-inline {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 1px 4px; margin: 0 2px; border-radius: 4px;
+    background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.45);
+    color: var(--accent); vertical-align: -2px; line-height: 1;
+  }
   .ai-bridge-foot {
     margin-top: 5px; font-size: 10px; color: var(--muted); line-height: 1.45;
   }
@@ -1818,14 +1830,16 @@
         </div>
       </div>
       <div class="bulk-date-row">
-        <div class="bulk-date-main">
+        <div class="bulk-date-head">
           <span class="bulk-date-lbl">登録先稼働日</span>
-          <input type="date" id="bulkDateInput" min="2000-01-01" max="2099-12-31" onchange="onBulkDateChange()">
           <span id="bulkDateMeta" class="bulk-date-meta"></span>
         </div>
-        <div class="bulk-date-nav">
-          <button type="button" class="small" onclick="shiftBulkDate(-1)">◀ 前日</button>
-          <button type="button" class="small" onclick="shiftBulkDate(1)">翌日 ▶</button>
+        <div class="bulk-date-ctrl">
+          <input type="date" id="bulkDateInput" min="2000-01-01" max="2099-12-31" onchange="onBulkDateChange()">
+          <div class="bulk-date-nav">
+            <button type="button" class="small" onclick="shiftBulkDate(-1)">◀ 前日</button>
+            <button type="button" class="small" onclick="shiftBulkDate(1)">翌日 ▶</button>
+          </div>
         </div>
       </div>
     </div>
@@ -1841,10 +1855,10 @@
       <details class="ai-bridge-guide" id="aiBridgeGuideDetails">
         <summary><span>はじめての使い方（Android・無料版Gemini対応）</span></summary>
         <ol class="ai-bridge-steps">
-          <li>上の枠で<strong>店舗・機種・稼働日</strong>を合わせ、<strong>「AI読取プロンプトをコピー」</strong>を押す</li>
+          <li>上の枠で<strong>店舗・機種・稼働日</strong>を合わせ、<strong>「AI読取プロンプトをコピー」</strong>を押す（※機種タイプにより形式が異なるため、別機種へ使い回さず毎回コピーしてください）</li>
           <li>Chromeでデータサイトの<strong>同じ日付タブ（前日分など）</strong>を開き、<strong>右上の「⋮」→「共有」→「ロングスクリーンショット」</strong>で対象台を範囲選択し、確定画面から<strong>「共有」→ Gemini</strong>へ送る</li>
-          <li>Geminiで<strong>新しいチャット</strong>になっていることを確認し、プロンプトを貼り付けて送信</li>
-          <li>返ってきたテキストをコピー → この画面の<strong>「クリップボードから貼付」</strong>を押し、日付とプレビューを確認後に確定登録</li>
+          <li>Geminiで<strong>新しいチャット</strong>になっていることを確認し、<strong>1.でコピー済の指示文（プロンプト）</strong>を貼り付けて送信</li>
+          <li>回答下の<strong>コピーアイコン（<span class="copy-ico-inline" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span>）</strong>でテキストをコピーし、この画面の<strong>「クリップボードから貼付」</strong>を押して、日付とプレビューを確認後に確定登録</li>
         </ol>
         <div class="ai-bridge-foot">
           ※1回の範囲指定に収まりきらない場合は、範囲を分けて「保存」し複数枚まとめて添付してください。差枚「-」・空欄は未入力扱い（AT機は差枚あり画面前提）。対象サイトの規約を確認のうえご利用ください。<br>

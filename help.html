@@ -157,6 +157,12 @@
   .alert-body { flex: 1; min-width: 0; }
   .alert-close { background: transparent; border: none; color: inherit; opacity: 0.78; padding: 0 4px; font-size: 16px; font-weight: 800; cursor: pointer; flex-shrink: 0; }
   button.small { font-family: inherit; padding: 4px 8px; font-size: 11px; font-weight: 700; border-radius: 7px; border: 1px solid var(--accent); background: var(--accent-dark); color: #fff; cursor: pointer; }
+  .copy-ico-inline {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 1px 4px; margin: 0 2px; border-radius: 4px;
+    background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.45);
+    color: var(--accent); vertical-align: -2px; line-height: 1;
+  }
   .prompt-box {
     background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
     padding: 8px 10px; margin: 7px 0;
@@ -481,17 +487,17 @@
       <div class="detail-body">
         <p>テキストコピーができないデータサイトの一覧画面（グラフ混在スクショ等）から、Android の Chrome と<strong>無料版Gemini</strong>を使って最短で一括登録する手順です（外部スクショアプリ・APIキー・有料プランは不要です）。</p>
         <ol>
-          <li><strong>一括取込画面で登録先を揃え、プロンプトをコピー:</strong> 「狙い台予測」画面から「スマート一括取込 / 画像OCR」を開き、上部の登録先枠で<strong>店舗・機種・稼働日</strong>（「◀ 前日／翌日 ▶」で調整可）を合わせてから、緑枠の<strong>「AI読取プロンプトをコピー」</strong>をタップします（選択中機種に合わせてAタイプ用／AT機用のルールが自動生成され、列順も自動切替されます）。</li>
+          <li><strong>一括取込画面で登録先を揃え、プロンプトをコピー:</strong> 「狙い台予測」画面から「スマート一括取込 / 画像OCR」を開き、上部の登録先枠で<strong>店舗・機種・稼働日</strong>（「◀ 前日／翌日 ▶」で調整可）を合わせてから、緑枠の<strong>「AI読取プロンプトをコピー」</strong>をタップします（※AタイプとAT機で出力形式が異なるため、機種を変えた際は使い回さず毎回コピーし直してください。押下時に列順も自動切替されます）。</li>
           <li><strong>Chromeで同じ日付タブをロングスクリーンショット撮影して送信:</strong> Chromeでデータサイトの<strong>同じ日付タブ（1日前など）</strong>を開き、念のため最下部まで一度スクロールして全台の表示を読み込んでから、<strong>右上の「⋮」→「共有」→「ロングスクリーンショット」</strong>で対象台を範囲選択します。1回の範囲指定に収まる場合は、確定画面からそのまま<strong>「共有」→ Gemini</strong>へ送ると保存の手間や画像残りを省けます（1回の範囲指定に収まりきらない場合は、範囲を分けて「保存」し複数枚まとめて添付してください。境界の1台が重複しても自動で1行に統合されます）。</li>
-          <li><strong>無料版Geminiで送信:</strong> Geminiアプリ（またはブラウザ）で<strong>新しいチャット</strong>になっていることを確認し、画像とコピーしたプロンプトを貼り付けて送信します。</li>
-          <li><strong>貼付・確認して確定登録:</strong> Geminiが返したテキストをコピーし、アプリへ戻って<strong>「クリップボードから貼付」</strong>（非対応ブラウザは入力欄を長押し貼付）を押します。上部の<strong>店舗・機種・稼働日</strong>とプレビュー表の<strong>「赤行エラー」「要確認(?)」「欠番注意」</strong>を確認し、確定登録ボタンを押します（確定直前に自動Undo退避されます）。</li>
+          <li><strong>無料版Geminiで送信:</strong> Geminiアプリ（またはブラウザ）で<strong>新しいチャット</strong>になっていることを確認し、画像と<strong>1.でコピー済の指示文（プロンプト）</strong>を貼り付けて送信します。</li>
+          <li><strong>貼付・確認して確定登録:</strong> Geminiの回答下にある<strong>コピーアイコン（<span class="copy-ico-inline" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span>）</strong>でテキストをコピーし、アプリへ戻って<strong>「クリップボードから貼付」</strong>（非対応ブラウザは入力欄を長押し貼付）を押します。上部の<strong>店舗・機種・稼働日</strong>とプレビュー表の<strong>「赤行エラー」「要確認(?)」「欠番注意」</strong>を確認し、確定登録ボタンを押します（確定直前に自動Undo退避されます）。</li>
         </ol>
 
         <div class="alert info">
           <strong>時短のコツ（プロンプトの往復コピーをなくす・Gboard活用）:</strong>
           <ul>
             <li><strong>方法1（推奨・精度重視）：Gboard クリップボードへ「固定（ピン留め）」</strong><br>
-              狙い台予測で「AI読取プロンプトをコピー」した後、Gboard 上部のクリップボードアイコンから履歴を開き、コピーしたプロンプトを長押しして<strong>「固定」</strong>します。改行・具体例入りのフル版のまま保持でき、次回から2タップで呼び出せます（無料版が軽量モデルへ切り替わった際も出力形式が崩れにくく安定します）。</li>
+              狙い台予測で「AI読取プロンプトをコピー」した後、Gboard 上部のクリップボードアイコンから履歴を開き、コピーしたプロンプトを長押しして<strong>「固定」</strong>します。改行・具体例入りのフル版のまま保持でき、次回から2タップで呼び出せます（※Aタイプ用とAT機用は出力形式が異なるため、それぞれ1つずつ固定して機種タイプに合わせて使い分けてください。無料版が軽量モデルへ切り替わった際も形式が崩れにくく安定します）。</li>
             <li><strong>方法2（よみ変換で呼び出し）：Gboard ユーザー辞書（単語リスト）登録</strong><br>
               端末の「設定 ＞ システム ＞ キーボード ＞ 画面キーボード ＞ Gboard ＞ 単語リスト ＞ 日本語 ＞ ＋」（※メーカーによりメニュー名称が異なる場合があります。Gboardの歯車アイコンからも開けます）から、下の100文字以内・改行なしの短縮版を登録しておくと、よみ入力（例：<code>じゃぐ</code>／<code>えーてぃー</code>）から変換できます（※必ず「日本語」リストへ改行なしで登録してください。出力形式が崩れる場合は方法1のフル版固定をご利用ください）。</li>
           </ul>
