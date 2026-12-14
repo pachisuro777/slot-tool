@@ -619,6 +619,33 @@
     border-radius: 6px; padding: 6px 8px; margin-top: 6px; line-height: 1.4;
   }
   .bulk-custom-err.show { display: block; }
+  .bulk-date-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+    background: rgba(56, 189, 248, 0.08);
+    border: 1px solid rgba(56, 189, 248, 0.38);
+    border-radius: 8px; padding: 6px 9px; margin-bottom: 8px;
+  }
+  .bulk-date-bar.is-today {
+    background: var(--amber-bg);
+    border-color: rgba(245, 158, 11, 0.58);
+  }
+  .bulk-date-main {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0;
+  }
+  .bulk-date-lbl {
+    font-size: 11px; font-weight: 800; color: var(--accent); white-space: nowrap;
+  }
+  .bulk-date-bar.is-today .bulk-date-lbl { color: #fde68a; }
+  .bulk-date-main input[type="date"] {
+    width: auto; padding: 3px 6px; font-size: 14px; font-weight: 700;
+  }
+  .bulk-date-meta {
+    font-size: 11px; color: var(--muted); font-weight: 600;
+    display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap;
+  }
+  .bulk-date-nav {
+    display: inline-flex; gap: 4px; align-items: center; flex-shrink: 0;
+  }
   .ai-bridge-box {
     background: rgba(16, 185, 129, 0.08);
     border: 1px solid rgba(16, 185, 129, 0.42);
@@ -631,6 +658,31 @@
   .ai-bridge-btns { display: flex; gap: 6px; flex-wrap: wrap; }
   .ai-bridge-btns button { flex: 1; min-width: 120px; padding: 6px 8px; font-size: 11px; }
   .ai-bridge-note { font-size: 10px; color: var(--muted); margin-top: 5px; line-height: 1.4; }
+  .ai-bridge-guide {
+    margin-top: 6px;
+    background: rgba(11, 17, 30, 0.55);
+    border: 1px solid rgba(16, 185, 129, 0.28);
+    border-radius: 6px; padding: 5px 8px;
+  }
+  .ai-bridge-guide > summary {
+    cursor: pointer; list-style: none;
+    font-size: 11px; font-weight: 700; color: #86efac;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    user-select: none;
+  }
+  .ai-bridge-guide > summary::-webkit-details-marker { display: none; }
+  .ai-bridge-guide > summary::after { content: "▸"; font-size: 12px; color: var(--muted); flex-shrink: 0; }
+  .ai-bridge-guide[open] > summary::after { content: "▾"; color: #4ade80; }
+  .ai-bridge-steps {
+    margin: 6px 0 0 0; padding: 6px 0 0 16px;
+    border-top: 1px dashed rgba(16, 185, 129, 0.28);
+    font-size: 11px; color: var(--text); line-height: 1.5;
+  }
+  .ai-bridge-steps li { margin-bottom: 3px; }
+  .ai-bridge-foot {
+    margin-top: 5px; font-size: 10px; color: var(--muted); line-height: 1.45;
+  }
+  .ai-bridge-foot a { color: var(--accent); font-weight: 700; text-decoration: underline; }
   .ocr-preset-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; }
   .preset-btn {
     padding: 7px 4px; font-size: 11px; text-align: center;
@@ -1707,6 +1759,17 @@
 <div id="bulkModal" class="modal-backdrop">
   <div class="modal">
     <h2><span>スマート一括取込</span><button type="button" class="small" onclick="closeBulkModal()">閉じる</button></h2>
+    <div class="bulk-date-bar" id="bulkDateBar">
+      <div class="bulk-date-main">
+        <span class="bulk-date-lbl">登録先稼働日</span>
+        <input type="date" id="bulkDateInput" min="2000-01-01" max="2099-12-31" onchange="onBulkDateChange()">
+        <span id="bulkDateMeta" class="bulk-date-meta"></span>
+      </div>
+      <div class="bulk-date-nav">
+        <button type="button" class="small" onclick="shiftBulkDate(-1)">◀ 前日</button>
+        <button type="button" class="small" onclick="shiftBulkDate(1)">翌日 ▶</button>
+      </div>
+    </div>
     <div class="ai-bridge-box">
       <div class="ai-bridge-head">
         <span>外部AI読取ブリッジ（スクショ→AI→貼付）</span>
@@ -1716,9 +1779,19 @@
         <button type="button" class="success" onclick="copyAiBulkPrompt()">AI読取プロンプトをコピー</button>
         <button type="button" class="primary-soft" onclick="pasteBulkFromClipboard()">クリップボードから貼付</button>
       </div>
-      <div class="ai-bridge-note">
-        ※対象サイトの規約を確認のうえ、同じ日付タブのスクショとプロンプトを外部AIへ送り、返ってきたテキストを貼り付けてください（差枚「-」・空欄は未入力扱い）。
-      </div>
+      <details class="ai-bridge-guide" id="aiBridgeGuideDetails">
+        <summary><span>はじめての使い方（Android・無料版Gemini対応）</span></summary>
+        <ol class="ai-bridge-steps">
+          <li>事前に<strong>店舗・機種</strong>を合わせ、上部の<strong>登録先稼働日</strong>を確認してから<strong>「AI読取プロンプトをコピー」</strong>を押す（混在モードはOFFのまま）</li>
+          <li>Chromeでデータサイトの<strong>同じ日付タブ（前日分など）</strong>を開き、<strong>「共有」→「ロングスクリーンショット」</strong>で対象台を範囲選択し、確定画面から<strong>「共有」→ Gemini</strong>へ送る</li>
+          <li>Geminiで<strong>新しいチャット</strong>になっていることを確認し、プロンプトを貼り付けて送信</li>
+          <li>返ってきたテキストをコピー → この画面の<strong>「クリップボードから貼付」</strong>を押し、日付とプレビューを確認後に確定登録</li>
+        </ol>
+        <div class="ai-bridge-foot">
+          ※1回の範囲指定に収まりきらない場合は、範囲を分けて「保存」し複数枚まとめて添付してください。差枚「-」・空欄は未入力扱い（AT機は差枚あり画面前提）。対象サイトの規約を確認のうえご利用ください。<br>
+          時短のコツ（Gboard固定・辞書登録）は <a href="help.html#ai-bridge-guide">ガイド（項目7）</a> を参照。
+        </div>
+      </details>
     </div>
     <div class="field" style="margin-bottom:8px;">
       <label>列順プリセット（店舗×機種ごとに自動記憶）</label>
@@ -5099,12 +5172,56 @@ function openBulkModal() {
       ? `${m.name} (AT機)`
       : `${m.name} (Aタイプ・推奨)`;
   }
+  const gDet = document.getElementById('aiBridgeGuideDetails');
+  if (gDet) gDet.open = false;
   document.getElementById('bulkMixedModeChk').checked = false;
   document.getElementById('bulkTextarea').value = '';
   document.getElementById('bulkPreviewArea').innerHTML = '';
-  document.getElementById('bulkCommitBtn').disabled = true;
   bulkParsedRows = [];
+  syncBulkDateBar();
   document.getElementById('bulkModal').classList.add('open');
+}
+
+function syncBulkDateBar() {
+  const bar = document.getElementById('bulkDateBar');
+  const inp = document.getElementById('bulkDateInput');
+  const meta = document.getElementById('bulkDateMeta');
+  const dt = document.getElementById('inDate')?.value || '';
+  if (inp && inp.value !== dt) inp.value = dt;
+  if (bar && meta) {
+    if (!isValidRealDateStr(dt)) {
+      bar.classList.remove('is-today');
+      meta.innerHTML = '<span style="color:#f87171;">日付未設定</span>';
+    } else {
+      const wdIdx = new Date(dt + 'T00:00:00').getDay();
+      const wd = isNaN(wdIdx) ? '' : WEEKDAYS[wdIdx];
+      const dayType = document.getElementById('inDayType')?.value || 'normal';
+      const dtLbl = DAY_TYPE_LABELS[dayType] || dayType;
+      const isToday = (dt === todayStr());
+      bar.classList.toggle('is-today', isToday);
+      const exCnt = state.records.filter(r => r.storeId === getCurrentStoreId() && r.machineId === getCurrentMachineId() && r.date === dt).length;
+      const todayBadge = isToday ? '<span class="badge unfired">当日</span>' : '';
+      const exBadge = exCnt > 0 ? `<span class="badge short">既登録${exCnt}台</span>` : '';
+      meta.innerHTML = `<span>(${wd}・${escapeHtml(dtLbl)})</span>${todayBadge}${exBadge}`;
+    }
+  }
+  updateBulkCommitButtonState();
+}
+
+function onBulkDateChange() {
+  const inp = document.getElementById('bulkDateInput');
+  if (!inp) return;
+  document.getElementById('inDate').value = inp.value;
+  onInputDateChange();
+  syncBulkDateBar();
+}
+
+function shiftBulkDate(delta) {
+  const cur = document.getElementById('bulkDateInput')?.value || document.getElementById('inDate')?.value || todayStr();
+  const next = addDays(cur, delta);
+  document.getElementById('inDate').value = next;
+  onInputDateChange();
+  syncBulkDateBar();
 }
 function closeBulkModal() {
   document.getElementById('bulkModal').classList.remove('open');
@@ -5433,8 +5550,18 @@ function setBulkRowField(idx, field, rawVal, inputEl) {
 function updateBulkCommitButtonState() {
   const btn = document.getElementById('bulkCommitBtn');
   if (!btn) return;
+  const date = document.getElementById('inDate')?.value || '';
+  const dateOk = isValidRealDateStr(date);
   const targets = bulkParsedRows.filter(r => r.checked);
-  btn.disabled = targets.length === 0 || targets.some(r => !!r.err);
+  btn.disabled = !dateOk || targets.length === 0 || targets.some(r => !!r.err);
+  if (dateOk && targets.length > 0) {
+    const wdIdx = new Date(date + 'T00:00:00').getDay();
+    const wd = isNaN(wdIdx) ? '' : WEEKDAYS[wdIdx];
+    const shortD = `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}(${wd})`;
+    btn.textContent = `${shortD} に ${targets.length}台を確定登録`;
+  } else {
+    btn.textContent = 'チェックした台を確定登録';
+  }
 }
 
 function renderBulkPreviewTable() {
@@ -5531,7 +5658,7 @@ function commitBulkRecords() {
   closeBulkModal();
   updateMachineTriggerUI();
   refreshAllViews();
-  showToast(`${targets.length}台を一括登録しました`);
+  showToast(`${date} に ${targets.length}台を一括登録しました`);
 }
 
 function getOcrBulkFilterOpts() {

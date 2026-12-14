@@ -157,6 +157,20 @@
   .alert-body { flex: 1; min-width: 0; }
   .alert-close { background: transparent; border: none; color: inherit; opacity: 0.78; padding: 0 4px; font-size: 16px; font-weight: 800; cursor: pointer; flex-shrink: 0; }
   button.small { font-family: inherit; padding: 4px 8px; font-size: 11px; font-weight: 700; border-radius: 7px; border: 1px solid var(--accent); background: var(--accent-dark); color: #fff; cursor: pointer; }
+  .prompt-box {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; margin: 7px 0;
+  }
+  .prompt-box-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    font-size: 11px; font-weight: 700; color: var(--accent); margin-bottom: 5px;
+  }
+  .prompt-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px; line-height: 1.5; color: var(--text);
+    background: rgba(15, 23, 42, 0.75); border: 1px solid var(--border);
+    border-radius: 6px; padding: 7px 8px; word-break: break-all; user-select: all;
+  }
 
   .ver-group { margin-bottom: 14px; }
   .ver-group:last-child { margin-bottom: 0; }
@@ -462,23 +476,47 @@
       </div>
     </details>
 
-    <details>
-      <summary>7. 外部AI読取ブリッジ（無料版Gemini等）の最短手順と注意点</summary>
+    <details id="ai-bridge-guide">
+      <summary>7. 外部AI読取ブリッジ（Android・無料版Gemini）の手順と時短のコツ</summary>
       <div class="detail-body">
-        <p>テキストコピーができないデータサイトの一覧画面（グラフ混在スクショ等）から、普段お使いの<strong>無料版Gemini</strong>などのAIアプリを使って最短で一括登録する手順です（APIキーや有料プランは不要です）。</p>
+        <p>テキストコピーができないデータサイトの一覧画面（グラフ混在スクショ等）から、Android の Chrome と<strong>無料版Gemini</strong>を使って最短で一括登録する手順です（外部スクショアプリ・APIキー・有料プランは不要です）。</p>
         <ol>
-          <li><strong>アプリ側で対象を揃える:</strong> 「狙い台予測」画面で<strong>対象店舗・対象機種・稼働日</strong>を合わせてから、「スマート一括取込 / 画像OCR」を開きます（※通常は「混在モード」のチェックは<strong>OFF</strong>のままでOKです）。</li>
-          <li><strong>定型プロンプトをコピー:</strong> 上部緑枠の<strong>「AI読取プロンプトをコピー」</strong>をタップします（選択中機種に合わせてAタイプ用／AT機用のルールが自動生成され、列順も自動切替されます）。</li>
-          <li><strong>無料版Geminiへ送信:</strong> Geminiアプリ（またはブラウザ）で<strong>必ず「新しいチャット」</strong>を開き、同じ日付タブのスクショ<strong>2〜3枚</strong>とコピーしたプロンプトを貼り付けて送信します。</li>
-          <li><strong>結果を貼り付けて確認:</strong> Geminiが返したテキストをコピーし、アプリへ戻って<strong>「クリップボードから貼付」</strong>（非対応ブラウザは下の入力欄を長押し貼付）を押します。</li>
-          <li><strong>チェックして確定登録:</strong> プレビュー表に<strong>「赤行エラー」「要確認(?)」「欠番注意」</strong>が出ていないか確認し、「チェックした台を確定登録」を押します（確定直前に自動Undo退避されます）。</li>
+          <li><strong>アプリ側で対象を揃え、プロンプトをコピー:</strong> 「狙い台予測」画面で<strong>対象店舗・対象機種・稼働日</strong>を合わせてから「スマート一括取込 / 画像OCR」を開き、モーダル上部の<strong>登録先稼働日</strong>（必要なら「◀ 前日／翌日 ▶」で調整可）を確認のうえ、緑枠の<strong>「AI読取プロンプトをコピー」</strong>をタップします（選択中機種に合わせてAタイプ用／AT機用のルールが自動生成され、列順も自動切替されます。※通常は「混在モード」は<strong>OFF</strong>のままでOKです）。</li>
+          <li><strong>Chromeで同じ日付タブをロングスクリーンショット撮影して送信:</strong> Chromeでデータサイトの<strong>同じ日付タブ（1日前など）</strong>を開き、念のため最下部まで一度スクロールして全台の表示を読み込んでから、<strong>「共有」→「ロングスクリーンショット」</strong>で対象台を範囲選択します。1回の範囲指定に収まる場合は、確定画面からそのまま<strong>「共有」→ Gemini</strong>へ送ると保存の手間や画像残りを省けます（1回の範囲指定に収まりきらない場合は、範囲を分けて「保存」し複数枚まとめて添付してください。境界の1台が重複しても自動で1行に統合されます）。</li>
+          <li><strong>無料版Geminiで送信:</strong> Geminiアプリ（またはブラウザ）で<strong>新しいチャット</strong>になっていることを確認し、画像とコピーしたプロンプトを貼り付けて送信します。</li>
+          <li><strong>貼付・確認して確定登録:</strong> Geminiが返したテキストをコピーし、アプリへ戻って<strong>「クリップボードから貼付」</strong>（非対応ブラウザは入力欄を長押し貼付）を押します。<strong>登録先稼働日</strong>とプレビュー表の<strong>「赤行エラー」「要確認(?)」「欠番注意」</strong>を確認し、確定登録ボタンを押します（確定直前に自動Undo退避されます）。</li>
         </ol>
+
+        <div class="alert info">
+          <strong>時短のコツ（プロンプトの往復コピーをなくす・Gboard活用）:</strong>
+          <ul>
+            <li><strong>方法1（推奨・精度重視）：Gboard クリップボードへ「固定（ピン留め）」</strong><br>
+              狙い台予測で「AI読取プロンプトをコピー」した後、Gboard 上部のクリップボードアイコンから履歴を開き、コピーしたプロンプトを長押しして<strong>「固定」</strong>します。改行・具体例入りのフル版のまま保持でき、次回から2タップで呼び出せます（無料版が軽量モデルへ切り替わった際も出力形式が崩れにくく安定します）。</li>
+            <li><strong>方法2（よみ変換で呼び出し）：Gboard ユーザー辞書（単語リスト）登録</strong><br>
+              端末の「設定 ＞ システム ＞ キーボード ＞ 画面キーボード ＞ Gboard ＞ 単語リスト ＞ 日本語 ＞ ＋」（※メーカーによりメニュー名称が異なる場合があります。Gboardの歯車アイコンからも開けます）から、下の100文字以内・改行なしの短縮版を登録しておくと、よみ入力（例：<code>じゃぐ</code>／<code>えーてぃー</code>）から変換できます（※必ず「日本語」リストへ改行なしで登録してください。出力形式が崩れる場合は方法1のフル版固定をご利用ください）。</li>
+          </ul>
+          <div class="prompt-box">
+            <div class="prompt-box-head">
+              <span>Aタイプ用 短縮プロンプト（97文字・推奨よみ例: じゃぐ）</span>
+              <button type="button" class="small" onclick="copyDictPrompt('a', this)">コピー</button>
+            </div>
+            <div class="prompt-code">添付画像から1行1台「台番 累計G BIG REG -」半角スペース区切りのみ出力(差枚有は符号付整数)。説明・見出し・AT回数不要。台番先頭0除去、0G・見切れ除外、重複統合、不明瞭は末尾 ?</div>
+          </div>
+          <div class="prompt-box">
+            <div class="prompt-box-head">
+              <span>AT機用 短縮プロンプト（96文字・推奨よみ例: えーてぃー）</span>
+              <button type="button" class="small" onclick="copyDictPrompt('at', this)">コピー</button>
+            </div>
+            <div class="prompt-code">添付画像から1行1台「台番 累計G 初当 差枚」半角スペース区切りのみ出力(差枚無は-、連チャン総数なら初当0)。説明・見出し不要。台番先頭0除去、0G・見切れ除外、重複統合、不明瞭は末尾 ?</div>
+          </div>
+        </div>
+
         <div class="alert warn">
-          <strong>無料版Gemini利用時の注意点と運用のコツ:</strong>
+          <strong>無料版Gemini・運用上の注意点:</strong>
           <ul>
             <li><strong>毎回「新しいチャット」を使う:</strong> 同じチャットで何日分も続けると利用上限の消費が早まり、軽量モデルへの自動切替が起きやすくなります。</li>
-            <li><strong>1回の送信は2〜3枚まで:</strong> 1度に大量の画像を送ると読み落としや桁ミスが増えるため、台数が多い機種は2〜3枚ずつ分けて送信・貼付してください。</li>
-            <li><strong>日付タブの取り違え防止:</strong> 1回の送信は必ず同じ日付タブ（本日／1日前など）のスクショ群に統一し、日付はアプリ側の「稼働日」で確定させてください。</li>
+            <li><strong>1回の範囲指定に収まりきらない場合:</strong> ロングスクリーンショットの選択枠が最下部まで届かない場合は、無理に1枚にせず範囲を分けて「保存」し、Geminiへ複数枚まとめて添付してください（境界の1台が重複しても自動で1行に統合されます）。</li>
+            <li><strong>日付タブの取り違え防止:</strong> 1回の送信は必ず同じ日付タブ（本日／1日前など）の画像に統一し、日付はアプリ側の「稼働日」で確定させてください。</li>
             <li><strong>差枚なし画面の扱い（Aタイプ／AT機）:</strong> 差枚が「-」や空欄の行は <code>0</code> 枚ではなく「差枚未入力（<code>null</code>）」として保存されます。Aタイプ（ジャグラー等）はそのまま高精度に分析できますが、AT機は差枚基準のため「差枚あり画面」での利用を前提とします。</li>
             <li><strong>規約の確認:</strong> 対象データサイトの利用規約で、画面キャプチャの外部サービスへのアップロードが禁止されていないか事前にご確認のうえご利用ください。</li>
           </ul>
@@ -1301,8 +1339,59 @@ function initExclusiveAccordion() {
   });
 }
 
+const DICT_PROMPTS = {
+  a: '添付画像から1行1台「台番 累計G BIG REG -」半角スペース区切りのみ出力(差枚有は符号付整数)。説明・見出し・AT回数不要。台番先頭0除去、0G・見切れ除外、重複統合、不明瞭は末尾 ?',
+  at: '添付画像から1行1台「台番 累計G 初当 差枚」半角スペース区切りのみ出力(差枚無は-、連チャン総数なら初当0)。説明・見出し不要。台番先頭0除去、0G・見切れ除外、重複統合、不明瞭は末尾 ?'
+};
+
+function copyDictPrompt(type, btn) {
+  const text = DICT_PROMPTS[type];
+  if (!text) return;
+  const done = () => {
+    if (!btn) return;
+    const orig = btn.dataset.orig || btn.textContent;
+    btn.dataset.orig = orig;
+    btn.textContent = 'コピー済 ✓';
+    clearTimeout(btn._tm);
+    btn._tm = setTimeout(() => { btn.textContent = orig; }, 1800);
+  };
+  const fallback = () => {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      done();
+    } catch (e) {}
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(fallback);
+  } else {
+    fallback();
+  }
+}
+
+function openHashSection() {
+  const h = (window.location.hash || '').replace(/^#/, '');
+  if (!h) return;
+  const el = document.getElementById(h);
+  if (el && el.tagName === 'DETAILS') {
+    switchTab('manual');
+    el.open = true;
+    setTimeout(() => {
+      try { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
+    }, 60);
+  }
+}
+
 applyTestEnvUI();
 initExclusiveAccordion();
+openHashSection();
+window.addEventListener('hashchange', openHashSection);
 
 function updateOfflineBadgeUI() {
   const isOffline = (typeof navigator !== 'undefined' && navigator.onLine === false);
