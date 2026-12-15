@@ -1,7 +1,7 @@
 (function (global) {
   'use strict';
 
-  const VERSION = '2.18.4';
+  const VERSION = '2.28.1';
   const ADMIN_PIN = '7777';
 
   const SCHEMA = {
@@ -27,7 +27,8 @@
       weightPos:           { min: 0, max: 30, step: 1, label: 'スコア配点：位置傾向（角/角2/中）', unit: '係数 (10)', desc: '位置傾向が良好な場合の配点係数' },
       weightUnfired:       { min: 0, max: 30, step: 1, label: 'スコア加算：前日不発高挙動', unit: 'pt (12)', desc: '前日が不発高挙動（REG/初当り良好×マイナス差枚）だった台の加算点' },
       weightSue:           { min: 0, max: 30, step: 1, label: 'スコア加算：前日高挙動×据え置き', unit: 'pt (10)', desc: '据え置き傾向がある店舗で前日高挙動だった台の加算点' },
-      weightAge:           { min: 0, max: 30, step: 1, label: 'スコア加算：前日低挙動×上げ狙い', unit: 'pt (8)', desc: '上げ傾向がある店舗で前日低挙動だった台の加算点' }
+      weightAge:           { min: 0, max: 30, step: 1, label: 'スコア加算：前日低挙動×上げ狙い', unit: 'pt (8)', desc: '上げ傾向がある店舗で前日低挙動だった台の加算点' },
+      decayHalfLifeDays:   { min: 30, max: 365, step: 10, label: '全期間の時間減衰・標準半減期', unit: '日 (90)', desc: '全期間かつ60日超のデータがある場合に自動適用される時間減衰の標準半減期（自動モード時）' }
     }
   };
 
@@ -54,7 +55,8 @@
       weightPos: 10,
       weightUnfired: 12,
       weightSue: 10,
-      weightAge: 8
+      weightAge: 8,
+      decayHalfLifeDays: 90
     }
   };
 

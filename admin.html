@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>管理者チューニング＆診断 v2.28.0</title>
+<title>管理者チューニング＆診断 v2.28.1</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -217,7 +217,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>管理者モード</h1>
-      <span class="ver-badge">ADMIN v2.28.0</span>
+      <span class="ver-badge">ADMIN v2.28.1</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -345,7 +345,7 @@
 </div>
 
 <footer>
-  管理者チューニング＆診断ツール v2.28.0 ｜ テスト適用値はこの端末内のみに保存されます
+  管理者チューニング＆診断ツール v2.28.1 ｜ テスト適用値はこの端末内のみに保存されます
 </footer>
 
 <div id="toast" class="toast"></div>
@@ -721,15 +721,16 @@ function runReadOnlyDiagnostics() {
       if (!storeIds.has(r.storeId) || !machIds.has(r.machineId)) {
         orphanRecs.push(`${r.date || '?'} #${r.unit} (store=${r.storeId}, machine=${r.machineId})`);
       }
-      const rg = Number(r.games), rb = Number(r.big || 0), rr = Number(r.reg || 0);
+      const ru = Number(r.unit), rg = Number(r.games), rb = Number(r.big || 0), rr = Number(r.reg || 0);
       const hasRd = (r.diff !== null && r.diff !== undefined && r.diff !== '');
       const rd = hasRd ? Number(r.diff) : null;
       const rMach = (pred.machines || []).find(mx => mx && mx.id === r.machineId);
       const isComb = rMach && rMach.ruleType === 'comb';
-      const badDiff = hasRd && (!isFinite(rd) || rd < -25000 || rd > 25000 || rd < -3 * rg);
-      const badBasic = !isValidDateStr(r.date) || !isFinite(rg) || rg <= 0 || rg > 15000 || badDiff || rb < 0 || rr < 0 || rb > rg || rr > rg;
+      const badUnit = !Number.isInteger(ru) || ru < 0 || ru > 99999;
+      const badDiff = hasRd && (!Number.isInteger(rd) || rd < -25000 || rd > 25000 || rd < -3 * rg);
+      const badBasic = !isValidDateStr(r.date) || badUnit || !Number.isInteger(rg) || rg <= 0 || rg > 15000 || !Number.isInteger(rb) || !Number.isInteger(rr) || badDiff || rb < 0 || rr < 0 || rb > rg || rr > rg;
       const badComb = isComb && (rb > 200 || rr > 200 || (rb + rr) > 300 || (rb + rr) > rg || (rg >= 200 && (rb + rr) > rg / 15) || (hasRd && rd > rb * 350 + rr * 150 + 1000));
-      const badAt = !isComb && (rb > 300 || rr > 500 || (rg >= 200 && rb > rg / 15));
+      const badAt = !isComb && (rb > 300 || rr > 500 || (rMach && /カバネリ/.test(rMach.name || '') && rr > rb) || (rg >= 200 && rb > rg / 15));
       if (badBasic || badComb || badAt) {
         badRecs.push(`${r.date || '?'} #${r.unit} (G=${r.games}, B=${r.big}, R=${r.reg}, 差枚=${hasRd ? r.diff : '-'})`);
       }
@@ -746,12 +747,14 @@ function runReadOnlyDiagnostics() {
     }
     const badRelocs = [];
     if (pred.relocationDateByKey && typeof pred.relocationDateByKey === 'object') {
+      const storeIdArr = Array.from(storeIds).filter(Boolean);
       Object.entries(pred.relocationDateByKey).forEach(([rk, rv]) => {
-        const sep = rk.lastIndexOf('_');
-        const rSid = sep > 0 ? rk.slice(0, sep) : '';
-        const rMid = sep > 0 ? rk.slice(sep + 1) : '';
-        if (!isValidDateStr(rv)) badRelocs.push(`不正日付: ${rk} = ${rv}`);
-        else if (!storeIds.has(rSid) || !machIds.has(rMid)) badRelocs.push(`孤立キー: ${rk} (${rv})`);
+        if (!isValidDateStr(rv)) {
+          badRelocs.push(`不正日付: ${rk} = ${rv}`);
+          return;
+        }
+        const matched = storeIdArr.some(sid => rk.startsWith(sid + '_') && machIds.has(rk.slice(sid.length + 1)));
+        if (!matched) badRelocs.push(`孤立キー: ${rk} (${rv})`);
       });
     }
     if (badRelocs.length > 0) findings.push({ cls: 'warn', title: `狙い台予測: 配置変更日(起算日)の不整合 ${badRelocs.length}件`, items: badRelocs.slice(0, 8) });

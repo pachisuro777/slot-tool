@@ -1,4 +1,4 @@
-/* share-merge.js v2.28.0 - 狙い台予測「台データ LINE共有・取込（圧縮URL＆貼り付け取込）＋共通・安全マージ確認モーダル（差枚未入力対応）」 */
+/* share-merge.js v2.28.1 - 狙い台予測「台データ LINE共有・取込（圧縮URL＆貼り付け取込）＋共通・安全マージ確認モーダル（差枚未入力対応）」 */
 (function (global) {
   'use strict';
 
@@ -366,7 +366,7 @@
         '    </div>',
         '    <div class="field">',
         '      <label>共有メッセージ / 共有URLを貼り付け</label>',
-        '      <textarea id="lsPasteInput" rows="5" placeholder="例:&#10;【台データ共有】〇〇店...&#10;https://...index.html#share=z.eJw..."></textarea>',
+        '      <textarea id="lsPasteInput" rows="5" placeholder="例:&#10;【台データ共有】〇〇店...&#10;https://.../#share=z.eJw..."></textarea>',
         '    </div>',
         '    <div id="lsRecvError" class="form-error-box" role="alert"></div>',
         '    <div class="btn-row" style="margin-top:10px;">',

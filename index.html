@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>狙い台予測分析ツール v2.28.0</title>
+<title>狙い台予測分析ツール v2.28.1</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -865,7 +865,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析</h1>
-      <span class="ver-badge">v2.28.0</span>
+      <span class="ver-badge">v2.28.1</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -1382,7 +1382,7 @@
 </div>
 
 <footer>
-  <div>狙い台予測分析ツール v2.28.0</div>
+  <div>狙い台予測分析ツール v2.28.1</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1429,7 +1429,7 @@
     </div>
     <div style="font-size:11px;color:var(--muted);">
       ※島配置・一括取込列順は、統合先が未設定の場合のみ自動引き継ぎされます。<br>
-      ※収支ログ（log.html）内の旧機種名文字列は自動変更されません。
+      ※収支ログ内の旧機種名文字列は自動変更されません。
     </div>
     <div class="btn-row">
       <button type="button" class="primary" id="mergeExecBtn" onclick="executeMachineMerge()">データ統合を実行</button>
@@ -3054,14 +3054,23 @@ function closeMergeMachineModal() {
 
 function analyzeMachineMerge(srcId, dstId) {
   const srcRecs = state.records.filter(r => r.machineId === srcId);
+  const dstM = state.machines.find(m => m.id === dstId) || null;
   const dstKeys = new Set(
     state.records.filter(r => r.machineId === dstId).map(r => `${r.storeId}_${r.date}_${r.unit}`)
   );
   let conflicts = 0;
+  const invalidList = [];
   srcRecs.forEach(r => {
+    if (dstM) {
+      const vErr = validateRecordValues(r.unit, r.games, r.big, r.reg, r.diff, dstM);
+      if (vErr) {
+        invalidList.push(`${r.date} #${r.unit}: ${vErr}`);
+        return;
+      }
+    }
     if (dstKeys.has(`${r.storeId}_${r.date}_${r.unit}`)) conflicts++;
   });
-  return { total: srcRecs.length, conflicts, cleanMove: srcRecs.length - conflicts };
+  return { total: srcRecs.length, conflicts, cleanMove: srcRecs.length - invalidList.length - conflicts, invalidList };
 }
 
 function updateMergePreview() {
@@ -3079,6 +3088,14 @@ function updateMergePreview() {
   }
 
   const info = analyzeMachineMerge(srcId, dstId);
+  if (info.invalidList.length > 0) {
+    const dstM = state.machines.find(m => m.id === dstId);
+    const sample = escapeHtml(info.invalidList[0]);
+    area.innerHTML = `<div class="alert danger"><strong>統合不可:</strong> 統合先「${escapeHtml(dstM ? dstM.name : '')}」の数値ルール（Aタイプ／AT機）と矛盾するデータが <strong>${info.invalidList.length}件</strong> あります（例: ${sample}）。機種タイプを確認してください。</div>`;
+    confWrap.style.display = 'none';
+    btn.disabled = true;
+    return;
+  }
   btn.disabled = false;
   if (info.conflicts > 0) {
     area.innerHTML = `<div class="alert warn">移管対象: <strong>${info.total}件</strong>（うち新規移管 ${info.cleanMove}件 ／ <strong>衝突 ${info.conflicts}件</strong>）</div>`;
@@ -3099,6 +3116,10 @@ function executeMachineMerge() {
   if (!srcM || !dstM) return;
 
   const info = analyzeMachineMerge(srcId, dstId);
+  if (info.invalidList.length > 0) {
+    updateMergePreview();
+    return;
+  }
   const policyEl = document.querySelector('input[name="mergeConflict"]:checked');
   const policy = policyEl ? policyEl.value : 'dst';
 
@@ -7724,7 +7745,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.28.0',
+    version: '2.28.1',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {

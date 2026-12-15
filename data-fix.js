@@ -1,4 +1,4 @@
-/* data-fix.js v2.28.0 - 店舗名・機種名・カスタムタグ名の全ツール横断修正＆重複統合（整合性保護・差枚未入力対応・両ツールUndo退避対応） */
+/* data-fix.js v2.28.1 - 店舗名・機種名・カスタムタグ名の全ツール横断修正＆重複統合（整合性保護・差枚未入力対応・両ツールUndo退避対応） */
 (function (global) {
   'use strict';
 
@@ -329,9 +329,9 @@
       '    </div>',
       '    <div class="df-scope-box">',
       '      <div class="df-scope-title">同時更新する範囲（他ツール検出時は初期ON・貯メダル残高はズレません）</div>',
-      '      <label class="df-chk-row" id="dfRenRowPred"><input type="checkbox" id="dfRenChkPred"><div><strong>狙い台予測 (index.html)</strong><span class="df-chk-sub" id="dfRenSubPred">-</span></div></label>',
-      '      <label class="df-chk-row" id="dfRenRowLog"><input type="checkbox" id="dfRenChkLog"><div><strong>収支ログ＆貯メダル台帳 (log.html)</strong><span class="df-chk-sub" id="dfRenSubLog">-</span></div></label>',
-      '      <label class="df-chk-row" id="dfRenRowEst"><input type="checkbox" id="dfRenChkEst"><div><strong>実戦判別 保持タブ (estimator.html)</strong><span class="df-chk-sub" id="dfRenSubEst">-</span></div></label>',
+      '      <label class="df-chk-row" id="dfRenRowPred"><input type="checkbox" id="dfRenChkPred"><div><strong>狙い台予測</strong><span class="df-chk-sub" id="dfRenSubPred">-</span></div></label>',
+      '      <label class="df-chk-row" id="dfRenRowLog"><input type="checkbox" id="dfRenChkLog"><div><strong>収支ログ＆貯メダル台帳</strong><span class="df-chk-sub" id="dfRenSubLog">-</span></div></label>',
+      '      <label class="df-chk-row" id="dfRenRowEst"><input type="checkbox" id="dfRenChkEst"><div><strong>実戦判別 保持タブ</strong><span class="df-chk-sub" id="dfRenSubEst">-</span></div></label>',
       '    </div>',
       '    <div id="dfRenWarnBox" class="df-warn-box"></div>',
       '    <div id="dfRenErrBox" class="df-err-box" role="alert"></div>',
@@ -361,9 +361,9 @@
       '    </div>',
       '    <div class="df-scope-box">',
       '      <div class="df-scope-title">統合を実行するツール（検出時は初期ON）</div>',
-      '      <label class="df-chk-row" id="dfMrgRowPred"><input type="checkbox" id="dfMrgChkPred"><div><strong>狙い台予測 (index.html)</strong><span class="df-chk-sub" id="dfMrgSubPred">-</span></div></label>',
-      '      <label class="df-chk-row" id="dfMrgRowLog"><input type="checkbox" id="dfMrgChkLog"><div><strong>収支ログ＆貯メダル台帳 (log.html)</strong><span class="df-chk-sub" id="dfMrgSubLog">-</span></div></label>',
-      '      <label class="df-chk-row" id="dfMrgRowEst"><input type="checkbox" id="dfMrgChkEst"><div><strong>実戦判別 保持タブ (estimator.html)</strong><span class="df-chk-sub" id="dfMrgSubEst">-</span></div></label>',
+      '      <label class="df-chk-row" id="dfMrgRowPred"><input type="checkbox" id="dfMrgChkPred"><div><strong>狙い台予測</strong><span class="df-chk-sub" id="dfMrgSubPred">-</span></div></label>',
+      '      <label class="df-chk-row" id="dfMrgRowLog"><input type="checkbox" id="dfMrgChkLog"><div><strong>収支ログ＆貯メダル台帳</strong><span class="df-chk-sub" id="dfMrgSubLog">-</span></div></label>',
+      '      <label class="df-chk-row" id="dfMrgRowEst"><input type="checkbox" id="dfMrgChkEst"><div><strong>実戦判別 保持タブ</strong><span class="df-chk-sub" id="dfMrgSubEst">-</span></div></label>',
       '    </div>',
       '    <div id="dfMrgSummaryGrid" class="df-summary-grid"></div>',
       '    <div id="dfMrgPredConflictBox" class="df-rule-box" style="display:none;">',
@@ -1165,8 +1165,19 @@
           });
         });
 
+        const hadActiveSrc = domains.pred.stores.some(function (s) { return s && srcIdSet.has(s.id) && !s.archived; });
         domains.pred.stores = domains.pred.stores.filter(function (s) { return s && !srcIdSet.has(s.id); });
-        if (srcIdSet.has(domains.pred.lastStoreId)) domains.pred.lastStoreId = dstId;
+        const dstStoreObj = domains.pred.stores.find(function (s) { return s && s.id === dstId; });
+        if (dstStoreObj && dstStoreObj.archived && hadActiveSrc) {
+          delete dstStoreObj.archived;
+        }
+        if (domains.pred.stores.length > 0 && !domains.pred.stores.some(function (s) { return s && !s.archived; })) {
+          delete (dstStoreObj || domains.pred.stores[0]).archived;
+        }
+        if (srcIdSet.has(domains.pred.lastStoreId)) {
+          const fallbackAct = domains.pred.stores.find(function (s) { return s && !s.archived; });
+          domains.pred.lastStoreId = (dstStoreObj && !dstStoreObj.archived) ? dstId : (fallbackAct ? fallbackAct.id : dstId);
+        }
         resolvedDstPredId = dstId;
       }
 
@@ -1361,9 +1372,9 @@
       '    </div>',
       '    <div class="df-scope-box">',
       '      <div class="df-scope-title">同時更新する範囲（検出時は初期ON）</div>',
-      '      <label class="df-chk-row" id="dfmRenRowPred"><input type="checkbox" id="dfmRenChkPred"><div><strong>狙い台予測・手動追加機種 (index.html)</strong><span class="df-chk-sub" id="dfmRenSubPred">-</span></div></label>',
-      '      <label class="df-chk-row" id="dfmRenRowCust"><input type="checkbox" id="dfmRenChkCust"><div><strong>実戦判別・カスタム機種 (estimator.html)</strong><span class="df-chk-sub" id="dfmRenSubCust">-</span></div></label>',
-      '      <label class="df-chk-row" id="dfmRenRowLog"><input type="checkbox" id="dfmRenChkLog"><div><strong>収支ログ (log.html)</strong><span class="df-chk-sub" id="dfmRenSubLog">-</span></div></label>',
+      '      <label class="df-chk-row" id="dfmRenRowPred"><input type="checkbox" id="dfmRenChkPred"><div><strong>狙い台予測・手動追加機種</strong><span class="df-chk-sub" id="dfmRenSubPred">-</span></div></label>',
+      '      <label class="df-chk-row" id="dfmRenRowCust"><input type="checkbox" id="dfmRenChkCust"><div><strong>実戦判別・カスタム機種</strong><span class="df-chk-sub" id="dfmRenSubCust">-</span></div></label>',
+      '      <label class="df-chk-row" id="dfmRenRowLog"><input type="checkbox" id="dfmRenChkLog"><div><strong>収支ログ</strong><span class="df-chk-sub" id="dfmRenSubLog">-</span></div></label>',
       '      <label class="df-chk-row" id="dfmRenRowFav"><input type="checkbox" id="dfmRenChkFav"><div><strong>共通 ★お気に入り機種</strong><span class="df-chk-sub" id="dfmRenSubFav">-</span></div></label>',
       '    </div>',
       '    <div id="dfmRenInfoBox" class="df-info-box"></div>',
@@ -1395,8 +1406,8 @@
       '    </div>',
       '    <div class="df-scope-box">',
       '      <div class="df-scope-title">統合を実行する範囲（検出時は初期ON）</div>',
-      '      <label class="df-chk-row" id="dfmMrgRowPred"><input type="checkbox" id="dfmMrgChkPred"><div><strong>狙い台予測・手動追加機種 (index.html)</strong><span class="df-chk-sub" id="dfmMrgSubPred">-</span></div></label>',
-      '      <label class="df-chk-row" id="dfmMrgRowLog"><input type="checkbox" id="dfmMrgChkLog"><div><strong>収支ログ (log.html)</strong><span class="df-chk-sub" id="dfmMrgSubLog">-</span></div></label>',
+      '      <label class="df-chk-row" id="dfmMrgRowPred"><input type="checkbox" id="dfmMrgChkPred"><div><strong>狙い台予測・手動追加機種</strong><span class="df-chk-sub" id="dfmMrgSubPred">-</span></div></label>',
+      '      <label class="df-chk-row" id="dfmMrgRowLog"><input type="checkbox" id="dfmMrgChkLog"><div><strong>収支ログ</strong><span class="df-chk-sub" id="dfmMrgSubLog">-</span></div></label>',
       '      <label class="df-chk-row" id="dfmMrgRowFav"><input type="checkbox" id="dfmMrgChkFav"><div><strong>共通 ★お気に入り機種</strong><span class="df-chk-sub" id="dfmMrgSubFav">-</span></div></label>',
       '    </div>',
       '    <div id="dfmMrgSummaryGrid" class="df-summary-grid"></div>',
