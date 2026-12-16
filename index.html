@@ -339,7 +339,7 @@ button, .file-btn {
     background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
     padding: 10px; margin-bottom: 8px;
     display: grid;
-    grid-template-columns: minmax(0, 1.35fr) minmax(80px, 0.45fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     grid-template-areas:
       "title   score actions"
       "reasons score actions";
@@ -354,16 +354,16 @@ button, .file-btn {
     grid-area: score;
     font-size: 24px; font-weight: 900; line-height: 1.05; letter-spacing: -0.02em;
     color: var(--accent);
-    text-align: center; white-space: nowrap;
+    text-align: right; white-space: nowrap;
     font-variant-numeric: tabular-nums;
-    justify-self: center; align-self: center;
+    justify-self: end; align-self: center;
   }
   .rank-card.top1 .rank-score { color: #4ade80; }
   .rank-score .pt-unit { font-size: 12px; font-weight: 700; color: var(--muted); margin-left: 1px; }
   .rank-actions { grid-area: actions; display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
   @media (max-width: 519px) {
     .rank-card {
-      grid-template-columns: minmax(0, max-content) minmax(68px, 1fr);
+      grid-template-columns: minmax(0, 1fr) auto;
       grid-template-areas:
         "title   score"
         "reasons reasons"
@@ -372,7 +372,7 @@ button, .file-btn {
       row-gap: 5px;
     }
     .rank-reasons { margin-top: 0; }
-    .rank-score { font-size: 24px; justify-self: center; align-self: center; }
+    .rank-score { font-size: 24px; text-align: right; justify-self: end; align-self: center; }
     .rank-actions {
       justify-content: flex-end;
       padding-top: 7px;
