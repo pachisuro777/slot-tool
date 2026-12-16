@@ -1,8 +1,8 @@
-/* workflow-helper.js v2.29.0 - デイリーデータ収集チェックリスト＆朝一「抽選・入場ボード」（店舗別独立） */
+/* workflow-helper.js v2.29.1 - デイリーデータ収集チェックリスト＆朝一候補リスト（店舗別独立） */
 (function (global) {
   'use strict';
 
-  const VERSION = '2.29.0';
+  const VERSION = '2.29.1';
   const MAX_BOARD_ITEMS = 20;
   let cfg = null;
   let styleInjected = false;
@@ -120,7 +120,7 @@
       .wf-chk-badge.done { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
       .wf-chk-note { font-size: 10px; color: var(--muted); margin-top: 5px; line-height: 1.35; }
 
-      /* B. 朝一 抽選・入場ボード */
+      /* B. 朝一候補リスト */
       .wf-pin-btn { padding: 4px 7px; font-size: 11px; }
       .wf-pin-btn.pinned {
         background: var(--green-bg);
@@ -373,7 +373,7 @@
   }
 
   // ============================================================================
-  // B. 朝一「抽選・入場ボード」（店舗別独立・機種またぎ優先候補・消し込み）
+  // B. 朝一候補リスト（店舗別独立・機種またぎ優先候補・消し込み）
   // ============================================================================
   function loadBoardStore() {
     try {
@@ -392,7 +392,7 @@
     try {
       localStorage.setItem(storageKey(), JSON.stringify(storeObj));
     } catch (e) {
-      toast('入場ボードの保存エラー: 端末容量を確認してください');
+      toast('朝一候補リストの保存エラー: 端末容量を確認してください');
     }
   }
 
@@ -446,11 +446,11 @@
     const c = getBoardCounts(sid);
     btn.classList.toggle('has-items', c.active > 0);
     if (c.total === 0) {
-      btn.textContent = '入場ボード';
+      btn.textContent = '朝一候補リスト';
     } else if (c.taken > 0) {
-      btn.textContent = `入場ボード (残${c.active}/${c.total})`;
+      btn.textContent = `朝一候補リスト (残${c.active}/${c.total})`;
     } else {
-      btn.textContent = `入場ボード (${c.active}台)`;
+      btn.textContent = `朝一候補リスト (${c.active}台)`;
     }
   }
 
@@ -467,12 +467,12 @@
       board.items.splice(idx, 1);
       setStoreBoard(sid, board);
       updateBoardTriggerButton();
-      toast(`#${u} を入場ボードから外しました`);
+      toast(`#${u} を朝一候補リストから外しました`);
       return false;
     }
 
     if (board.items.length >= MAX_BOARD_ITEMS) {
-      toast(`入場ボードは1店舗あたり最大${MAX_BOARD_ITEMS}台まで登録できます`);
+      toast(`朝一候補リストは1店舗あたり最大${MAX_BOARD_ITEMS}台まで登録できます`);
       return false;
     }
 
@@ -506,7 +506,7 @@
 
     setStoreBoard(sid, board);
     updateBoardTriggerButton();
-    toast(`「${shortMachName(mName)} #${u}」を入場ボードへ追加しました（計${board.items.length}台）`);
+    toast(`「${shortMachName(mName)} #${u}」を朝一候補リストへ追加しました（計${board.items.length}台）`);
     return true;
   }
 
@@ -518,7 +518,7 @@
     wrap.innerHTML = `
       <div class="modal" style="max-width:520px;">
         <h2>
-          <span id="wfMbTitle">朝一 抽選・入場ボード</span>
+          <span id="wfMbTitle">朝一候補リスト</span>
           <button type="button" class="small" id="wfMbCloseBtn">閉じる</button>
         </h2>
         <div id="wfMbBody"></div>
@@ -548,7 +548,7 @@
     const board = getStoreBoard(sid);
 
     const titleEl = boardModalEl.querySelector('#wfMbTitle');
-    if (titleEl) titleEl.textContent = `入場ボード｜${storeName}`;
+    if (titleEl) titleEl.textContent = `朝一候補リスト｜${storeName}`;
 
     const activeItems = board.items.filter(function (it) { return !it.taken; });
     const takenItems = board.items.filter(function (it) { return !!it.taken; });
@@ -578,7 +578,7 @@
     if (board.items.length === 0) {
       listHtml = `<div class="wf-mb-empty">
         候補台はまだ登録されていません。<br>
-        「4. 狙い台予測」のランキング各行にある <strong>「候補+」</strong> をタップすると、<br>
+        「4. 狙い台予測」のランキング各行にある <strong>「朝一候補+」</strong> をタップすると、<br>
         機種をまたいで当日の優先候補リストを作成できます（最大${MAX_BOARD_ITEMS}台・店舗別管理）。
       </div>`;
     } else {
@@ -681,11 +681,11 @@
     const board = getStoreBoard(sid);
 
     if (act === 'clear-all') {
-      if (!confirm('この店舗の入場ボード候補をすべてクリアしますか？')) return;
+      if (!confirm('この店舗の朝一候補リストをすべてクリアしますか？')) return;
       openMemoItemId = null;
       setStoreBoard(sid, { date: '', items: [] });
       onBoardMutated();
-      toast('入場ボードをクリアしました');
+      toast('朝一候補リストをクリアしました');
       return;
     }
     if (act === 'clear-taken') {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>狙い台予測分析ツール v2.29.0</title>
+<title>狙い台予測分析ツール v2.29.1</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -360,8 +360,9 @@ button, .file-btn {
   }
   .rank-card.top1 .rank-score { color: #4ade80; }
   .rank-score .pt-unit { font-size: 12px; font-weight: 700; color: var(--muted); margin-left: 1px; }
-  .rank-actions { grid-area: actions; display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
-  @media (max-width: 519px) {
+  .rank-actions { grid-area: actions; display: flex; align-items: center; gap: 7px; flex-wrap: nowrap; }
+  .rank-est-btn { margin-left: 2px; }
+  @media (max-width: 599px) {
     .rank-card {
       grid-template-columns: minmax(0, 1fr) auto;
       grid-template-areas:
@@ -603,7 +604,7 @@ button, .file-btn {
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析</h1>
-      <span class="ver-badge">v2.29.0</span>
+      <span class="ver-badge">v2.29.1</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -1115,7 +1116,7 @@ button, .file-btn {
     <div class="card">
       <h2>
         <span>狙い台ランキング（スコア順）<button type="button" class="q-btn" onclick="openGlossary('score')">?</button></span>
-        <button type="button" class="small primary-soft wf-board-trigger" id="morningBoardTriggerBtn" onclick="openMorningBoardFromPredict()">入場ボード</button>
+        <button type="button" class="small primary-soft wf-board-trigger" id="morningBoardTriggerBtn" onclick="openMorningBoardFromPredict()">朝一候補リスト</button>
       </h2>
       <div id="predictList"></div>
     </div>
@@ -1123,7 +1124,7 @@ button, .file-btn {
 </div>
 
 <footer>
-  <div>狙い台予測分析ツール v2.29.0</div>
+  <div>狙い台予測分析ツール v2.29.1</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -6740,9 +6741,9 @@ function renderPredictTab() {
       <div class="rank-reasons">${it.reasons.join(' ／ ')}</div>
       <div class="rank-score">${it.score}<span class="pt-unit">pt</span></div>
       <div class="rank-actions">
-        <button type="button" class="small wf-pin-btn ${pinned ? 'pinned' : ''}" onclick="toggleMorningBoardPinByIdx(${idx})">${pinned ? '候補✓' : '候補+'}</button>
         <button type="button" class="small" onclick="openUnitHistoryModal(${it.unit})">履歴</button>
-        <button type="button" class="small primary-soft" onclick="goToEstimator(${it.unit})">判別へ →</button>
+        <button type="button" class="small wf-pin-btn ${pinned ? 'pinned' : ''}" onclick="toggleMorningBoardPinByIdx(${idx})">${pinned ? '朝一候補✓' : '朝一候補+'}</button>
+        <button type="button" class="small primary-soft rank-est-btn" onclick="goToEstimator(${it.unit})">判別へ →</button>
       </div>
     </div>
   `;
@@ -7328,7 +7329,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.29.0',
+    version: '2.29.1',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
