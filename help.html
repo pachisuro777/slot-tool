@@ -3,94 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>使い方ガイド＆更新履歴 v2.28.2</title>
+<title>使い方ガイド＆更新履歴 v2.28.3</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="app-common.css">
 <style>
-  @view-transition { navigation: auto; }
-  :root {
-    --bg: #0b111e;
-    --card: #162032;
-    --card-alt: #212e45;
-    --border: #2e3d56;
-    --text: #f1f5f9;
-    --muted: #94a3b8;
-    --accent: #38bdf8;
-    --accent-dark: #0369a1;
-    --green: #10b981;
-    --green-dark: #047857;
-    --green-bg: rgba(16, 185, 129, 0.14);
-    --amber: #f59e0b;
-    --amber-dark: #b45309;
-    --amber-bg: rgba(245, 158, 11, 0.15);
-    --red: #ef4444;
-    --red-dark: #991b1b;
-    --red-bg: rgba(239, 68, 68, 0.14);
-    --radius: 10px;
-  }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body {
-    margin: 0; padding: 0;
-    background: var(--bg); color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
-    font-size: 14px; line-height: 1.6;
-    padding-bottom: 44px;
-  }
-  header {
-    background: #070c16; border-bottom: 1px solid var(--border);
-    padding: 9px 12px; position: sticky; top: 0; z-index: 60;
-  }
-  .header-top {
-    max-width: 860px; margin: 0 auto;
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  }
-  .title-wrap { display: flex; align-items: center; gap: 6px; }
-  h1 { margin: 0; font-size: 15px; font-weight: 700; white-space: nowrap; }
-  .ver-badge {
-    font-size: 10px; font-weight: 700; padding: 2px 6px;
-    border-radius: 999px; background: rgba(56, 189, 248, 0.18); color: var(--accent);
-    border: 1px solid rgba(56, 189, 248, 0.35); white-space: nowrap;
-  }
-  .offline-badge {
-    display: none; font-size: 10px; font-weight: 800; padding: 2px 6px;
-    border-radius: 999px; background: rgba(245, 158, 11, 0.22); color: #fde68a;
-    border: 1px solid rgba(245, 158, 11, 0.65); white-space: nowrap;
-  }
-  .offline-badge.show { display: inline-block; }
-  .test-badge {
-    font-size: 10px; font-weight: 800; padding: 2px 6px;
-    border-radius: 999px; background: rgba(239, 68, 68, 0.22); color: #fca5a5;
-    border: 1px solid rgba(239, 68, 68, 0.65); white-space: nowrap;
-  }
-  .header-right { display: flex; gap: 6px; align-items: center; margin-left: auto; }
-  .help-link {
-    font-size: 11px; font-weight: 700; padding: 5px 8px;
-    border-radius: 8px; text-decoration: none;
-    background: var(--accent-dark); color: #fff;
-    border: 1px solid var(--accent); white-space: nowrap;
-  }
-  .global-nav {
-    max-width: 860px; margin: 9px auto 0 auto;
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
-  }
-  .gnav-item {
-    padding: 11px 6px; font-size: 13px; font-weight: 800; text-align: center;
-    letter-spacing: 0.03em; border-radius: 9px; text-decoration: none;
-    background: linear-gradient(180deg, #1f2b40 0%, #162032 100%);
-    color: #cbd5e1;
-    border: 1px solid #334563;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.28);
-    display: flex; align-items: center; justify-content: center;
-    transition: transform 0.1s, opacity 0.15s;
-  }
-  .gnav-item:active { transform: translateY(1px); opacity: 0.85; }
+body { line-height: 1.6; }
+  .header-right { gap: 6px; }
+  .help-link { font-weight: 700; background: var(--accent-dark); color: #fff; border-color: var(--accent); }
   @media (max-width: 420px) {
     h1 { font-size: 13px; }
     .gnav-item { padding: 10px 4px; font-size: 12px; }
   }
-
-  .container { max-width: 860px; margin: 0 auto; padding: 12px; }
 
   .tabs {
     display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;
@@ -101,15 +26,7 @@
     background: var(--card); border: 1px solid var(--border); color: var(--muted);
     border-radius: 8px; font-weight: 700; font-family: inherit;
   }
-  .tab-btn.active { background: var(--accent-dark); color: #fff; border-color: var(--accent); }
 
-  .panel { display: none; }
-  .panel.active { display: block; }
-
-  .card {
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: var(--radius); padding: 14px; margin-bottom: 12px;
-  }
   .card h2 { margin: 0 0 10px 0; font-size: 15px; color: var(--text); }
 
   details {
@@ -152,10 +69,6 @@
   }
   .alert.warn { background: var(--amber-bg); border-color: rgba(245,158,11,0.4); color: #fde68a; }
   .alert.danger { background: var(--red-bg); border-color: rgba(239,68,68,0.4); color: #fecaca; }
-  .alert.info { background: rgba(56,189,248,0.12); border-color: rgba(56,189,248,0.35); color: #bae6fd; }
-  .alert.alert-dismissible { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-  .alert-body { flex: 1; min-width: 0; }
-  .alert-close { background: transparent; border: none; color: inherit; opacity: 0.78; padding: 0 4px; font-size: 16px; font-weight: 800; cursor: pointer; flex-shrink: 0; }
   button.small { font-family: inherit; padding: 4px 8px; font-size: 11px; font-weight: 700; border-radius: 7px; border: 1px solid var(--accent); background: var(--accent-dark); color: #fff; cursor: pointer; }
   .copy-ico-inline {
     display: inline-flex; align-items: center; justify-content: center;
@@ -197,18 +110,8 @@
   }
   .ver-list { margin: 0; padding-left: 18px; font-size: 12px; color: var(--text); }
   .ver-list li { margin-bottom: 4px; }
-  footer {
-    text-align: center; color: var(--muted); font-size: 11px; line-height: 1.6;
-    margin-top: 20px; padding: 12px; border-top: 1px solid var(--border);
-  }
   button, a, summary {
     touch-action: manipulation;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    ::view-transition-old(root),
-    ::view-transition-new(root) {
-      animation: none !important;
-    }
   }
 </style>
 <script src="app-core.js"></script>
@@ -219,7 +122,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>使い方ガイド＆履歴</h1>
-      <span class="ver-badge">v2.28.2</span>
+      <span class="ver-badge">v2.28.3</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -536,6 +439,17 @@
   <section id="panel-changelog" class="panel">
     <div class="card">
       <h2>バージョン履歴（主な変更点）</h2>
+
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag">次期v3準備・共通スタイル整理 v2.28.3</span>
+          <span class="ver-tag">全画面/管理/PWA/ガイド v2.28.3</span>
+        </div>
+        <ul class="ver-list">
+          <li><strong>[全画面共通 v2.28.3・共通スタイル基盤の分離集約（見た目・操作感変更なし）]</strong> 次期v3に向けた基盤整理の仕上げ（Step 3）として、全5画面に重複していたテーマ配色変数・ヘッダー・3ツールナビ・1〜4タブ固定ドック・共通アラート・フォームエラー枠・機種ピッカー・OCRプレビュー枠・モーダル基盤・トースト通知のスタイル定義を独立した共通スタイルシートへ1本化しました。画面固有のレイアウト微調整は各画面側で維持し、見た目の互換性を保ったまま保守性を高めています。</li>
+          <li><strong>[PWA v2.28.3・キャッシュ世代更新]</strong> 新設した共通スタイルシートをオフライン事前キャッシュへ登録し、キャッシュ世代を v2.28.3 へ更新しました。</li>
+        </ul>
+      </div>
 
       <div class="ver-group">
         <div class="ver-head">
@@ -1327,7 +1241,7 @@
 </div>
 
 <footer>
-  <div>使い方ガイド＆更新履歴 v2.28.2</div>
+  <div>使い方ガイド＆更新履歴 v2.28.3</div>
   <div>パチスロ分析ツール群（データはすべて端末内に自動保存）</div>
 </footer>
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'slot-tools-v2.28.2';
+const CACHE_NAME = 'slot-tools-v2.28.3';
 const FETCH_TIMEOUT_MS = 2800;
 const PRECACHE_URLS = [
   './',
@@ -7,6 +7,7 @@ const PRECACHE_URLS = [
   './log.html',
   './help.html',
   './admin.html',
+  './app-common.css',
   './app-core.js',
   './machines-data.js',
   './tuning-config.js',
