@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>実戦設定分析ツール v2.29.1</title>
+<title>実戦設定分析ツール v2.29.2</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -761,7 +761,7 @@ body.simple-mode .adv-only { display: none !important; }
   <div class="header-top">
     <div class="title-wrap">
       <h1>実戦設定分析</h1>
-      <span class="ver-badge">v2.29.1</span>
+      <span class="ver-badge">v2.29.2</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -1157,7 +1157,7 @@ body.simple-mode .adv-only { display: none !important; }
 </div>
 
 <footer>
-  <div>実戦設定分析ツール v2.29.1</div>
+  <div>実戦設定分析ツール v2.29.2</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -3109,25 +3109,38 @@ function onOcStartGamesInput(val) {
 }
 
 function applyMorningZeroSync() {
-  const totG = getNum('games') || 0;
-  if (totG <= 0) {
-    showToast('先に「総回転数 (G)」を入力してください');
-    return;
-  }
+  const gEl = document.getElementById('in_games');
+  const gBad = !!(gEl && gEl.validity && gEl.validity.badInput);
+  const rawTotG = gBad ? null : getNum('games');
+  const hasValidPosTotG = rawTotG !== null && Number.isInteger(rawTotG) && rawTotG > 0 && rawTotG <= 15000;
+
   const slot = getActiveSlot();
   slot.startGames = '0';
-  inputs.myGames = String(Math.round(totG));
-  markActiveSlotTouched();
   const sEl = document.getElementById('in_startGames');
   if (sEl) sEl.value = '0';
   const ocSEl = document.getElementById('ocStartGamesInput');
   if (ocSEl) ocSEl.value = '0';
-  const mEl = document.getElementById('in_myGames');
-  if (mEl) mEl.value = String(Math.round(totG));
-  const ocMyEl = document.getElementById('ocMyGamesInput');
-  if (ocMyEl) ocMyEl.value = String(Math.round(totG));
+
+  if (hasValidPosTotG) {
+    const syncVal = String(rawTotG);
+    inputs.myGames = syncVal;
+    const mEl = document.getElementById('in_myGames');
+    if (mEl) mEl.value = syncVal;
+    const ocMyEl = document.getElementById('ocMyGamesInput');
+    if (ocMyEl) ocMyEl.value = syncVal;
+    markActiveSlotTouched();
+    recalc(false);
+    showToast(`朝一0G：自力G数を ${rawTotG.toLocaleString()}G に同期しました`);
+    return;
+  }
+
+  markActiveSlotTouched();
   recalc(false);
-  showToast(`朝一0G：自力G数を ${Math.round(totG).toLocaleString()}G に同期しました`);
+  if (gBad || (rawTotG !== null && rawTotG !== 0)) {
+    showToast('打ち始めGを 0G に設定しました（総回転数の入力値を確認してください）');
+  } else {
+    showToast('打ち始めGを 0G に設定しました（総回転数を入力すると自力Gへ反映できます）');
+  }
 }
 
 function getStartGamesDiffInfo() {
@@ -6661,7 +6674,7 @@ function renderStatusShareCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v2.29.1 ｜ ベイズ推定による設定期待度', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v2.29.2 ｜ ベイズ推定による設定期待度', 38, H - 28);
 }
 
 function openShareStatusModal() {

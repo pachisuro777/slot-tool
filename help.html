@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>使い方ガイド＆更新履歴 v2.29.1</title>
+<title>使い方ガイド＆更新履歴 v2.29.2</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -122,7 +122,7 @@ body { line-height: 1.6; }
   <div class="header-top">
     <div class="title-wrap">
       <h1>使い方ガイド＆履歴</h1>
-      <span class="ver-badge">v2.29.1</span>
+      <span class="ver-badge">v2.29.2</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -320,7 +320,7 @@ body { line-height: 1.6; }
               <li><strong>要素別 寄与度分解・確信度＆配分モデル依存度（詳細モード）:</strong> 追加の入力なしで、BIG・REG・ブドウ・初当り等の各要素が高設定／低設定のどちらへ寄与しているかをバー表示し（BIG先行の騙し台警告付き）、期待割の事後ブレ幅・低設定残存率・通常日/特定日の配分依存度を可視化します。</li>
               <li><strong>2,000G未満の序盤分析（機種タイプ別最適化）:</strong> Aタイプでは500G〜1,999Gで高設定でも現在の数値以下に落ち込む確率による早期撤退候補判定（シンプル／詳細両対応）、1,000G・1,500G撤退ライン先回り表示（低設定回避率・誤捨て率のトレードオフ併記）、ジャグラー専用の小役/ボーナス分離評価を提供します。AT機は統計的特性を踏まえ残り検証コスト目安のみ表示します。</li>
               <li><strong>片手小役カウンター（画面消灯防止・BIG/REG・内訳REG連動対応）:</strong> 稼働中のタップ入力に加え、「画面消灯防止」ON/OFF切替ボタン（対応端末で自動表示）でスリープを防げます。画面を閉じると自動解除されるためバッテリー消費を抑えます（詳細モード）。</li>
-              <li><strong>打ち始めG数メモ＆朝一0G同期ボタン:</strong> 詳細枠および片手小役カウンター内の双方から打ち始めG数を入力・同期でき、途中稼働の差分を1タップで自力G数へ反映できます。朝一稼働時は「朝一0G同期」ボタンで総回転数を自力G数へ同期できます（自動上書きなし）。</li>
+              <li><strong>打ち始めG数メモ＆朝一0G同期ボタン:</strong> 詳細枠および片手小役カウンター内の双方から打ち始めG数を入力・同期でき、途中稼働の差分を1タップで自力G数へ反映できます。朝一0Gからの稼働時は「朝一0G」ボタンを着席時（総回転0G・未入力）に押すと打ち始めGを0Gに設定し、総回転数入力後に押すと自力G数へ即時同期します（自動上書きなし）。</li>
               <li><strong>ツール間データ送信＆換金ギャップ考慮（残り稼働予定連動）:</strong> 判定結果下部の「収支ログへ →」および「狙い台予測へ →」ボタンから他ツールへ数値を引き継げます。換金ギャップは20スロ・5スロ各種および任意レート（カスタム・小数対応）、残り稼働予定（1,000G〜5,000G）、想定現金投資額（標準／5千〜3万円／任意入力）を切り替えられ、実質ボーダー・見切りG数・ひとこと判定・複数台比較表・AT天井試算へ連動反映されます（詳細モード）。</li>
             </ul>
           </li>
@@ -439,6 +439,16 @@ body { line-height: 1.6; }
   <section id="panel-changelog" class="panel">
     <div class="card">
       <h2>バージョン履歴（主な変更点）</h2>
+
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag tool-est">実戦判別 微修正 v2.29.2</span>
+          <span class="ver-tag">全画面/PWA/ガイド v2.29.2</span>
+        </div>
+        <ul class="ver-list">
+          <li><strong>[実戦判別 v2.29.2・朝一0Gボタンの着席時対応]</strong> 詳細枠および片手小役カウンター内の「朝一0G」ボタンについて、着席直後（総回転数が未入力・0Gの状態）に押しても警告で止めず「打ち始めG数メモ」へ <code>0</code> を設定できるよう改善しました。後から総回転数を入力すると差分反映ボタンが自動表示され、総回転数入力済みの状態で押した場合は従来どおり打ち始めG＝0・自力G＝総回転数へ一括同期します。</li>
+        </ul>
+      </div>
 
       <div class="ver-group">
         <div class="ver-head">
@@ -1263,7 +1273,7 @@ body { line-height: 1.6; }
 </div>
 
 <footer>
-  <div>使い方ガイド＆更新履歴 v2.29.1</div>
+  <div>使い方ガイド＆更新履歴 v2.29.2</div>
   <div>パチスロ分析ツール群（データはすべて端末内に自動保存）</div>
 </footer>
 
