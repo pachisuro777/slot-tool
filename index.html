@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>狙い台予測分析ツール v2.28.3</title>
+<title>狙い台予測分析ツール v2.29.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -560,6 +560,7 @@ button, .file-btn {
 <script src="machine-info.js"></script>
 <script src="share-merge.js"></script>
 <script src="data-fix.js"></script>
+<script src="workflow-helper.js"></script>
 </head>
 <body>
 
@@ -567,7 +568,7 @@ button, .file-btn {
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析</h1>
-      <span class="ver-badge">v2.28.3</span>
+      <span class="ver-badge">v2.29.0</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -1077,14 +1078,17 @@ button, .file-btn {
     <div id="predictVerdictBox" class="verdict-box" style="display:none;"></div>
 
     <div class="card">
-      <h2><span>狙い台ランキング（スコア順）<button type="button" class="q-btn" onclick="openGlossary('score')">?</button></span></h2>
+      <h2>
+        <span>狙い台ランキング（スコア順）<button type="button" class="q-btn" onclick="openGlossary('score')">?</button></span>
+        <button type="button" class="small primary-soft wf-board-trigger" id="morningBoardTriggerBtn" onclick="openMorningBoardFromPredict()">入場ボード</button>
+      </h2>
       <div id="predictList"></div>
     </div>
   </section>
 </div>
 
 <footer>
-  <div>狙い台予測分析ツール v2.28.3</div>
+  <div>狙い台予測分析ツール v2.29.0</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1545,6 +1549,7 @@ button, .file-btn {
         </div>
       </div>
     </div>
+    <div id="bulkDailyChecklist" style="display:none;"></div>
     <div class="ai-bridge-box">
       <div class="ai-bridge-head">
         <span>外部AI読取ブリッジ（スクショ→AI→貼付）</span>
@@ -1576,7 +1581,8 @@ button, .file-btn {
     </div>
     <div id="bulkPreviewArea" style="margin-top:8px;"></div>
     <div class="btn-row">
-      <button type="button" class="primary" id="bulkCommitBtn" onclick="commitBulkRecords()" disabled>チェックした台を確定登録</button>
+      <button type="button" class="success" id="bulkCommitNextBtn" style="display:none;" onclick="commitBulkRecords(true)" disabled>登録して次へ</button>
+      <button type="button" class="primary" id="bulkCommitBtn" onclick="commitBulkRecords(false)" disabled>チェックした台を確定登録</button>
     </div>
     <details class="bulk-opt-fold" id="bulkOptFold">
       <summary>
@@ -3248,6 +3254,7 @@ function deleteCurrentStore() {
   state.stores = state.stores.filter(s => s.id !== st.id);
   state.records = state.records.filter(r => r.storeId !== st.id);
   delete state.specialRules[st.id];
+  if (window.SlotWorkflowHelper && typeof window.SlotWorkflowHelper.purgeStore === 'function') window.SlotWorkflowHelper.purgeStore(st.id);
   if (state.storeStartDateByStoreId) delete state.storeStartDateByStoreId[st.id];
   ['islands', 'bulkFormatByKey', 'bulkCustomColsByKey', 'manualOrderByKey', 'relocationDateByKey'].forEach(prop => {
     if (!state[prop]) return;
@@ -4909,6 +4916,9 @@ function syncBulkDateBar() {
       meta.innerHTML = `<span>(${wd}・${escapeHtml(dtLbl)})</span>${todayBadge}${exBadge}`;
     }
   }
+  if (window.SlotWorkflowHelper && typeof window.SlotWorkflowHelper.renderBulkChecklist === 'function') {
+    window.SlotWorkflowHelper.renderBulkChecklist();
+  }
   updateBulkCommitButtonState();
 }
 
@@ -5267,6 +5277,9 @@ function updateBulkCommitButtonState() {
   } else {
     btn.textContent = 'チェックした台を確定登録';
   }
+  if (window.SlotWorkflowHelper && typeof window.SlotWorkflowHelper.syncBulkCommitNextButton === 'function') {
+    window.SlotWorkflowHelper.syncBulkCommitNextButton(btn.disabled, targets.length);
+  }
 }
 
 function renderBulkPreviewTable() {
@@ -5314,7 +5327,7 @@ function previewBulkText() {
   renderBulkPreviewTable();
 }
 
-function commitBulkRecords() {
+function commitBulkRecords(continueNext = false) {
   const targets = bulkParsedRows.filter(r => r.checked);
   if (targets.length === 0 || targets.some(r => !!r.err)) return;
   const sid = getCurrentStoreId();
@@ -5359,7 +5372,29 @@ function commitBulkRecords() {
     }
   });
 
+  const prevMach = getCurrentMachine();
+  const prevRuleType = prevMach ? prevMach.ruleType : 'comb';
   saveState(true);
+  if (continueNext && window.SlotWorkflowHelper && typeof window.SlotWorkflowHelper.getNextUnregisteredMachine === 'function') {
+    const nextUnreg = window.SlotWorkflowHelper.getNextUnregisteredMachine(getCurrentMachineId());
+    if (nextUnreg) {
+      document.getElementById('bulkTextarea').value = '';
+      bulkParsedRows = [];
+      document.getElementById('bulkPreviewArea').innerHTML = '';
+      state.lastMachineId = nextUnreg.id;
+      onStoreOrMachineChange(true);
+      syncBulkAfterMachineChange(prevRuleType);
+      const modalBox = document.querySelector('#bulkModal .modal');
+      if (modalBox) modalBox.scrollTop = 0;
+      showToast(`${date} に ${targets.length}台登録 → 次の未登録「${nextUnreg.name}」へ切替ました`);
+      return;
+    }
+    closeBulkModal();
+    updateMachineTriggerUI();
+    refreshAllViews();
+    showToast(`${date} に ${targets.length}台登録（直近30日の対象機種すべて完了）`);
+    return;
+  }
   closeBulkModal();
   updateMachineTriggerUI();
   refreshAllViews();
@@ -6428,9 +6463,13 @@ function renderPredictTab() {
   const verdictEl = document.getElementById('predictVerdictBox');
   const listEl = document.getElementById('predictList');
 
+  if (window.SlotWorkflowHelper && typeof window.SlotWorkflowHelper.updateBoardTriggerButton === 'function') {
+    window.SlotWorkflowHelper.updateBoardTriggerButton();
+  }
   const recs = getFilteredRecords(sid, mid, false);
   updatePredDecayFoldUI(recs);
   if (recs.length === 0) {
+    window._lastPredictRanked = [];
     alertEl.innerHTML = '<div class="alert info">予測に必要なデータが不足しています。「1. データ入力」から過去の稼働データを登録してください。</div>';
     verdictEl.style.display = 'none';
     listEl.innerHTML = '';
@@ -6652,7 +6691,10 @@ function renderPredictTab() {
     verdictEl.style.display = 'none';
   }
 
-  listEl.innerHTML = ranked.map((it, idx) => `
+  window._lastPredictRanked = ranked;
+  listEl.innerHTML = ranked.map((it, idx) => {
+    const pinned = !!(window.SlotWorkflowHelper && window.SlotWorkflowHelper.isPinned(sid, mid, it.unit));
+    return `
     <div class="rank-card ${idx === 0 ? 'top1' : ''}">
       <div class="rank-left">
         <div class="rank-title">
@@ -6665,11 +6707,40 @@ function renderPredictTab() {
       </div>
       <div class="rank-right">
         <div class="rank-score">${it.score}<span style="font-size:11px;font-weight:600;color:var(--muted);">pt</span></div>
+        <button type="button" class="small wf-pin-btn ${pinned ? 'pinned' : ''}" onclick="toggleMorningBoardPinByIdx(${idx})">${pinned ? '候補済 ✓' : '候補+'}</button>
         <button type="button" class="small" onclick="openUnitHistoryModal(${it.unit})">履歴</button>
         <button type="button" class="small primary-soft" onclick="goToEstimator(${it.unit})">判別へ →</button>
       </div>
     </div>
-  `).join('');
+  `;
+  }).join('');
+}
+
+function toggleMorningBoardPinByIdx(idx) {
+  if (!window.SlotWorkflowHelper || typeof window.SlotWorkflowHelper.togglePinFromPredict !== 'function') {
+    alert('workflow-helper.js が読み込まれていません。同じフォルダに配置してください。');
+    return;
+  }
+  const it = window._lastPredictRanked && window._lastPredictRanked[idx];
+  const m = getCurrentMachine();
+  if (!it || !m) return;
+  window.SlotWorkflowHelper.togglePinFromPredict({
+    machineId: m.id,
+    machineName: m.name,
+    unit: it.unit,
+    score: it.score,
+    pos: it.pos,
+    reason: (it.reasons || []).slice(0, 2).join(' ／ ')
+  });
+  renderPredictTab();
+}
+
+function openMorningBoardFromPredict() {
+  if (!window.SlotWorkflowHelper || typeof window.SlotWorkflowHelper.openMorningBoard !== 'function') {
+    alert('workflow-helper.js が読み込まれていません。同じフォルダに配置してください。');
+    return;
+  }
+  window.SlotWorkflowHelper.openMorningBoard();
 }
 
 function getActiveDecayInfo(recs) {
@@ -7224,7 +7295,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.28.3',
+    version: '2.29.0',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
@@ -7687,10 +7758,46 @@ if (window.SlotDataFix && typeof window.SlotDataFix.init === 'function') {
   });
 }
 
+
+if (window.SlotWorkflowHelper && typeof window.SlotWorkflowHelper.init === 'function') {
+  window.SlotWorkflowHelper.init({
+    isTestEnv: IS_TEST_ENV,
+    getState: () => state,
+    getCurrentStoreId,
+    getCurrentStore,
+    getCurrentMachineId,
+    getInputDate: () => document.getElementById('inDate')?.value || todayStr(),
+    getPredDate: () => document.getElementById('predDate')?.value || todayStr(),
+    isFavMachine,
+    todayStr,
+    addDays,
+    showToast,
+    clearBulkDraft: () => {
+      bulkParsedRows = [];
+      const pa = document.getElementById('bulkPreviewArea');
+      if (pa) pa.innerHTML = '';
+    },
+    switchBulkMachine: (targetMid) => {
+      if (!targetMid || targetMid === state.lastMachineId) return;
+      const prevM = getCurrentMachine();
+      const prevRuleType = prevM ? prevM.ruleType : 'comb';
+      state.lastMachineId = targetMid;
+      onStoreOrMachineChange(true);
+      if (document.getElementById('bulkModal')?.classList.contains('open')) {
+        syncBulkAfterMachineChange(prevRuleType);
+      }
+    },
+    onBoardChanged: () => {
+      if (currentTab === 'predict') renderPredictTab();
+    }
+  });
+}
+
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   const order = [
     ['machinePickerModal', closeMachinePicker],
+    ['morningBoardModal', () => { if (window.SlotWorkflowHelper) window.SlotWorkflowHelper.closeMorningBoard(); }],
     ['moveDayModal', closeMoveDayModal],
     ['glossaryModal', closeGlossary],
     ['storeManageModal', closeStoreManageModal],

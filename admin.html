@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>管理者チューニング＆診断 v2.28.3</title>
+<title>管理者チューニング＆診断 v2.29.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -127,7 +127,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>管理者モード</h1>
-      <span class="ver-badge">ADMIN v2.28.3</span>
+      <span class="ver-badge">ADMIN v2.29.0</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -255,7 +255,7 @@
 </div>
 
 <footer>
-  管理者チューニング＆診断ツール v2.28.3 ｜ テスト適用値はこの端末内のみに保存されます
+  管理者チューニング＆診断ツール v2.29.0 ｜ テスト適用値はこの端末内のみに保存されます
 </footer>
 
 <div id="toast" class="toast"></div>
@@ -273,6 +273,7 @@ const UI_MODE_KEY = PREFIX + 'neraidai_ui_mode_v1';
 const EST_FOLDS_KEY = PREFIX + 'neraidai_est_folds_v1';
 const LOG_FOLDS_KEY = PREFIX + 'neraidai_log_folds_v1';
 const STICKY_TABS_KEY = PREFIX + 'neraidai_sticky_tabs_v1';
+const MORNING_BOARD_KEY = PREFIX + 'neraidai_morning_board_v1';
 
 function escapeHtml(str) { return window.SlotAppCore.escapeHtml(str); }
 
@@ -490,6 +491,7 @@ function runReadOnlyDiagnostics() {
     { key: EST_FOLDS_KEY, label: '実戦判別 折りたたみ開閉記憶' },
     { key: LOG_FOLDS_KEY, label: '収支ログ 折りたたみ開閉記憶' },
     { key: STICKY_TABS_KEY, label: '1〜4タブ固定設定（予測・収支共通）' },
+    { key: MORNING_BOARD_KEY, label: '朝一 抽選・入場ボード（店舗別）' },
     { key: overrideKey, label: '管理者オーバーライド' }
   ];
 
@@ -514,6 +516,11 @@ function runReadOnlyDiagnostics() {
       else if (kd.key === CUSTOM_KEY && p) cntTxt = `${Object.keys(p).length}機種`;
       else if (kd.key === FAV_KEY && Array.isArray(p)) cntTxt = `${p.length}機種`;
       else if (kd.key === EST_KEY && p) cntTxt = Array.isArray(p.workTabs) ? `${p.workTabs.length}台保持中` : `${Object.keys(p.slotsByMachine || {}).length}機種分`;
+      else if (kd.key === MORNING_BOARD_KEY && p && p.byStore) {
+        const stKeys = Object.keys(p.byStore);
+        const totItems = stKeys.reduce((s, k) => s + ((p.byStore[k] && Array.isArray(p.byStore[k].items)) ? p.byStore[k].items.length : 0), 0);
+        cntTxt = `${stKeys.length}店 / ${totItems}台`;
+      }
       else cntTxt = 'あり';
     }
     return `<tr>
