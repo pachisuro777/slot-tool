@@ -350,24 +350,40 @@ button, .file-btn {
   .rank-title { grid-area: title; font-size: 14px; font-weight: 800; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; min-width: 0; }
   .rank-reasons { grid-area: reasons; font-size: 11px; color: var(--muted); margin-top: 3px; line-height: 1.45; min-width: 0; }
   .rank-reasons:empty { display: none; }
-  .rank-score { grid-area: score; font-size: 18px; font-weight: 900; color: var(--accent); min-width: 48px; text-align: right; white-space: nowrap; }
-  .rank-actions { grid-area: actions; display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; }
+  .rank-score {
+    grid-area: score;
+    font-size: 22px; font-weight: 900; line-height: 1.05;
+    color: var(--accent);
+    min-width: 68px; padding: 6px 9px; text-align: center; white-space: nowrap;
+    background: rgba(56, 189, 248, 0.10);
+    border: 1px solid rgba(56, 189, 248, 0.32);
+    border-radius: 8px;
+    font-variant-numeric: tabular-nums;
+    align-self: center;
+  }
+  .rank-card.top1 .rank-score {
+    color: #4ade80;
+    background: rgba(16, 185, 129, 0.14);
+    border-color: rgba(16, 185, 129, 0.45);
+  }
+  .rank-score .pt-unit { font-size: 11px; font-weight: 700; color: var(--muted); margin-left: 1px; }
+  .rank-actions { grid-area: actions; display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
   @media (max-width: 519px) {
     .rank-card {
       grid-template-columns: minmax(0, 1fr) auto;
       grid-template-areas:
         "title   score"
-        "reasons reasons"
+        "reasons score"
         "actions actions";
-      column-gap: 8px;
+      column-gap: 10px;
       row-gap: 4px;
     }
     .rank-reasons { margin-top: 0; }
-    .rank-score { font-size: 17px; min-width: 44px; align-self: start; }
+    .rank-score { font-size: 22px; min-width: 66px; padding: 6px 8px; align-self: center; }
     .rank-actions {
       justify-content: flex-end;
-      padding-top: 6px;
-      margin-top: 2px;
+      padding-top: 7px;
+      margin-top: 3px;
       border-top: 1px dashed rgba(46, 61, 86, 0.75);
       flex-wrap: wrap;
     }
@@ -6729,7 +6745,7 @@ function renderPredictTab() {
         <span style="font-size:11px;color:var(--muted);font-weight:500;">(${it.n}日分)</span>
       </div>
       <div class="rank-reasons">${it.reasons.join(' ／ ')}</div>
-      <div class="rank-score">${it.score}<span style="font-size:11px;font-weight:600;color:var(--muted);">pt</span></div>
+      <div class="rank-score">${it.score}<span class="pt-unit">pt</span></div>
       <div class="rank-actions">
         <button type="button" class="small wf-pin-btn ${pinned ? 'pinned' : ''}" onclick="toggleMorningBoardPinByIdx(${idx})">${pinned ? '候補✓' : '候補+'}</button>
         <button type="button" class="small" onclick="openUnitHistoryModal(${it.unit})">履歴</button>
