@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>管理者チューニング＆診断 v2.28.1</title>
+<title>管理者チューニング＆診断 v2.28.2</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -208,6 +208,7 @@
     }
   }
 </style>
+<script src="app-core.js"></script>
 <script src="machines-data.js"></script>
 <script src="tuning-config.js"></script>
 </head>
@@ -217,7 +218,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>管理者モード</h1>
-      <span class="ver-badge">ADMIN v2.28.1</span>
+      <span class="ver-badge">ADMIN v2.28.2</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -345,7 +346,7 @@
 </div>
 
 <footer>
-  管理者チューニング＆診断ツール v2.28.1 ｜ テスト適用値はこの端末内のみに保存されます
+  管理者チューニング＆診断ツール v2.28.2 ｜ テスト適用値はこの端末内のみに保存されます
 </footer>
 
 <div id="toast" class="toast"></div>
@@ -364,43 +365,13 @@ const EST_FOLDS_KEY = PREFIX + 'neraidai_est_folds_v1';
 const LOG_FOLDS_KEY = PREFIX + 'neraidai_log_folds_v1';
 const STICKY_TABS_KEY = PREFIX + 'neraidai_sticky_tabs_v1';
 
-function escapeHtml(str) {
-  const a = '&';
-  return String(str === null || str === undefined ? '' : str).replace(/[&<>"']/g, s => ({
-    '&': a + 'amp;', '<': a + 'lt;', '>': a + 'gt;', '"': a + 'quot;', "'": a + '#39;'
-  }[s]));
-}
+function escapeHtml(str) { return window.SlotAppCore.escapeHtml(str); }
 
-function normStr(s) {
-  if (window.SlotMachinesData && window.SlotMachinesData.normalizeSearchText) {
-    return window.SlotMachinesData.normalizeSearchText(s);
-  }
-  return String(s || '')
-    .replace(/[０-９Ａ-Ｚａ-ｚ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
-    .replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60))
-    .replace(/Ⅵ/g, '6').replace(/Ⅴ/g, '5').replace(/Ⅳ/g, '4').replace(/Ⅲ/g, '3').replace(/Ⅱ/g, '2').replace(/Ⅰ/g, '1')
-    .replace(/[\s （）()・\-_]/g, '')
-    .toLowerCase();
-}
+function normStr(s) { return window.SlotAppCore.normStr(s); }
 
-function showToast(msg) {
-  const el = document.getElementById('toast');
-  el.textContent = msg;
-  el.classList.add('show');
-  setTimeout(() => el.classList.remove('show'), 2400);
-}
+function showToast(msg) { window.SlotAppCore.showToast(msg, 2400); }
 
-function applyTestEnvUI() {
-  if (!IS_TEST_ENV) return;
-  document.title = '[TEST] ' + document.title;
-  const wrap = document.querySelector('.title-wrap');
-  if (wrap && !wrap.querySelector('.test-badge')) {
-    const badge = document.createElement('span');
-    badge.className = 'test-badge';
-    badge.textContent = 'TEST';
-    wrap.appendChild(badge);
-  }
-}
+function applyTestEnvUI() { window.SlotAppCore.applyTestEnvUI(IS_TEST_ENV); }
 
 function getAuthKey() {
   return window.SlotTuningConfig
@@ -589,56 +560,9 @@ function byteSizeOf(str) {
   return str ? new Blob([str]).size : 0;
 }
 
-function isValidDateStr(s) {
-  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
-  const [y, m, d] = s.split('-').map(Number);
-  if (y < 2000 || y > 2099 || m < 1 || m > 12 || d < 1 || d > 31) return false;
-  const dt = new Date(y, m - 1, d);
-  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
-}
+function isValidDateStr(s) { return window.SlotAppCore.isValidDateStr(s); }
 
-function isValidCustomSpecDiag(item) {
-  if (!item || typeof item !== 'object') return false;
-  if (typeof item.name !== 'string' || !item.name.trim() || item.name.trim().length > 60) return false;
-  if (!['custom_a', 'at_simple'].includes(item.mode)) return false;
-  if (!Array.isArray(item.settings) || !Array.isArray(item.payout)) return false;
-  const n = item.settings.length;
-  if (n < 2 || n > 6 || item.payout.length !== n) return false;
-  if (item.settings.some(s => !Number.isInteger(Number(s)) || Number(s) < 1 || Number(s) > 6)) return false;
-  if (item.payout.some(p => !isFinite(Number(p)) || Number(p) < 50 || Number(p) > 200)) return false;
-  if (!item.priors || typeof item.priors !== 'object') return false;
-  for (const pk of ['strict', 'event', 'flat']) {
-    const arr = item.priors[pk];
-    if (!Array.isArray(arr) || arr.length !== n || arr.some(v => !isFinite(Number(v)) || Number(v) <= 0)) return false;
-  }
-  if (!Array.isArray(item.primary) || item.primary.length < 2) return false;
-  for (const f of item.primary) {
-    if (f && f.denom) {
-      if (!Array.isArray(f.denom) || f.denom.length !== n) return false;
-      if (f.denom.some(d => !isFinite(Number(d)) || Number(d) < 10 || Number(d) > 100000)) return false;
-    }
-  }
-  if (item.mode === 'custom_a') {
-    const bf = item.primary.find(f => f && f.id === 'big' && Array.isArray(f.denom));
-    const rf = item.primary.find(f => f && f.id === 'reg' && Array.isArray(f.denom));
-    if (!bf || !rf) return false;
-    for (let i = 0; i < n; i++) {
-      if ((1 / Number(bf.denom[i]) + 1 / Number(rf.denom[i])) >= 0.99) return false;
-    }
-  }
-  for (const f of (item.details || [])) {
-    if (f && f.denom) {
-      if (!Array.isArray(f.denom) || f.denom.length !== n) return false;
-      if (f.denom.some(d => !isFinite(Number(d)) || Number(d) < 1.01 || Number(d) > 100000)) return false;
-    }
-  }
-  if (item.atSpec !== undefined && item.atSpec !== null) {
-    if (typeof item.atSpec !== 'object') return false;
-    const c = Number(item.atSpec.ceiling), h = Number(item.atSpec.coinHold);
-    if (!isFinite(c) || c < 50 || c > 5000 || !isFinite(h) || h < 15 || h > 80) return false;
-  }
-  return true;
-}
+function isValidCustomSpecDiag(item) { return window.SlotAppCore.isValidCustomMachineSpec(item); }
 
 function runReadOnlyDiagnostics() {
   const overrideKey = window.SlotTuningConfig
@@ -891,69 +815,19 @@ function enterAdminMain() {
   renderCacheList();
 }
 
+if (!window.SlotAppCore) {
+  alert('app-core.js が読み込まれていません。同じフォルダに配置してください。');
+}
 applyTestEnvUI();
 if (isAuthed()) {
   enterAdminMain();
 }
-function updateOfflineBadgeUI() {
-  const isOffline = (typeof navigator !== 'undefined' && navigator.onLine === false);
-  const badge = document.getElementById('offlineBadge');
-  if (badge) badge.classList.toggle('show', isOffline);
-}
-window.addEventListener('online', () => {
-  updateOfflineBadgeUI();
-  showToast('オンラインに復帰しました');
+window.SlotAppCore.initOfflineAndPwa({
+  isTestEnv: IS_TEST_ENV,
+  reloadBtnClass: 'small primary',
+  offlineToastMsg: 'オフライン状態です',
+  onToast: showToast
 });
-window.addEventListener('offline', () => {
-  updateOfflineBadgeUI();
-  showToast('オフライン状態です');
-});
-updateOfflineBadgeUI();
-
-let pwaWaitingWorker = null;
-function showPwaUpdateBanner(waitingWorker) {
-  if (waitingWorker) pwaWaitingWorker = waitingWorker;
-  const el = document.getElementById('pwaUpdateBanner');
-  if (!el || el.dataset.shown === '1') return;
-  el.dataset.shown = '1';
-  el.innerHTML = `<div class="alert info alert-dismissible">
-    <div class="alert-body" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-      <span><strong>最新版が利用可能です:</strong> 再読み込みすると最新バージョンへ切り替わります（保存データは消えません）。</span>
-      <button type="button" class="small primary" onclick="applyPwaUpdateReload()">今すぐ再読み込み</button>
-    </div>
-    <button type="button" class="alert-close" title="閉じる" onclick="dismissPwaUpdateBanner()">×</button>
-  </div>`;
-}
-function dismissPwaUpdateBanner() {
-  const el = document.getElementById('pwaUpdateBanner');
-  if (el) el.innerHTML = '';
-}
-function applyPwaUpdateReload() {
-  if (pwaWaitingWorker) {
-    try { pwaWaitingWorker.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {}
-  }
-  window.location.reload();
-}
-if ('serviceWorker' in navigator && !IS_TEST_ENV) {
-  window.addEventListener('load', () => {
-    const hadController = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (hadController) showPwaUpdateBanner(null);
-    });
-    navigator.serviceWorker.register('./sw.js').then((reg) => {
-      if (reg.waiting && hadController) showPwaUpdateBanner(reg.waiting);
-      reg.addEventListener('updatefound', () => {
-        const nw = reg.installing;
-        if (!nw) return;
-        nw.addEventListener('statechange', () => {
-          if (nw.state === 'installed' && navigator.serviceWorker.controller) {
-            showPwaUpdateBanner(reg.waiting || nw);
-          }
-        });
-      });
-    }).catch((e) => console.warn('SW register failed:', e));
-  });
-}
 </script>
 </body>
 </html>

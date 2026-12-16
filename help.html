@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>使い方ガイド＆更新履歴 v2.28.1</title>
+<title>使い方ガイド＆更新履歴 v2.28.2</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -211,6 +211,7 @@
     }
   }
 </style>
+<script src="app-core.js"></script>
 </head>
 <body>
 
@@ -218,7 +219,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>使い方ガイド＆履歴</h1>
-      <span class="ver-badge">v2.28.1</span>
+      <span class="ver-badge">v2.28.2</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -535,6 +536,17 @@
   <section id="panel-changelog" class="panel">
     <div class="card">
       <h2>バージョン履歴（主な変更点）</h2>
+
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag">次期v3準備・共通基盤整理 v2.28.2</span>
+          <span class="ver-tag">全画面/管理/PWA/ガイド v2.28.2</span>
+        </div>
+        <ul class="ver-list">
+          <li><strong>[全画面共通 v2.28.2・共通コア基盤の分離集約（画面・データ構造変更なし）]</strong> 次期v3に向けた土台整備（Step 1）として、全画面に重複していた文字正規化・HTMLエスケープ・日付/ID検証・カスタム機種スペック検証・一括バックアップ形式判定・フォームエラー制御・端末容量計測・1〜4タブ固定・オフライン検知およびPWA更新通知の共通処理を独立した共通コアモジュールへ1本化しました。既存データの保存形式や画面上の操作感はそのまま維持し、今後の機能追加時の修正漏れや仕様ズレを構造的に防ぎます。</li>
+          <li><strong>[PWA v2.28.2・キャッシュ世代更新]</strong> 新設した共通コアモジュールをオフライン事前キャッシュへ登録し、キャッシュ世代を v2.28.2 へ更新しました。</li>
+        </ul>
+      </div>
 
       <div class="ver-group">
         <div class="ver-head">
@@ -1315,24 +1327,14 @@
 </div>
 
 <footer>
-  <div>使い方ガイド＆更新履歴 v2.28.1</div>
+  <div>使い方ガイド＆更新履歴 v2.28.2</div>
   <div>パチスロ分析ツール群（データはすべて端末内に自動保存）</div>
 </footer>
 
 <script>
 const IS_TEST_ENV = /\/test(\/|$)/i.test(window.location.pathname);
 
-function applyTestEnvUI() {
-  if (!IS_TEST_ENV) return;
-  document.title = '[TEST] ' + document.title;
-  const wrap = document.querySelector('.title-wrap');
-  if (wrap && !wrap.querySelector('.test-badge')) {
-    const badge = document.createElement('span');
-    badge.className = 'test-badge';
-    badge.textContent = 'TEST';
-    wrap.appendChild(badge);
-  }
-}
+function applyTestEnvUI() { if (window.SlotAppCore) window.SlotAppCore.applyTestEnvUI(IS_TEST_ENV); }
 
 function switchTab(tabId) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
@@ -1411,65 +1413,10 @@ initExclusiveAccordion();
 openHashSection();
 window.addEventListener('hashchange', openHashSection);
 
-function updateOfflineBadgeUI() {
-  const isOffline = (typeof navigator !== 'undefined' && navigator.onLine === false);
-  const badge = document.getElementById('offlineBadge');
-  if (badge) badge.classList.toggle('show', isOffline);
-  if (typeof onOfflineStateChanged === 'function') onOfflineStateChanged(isOffline);
-}
-window.addEventListener('online', () => {
-  updateOfflineBadgeUI();
-  if (typeof showToast === 'function') showToast('オンラインに復帰しました');
-});
-window.addEventListener('offline', () => {
-  updateOfflineBadgeUI();
-  if (typeof showToast === 'function') showToast('オフライン状態です（保存済み機能は継続利用できます）');
-});
-updateOfflineBadgeUI();
-
-let pwaWaitingWorker = null;
-function showPwaUpdateBanner(waitingWorker) {
-  if (waitingWorker) pwaWaitingWorker = waitingWorker;
-  const el = document.getElementById('pwaUpdateBanner');
-  if (!el || el.dataset.shown === '1') return;
-  el.dataset.shown = '1';
-  el.innerHTML = `<div class="alert info alert-dismissible">
-    <div class="alert-body" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-      <span><strong>最新版が利用可能です:</strong> 再読み込みすると最新バージョンへ切り替わります（保存データは消えません）。</span>
-      <button type="button" class="small primary" onclick="applyPwaUpdateReload()">今すぐ再読み込み</button>
-    </div>
-    <button type="button" class="alert-close" title="閉じる" onclick="dismissPwaUpdateBanner()">×</button>
-  </div>`;
-}
-function dismissPwaUpdateBanner() {
-  const el = document.getElementById('pwaUpdateBanner');
-  if (el) el.innerHTML = '';
-}
-function applyPwaUpdateReload() {
-  if (pwaWaitingWorker) {
-    try { pwaWaitingWorker.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {}
-  }
-  window.location.reload();
-}
-
-if ('serviceWorker' in navigator && !IS_TEST_ENV) {
-  window.addEventListener('load', () => {
-    const hadController = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (hadController) showPwaUpdateBanner(null);
-    });
-    navigator.serviceWorker.register('./sw.js').then((reg) => {
-      if (reg.waiting && hadController) showPwaUpdateBanner(reg.waiting);
-      reg.addEventListener('updatefound', () => {
-        const nw = reg.installing;
-        if (!nw) return;
-        nw.addEventListener('statechange', () => {
-          if (nw.state === 'installed' && navigator.serviceWorker.controller) {
-            showPwaUpdateBanner(reg.waiting || nw);
-          }
-        });
-      });
-    }).catch((e) => console.warn('SW register failed:', e));
+if (window.SlotAppCore) {
+  window.SlotAppCore.initOfflineAndPwa({
+    isTestEnv: IS_TEST_ENV,
+    reloadBtnClass: 'small primary'
   });
 }
 </script>

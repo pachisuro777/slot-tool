@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>実戦設定分析ツール v2.28.1</title>
+<title>実戦設定分析ツール v2.28.2</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -1010,6 +1010,7 @@
     }
   }
 </style>
+<script src="app-core.js"></script>
 <script src="machines-data.js"></script>
 <script src="tuning-config.js"></script>
 <script src="ocr-engine.js"></script>
@@ -1023,7 +1024,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>実戦設定分析</h1>
-      <span class="ver-badge">v2.28.1</span>
+      <span class="ver-badge">v2.28.2</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -1419,7 +1420,7 @@
 </div>
 
 <footer>
-  <div>実戦設定分析ツール v2.28.1</div>
+  <div>実戦設定分析ツール v2.28.2</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -2057,42 +2058,13 @@ function openMachineInfoModal() {
   window.open(url, '_blank', 'noopener,noreferrer');
 }
 
-function todayStr() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
+function todayStr() { return window.SlotAppCore.todayStr(); }
 
-function readLocalJsonSafe(key) {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : null;
-  } catch (e) {
-    return null;
-  }
-}
+function readLocalJsonSafe(key) { return window.SlotAppCore.readLocalJsonSafe(key); }
 
-function escapeHtml(str) {
-  const a = '&';
-  return String(str).replace(/[&<>"']/g, s => ({
-    '&': a + 'amp;',
-    '<': a + 'lt;',
-    '>': a + 'gt;',
-    '"': a + 'quot;',
-    "'": a + '#39;'
-  }[s]));
-}
+function escapeHtml(str) { return window.SlotAppCore.escapeHtml(str); }
 
-function normMachineName(s) {
-  if (window.SlotMachinesData && window.SlotMachinesData.normalizeSearchText) {
-    return window.SlotMachinesData.normalizeSearchText(s);
-  }
-  return String(s || '')
-    .replace(/[０-９Ａ-Ｚａ-ｚ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
-    .replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60))
-    .replace(/Ⅵ/g, '6').replace(/Ⅴ/g, '5').replace(/Ⅳ/g, '4').replace(/Ⅲ/g, '3').replace(/Ⅱ/g, '2').replace(/Ⅰ/g, '1')
-    .replace(/[\s （）()・\-_]/g, '')
-    .toLowerCase();
-}
+function normMachineName(s) { return window.SlotAppCore.normStr(s); }
 
 function loadFavMachines() {
   const arr = readLocalJsonSafe(FAV_MACHINES_KEY);
@@ -2345,17 +2317,7 @@ function syncGlobalsFromActiveTab() {
   document.querySelectorAll('.preset-btn[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === currentPreset));
 }
 
-function applyTestEnvUI() {
-  if (!IS_TEST_ENV) return;
-  document.title = '[TEST] ' + document.title;
-  const wrap = document.querySelector('.title-wrap');
-  if (wrap && !wrap.querySelector('.test-badge')) {
-    const badge = document.createElement('span');
-    badge.className = 'test-badge';
-    badge.textContent = 'TEST';
-    wrap.appendChild(badge);
-  }
-}
+function applyTestEnvUI() { window.SlotAppCore.applyTestEnvUI(IS_TEST_ENV); }
 
 function recordRecentMachine(key) {
   if (!MACHINES[key] && !customMachines[key]) return;
@@ -2848,19 +2810,7 @@ function saveDraft() {
 function renderStorageQuotaBanner(forceQuotaErr = false) {
   const el = document.getElementById('storageWarnBanner');
   if (!el) return;
-  const limitBytes = 5 * 1024 * 1024;
-  let totalBytes = 0;
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (!k) continue;
-      const match = IS_TEST_ENV ? k.startsWith('test_neraidai_') : k.startsWith('neraidai_');
-      if (!match) continue;
-      const v = localStorage.getItem(k);
-      if (v) totalBytes += new Blob([v]).size;
-    }
-  } catch (e) {}
-  const pct = Math.min(100, (totalBytes / limitBytes) * 100);
+  const { pct } = window.SlotAppCore.calcTotalAppStorageUsage(IS_TEST_ENV);
   if (forceQuotaErr || pct >= 70) {
     el.innerHTML = `<div class="alert danger"><strong>端末保存容量の警告 (${pct.toFixed(0)}%):</strong> ブラウザ保存上限（目安5MB）に近づいています。狙い台予測の「データ管理 → 古いデータの整理」で退避削除を推奨します。</div>`;
   } else {
@@ -3986,54 +3936,13 @@ function randNorm() {
   return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
 }
 
-function clearFormError(boxId) {
-  const box = document.getElementById(boxId);
-  if (!box) return;
-  box.classList.remove('show');
-  box.innerHTML = '';
-  const scope = box.closest('.modal') || box.closest('section') || box.closest('.card') || document;
-  scope.querySelectorAll('.input-err').forEach(el => el.classList.remove('input-err'));
-}
+function clearFormError(boxId) { window.SlotAppCore.clearFormError(boxId); }
 
-function showFormError(boxId, messages, focusId) {
-  const box = document.getElementById(boxId);
-  const list = Array.isArray(messages) ? messages.filter(Boolean) : [messages].filter(Boolean);
-  if (!box || list.length === 0) return;
-  const scope = box.closest('.modal') || box.closest('section') || box.closest('.card') || document;
-  scope.querySelectorAll('.input-err').forEach(el => el.classList.remove('input-err'));
-  if (list.length === 1) {
-    box.innerHTML = `<strong>入力エラー:</strong> ${escapeHtml(list[0])}`;
-  } else {
-    box.innerHTML = `<strong>入力エラー（${list.length}件）:</strong><ul>${list.map(m => `<li>${escapeHtml(m)}</li>`).join('')}</ul>`;
-  }
-  box.classList.add('show');
-  if (focusId) {
-    const fEl = document.getElementById(focusId);
-    if (fEl) {
-      fEl.classList.add('input-err');
-      try { fEl.focus({ preventScroll: true }); } catch (e) { try { fEl.focus(); } catch (e2) {} }
-    }
-  }
-  try { box.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
-}
+function showFormError(boxId, messages, focusId) { window.SlotAppCore.showFormError(boxId, messages, focusId); }
 
-function bindFormErrorAutoClear(containerId, boxId) {
-  const container = document.getElementById(containerId);
-  if (!container) return;
-  const handler = () => {
-    const box = document.getElementById(boxId);
-    if (box && box.classList.contains('show')) clearFormError(boxId);
-  };
-  container.addEventListener('input', handler);
-  container.addEventListener('change', handler);
-}
+function bindFormErrorAutoClear(containerId, boxId) { window.SlotAppCore.bindFormErrorAutoClear(containerId, boxId); }
 
-function showToast(msg) {
-  const el = document.getElementById('toast');
-  el.textContent = msg;
-  el.classList.add('show');
-  setTimeout(() => el.classList.remove('show'), 2300);
-}
+function showToast(msg) { window.SlotAppCore.showToast(msg, 2300); }
 
 function setPreset(p) {
   clearHandoffBanner(true);
@@ -7015,7 +6924,7 @@ function renderStatusShareCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v2.28.1 ｜ ベイズ推定による設定期待度', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v2.28.2 ｜ ベイズ推定による設定期待度', 38, H - 28);
 }
 
 function openShareStatusModal() {
@@ -7376,48 +7285,7 @@ function readGridNums(prefix, stages, minVal = 0.0001, maxVal = Infinity) {
   return arr;
 }
 
-function isValidCustomMachineSpec(item) {
-  if (!item || typeof item !== 'object') return false;
-  if (typeof item.name !== 'string' || !item.name.trim() || item.name.trim().length > 60) return false;
-  if (!['custom_a', 'at_simple'].includes(item.mode)) return false;
-  if (!Array.isArray(item.settings) || !Array.isArray(item.payout)) return false;
-  const n = item.settings.length;
-  if (n < 2 || n > 6 || item.payout.length !== n) return false;
-  if (item.settings.some(s => !Number.isInteger(Number(s)) || Number(s) < 1 || Number(s) > 6)) return false;
-  if (item.payout.some(p => !isFinite(Number(p)) || Number(p) < 50 || Number(p) > 200)) return false;
-  if (!item.priors || typeof item.priors !== 'object') return false;
-  for (const pk of ['strict', 'event', 'flat']) {
-    const arr = item.priors[pk];
-    if (!Array.isArray(arr) || arr.length !== n || arr.some(v => !isFinite(Number(v)) || Number(v) <= 0)) return false;
-  }
-  if (!Array.isArray(item.primary) || item.primary.length < 2) return false;
-  for (const f of item.primary) {
-    if (f && f.denom) {
-      if (!Array.isArray(f.denom) || f.denom.length !== n) return false;
-      if (f.denom.some(d => !isFinite(Number(d)) || Number(d) < 10 || Number(d) > 100000)) return false;
-    }
-  }
-  if (item.mode === 'custom_a') {
-    const bf = item.primary.find(f => f && f.id === 'big' && Array.isArray(f.denom));
-    const rf = item.primary.find(f => f && f.id === 'reg' && Array.isArray(f.denom));
-    if (!bf || !rf) return false;
-    for (let i = 0; i < n; i++) {
-      if ((1 / Number(bf.denom[i]) + 1 / Number(rf.denom[i])) >= 0.99) return false;
-    }
-  }
-  for (const f of (item.details || [])) {
-    if (f && f.denom) {
-      if (!Array.isArray(f.denom) || f.denom.length !== n) return false;
-      if (f.denom.some(d => !isFinite(Number(d)) || Number(d) < 1.01 || Number(d) > 100000)) return false;
-    }
-  }
-  if (item.atSpec !== undefined && item.atSpec !== null) {
-    if (typeof item.atSpec !== 'object') return false;
-    const c = Number(item.atSpec.ceiling), h = Number(item.atSpec.coinHold);
-    if (!isFinite(c) || c < 50 || c > 5000 || !isFinite(h) || h < 15 || h > 80) return false;
-  }
-  return true;
-}
+function isValidCustomMachineSpec(item) { return window.SlotAppCore.isValidCustomMachineSpec(item); }
 
 function saveCustomMachine() {
   clearFormError('customModalError');
@@ -7681,6 +7549,9 @@ function importCustomJSON(e) {
   e.target.value = '';
 }
 
+if (!window.SlotAppCore) {
+  alert('app-core.js が読み込まれていません。同じフォルダに配置してください。');
+}
 if (!Object.keys(MACHINES).length) {
   alert('machines-data.js が読み込まれていません。同じフォルダに配置してください。');
 }
@@ -7784,67 +7655,12 @@ window.addEventListener('beforeunload', (e) => {
   e.returnValue = '';
 });
 
-function updateOfflineBadgeUI() {
-  const isOffline = (typeof navigator !== 'undefined' && navigator.onLine === false);
-  const badge = document.getElementById('offlineBadge');
-  if (badge) badge.classList.toggle('show', isOffline);
-  if (typeof onOfflineStateChanged === 'function') onOfflineStateChanged(isOffline);
-}
-window.addEventListener('online', () => {
-  updateOfflineBadgeUI();
-  if (typeof showToast === 'function') showToast('オンラインに復帰しました');
+window.SlotAppCore.initOfflineAndPwa({
+  isTestEnv: IS_TEST_ENV,
+  reloadBtnClass: 'small primary-soft',
+  onOfflineChange: (isOffline) => { if (typeof onOfflineStateChanged === 'function') onOfflineStateChanged(isOffline); },
+  onToast: showToast
 });
-window.addEventListener('offline', () => {
-  updateOfflineBadgeUI();
-  if (typeof showToast === 'function') showToast('オフライン状態です（保存済み機能は継続利用できます）');
-});
-updateOfflineBadgeUI();
-
-let pwaWaitingWorker = null;
-function showPwaUpdateBanner(waitingWorker) {
-  if (waitingWorker) pwaWaitingWorker = waitingWorker;
-  const el = document.getElementById('pwaUpdateBanner');
-  if (!el || el.dataset.shown === '1') return;
-  el.dataset.shown = '1';
-  el.innerHTML = `<div class="alert info alert-dismissible">
-    <div class="alert-body" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-      <span><strong>最新版が利用可能です:</strong> 再読み込みすると最新バージョンへ切り替わります（保存データは消えません）。</span>
-      <button type="button" class="small primary-soft" onclick="applyPwaUpdateReload()">今すぐ再読み込み</button>
-    </div>
-    <button type="button" class="alert-close" title="閉じる" onclick="dismissPwaUpdateBanner()">×</button>
-  </div>`;
-}
-function dismissPwaUpdateBanner() {
-  const el = document.getElementById('pwaUpdateBanner');
-  if (el) el.innerHTML = '';
-}
-function applyPwaUpdateReload() {
-  if (pwaWaitingWorker) {
-    try { pwaWaitingWorker.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {}
-  }
-  window.location.reload();
-}
-
-if ('serviceWorker' in navigator && !IS_TEST_ENV) {
-  window.addEventListener('load', () => {
-    const hadController = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (hadController) showPwaUpdateBanner(null);
-    });
-    navigator.serviceWorker.register('./sw.js').then((reg) => {
-      if (reg.waiting && hadController) showPwaUpdateBanner(reg.waiting);
-      reg.addEventListener('updatefound', () => {
-        const nw = reg.installing;
-        if (!nw) return;
-        nw.addEventListener('statechange', () => {
-          if (nw.state === 'installed' && navigator.serviceWorker.controller) {
-            showPwaUpdateBanner(reg.waiting || nw);
-          }
-        });
-      });
-    }).catch((e) => console.warn('SW register failed:', e));
-  });
-}
 </script>
 </body>
 </html>
