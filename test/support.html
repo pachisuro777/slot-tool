@@ -192,7 +192,7 @@
   }
   .seat-edit-box.open { display: block; }
 
-  /* コックピット2モード切替 */
+  /* 入力2モード切替 */
   .mode-seg {
     display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px;
     background: var(--bg); border: 1px solid var(--border);
@@ -383,7 +383,7 @@
   <div id="handoffBanner"></div>
 
   <div class="v3-indep-note">
-    <strong>実戦中コックピット (v3):</strong> 「設定判別」の比較データとは独立して保存されます（誤上書き防止）。ヤメ時は下部ボタンから収支ログへ一括転送できます。
+    <strong>実戦サポート (v3):</strong> 「設定判別」の比較データとは独立して保存されます（誤上書き防止）。ヤメ時は下部ボタンから収支ログへ一括転送できます。
   </div>
 
   <!-- 対象機種・着席ベース -->
@@ -515,9 +515,9 @@
       </div>
     </div>
 
-    <!-- 入力コックピット（タップ計測 vs 当選・区切り逆算） -->
+    <!-- 実戦データ入力（タップ計測 vs 当選・区切り逆算） -->
     <div class="card">
-      <h2><span>実戦入力コックピット</span></h2>
+      <h2><span>実戦データ入力</span></h2>
       <div class="mode-seg">
         <button type="button" class="mode-seg-btn active" id="btnModeTap" onclick="setInputMode('tap')">タップ計測（熟練者）</button>
         <button type="button" class="mode-seg-btn" id="btnModeEvent" onclick="setInputMode('event')">当選・区切り記録（初心者・逆算）</button>
@@ -686,7 +686,7 @@
 </div>
 
 <footer>
-  <div>実戦サポート v3.0.0（Aタイプ逐次判別コックピット）</div>
+  <div>実戦サポート v3.0.0（Aタイプ逐次判別）</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
