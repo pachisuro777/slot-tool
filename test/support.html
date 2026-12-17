@@ -1,0 +1,2266 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>実戦サポート v3.0.0</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#070c16">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="app-common.css">
+<style>
+  .container { max-width: 720px; }
+  .card h2 {
+    margin: 0 0 10px 0; font-size: 14px; color: var(--text);
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+  }
+  button {
+    font-family: inherit; font-size: 12px; font-weight: 600;
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px 9px; cursor: pointer;
+    background: var(--card-alt); color: #e2e8f0;
+    display: inline-flex; align-items: center; justify-content: center;
+    white-space: nowrap; touch-action: manipulation;
+  }
+  button:active { opacity: 0.75; }
+  button.primary { background: var(--accent-dark); border-color: rgba(56, 189, 248, 0.65); color: #fff; }
+  button.primary-soft { background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.50); color: #7dd3fc; }
+  button.success { background: var(--green-dark); border-color: rgba(16, 185, 129, 0.70); color: #fff; }
+  button.warn { background: var(--amber-dark); border-color: rgba(245, 158, 11, 0.70); color: #fff; }
+  button.danger { background: var(--red-dark); border-color: rgba(239, 68, 68, 0.65); color: #fff; }
+  button.small { padding: 4px 8px; font-size: 11px; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  select, input {
+    width: 100%; min-width: 0; background: var(--bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; font-size: 16px; font-family: inherit;
+  }
+  select:focus, input:focus { outline: none; border-color: var(--accent); }
+
+  @media (max-width: 420px) {
+    .header-top { gap: 4px; }
+    .title-wrap { gap: 4px; min-width: 0; }
+    h1 { font-size: 12px; }
+    .ver-badge, .test-badge { font-size: 9px; padding: 1px 5px; }
+    .header-right { gap: 3px; }
+    .header-right button, .header-right .help-link { padding: 4px 5px; font-size: 10px; }
+  }
+
+  .v3-indep-note {
+    font-size: 11px; color: var(--muted);
+    background: rgba(56, 189, 248, 0.07);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    border-radius: 8px; padding: 6px 10px; margin-bottom: 10px; line-height: 1.45;
+  }
+
+  /* セッションタブ */
+  .worktab-wrap {
+    margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+  }
+  .worktab-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    margin-bottom: 6px; font-size: 11px; color: var(--muted);
+  }
+  .worktab-bar {
+    display: flex; align-items: stretch; gap: 6px; overflow-x: auto;
+    padding-bottom: 3px; -webkit-overflow-scrolling: touch;
+  }
+  .wtab-chip {
+    display: flex; align-items: center; gap: 5px; flex-shrink: 0;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 5px 8px; cursor: pointer; color: var(--muted);
+    max-width: 175px; min-height: 40px;
+  }
+  .wtab-chip.active {
+    background: rgba(2, 132, 199, 0.24); border-color: var(--accent); color: #fff;
+  }
+  .wtab-main { display: flex; flex-direction: column; min-width: 0; text-align: left; gap: 1px; }
+  .wtab-name { font-size: 11px; font-weight: 800; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 122px; }
+  .wtab-sub { font-size: 10px; font-weight: 700; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 122px; }
+  .wtab-close {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 18px; height: 18px; padding: 0; border-radius: 50%;
+    background: rgba(148, 163, 184, 0.14); border: 1px solid rgba(148, 163, 184, 0.35);
+    color: #cbd5e1; font-size: 11px; font-weight: 800; line-height: 1; flex-shrink: 0;
+  }
+  .wtab-add-btn {
+    flex-shrink: 0; padding: 6px 10px; font-size: 11px; font-weight: 700;
+    border-radius: 8px; background: rgba(56, 189, 248, 0.12);
+    border: 1px dashed rgba(56, 189, 248, 0.6); color: var(--accent);
+    min-height: 40px;
+  }
+  .stale-slot-bar {
+    display: none; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    background: var(--amber-bg); border: 1px solid rgba(245, 158, 11, 0.45);
+    color: #fde68a; border-radius: 8px; padding: 7px 9px; margin-top: 6px; font-size: 11px;
+  }
+  .stale-slot-bar.show { display: flex; }
+
+  .picker-trigger {
+    width: 100%; justify-content: space-between; gap: 8px;
+    background: var(--bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 9px 10px; font-size: 15px; font-weight: 700; text-align: left;
+  }
+  .mp-tag {
+    display: inline-block; font-size: 10px; font-weight: 700; padding: 1px 6px;
+    border-radius: 999px; background: rgba(148, 163, 184, 0.16); color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .mp-tag.custom { background: rgba(56, 189, 248, 0.14); color: var(--accent); border-color: rgba(56, 189, 248, 0.45); }
+  .mp-tag.at-wip { background: rgba(245, 158, 11, 0.14); color: #fde68a; border-color: rgba(245, 158, 11, 0.45); }
+
+  .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .form-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .field label { font-size: 11px; color: var(--muted); font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+
+  .preset-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+  .preset-btn {
+    padding: 7px 4px; font-size: 11px; text-align: center;
+    background: var(--bg); border: 1px solid var(--border); color: var(--muted); border-radius: 8px;
+  }
+  .preset-btn.active { background: var(--accent-dark); color: #fff; border-color: var(--accent); }
+
+  /* ステータス＆SPRTカード */
+  .summary-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    text-align: center; margin-bottom: 10px;
+  }
+  .sum-card {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 4px;
+  }
+  .sum-card .s-lbl { font-size: 10px; color: var(--muted); }
+  .sum-card .s-val { font-size: 17px; font-weight: 900; color: var(--accent); margin-top: 2px; }
+  .sum-card .s-val.pos { color: #4ade80; }
+  .sum-card .s-val.neg { color: #f87171; }
+
+  .sprt-box {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 9px;
+    padding: 10px 11px;
+  }
+  .sprt-box.continue { border-color: rgba(16, 185, 129, 0.65); background: rgba(16, 185, 129, 0.09); }
+  .sprt-box.retreat { border-color: rgba(239, 68, 68, 0.65); background: rgba(239, 68, 68, 0.09); }
+  .sprt-box.hold { border-color: rgba(56, 189, 248, 0.45); background: rgba(56, 189, 248, 0.07); }
+  .sprt-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+  .sprt-badge {
+    font-size: 12px; font-weight: 800; padding: 2px 9px; border-radius: 999px;
+    border: 1px solid transparent;
+  }
+  .sprt-badge.continue { background: var(--green-bg); color: #4ade80; border-color: rgba(16, 185, 129, 0.55); }
+  .sprt-badge.retreat { background: var(--red-bg); color: #f87171; border-color: rgba(239, 68, 68, 0.55); }
+  .sprt-badge.hold { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.5); }
+  .sprt-badge.wait { background: rgba(148, 163, 184, 0.16); color: var(--muted); border-color: var(--border); }
+  .sprt-meta { font-size: 10px; color: var(--muted); font-weight: 600; }
+
+  .sprt-gauge-wrap { position: relative; margin: 6px 0 4px 0; }
+  .sprt-gauge-track {
+    height: 10px; border-radius: 999px;
+    background: linear-gradient(90deg, rgba(239,68,68,0.55) 0%, rgba(56,189,248,0.22) 35%, rgba(56,189,248,0.22) 65%, rgba(16,185,129,0.55) 100%);
+    border: 1px solid var(--border); position: relative;
+  }
+  .sprt-gauge-zero {
+    position: absolute; top: -2px; bottom: -2px; width: 2px; background: #94a3b8; opacity: 0.7;
+  }
+  .sprt-gauge-dot {
+    position: absolute; top: 50%; transform: translate(-50%, -50%);
+    width: 14px; height: 14px; border-radius: 50%;
+    background: #ffffff; border: 3px solid var(--accent);
+    box-shadow: 0 0 6px rgba(0, 0, 0, 0.65); transition: left 0.2s ease;
+  }
+  .sprt-gauge-labels {
+    display: flex; justify-content: space-between; font-size: 9px; color: var(--muted); margin-top: 3px;
+  }
+  .sprt-desc { font-size: 11px; color: var(--text); line-height: 1.45; margin-top: 5px; }
+
+  /* 着席ベース */
+  .seat-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; margin-top: 8px;
+  }
+  .seat-pill {
+    font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+    background: rgba(56, 189, 248, 0.15); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.45);
+  }
+  .seat-pill.morning { background: var(--green-bg); color: #4ade80; border-color: rgba(16, 185, 129, 0.5); }
+  .seat-edit-box {
+    display: none; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border);
+  }
+  .seat-edit-box.open { display: block; }
+
+  /* コックピット2モード切替 */
+  .mode-seg {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px;
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 9px; padding: 3px; margin-bottom: 10px;
+  }
+  .mode-seg-btn {
+    padding: 8px 4px; font-size: 12px; font-weight: 800; border: none;
+    border-radius: 7px; background: transparent; color: var(--muted);
+  }
+  .mode-seg-btn.active { background: var(--accent-dark); color: #fff; }
+
+  /* タップ計測モード */
+  .oc-mode-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 5px; flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .oc-toggle-group { display: flex; gap: 4px; flex-wrap: wrap; margin-left: auto; }
+  .oc-undo-btn {
+    padding: 5px 8px; font-size: 11px; font-weight: 700; border-radius: 7px;
+    background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.55); color: #fde68a;
+  }
+  .oc-toggle {
+    padding: 5px 7px; font-size: 10px; font-weight: 700; border-radius: 7px;
+    background: var(--bg); border: 1px solid var(--border); color: var(--muted);
+  }
+  .oc-toggle.active-red { background: var(--red-bg); border-color: var(--red); color: #fecaca; }
+  .oc-toggle.active-green { background: var(--green-bg); border-color: rgba(16, 185, 129, 0.6); color: #4ade80; }
+  .oc-toggle.active-blue { background: rgba(56, 189, 248, 0.2); border-color: var(--accent); color: #bae6fd; }
+
+  .g-bar {
+    display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 7px 9px; margin-bottom: 9px;
+  }
+  .g-bar-lbl { font-size: 11px; color: var(--muted); font-weight: 700; white-space: nowrap; }
+  .g-bar input { width: 88px; padding: 5px 7px; font-size: 15px; font-weight: 800; text-align: right; }
+  .self-g-pill {
+    margin-left: auto; font-size: 11px; font-weight: 800; color: #4ade80;
+    background: var(--green-bg); border: 1px solid rgba(16, 185, 129, 0.45);
+    padding: 3px 8px; border-radius: 999px; white-space: nowrap;
+  }
+
+  .pad-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .oc-pad {
+    background: var(--bg); border: 1px solid rgba(56, 189, 248, 0.45);
+    border-radius: 10px; padding: 11px 8px; min-height: 76px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px; cursor: pointer; user-select: none; touch-action: manipulation;
+  }
+  .oc-pad:active { transform: scale(0.97); background: rgba(56, 189, 248, 0.18); }
+  .oc-pad.grape-pad {
+    grid-column: 1 / -1; min-height: 82px;
+    border-color: rgba(16, 185, 129, 0.65); background: rgba(16, 185, 129, 0.09);
+  }
+  .oc-pad.bonus-pad { border-color: rgba(245, 158, 11, 0.55); background: rgba(245, 158, 11, 0.08); }
+  .oc-pad.minus-mode { border-color: rgba(239, 68, 68, 0.7) !important; background: rgba(239, 68, 68, 0.1) !important; }
+  .oc-pad-lbl { font-size: 11px; color: var(--muted); font-weight: 700; }
+  .oc-pad-cnt { font-size: 25px; font-weight: 900; color: var(--text); line-height: 1.1; }
+  .oc-pad-prob { font-size: 11px; color: var(--accent); font-weight: 700; }
+  .oc-pad.grape-pad .oc-pad-prob { color: #4ade80; }
+
+  .grape-mode-note {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+    font-size: 11px; color: var(--muted); margin-top: 8px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 6px 9px;
+  }
+
+  /* 当選・区切り記録モード */
+  .ev-type-row { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 10px 0; }
+  .ev-pill {
+    flex: 1; min-width: 68px; padding: 7px 4px; font-size: 11px; font-weight: 800;
+    background: var(--bg); border: 1px solid var(--border); color: var(--muted); border-radius: 8px;
+  }
+  .ev-pill.active { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
+  .ev-pill.active.ev-big { background: #b91c1c; border-color: #f87171; }
+  .ev-pill.active.ev-reg { background: #b45309; border-color: #fbbf24; }
+  .ev-pill.active.ev-chk { background: var(--green-dark); border-color: #4ade80; }
+
+  .cash-quick-row { display: flex; gap: 4px; margin-top: 5px; }
+  .cash-quick-btn {
+    flex: 1; padding: 4px 2px; font-size: 10px; font-weight: 700;
+    background: var(--bg); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 6px;
+  }
+  .rev-preview-box {
+    background: var(--bg); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 8px;
+    padding: 8px 10px; margin-top: 9px; font-size: 11px; line-height: 1.5;
+  }
+  .ev-list { margin-top: 10px; border-top: 1px dashed var(--border); padding-top: 8px; }
+  .ev-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 7px;
+    padding: 6px 8px; margin-bottom: 5px; font-size: 11px;
+  }
+  .ev-tag {
+    display: inline-block; font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 999px;
+    background: rgba(56, 189, 248, 0.16); color: var(--accent);
+  }
+  .ev-tag.big { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+  .ev-tag.reg { background: rgba(245, 158, 11, 0.22); color: #fde68a; }
+  .ev-tag.chk { background: var(--green-bg); color: #4ade80; }
+
+  /* 区間分離テーブル・バー・折りたたみ */
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 310px; }
+  th, td { padding: 6px 5px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 600; font-size: 10px; }
+  th:first-child, td:first-child { text-align: left; }
+  tr.self-row td { background: rgba(16, 185, 129, 0.08); }
+
+  .num-pos { color: #4ade80; font-weight: 700; }
+  .num-neg { color: #f87171; font-weight: 700; }
+  .num-warn { color: #fbbf24; font-weight: 700; }
+
+  .bar-row { display: grid; grid-template-columns: 48px 1fr 52px; align-items: center; gap: 8px; margin-bottom: 7px; }
+  .bar-lbl { font-weight: 700; font-size: 12px; }
+  .bar-track { height: 15px; background: var(--bg); border-radius: 6px; overflow: hidden; border: 1px solid var(--border); }
+  .bar-fill { height: 100%; border-radius: 5px; transition: width 0.2s ease; }
+  .bar-pct { text-align: right; font-weight: 700; font-size: 12px; }
+
+  details.fold-panel {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 0; margin-top: 8px; overflow: hidden;
+  }
+  details.fold-panel > summary {
+    padding: 9px 11px; font-size: 12px; font-weight: 700; color: var(--text);
+    list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  details.fold-panel > summary::-webkit-details-marker { display: none; }
+  details.fold-panel > summary::after { content: "▸"; font-size: 14px; color: var(--muted); flex-shrink: 0; }
+  details.fold-panel[open] > summary::after { content: "▾"; color: var(--accent); }
+  .fold-sum-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+  .fold-sum-title { font-size: 12px; font-weight: 800; color: var(--accent); }
+  .fold-sum-line { font-size: 10px; font-weight: 600; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fold-body { padding: 9px 11px 11px 11px; border-top: 1px solid rgba(51, 65, 85, 0.7); }
+
+  .contrib-row { display: grid; grid-template-columns: 88px 1fr 68px; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 11px; }
+  .contrib-lbl { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .contrib-track { position: relative; height: 12px; background: var(--card); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+  .contrib-mid { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: #64748b; }
+  .contrib-fill { position: absolute; top: 1px; bottom: 1px; border-radius: 999px; }
+  .contrib-val { text-align: right; font-weight: 700; white-space: nowrap; }
+
+  .chart-wrap { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 6px; overflow-x: auto; }
+  .result-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 12px; }
+  .result-actions button { width: 100%; padding: 10px 6px; font-size: 12px; }
+  .reset-danger-btn {
+    width: 100%; margin-top: 8px; padding: 9px; font-size: 12px; font-weight: 700;
+    background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.45); color: #fca5a5; border-radius: 8px;
+  }
+  .alert {
+    padding: 9px 11px; border-radius: 8px; margin-bottom: 10px;
+    font-size: 12px; border: 1px solid transparent; line-height: 1.5;
+  }
+  .alert.warn { background: var(--amber-bg); border-color: rgba(245,158,11,0.45); color: #fde68a; }
+  .alert.danger { background: var(--red-bg); border-color: rgba(239,68,68,0.45); color: #fecaca; }
+  .alert.good { background: var(--green-bg); border-color: rgba(16,185,129,0.45); color: #bbf7d0; }
+</style>
+<script src="app-core.js"></script>
+<script src="machines-data.js"></script>
+<script src="tuning-config.js"></script>
+<script src="bayes-core.js"></script>
+<script src="machine-info.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="title-wrap">
+      <h1>実戦サポート</h1>
+      <span class="ver-badge">v3.0.0</span>
+      <span class="offline-badge" id="offlineBadge">OFFLINE</span>
+    </div>
+    <div class="header-right">
+      <a class="help-link" href="help.html">ガイド</a>
+    </div>
+  </div>
+  <nav class="global-nav">
+    <a class="gnav-item" href="index.html">狙い台予測</a>
+    <a class="gnav-item" href="estimator.html">設定判別</a>
+    <a class="gnav-item active" href="support.html">実戦サポート</a>
+    <a class="gnav-item" href="log.html">収支ログ</a>
+  </nav>
+</header>
+
+<div class="container">
+  <div id="pwaUpdateBanner"></div>
+  <div id="syncAlertBanner"></div>
+  <div id="handoffBanner"></div>
+
+  <div class="v3-indep-note">
+    <strong>実戦中コックピット (v3):</strong> 「設定判別」の比較データとは独立して保存されます（誤上書き防止）。ヤメ時は下部ボタンから収支ログへ一括転送できます。
+  </div>
+
+  <!-- 対象機種・着席ベース -->
+  <div class="card">
+    <div class="worktab-wrap">
+      <div class="worktab-head">
+        <span id="supTabCountLbl">稼働中の台（1/3台）</span>
+        <button type="button" class="small danger" id="clearAllTabsBtn" style="padding:2px 6px;display:none;" onclick="clearAllSessions(false)">全クリア</button>
+      </div>
+      <div class="worktab-bar" id="supTabBar"></div>
+      <div id="staleBar" class="stale-slot-bar"></div>
+    </div>
+
+    <div class="field">
+      <label>
+        <span>対象機種</span>
+        <span style="display:flex;align-items:center;gap:6px;">
+          <span id="machineTypeTag" style="color:var(--accent);font-weight:700;"></span>
+          <button type="button" class="info-search-btn" onclick="openMachineInfo()">台情報・スペック</button>
+        </span>
+      </label>
+      <button type="button" class="picker-trigger" onclick="openMachinePicker()">
+        <span class="picker-trigger-left">
+          <span class="picker-trigger-name" id="machineTriggerName">機種を選択...</span>
+        </span>
+        <span class="picker-trigger-arrow">検索・切替 ▼</span>
+      </button>
+    </div>
+
+    <div class="form-grid" style="margin-top:8px;">
+      <div class="field">
+        <label>店舗名（収支連携用・任意）</label>
+        <input type="text" id="supStoreInput" list="supStoreList" maxlength="40" placeholder="例: マイホール1" oninput="onMetaInput()">
+        <datalist id="supStoreList"></datalist>
+      </div>
+      <div class="field">
+        <label>台番・メモ（任意）</label>
+        <input type="text" id="supLabelInput" maxlength="30" placeholder="例: 101番台" oninput="onMetaInput()">
+      </div>
+    </div>
+
+    <!-- Aタイプ専用：配分モデル＆着席ベース -->
+    <div id="aTypeMetaArea">
+      <div class="field" style="margin-top:8px;">
+        <label><span>ホール配分モデル（事前確率・SPRT基準連動）</span></label>
+        <div class="preset-row">
+          <button type="button" class="preset-btn active" data-preset="strict" onclick="setPreset('strict')">通常日・シビア</button>
+          <button type="button" class="preset-btn" data-preset="event" onclick="setPreset('event')">特定日・還元</button>
+          <button type="button" class="preset-btn" data-preset="flat" onclick="setPreset('flat')">フラット(均等)</button>
+        </div>
+      </div>
+
+      <div class="seat-bar">
+        <span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span class="seat-pill morning" id="seatSummaryPill">朝一 0G 開始</span>
+        </span>
+        <span style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button type="button" class="small success" onclick="setMorningZeroBase()">朝一0Gセット</button>
+          <button type="button" class="small" id="seatEditToggleBtn" onclick="toggleSeatEdit()">途中着席を設定 ▾</button>
+        </span>
+      </div>
+      <div class="seat-edit-box" id="seatEditBox">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">途中稼働台に座ったときのデータカウンター値を入力すると、自力区間と前任者区間を分離して計算します。</div>
+        <div class="form-grid-3">
+          <div class="field">
+            <label>打ち始め G数</label>
+            <input type="number" id="baseGamesIn" inputmode="numeric" min="0" max="15000" placeholder="0" oninput="onBaseInput()">
+          </div>
+          <div class="field">
+            <label>打ち始め BIG</label>
+            <input type="number" id="baseBigIn" inputmode="numeric" min="0" max="200" placeholder="0" oninput="onBaseInput()">
+          </div>
+          <div class="field">
+            <label>打ち始め REG</label>
+            <input type="number" id="baseRegIn" inputmode="numeric" min="0" max="200" placeholder="0" oninput="onBaseInput()">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AT機選択時の v3.1 準備中案内 -->
+  <div id="atPlaceholderArea" style="display:none;">
+    <div class="card">
+      <h2>AT機 実戦サポート（v3.1 実装予定）</h2>
+      <div class="alert info">
+        <strong>v3.0 は Aタイプ（ジャグラー・ハナハナ等）の逐次実戦サポート先行版です。</strong><br>
+        AT機向けの「現在G・天井切替（通常／リセ短縮）・スルー回数・示唆/確定カウンター・ヤメ時管理」は次期 v3.1 で実装予定です。
+      </div>
+      <div class="result-actions" style="margin-top:8px;">
+        <button type="button" class="primary" onclick="goEstimatorFromAtPlaceholder()">この機種を「設定判別」で開く →</button>
+        <button type="button" class="primary-soft" onclick="openMachinePicker('a')">Aタイプ機種へ切り替える</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Aタイプ本体エリア -->
+  <div id="aTypeMainArea">
+    <div id="alertArea"></div>
+
+    <!-- リアルタイム状態＆SPRT逐次判定 -->
+    <div class="card">
+      <h2>
+        <span>リアルタイム判定＆SPRT逐次検定<button type="button" class="q-btn" onclick="openGlossary('sprt')">?</button></span>
+        <span id="statusGamesTag" style="font-size:11px;color:var(--muted);font-weight:600;"></span>
+      </h2>
+      <div class="summary-grid">
+        <div class="sum-card"><div class="s-lbl">設定4以上</div><div class="s-val" id="sumHigh4">-</div></div>
+        <div class="sum-card"><div class="s-lbl">設定5・6</div><div class="s-val" id="sumHigh56">-</div></div>
+        <div class="sum-card"><div class="s-lbl">期待機械割</div><div class="s-val" id="sumPayout">-</div></div>
+      </div>
+      <div class="sprt-box hold" id="sprtBox">
+        <div class="sprt-head">
+          <span class="sprt-badge wait" id="sprtBadge">データ入力待ち</span>
+          <span class="sprt-meta" id="sprtMeta">-</span>
+        </div>
+        <div class="sprt-gauge-wrap">
+          <div class="sprt-gauge-track">
+            <div class="sprt-gauge-zero" id="sprtZeroMark" style="left:50%;"></div>
+            <div class="sprt-gauge-dot" id="sprtGaugeDot" style="left:50%;"></div>
+          </div>
+          <div class="sprt-gauge-labels">
+            <span>早期撤退 (B)</span>
+            <span>中立 (0)</span>
+            <span>続行優位 (A)</span>
+          </div>
+        </div>
+        <div class="sprt-desc" id="sprtDesc">回転数とボーナス・小役を入力すると、逐次チェック時の誤捨て率上昇を抑えた SPRT 判定を表示します。</div>
+      </div>
+    </div>
+
+    <!-- 入力コックピット（タップ計測 vs 当選・区切り逆算） -->
+    <div class="card">
+      <h2><span>実戦入力コックピット</span></h2>
+      <div class="mode-seg">
+        <button type="button" class="mode-seg-btn active" id="btnModeTap" onclick="setInputMode('tap')">タップ計測（熟練者）</button>
+        <button type="button" class="mode-seg-btn" id="btnModeEvent" onclick="setInputMode('event')">当選・区切り記録（初心者・逆算）</button>
+      </div>
+
+      <!-- モードA：熟練者タップ計測 -->
+      <div id="paneTap">
+        <div class="oc-mode-bar">
+          <button type="button" class="oc-undo-btn" id="tapUndoBtn" onclick="undoLastTap()" disabled>1手戻す</button>
+          <div class="oc-toggle-group">
+            <button type="button" class="oc-toggle" id="wakeToggleBtn" style="display:none;" onclick="toggleWakeLock()">消灯防止: OFF</button>
+            <button type="button" class="oc-toggle active-green" id="regLinkToggleBtn" onclick="toggleRegLink()">内訳REG連動: ON</button>
+            <button type="button" class="oc-toggle" id="minusToggleBtn" onclick="toggleMinusMode()">修正(-1): OFF</button>
+          </div>
+        </div>
+        <div class="g-bar">
+          <span class="g-bar-lbl">現在総G</span>
+          <input type="number" id="tapTotalGamesIn" inputmode="numeric" min="0" max="15000" placeholder="0" oninput="onTapGamesInput(this.value)">
+          <button type="button" class="small" onclick="addTapGames(50)">+50</button>
+          <button type="button" class="small" onclick="addTapGames(100)">+100</button>
+          <button type="button" class="small" onclick="addTapGames(500)">+500</button>
+          <span class="self-g-pill" id="tapSelfGPill">自力 0G</span>
+        </div>
+        <div class="pad-grid" id="tapPadGrid"></div>
+        <div id="tapGrapeNote" class="grape-mode-note" style="display:none;"></div>
+        <div style="margin-top:9px;display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="small primary-soft" style="flex:1;" onclick="recordTapCheckpoint()">現在の数値を推移履歴へ記録（グラフ更新）</button>
+        </div>
+      </div>
+
+      <!-- モードB：初心者・当選/区切り逆算記録 -->
+      <div id="paneEvent" style="display:none;">
+        <div class="g-bar" style="margin-bottom:8px;">
+          <span class="g-bar-lbl">現在総G</span>
+          <input type="number" id="evTotalGamesIn" inputmode="numeric" min="0" max="15000" placeholder="例: 500" oninput="updateEventPreview()">
+          <button type="button" class="small" onclick="addEvGames(100)">+100</button>
+          <button type="button" class="small" onclick="addEvGames(300)">+300</button>
+          <button type="button" class="small" onclick="addEvGames(500)">+500</button>
+        </div>
+
+        <div style="font-size:11px;color:var(--muted);font-weight:600;">記録する出来事（当選種別または区切り確認）</div>
+        <div class="ev-type-row" id="evTypeRow"></div>
+
+        <div id="evMedalInputs" class="form-grid">
+          <div class="field">
+            <label><span>累計投資 (枚)</span><span id="evInvHint" style="color:var(--accent);font-size:10px;"></span></label>
+            <input type="number" id="evInvestIn" inputmode="numeric" min="0" max="30000" placeholder="0" oninput="updateEventPreview()">
+            <div class="cash-quick-row">
+              <button type="button" class="cash-quick-btn" onclick="addEvInvestK(1)">+1k</button>
+              <button type="button" class="cash-quick-btn" onclick="addEvInvestK(5)">+5k</button>
+              <button type="button" class="cash-quick-btn" onclick="addEvInvestK(10)">+10k</button>
+            </div>
+          </div>
+          <div class="field">
+            <label><span>現在持ちメダル (枚・クレジット込)</span></label>
+            <input type="number" id="evOutIn" inputmode="numeric" min="0" max="30000" placeholder="0" oninput="updateEventPreview()">
+          </div>
+        </div>
+
+        <div id="evRevPreview" class="rev-preview-box"></div>
+        <div id="evFormErr" class="form-error-box" role="alert"></div>
+        <div style="display:flex;gap:8px;margin-top:9px;">
+          <button type="button" class="primary" style="flex:1;padding:10px;font-size:13px;" onclick="commitEventRecord()">この内容で記録して更新</button>
+        </div>
+
+        <div class="ev-list" id="evHistoryWrap" style="display:none;"></div>
+      </div>
+    </div>
+
+    <!-- 区間分離比較 -->
+    <div class="card">
+      <h2><span>区間分離比較（台全体 vs 自力区間）<button type="button" class="q-btn" onclick="openGlossary('split')">?</button></span></h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>区間</th>
+              <th>G数</th>
+              <th>B / R</th>
+              <th>合算 / REG</th>
+              <th id="thSplitGrape">ブドウ</th>
+              <th>期待割</th>
+            </tr>
+          </thead>
+          <tbody id="splitTableBody"></tbody>
+        </table>
+      </div>
+      <div id="splitInsightBox" style="margin-top:7px;font-size:11px;color:var(--muted);line-height:1.45;"></div>
+    </div>
+
+    <!-- 設定別 事後確率＆折りたたみ詳細 -->
+    <div class="card">
+      <h2><span>設定別 事後確率（ベイズ推定）</span></h2>
+      <div id="resultBars"></div>
+
+      <details class="fold-panel" id="foldContrib">
+        <summary>
+          <div class="fold-sum-main">
+            <span class="fold-sum-title">判定根拠の寄与度分解（騙し台／不発台チェック）</span>
+            <span class="fold-sum-line" id="foldContribSummary">-</span>
+          </div>
+        </summary>
+        <div class="fold-body">
+          <div id="factorList"></div>
+          <div id="factorNote" style="font-size:10px;color:var(--muted);margin-top:6px;line-height:1.4;"></div>
+        </div>
+      </details>
+
+      <details class="fold-panel" id="foldTimeline">
+        <summary>
+          <div class="fold-sum-main">
+            <span class="fold-sum-title" style="color:#4ade80;">実戦タイムライン（期待割・設定4+ 推移グラフ）</span>
+            <span class="fold-sum-line" id="foldTimelineSummary">-</span>
+          </div>
+        </summary>
+        <div class="fold-body">
+          <div class="chart-wrap" id="timelineChartWrap"></div>
+          <div style="font-size:10px;color:var(--muted);margin-top:6px;">※「当選・区切り記録」または「推移履歴へ記録」を押した時点の期待機械割（青）と設定4以上率（緑）を時系列で描画します。</div>
+        </div>
+      </details>
+
+      <details class="fold-panel" id="foldPush">
+        <summary>
+          <div class="fold-sum-main">
+            <span class="fold-sum-title" style="color:var(--amber);">換金レート・撤退ライン・目押し精度設定</span>
+            <span class="fold-sum-line" id="foldPushSummary">-</span>
+          </div>
+        </summary>
+        <div class="fold-body">
+          <div class="form-grid" style="margin-bottom:8px;">
+            <div class="field">
+              <label>交換レート（+1k換算＆ボーダー連動）</label>
+              <select id="supRateSelect" onchange="onRateOrAccChange()">
+                <option value="46_46">等価 (46貸/46換)</option>
+                <option value="50_50">等価 (50貸/50換)</option>
+                <option value="46_51.2">46貸 / 51.2換</option>
+                <option value="46_52" selected>46貸 / 52換</option>
+                <option value="46_56">46貸 / 56換</option>
+                <option value="200_200">5スロ等価 (200/200)</option>
+                <option value="184_200">5スロ非等価 (184/200)</option>
+              </select>
+            </div>
+            <div class="field" id="supCherryWrap">
+              <label>チェリー目押し精度（逆算ブドウ補正）</label>
+              <select id="supCherryAcc" onchange="onRateOrAccChange()">
+                <option value="1.0">完全奪取 (100%)</option>
+                <option value="0.7">やや取りこぼし (70%)</option>
+                <option value="0.35">適当打ち (35%)</option>
+              </select>
+            </div>
+          </div>
+          <div id="retreatInfoBox" style="background:var(--card);border:1px solid var(--border);border-radius:7px;padding:8px 10px;font-size:12px;"></div>
+        </div>
+      </details>
+
+      <div class="result-actions">
+        <button type="button" class="success" onclick="sendToLog()">収支ログへ送る →</button>
+        <button type="button" class="primary-soft" onclick="sendToEstimator()">設定判別で詳しく見る →</button>
+        <button type="button" onclick="copySupportSummary()">テキストコピー</button>
+        <button type="button" onclick="openGlossary('sprt')">SPRT解説を見る</button>
+      </div>
+      <button type="button" class="reset-danger-btn" onclick="resetActiveSession()">この台の稼働データをリセット</button>
+      <div id="sourceNote" style="font-size:11px;color:var(--muted);margin-top:10px;padding-top:8px;border-top:1px solid var(--border);line-height:1.45;"></div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div>実戦サポート v3.0.0（Aタイプ逐次判別コックピット）</div>
+  <div>データはすべて端末内に自動保存されます</div>
+</footer>
+
+<!-- 機種ピッカーモーダル -->
+<div id="machinePickerModal" class="modal-backdrop" onclick="if(event.target===this)closeMachinePicker()">
+  <div class="modal">
+    <h2><span>対象機種を選択</span><button type="button" class="small" onclick="closeMachinePicker()">閉じる</button></h2>
+    <div class="mp-search-row">
+      <input type="search" id="mpSearchInput" maxlength="60" placeholder="機種名で絞り込み（例: まいじゃぐ / はなはな）" oninput="renderMachinePickerList()">
+      <button type="button" class="small" onclick="document.getElementById('mpSearchInput').value='';renderMachinePickerList();">クリア</button>
+    </div>
+    <div class="mp-tabs" id="mpTabs">
+      <button type="button" class="mp-tab" data-cat="fav" onclick="setMpCategory('fav')">★お気に入り</button>
+      <button type="button" class="mp-tab active" data-cat="a_all" onclick="setMpCategory('a_all')">Aタイプ (v3.0対応)</button>
+      <button type="button" class="mp-tab" data-cat="juggler" onclick="setMpCategory('juggler')">ジャグラー</button>
+      <button type="button" class="mp-tab" data-cat="custom" onclick="setMpCategory('custom')">カスタム</button>
+      <button type="button" class="mp-tab" data-cat="at" onclick="setMpCategory('at')">AT機 (v3.1予定)</button>
+    </div>
+    <div id="mpCountInfo" style="font-size:11px;color:var(--muted);margin-bottom:6px;"></div>
+    <div class="mp-list" id="mpList"></div>
+  </div>
+</div>
+
+<!-- 用語解説モーダル -->
+<div id="glossaryModal" class="modal-backdrop" onclick="if(event.target===this)closeGlossary()">
+  <div class="modal" style="max-width:420px;">
+    <h2><span id="glossTitle" style="font-size:14px;">解説</span><button type="button" class="small" onclick="closeGlossary()">閉じる</button></h2>
+    <p id="glossBody" style="margin:0;font-size:13px;line-height:1.65;color:var(--text);"></p>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<script>
+const IS_TEST_ENV = /\/test(\/|$)/i.test(window.location.pathname);
+const SUPPORT_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_support_v3_data';
+const CUSTOM_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_estimator_custom_machines_v1';
+const FAV_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_fav_machines_v1';
+const SHARED_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_predictor_v1_data';
+const LOG_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_personal_log_v1_data';
+const MAX_SESSIONS = 3;
+const MAX_EVENTS = 100;
+
+const MACHINES = (window.SlotMachinesData && window.SlotMachinesData.MACHINES) || {};
+const TUNING_EST = (window.SlotTuningConfig && window.SlotTuningConfig.loadEffectiveConfig)
+  ? window.SlotTuningConfig.loadEffectiveConfig(IS_TEST_ENV).config.est
+  : { estGrapeWeight: 0.60 };
+
+const GLOSSARY = {
+  sprt: {
+    title: 'SPRT（逐次確率比検定）とは',
+    body: '稼働中に何度も途中経過を確認する運用（逐次停止）では、通常の固定p値を使うと本物の高設定を誤って捨てる率（誤捨て率）が跳ね上がります。SPRTは「設定5・6（高設定群）」と「設定1・2（低設定群）」の対数尤度比 Λ を上限A（続行）・下限B（早期撤退）で評価することで、何度チェックしても誤捨て率を理論上限（通常日10%／特定日5%目安）以内へ抑える統計手法です。さらに期待機械割が換金ボーダー以上の場合は早期撤退を抑止する安全ガードを併用しています。'
+  },
+  split: {
+    title: '区間分離比較（台全体 vs 自力区間）とは',
+    body: '途中から座った空き台では、前任者の引き強に引っ張られて「台全体」は高設定に見えても、自分が打ち始めてからの「自力区間」は低設定挙動というケースが多発します。打ち始めG・BIG・REGを登録しておくと、前任者区間と自力区間を切り分けて評価でき、途中稼働台でも自力区間だけの投資・持ちメダルからブドウを正確に逆算できます（自力500G未満は誤差が大きいため参考表示のみ）。'
+  }
+};
+
+let customMachines = {};
+let favMachineNorms = new Set();
+let mpCategory = 'a_all';
+let renderedPickerKeys = [];
+let tapHistory = [];
+let minusMode = false;
+let wakeLock = null;
+let wakeDesired = false;
+let selectedEvType = 'big';
+let lastEvalState = null;
+
+let store = {
+  version: '3.0.0',
+  activeId: '',
+  sessions: []
+};
+let activeIdx = 0;
+
+function esc(s) { return window.SlotAppCore.escapeHtml(s); }
+function norm(s) { return window.SlotAppCore.normStr(s); }
+function todayStr() { return window.SlotAppCore.todayStr(); }
+function showToast(msg) { window.SlotAppCore.showToast(msg, 2300); }
+function readJson(key) { return window.SlotAppCore.readLocalJsonSafe(key); }
+
+function getDefaultATypeKey() {
+  if (MACHINES.myjuggler6 && !MACHINES.myjuggler6.archived) return 'myjuggler6';
+  const k = Object.keys(MACHINES).find(x => !MACHINES[x].archived && (MACHINES[x].mode === 'juggler' || MACHINES[x].mode === 'custom_a'));
+  return k || Object.keys(MACHINES)[0] || 'myjuggler6';
+}
+
+function getMachine(key) {
+  return MACHINES[key] || customMachines[key] || MACHINES[getDefaultATypeKey()] || Object.values(MACHINES)[0];
+}
+
+function isATypeMachine(m) {
+  return !!(m && (m.mode === 'juggler' || m.mode === 'custom_a'));
+}
+
+function shortMachName(name) {
+  return String(name || '')
+    .replace(/（[^）]*）|\([^)]*\)/g, '')
+    .replace(/^スマスロ\s*|^パチスロ\s*|^スロット\s*/g, '')
+    .trim() || String(name || '');
+}
+
+function findMachineKeyByName(name) {
+  if (!name) return null;
+  const target = norm(name);
+  const allKeys = [...Object.keys(MACHINES), ...Object.keys(customMachines)];
+  let hit = allKeys.find(k => norm(getMachine(k).name) === target);
+  if (hit) return hit;
+  return allKeys.find(k => {
+    const n = norm(getMachine(k).name);
+    return n.includes(target) || target.includes(n);
+  }) || null;
+}
+
+function extractStrictUnitNumber(labelStr) {
+  if (!labelStr) return null;
+  const half = String(labelStr).replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+  const matches = half.match(/\d+/g);
+  if (!matches || matches.length !== 1) return null;
+  const num = Number(matches[0]);
+  return (isFinite(num) && num >= 0 && num <= 99999) ? Math.round(num) : null;
+}
+
+function loadCustomMachines() {
+  customMachines = {};
+  const parsed = readJson(CUSTOM_MACHINES_KEY);
+  if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+    Object.keys(parsed).forEach(k => {
+      if (!window.SlotAppCore.FORBIDDEN_KEYS.has(k) && window.SlotAppCore.isValidCustomMachineSpec(parsed[k])) {
+        customMachines[k] = parsed[k];
+      }
+    });
+  }
+}
+
+function loadFavMachines() {
+  const arr = readJson(FAV_MACHINES_KEY);
+  favMachineNorms = new Set(Array.isArray(arr) ? arr.map(x => norm(x)).filter(Boolean) : []);
+}
+
+function saveFavMachines() {
+  try { localStorage.setItem(FAV_MACHINES_KEY, JSON.stringify([...favMachineNorms])); } catch (e) {}
+}
+
+function isFavMachine(name) { return favMachineNorms.has(norm(name)); }
+
+function populateStoreDatalist() {
+  const set = new Set();
+  const pred = readJson(SHARED_STORAGE_KEY);
+  if (pred && Array.isArray(pred.stores)) {
+    pred.stores.forEach(s => { if (s && !s.archived && s.name) set.add(s.name); });
+  }
+  const logD = readJson(LOG_STORAGE_KEY);
+  if (logD && logD.medalBank) Object.keys(logD.medalBank).forEach(k => { if (k) set.add(k); });
+  if (logD && Array.isArray(logD.logs)) logD.logs.forEach(l => { if (l && l.store && l.store !== '未設定ホール') set.add(l.store); });
+  const dl = document.getElementById('supStoreList');
+  if (dl) dl.innerHTML = [...set].map(s => `<option value="${esc(s)}">`).join('');
+}
+
+function makeSession(machineKey) {
+  const mk = (machineKey && (MACHINES[machineKey] || customMachines[machineKey])) ? machineKey : getDefaultATypeKey();
+  return {
+    id: 'sup_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    machineKey: mk,
+    store: '',
+    label: '',
+    preset: 'strict',
+    inputMode: 'tap',
+    updatedDate: '',
+    rate: '46_52',
+    cherryAcc: '1.0',
+    regLink: true,
+    base: { games: 0, big: 0, reg: 0 },
+    cur: { games: 0, big: 0, reg: 0, grape: null, soloReg: null, cherReg: null, koyaku1: null, investMedals: 0, outMedals: 0 },
+    events: []
+  };
+}
+
+function sanitizeSession(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const s = makeSession(raw.machineKey);
+  s.id = raw.id ? String(raw.id).slice(0, 64) : s.id;
+  s.store = String(raw.store || '').slice(0, 40);
+  s.label = String(raw.label || '').slice(0, 30);
+  s.preset = ['strict', 'event', 'flat'].includes(raw.preset) ? raw.preset : 'strict';
+  s.inputMode = raw.inputMode === 'event' ? 'event' : 'tap';
+  s.updatedDate = typeof raw.updatedDate === 'string' ? raw.updatedDate.slice(0, 10) : '';
+  s.rate = typeof raw.rate === 'string' && /^\d+(\.\d+)?_\d+(\.\d+)?$/.test(raw.rate) ? raw.rate : '46_52';
+  s.cherryAcc = ['1.0', '0.7', '0.35'].includes(String(raw.cherryAcc)) ? String(raw.cherryAcc) : '1.0';
+  s.regLink = raw.regLink !== false;
+  const b = raw.base && typeof raw.base === 'object' ? raw.base : {};
+  s.base = {
+    games: Math.max(0, Math.min(15000, Math.round(Number(b.games) || 0))),
+    big: Math.max(0, Math.min(200, Math.round(Number(b.big) || 0))),
+    reg: Math.max(0, Math.min(200, Math.round(Number(b.reg) || 0)))
+  };
+  const c = raw.cur && typeof raw.cur === 'object' ? raw.cur : {};
+  const optInt = (v, mx) => (v === null || v === undefined || v === '') ? null : Math.max(0, Math.min(mx, Math.round(Number(v) || 0)));
+  s.cur = {
+    games: Math.max(0, Math.min(15000, Math.round(Number(c.games) || 0))),
+    big: Math.max(0, Math.min(200, Math.round(Number(c.big) || 0))),
+    reg: Math.max(0, Math.min(200, Math.round(Number(c.reg) || 0))),
+    grape: optInt(c.grape, 15000),
+    soloReg: optInt(c.soloReg, 200),
+    cherReg: optInt(c.cherReg, 200),
+    koyaku1: optInt(c.koyaku1, 15000),
+    investMedals: Math.max(0, Math.min(30000, Math.round(Number(c.investMedals) || 0))),
+    outMedals: Math.max(0, Math.min(30000, Math.round(Number(c.outMedals) || 0)))
+  };
+  s.events = Array.isArray(raw.events) ? raw.events.slice(-MAX_EVENTS) : [];
+  return s;
+}
+
+function isSessionEmpty(s) {
+  if (!s) return true;
+  return !s.label.trim() && s.base.games === 0 && s.cur.games === 0 && s.cur.big === 0 && s.cur.reg === 0 && s.cur.grape === null && s.events.length === 0;
+}
+
+function isSessionStale(s) {
+  return !isSessionEmpty(s) && s.updatedDate !== todayStr();
+}
+
+function ensureSessions() {
+  if (!Array.isArray(store.sessions) || store.sessions.length === 0) {
+    store.sessions = [makeSession(getDefaultATypeKey())];
+  }
+  if (store.sessions.length > MAX_SESSIONS) store.sessions = store.sessions.slice(0, MAX_SESSIONS);
+  if (activeIdx < 0 || activeIdx >= store.sessions.length) activeIdx = 0;
+  return store.sessions;
+}
+
+function getActive() {
+  const list = ensureSessions();
+  return list[activeIdx] || list[0];
+}
+
+function touchActive() {
+  const s = getActive();
+  if (!isSessionEmpty(s)) s.updatedDate = todayStr();
+}
+
+function loadStore() {
+  const parsed = readJson(SUPPORT_STORAGE_KEY);
+  if (parsed && typeof parsed === 'object' && Array.isArray(parsed.sessions)) {
+    const clean = parsed.sessions.map(sanitizeSession).filter(Boolean).slice(0, MAX_SESSIONS);
+    store.sessions = clean.length > 0 ? clean : [makeSession(getDefaultATypeKey())];
+    store.activeId = parsed.activeId || store.sessions[0].id;
+    const hit = store.sessions.findIndex(x => x.id === store.activeId);
+    activeIdx = hit >= 0 ? hit : 0;
+  } else {
+    store.sessions = [makeSession(getDefaultATypeKey())];
+    store.activeId = store.sessions[0].id;
+    activeIdx = 0;
+  }
+}
+
+function saveStore() {
+  try {
+    store.activeId = getActive().id;
+    localStorage.setItem(SUPPORT_STORAGE_KEY, JSON.stringify(store));
+  } catch (e) {
+    showToast('保存エラー: 端末容量を確認してください');
+  }
+}
+
+function parseRate(rateStr) {
+  const parts = String(rateStr || '46_52').split('_').map(Number);
+  if (parts.length === 2 && parts[0] > 0 && parts[1] > 0) return { lend: parts[0], exch: parts[1] };
+  return { lend: 46, exch: 52 };
+}
+
+function calcBorderPayout(rateStr) {
+  const { lend, exch } = parseRate(rateStr);
+  if (lend >= exch) return 100.0;
+  const cashK = lend > 100 ? 2.5 : 10;
+  const gapLossYen = Math.max(0, Math.round((lend * cashK / lend - lend * cashK / exch) * 1000));
+  const simG = 3000;
+  return 100 + (((gapLossYen / 1000) * exch) / (simG * 3)) * 100;
+}
+
+// 入力オブジェクトおよび自力区間逆算ブドウの構築
+function buildEvalPayload(s, m) {
+  const selfGames = Math.max(0, s.cur.games - s.base.games);
+  const selfBig = Math.max(0, s.cur.big - s.base.big);
+  const selfReg = Math.max(0, s.cur.reg - s.base.reg);
+  const chAcc = Number(s.cherryAcc) || 1.0;
+
+  const srcInputs = {
+    games: s.cur.games > 0 ? String(s.cur.games) : '',
+    big: s.cur.games > 0 || s.cur.big > 0 ? String(s.cur.big) : '',
+    reg: s.cur.games > 0 || s.cur.reg > 0 ? String(s.cur.reg) : '',
+    myGames: selfGames > 0 ? String(selfGames) : '',
+    grape: s.cur.grape !== null ? String(s.cur.grape) : '',
+    soloReg: s.cur.soloReg !== null ? String(s.cur.soloReg) : '',
+    cherReg: s.cur.cherReg !== null ? String(s.cur.cherReg) : '',
+    koyaku1: s.cur.koyaku1 !== null ? String(s.cur.koyaku1) : ''
+  };
+
+  // 自力区間逆算ブドウ（投資・持ちメダルがある場合のみ算出）
+  const hasMedals = (s.cur.investMedals > 0 || s.cur.outMedals > 0);
+  const selfDiff = s.cur.outMedals - s.cur.investMedals;
+  let selfRevRaw = null;
+  let selfRevForCalc = null;
+  const revWeight = window.SlotBayesCore.calcSelfReverseGrapeWeight(selfGames, TUNING_EST.estGrapeWeight);
+
+  if (m.mode === 'juggler' && hasMedals && selfGames > 0) {
+    selfRevRaw = window.SlotBayesCore.estimateJugglerGrape(m, selfGames, selfBig, selfReg, selfDiff, chAcc);
+    if (selfRevRaw && revWeight > 0) {
+      selfRevForCalc = { count: selfRevRaw.count, games: selfGames, denom: selfRevRaw.denom, weight: revWeight };
+    }
+  }
+
+  return {
+    selfGames, selfBig, selfReg, selfDiff, hasMedals,
+    cherryAcc: chAcc,
+    srcInputs,
+    selfRevRaw,
+    selfRevForCalc,
+    revWeight
+  };
+}
+
+function validateSession(s, m, payload) {
+  const errs = [];
+  if (!isATypeMachine(m)) return errs;
+  if (s.base.games > s.cur.games && s.cur.games > 0) {
+    errs.push(`打ち始めG数 (${s.base.games}G) が現在総G数 (${s.cur.games}G) を超えています。`);
+  }
+  if (s.base.big > s.cur.big && s.cur.games > 0) {
+    errs.push(`打ち始めBIG (${s.base.big}) が現在総BIG (${s.cur.big}) を超えています。`);
+  }
+  if (s.base.reg > s.cur.reg && s.cur.games > 0) {
+    errs.push(`打ち始めREG (${s.base.reg}) が現在総REG (${s.cur.reg}) を超えています。`);
+  }
+  const g = s.cur.games;
+  if (g === 0 && (s.cur.big > 0 || s.cur.reg > 0)) {
+    errs.push('現在総回転数が0GのままBIG/REG回数が入力されています。');
+  }
+  if (g > 0) {
+    if (s.cur.big + s.cur.reg > 300) errs.push(`BIG+REG合計 (${s.cur.big + s.cur.reg}回) が上限 (300回) を超えています。`);
+    if (s.cur.big + s.cur.reg > g) errs.push(`BIG+REG合計 (${s.cur.big + s.cur.reg}回) が総回転数 (${g}G) を超えています。`);
+    else if (g >= 200 && (s.cur.big + s.cur.reg) > g / 15) errs.push(`BIG+REG合算 (1/${(g / (s.cur.big + s.cur.reg)).toFixed(1)}) が異常値です。`);
+  }
+  if (payload.selfGames > 0 && m.mode === 'juggler') {
+    if (s.cur.grape !== null && payload.selfGames >= 50 && s.cur.grape > payload.selfGames / 2) {
+      errs.push(`実測ブドウ回数 (${s.cur.grape}回) が自力G数 (${payload.selfGames}G) に対して異常値です。`);
+    }
+    const sr = s.cur.soloReg || 0;
+    const cr = s.cur.cherReg || 0;
+    if (sr + cr > payload.selfReg && s.cur.reg >= s.base.reg) {
+      errs.push(`単独REG＋チェリーREG (${sr + cr}回) が自力REG (${payload.selfReg}回) を超えています。`);
+    }
+  }
+  return errs;
+}
+
+function renderAll() {
+  const s = getActive();
+  const m = getMachine(s.machineKey);
+  const isA = isATypeMachine(m);
+
+  renderSessionTabs();
+  document.getElementById('machineTypeTag').textContent = m.category || '';
+  document.getElementById('machineTriggerName').textContent = (isFavMachine(m.name) ? '★ ' : '') + m.name;
+
+  const stIn = document.getElementById('supStoreInput');
+  if (stIn && document.activeElement !== stIn) stIn.value = s.store || '';
+  const lbIn = document.getElementById('supLabelInput');
+  if (lbIn && document.activeElement !== lbIn) lbIn.value = s.label || '';
+
+  document.getElementById('aTypeMetaArea').style.display = isA ? 'block' : 'none';
+  document.getElementById('aTypeMainArea').style.display = isA ? 'block' : 'none';
+  document.getElementById('atPlaceholderArea').style.display = isA ? 'none' : 'block';
+
+  if (!isA) {
+    lastEvalState = null;
+    saveStore();
+    return;
+  }
+
+  // 配分プリセット・着席ベースUI
+  document.querySelectorAll('.preset-btn[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === s.preset));
+  const pill = document.getElementById('seatSummaryPill');
+  if (s.base.games === 0 && s.base.big === 0 && s.base.reg === 0) {
+    pill.textContent = '朝一 0G 開始';
+    pill.className = 'seat-pill morning';
+  } else {
+    pill.textContent = `途中着席: ${s.base.games.toLocaleString()}G / B${s.base.big} R${s.base.reg}`;
+    pill.className = 'seat-pill';
+  }
+  const bgIn = document.getElementById('baseGamesIn');
+  const bbIn = document.getElementById('baseBigIn');
+  const brIn = document.getElementById('baseRegIn');
+  if (bgIn && document.activeElement !== bgIn) bgIn.value = s.base.games || '';
+  if (bbIn && document.activeElement !== bbIn) bbIn.value = s.base.big || '';
+  if (brIn && document.activeElement !== brIn) brIn.value = s.base.reg || '';
+
+  // レート・目押し精度
+  const rSel = document.getElementById('supRateSelect');
+  if (rSel) rSel.value = s.rate;
+  const cWrap = document.getElementById('supCherryWrap');
+  if (cWrap) cWrap.style.display = m.mode === 'juggler' ? 'flex' : 'none';
+  const cSel = document.getElementById('supCherryAcc');
+  if (cSel) cSel.value = s.cherryAcc;
+
+  // モード切替
+  document.getElementById('btnModeTap').classList.toggle('active', s.inputMode === 'tap');
+  document.getElementById('btnModeEvent').classList.toggle('active', s.inputMode === 'event');
+  document.getElementById('paneTap').style.display = s.inputMode === 'tap' ? 'block' : 'none';
+  document.getElementById('paneEvent').style.display = s.inputMode === 'event' ? 'block' : 'none';
+
+  const payload = buildEvalPayload(s, m);
+  const errs = validateSession(s, m, payload);
+  document.getElementById('alertArea').innerHTML = errs.map(e => `<div class="alert danger"><strong>入力エラー:</strong> ${esc(e)}</div>`).join('');
+
+  renderTapPane(s, m, payload);
+  renderEventPane(s, m, payload);
+
+  document.getElementById('sourceNote').textContent = m.note || '';
+
+  if (errs.length > 0) {
+    lastEvalState = null;
+    document.getElementById('sumHigh4').textContent = '-';
+    document.getElementById('sumHigh56').textContent = '-';
+    const pEl = document.getElementById('sumPayout');
+    pEl.textContent = '-'; pEl.className = 's-val';
+    document.getElementById('resultBars').innerHTML = '<div style="text-align:center;color:#fca5a5;padding:12px;font-size:12px;">入力エラーを修正すると結果を表示します。</div>';
+    document.getElementById('sprtBadge').textContent = '入力エラーあり';
+    document.getElementById('sprtBadge').className = 'sprt-badge retreat';
+    document.getElementById('sprtDesc').textContent = errs[0];
+    saveStore();
+    return;
+  }
+
+  const priorArr = m.priors[s.preset] || m.priors.strict;
+  const borderPayout = calcBorderPayout(s.rate);
+  const calcOpts = {
+    estGrapeWeight: TUNING_EST.estGrapeWeight,
+    selfReverseGrape: payload.selfRevForCalc
+  };
+
+  const post = window.SlotBayesCore.computePosteriorFor(m, priorArr, m.settings, 0, payload.srcInputs, payload.cherryAcc, false, null, calcOpts);
+  const sprt = window.SlotBayesCore.computeATypeSPRT(m, payload.srcInputs, {
+    preset: s.preset,
+    cherryAcc: payload.cherryAcc,
+    estGrapeWeight: TUNING_EST.estGrapeWeight,
+    selfReverseGrape: payload.selfRevForCalc,
+    expPayout: post.expPayout,
+    borderPayout: borderPayout
+  });
+  const factors = window.SlotBayesCore.computeFactorContributions(m, payload.srcInputs, payload.cherryAcc, false, calcOpts);
+
+  lastEvalState = { s, m, payload, post, sprt, borderPayout, factors };
+
+  // KPI & SPRT
+  document.getElementById('statusGamesTag').textContent = s.cur.games > 0
+    ? `総 ${s.cur.games.toLocaleString()}G（自力 ${payload.selfGames.toLocaleString()}G）`
+    : '未入力';
+  document.getElementById('sumHigh4').textContent = (post.p4plus * 100).toFixed(1) + '%';
+  document.getElementById('sumHigh56').textContent = (post.p56 * 100).toFixed(1) + '%';
+  const payEl = document.getElementById('sumPayout');
+  payEl.textContent = post.expPayout.toFixed(1) + '%';
+  payEl.className = 's-val ' + (post.expPayout >= 100 ? 'pos' : 'neg');
+
+  const sprtBox = document.getElementById('sprtBox');
+  const sprtBadge = document.getElementById('sprtBadge');
+  const sprtMeta = document.getElementById('sprtMeta');
+  const sprtDot = document.getElementById('sprtGaugeDot');
+  const sprtZero = document.getElementById('sprtZeroMark');
+  const sprtDesc = document.getElementById('sprtDesc');
+
+  sprtBox.className = 'sprt-box ' + (sprt.zone === 'wait' ? 'hold' : sprt.zone);
+  sprtBadge.className = 'sprt-badge ' + sprt.zone;
+  sprtBadge.textContent = sprt.label;
+  const zeroPct = (sprt.A - sprt.B) > 0 ? ((0 - sprt.B) / (sprt.A - sprt.B)) * 100 : 50;
+  sprtZero.style.left = zeroPct.toFixed(1) + '%';
+  sprtDot.style.left = sprt.gaugePct.toFixed(1) + '%';
+
+  if (!sprt.ready) {
+    sprtMeta.textContent = `誤捨て上限 α=${Math.round(sprt.alpha * 100)}%`;
+    sprtDesc.textContent = s.cur.games <= 0
+      ? '総回転数とボーナス・小役を入力すると、逐次チェックに対応した SPRT 判定を開始します。'
+      : `現在 ${s.cur.games.toLocaleString()}G です。300G以上で SPRT 逐次判定（続行／様子見／早期撤退）が稼働します。`;
+  } else {
+    const signL = sprt.lambda >= 0 ? '+' : '';
+    sprtMeta.textContent = `Λ=${signL}${sprt.lambda.toFixed(2)} [B:${sprt.B.toFixed(2)} / A:+${sprt.A.toFixed(2)}]`;
+    const phaseTxt = sprt.isUnder2k ? '2,000G未満の逐次検証中。' : '2,000G到達済み。';
+    if (sprt.zone === 'continue') {
+      sprtDesc.textContent = `${phaseTxt}高設定群（設定5・6）を統計的に強く支持しています（期待割 ${post.expPayout.toFixed(1)}%／ボーダー ${borderPayout.toFixed(1)}%）。続行が合理的です。`;
+    } else if (sprt.zone === 'retreat') {
+      sprtDesc.textContent = `${phaseTxt}低設定群（設定1・2）側へ下限突破しました（期待割 ${post.expPayout.toFixed(1)}% ＜ ボーダー ${borderPayout.toFixed(1)}%）。強い根拠がなければ早期見切り候補です。`;
+    } else if (sprt.guardedByBorder) {
+      sprtDesc.textContent = `${phaseTxt}対数尤度比は低めですが、期待機械割（${post.expPayout.toFixed(1)}%）が実質ボーダー（${borderPayout.toFixed(1)}%）を上回っているため早期撤退を保留しています。`;
+    } else {
+      sprtDesc.textContent = `${phaseTxt}現時点では高設定・低設定の優劣が確定していない保留域です（期待割 ${post.expPayout.toFixed(1)}%／ボーダー ${borderPayout.toFixed(1)}%）。小役・REG推移を見ながら検証を続けてください。`;
+    }
+  }
+
+  renderSplitComparison(s, m, payload, priorArr, calcOpts, post);
+  renderBarsAndFolds(s, m, payload, priorArr, calcOpts, post, factors, borderPayout);
+  saveStore();
+}
+
+function renderSessionTabs() {
+  const list = ensureSessions();
+  document.getElementById('supTabCountLbl').textContent = `稼働中の台（${list.length}/${MAX_SESSIONS}台）`;
+  document.getElementById('clearAllTabsBtn').style.display = list.length >= 2 ? 'inline-flex' : 'none';
+
+  const stale = list.filter(isSessionStale);
+  const staleBar = document.getElementById('staleBar');
+  if (stale.length > 0) {
+    staleBar.classList.add('show');
+    staleBar.innerHTML = `<span>過去日の稼働データが残っています（${stale.length}台）</span><button type="button" class="small danger" onclick="clearAllSessions(true)">過去日分をクリア</button>`;
+  } else {
+    staleBar.classList.remove('show');
+    staleBar.innerHTML = '';
+  }
+
+  const bar = document.getElementById('supTabBar');
+  const canClose = list.length > 1;
+  bar.innerHTML = list.map((s, idx) => {
+    const m = getMachine(s.machineKey);
+    const title = s.label.trim() ? `${shortMachName(m.name)} ${s.label.trim()}` : shortMachName(m.name);
+    const sub = !isATypeMachine(m) ? 'AT機(v3.1予定)' : (s.cur.games > 0 ? `${s.cur.games.toLocaleString()}G / B${s.cur.big} R${s.cur.reg}` : '未入力');
+    return `<div class="wtab-chip ${idx === activeIdx ? 'active' : ''}" onclick="switchSession(${idx})">
+      <div class="wtab-main">
+        <span class="wtab-name">${esc(title)}</span>
+        <span class="wtab-sub">${esc(sub)}</span>
+      </div>
+      ${canClose ? `<button type="button" class="wtab-close" onclick="closeSession(${idx}, event)">×</button>` : ''}
+    </div>`;
+  }).join('') + (list.length < MAX_SESSIONS ? `<button type="button" class="wtab-add-btn" onclick="addSession()">＋ 追加</button>` : '');
+}
+
+function renderTapPane(s, m, payload) {
+  const gIn = document.getElementById('tapTotalGamesIn');
+  if (gIn && document.activeElement !== gIn) gIn.value = s.cur.games || '';
+  document.getElementById('tapSelfGPill').textContent = `自力 ${payload.selfGames.toLocaleString()}G`;
+
+  const uBtn = document.getElementById('tapUndoBtn');
+  if (tapHistory.length === 0) {
+    uBtn.disabled = true; uBtn.textContent = '1手戻す';
+  } else {
+    uBtn.disabled = false; uBtn.textContent = `1手戻す(${tapHistory[tapHistory.length - 1].label})`;
+  }
+
+  const regBtn = document.getElementById('regLinkToggleBtn');
+  regBtn.style.display = m.mode === 'juggler' ? 'inline-flex' : 'none';
+  regBtn.className = 'oc-toggle' + (s.regLink ? ' active-green' : '');
+  regBtn.textContent = s.regLink ? '内訳REG連動: ON' : '内訳REG連動: OFF';
+
+  const minBtn = document.getElementById('minusToggleBtn');
+  minBtn.className = 'oc-toggle' + (minusMode ? ' active-red' : '');
+  minBtn.textContent = minusMode ? '修正(-1): ON' : '修正(-1): OFF';
+  updateWakeUI();
+
+  const totG = s.cur.games;
+  const sg = payload.selfGames;
+  const pads = [];
+
+  if (m.mode === 'juggler') {
+    const gCnt = s.cur.grape !== null ? s.cur.grape : 0;
+    const gProb = (s.cur.grape !== null && sg > 0 && gCnt > 0) ? `1/${(sg / gCnt).toFixed(2)}` : (s.cur.grape === null ? '未計測 (タップ開始)' : '-');
+    pads.push({ id: 'grape', lbl: 'ブドウ（自力実測）', cnt: gCnt, prob: gProb, cls: 'grape-pad' });
+  }
+  pads.push({ id: 'big', lbl: '総BIG', cnt: s.cur.big, prob: (totG > 0 && s.cur.big > 0) ? `1/${(totG / s.cur.big).toFixed(1)}` : '-', cls: 'bonus-pad' });
+  pads.push({ id: 'reg', lbl: '総REG', cnt: s.cur.reg, prob: (totG > 0 && s.cur.reg > 0) ? `1/${(totG / s.cur.reg).toFixed(1)}` : '-', cls: 'bonus-pad' });
+
+  if (m.mode === 'juggler') {
+    const sr = s.cur.soloReg !== null ? s.cur.soloReg : 0;
+    const cr = s.cur.cherReg !== null ? s.cur.cherReg : 0;
+    pads.push({ id: 'soloReg', lbl: '単独REG (自力)', cnt: sr, prob: (sg > 0 && sr > 0) ? `1/${(sg / sr).toFixed(0)}` : '-', cls: '' });
+    pads.push({ id: 'cherReg', lbl: 'チェリーREG (自力)', cnt: cr, prob: (sg > 0 && cr > 0) ? `1/${(sg / cr).toFixed(0)}` : '-', cls: '' });
+  } else if (m.mode === 'custom_a') {
+    const kf = (m.details || []).find(f => f.id === 'koyaku1');
+    if (kf) {
+      const kc = s.cur.koyaku1 !== null ? s.cur.koyaku1 : 0;
+      pads.push({ id: 'koyaku1', lbl: kf.label.replace(/回数$/, ''), cnt: kc, prob: (sg > 0 && kc > 0) ? `1/${(sg / kc).toFixed(1)}` : '-', cls: 'grape-pad' });
+    }
+  }
+
+  document.getElementById('tapPadGrid').innerHTML = pads.map(p => {
+    const mCls = minusMode ? ' minus-mode' : '';
+    return `<button type="button" class="oc-pad ${p.cls}${mCls}" onclick="tapPad('${p.id}')">
+      <span class="oc-pad-lbl">${esc(p.lbl)}</span>
+      <span class="oc-pad-cnt">${p.cnt}</span>
+      <span class="oc-pad-prob">${esc(p.prob)}</span>
+    </button>`;
+  }).join('');
+
+  const noteEl = document.getElementById('tapGrapeNote');
+  if (m.mode === 'juggler' && s.cur.grape !== null) {
+    noteEl.style.display = 'flex';
+    noteEl.innerHTML = `<span>実測ブドウ優先中（重み 1.0 ／ 自力 ${sg.toLocaleString()}G 基準）</span><button type="button" class="small" onclick="clearRealGrape()">実測クリア（逆算へ戻す）</button>`;
+  } else {
+    noteEl.style.display = 'none';
+  }
+}
+
+function renderEventPane(s, m, payload) {
+  const gIn = document.getElementById('evTotalGamesIn');
+  if (gIn && document.activeElement !== gIn && gIn.value === '') gIn.value = s.cur.games || '';
+  const invIn = document.getElementById('evInvestIn');
+  if (invIn && document.activeElement !== invIn) invIn.value = s.cur.investMedals || '';
+  const outIn = document.getElementById('evOutIn');
+  if (outIn && document.activeElement !== outIn) outIn.value = s.cur.outMedals || '';
+
+  const types = m.mode === 'juggler'
+    ? [
+        { id: 'big', lbl: 'BIG', cls: 'ev-big' },
+        { id: 'reg', lbl: 'REG', cls: 'ev-reg' },
+        { id: 'soloReg', lbl: '単独REG', cls: 'ev-reg' },
+        { id: 'cherReg', lbl: 'チェリーR', cls: 'ev-reg' },
+        { id: 'check', lbl: '区切り確認', cls: 'ev-chk' }
+      ]
+    : [
+        { id: 'big', lbl: 'BIG', cls: 'ev-big' },
+        { id: 'reg', lbl: 'REG', cls: 'ev-reg' },
+        { id: 'check', lbl: '区切り確認', cls: 'ev-chk' }
+      ];
+  if (!types.some(t => t.id === selectedEvType)) selectedEvType = 'big';
+
+  document.getElementById('evTypeRow').innerHTML = types.map(t =>
+    `<button type="button" class="ev-pill ${t.cls} ${selectedEvType === t.id ? 'active' : ''}" onclick="setSelectedEvType('${t.id}')">${t.lbl}</button>`
+  ).join('');
+
+  document.getElementById('evMedalInputs').style.display = m.mode === 'juggler' ? 'grid' : 'none';
+  updateEventPreview();
+
+  const wrap = document.getElementById('evHistoryWrap');
+  if (!s.events || s.events.length === 0) {
+    wrap.style.display = 'none';
+    return;
+  }
+  wrap.style.display = 'block';
+  const lblMap = { big: 'BIG', reg: 'REG', soloReg: '単独REG', cherReg: 'チェリーR', check: '区切り' };
+  const clsMap = { big: 'big', reg: 'reg', soloReg: 'reg', cherReg: 'reg', check: 'chk' };
+  const revList = [...s.events].reverse();
+  wrap.innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-size:11px;color:var(--muted);">
+      <span>記録履歴（計 ${s.events.length}件・新しい順）</span>
+      <button type="button" class="small warn" onclick="rollbackLastEvent()">直前の記録を取消</button>
+    </div>
+    ${revList.slice(0, 12).map((ev, i) => `
+      <div class="ev-row">
+        <div>
+          <span class="ev-tag ${clsMap[ev.type] || 'chk'}">${lblMap[ev.type] || '記録'}</span>
+          <strong style="margin-left:5px;">総${Number(ev.totalGames).toLocaleString()}G</strong>
+          <span style="color:var(--muted);margin-left:4px;">(自力${Number(ev.selfGames).toLocaleString()}G)</span>
+          ${ev.investMedals || ev.outMedals ? `<span style="color:var(--muted);margin-left:5px;">投${ev.investMedals}/持${ev.outMedals}</span>` : ''}
+        </div>
+        <div style="white-space:nowrap;">
+          <strong class="${ev.expPayout >= 100 ? 'num-pos' : 'num-neg'}">${Number(ev.expPayout).toFixed(1)}%</strong>
+          <span style="color:var(--muted);font-size:10px;margin-left:4px;">4+:${(Number(ev.p4plus) * 100).toFixed(0)}%</span>
+        </div>
+      </div>
+    `).join('')}
+  `;
+}
+
+function updateEventPreview() {
+  const s = getActive();
+  const m = getMachine(s.machineKey);
+  const box = document.getElementById('evRevPreview');
+  if (!box || !isATypeMachine(m)) return;
+
+  const { lend } = parseRate(s.rate);
+  const gVal = Math.max(0, Math.round(Number(document.getElementById('evTotalGamesIn')?.value) || 0));
+  const invM = Math.max(0, Math.round(Number(document.getElementById('evInvestIn')?.value) || 0));
+  const outM = Math.max(0, Math.round(Number(document.getElementById('evOutIn')?.value) || 0));
+
+  const invHint = document.getElementById('evInvHint');
+  if (invHint) invHint.textContent = invM > 0 ? `約${Math.round((invM / lend) * 1000).toLocaleString()}円 (${lend}枚/k)` : '';
+
+  const nextB = s.cur.big + (selectedEvType === 'big' ? 1 : 0);
+  const nextR = s.cur.reg + (['reg', 'soloReg', 'cherReg'].includes(selectedEvType) ? 1 : 0);
+  const nextSelfG = Math.max(0, gVal - s.base.games);
+  const nextSelfB = Math.max(0, nextB - s.base.big);
+  const nextSelfR = Math.max(0, nextR - s.base.reg);
+  const selfDiff = outM - invM;
+
+  let lines = [`登録後: 総 <strong>${gVal.toLocaleString()}G</strong>（自力 <strong>${nextSelfG.toLocaleString()}G</strong>）／ 自力 B${nextSelfB} R${nextSelfR}`];
+  if (m.mode === 'juggler') {
+    const diffStr = `${selfDiff > 0 ? '+' : ''}${selfDiff.toLocaleString()}枚`;
+    if (s.cur.grape !== null) {
+      lines.push(`自力差枚: <strong class="${selfDiff >= 0 ? 'num-pos' : 'num-neg'}">${diffStr}</strong> ／ <span style="color:#4ade80;">実測ブドウ (${s.cur.grape}回) を優先使用中</span>`);
+    } else if (nextSelfG > 0 && (invM > 0 || outM > 0)) {
+      const est = window.SlotBayesCore.estimateJugglerGrape(m, nextSelfG, nextSelfB, nextSelfR, selfDiff, Number(s.cherryAcc) || 1.0);
+      const w = window.SlotBayesCore.calcSelfReverseGrapeWeight(nextSelfG, TUNING_EST.estGrapeWeight);
+      if (est) {
+        const wNote = w <= 0
+          ? '<span class="num-warn">自力500G未満: 参考表示のみ（計算非反映）</span>'
+          : `<span class="num-pos">計算反映 (重み ${w.toFixed(2)})</span>`;
+        lines.push(`自力差枚: <strong class="${selfDiff >= 0 ? 'num-pos' : 'num-neg'}">${diffStr}</strong> ／ 自力逆算ブドウ: <strong>1/${est.denom.toFixed(2)}</strong>（${wNote}）`);
+      } else {
+        lines.push(`自力差枚: <strong class="${selfDiff >= 0 ? 'num-pos' : 'num-neg'}">${diffStr}</strong> ／ <span class="num-warn">逆算ブドウ範囲外（投資・持ちメダル確認）</span>`);
+      }
+    } else {
+      lines.push('投資枚数・持ちメダルを入力すると、自力区間だけのブドウ確率を自動逆算します（500G〜計算反映）。');
+    }
+  }
+  box.innerHTML = lines.join('<br>');
+}
+
+function renderSplitComparison(s, m, payload, priorArr, calcOpts, totalPost) {
+  const tbody = document.getElementById('splitTableBody');
+  const thG = document.getElementById('thSplitGrape');
+  const insEl = document.getElementById('splitInsightBox');
+  if (thG) thG.style.display = m.mode === 'juggler' ? '' : 'none';
+
+  const fmtRow = (label, g, b, r, grapeTxt, payVal, isSelf) => {
+    const comb = (g > 0 && (b + r) > 0) ? `1/${(g / (b + r)).toFixed(1)}` : '-';
+    const regP = (g > 0 && r > 0) ? `1/${(g / r).toFixed(0)}` : '-';
+    const payTxt = payVal !== null ? `<strong class="${payVal >= 100 ? 'num-pos' : 'num-neg'}">${payVal.toFixed(1)}%</strong>` : '-';
+    return `<tr class="${isSelf ? 'self-row' : ''}">
+      <td><strong>${label}</strong></td>
+      <td>${g.toLocaleString()}G</td>
+      <td>${b} / ${r}</td>
+      <td>${comb} <span style="color:var(--muted);">(${regP})</span></td>
+      ${m.mode === 'juggler' ? `<td>${grapeTxt}</td>` : ''}
+      <td>${payTxt}</td>
+    </tr>`;
+  };
+
+  let grapeLabel = '-';
+  if (m.mode === 'juggler') {
+    if (s.cur.grape !== null && payload.selfGames > 0 && s.cur.grape > 0) {
+      grapeLabel = `1/${(payload.selfGames / s.cur.grape).toFixed(2)} <span style="font-size:9px;color:#4ade80;">(実)</span>`;
+    } else if (payload.selfRevRaw) {
+      const tag = payload.selfRevForCalc ? `(逆w${payload.selfRevForCalc.weight.toFixed(1)})` : '(参考)';
+      grapeLabel = `1/${payload.selfRevRaw.denom.toFixed(2)} <span style="font-size:9px;color:var(--muted);">${tag}</span>`;
+    }
+  }
+
+  let rows = '';
+  rows += fmtRow('台全体', s.cur.games, s.cur.big, s.cur.reg, grapeLabel, s.cur.games > 0 ? totalPost.expPayout : null, false);
+
+  let prevPost = null, selfPost = null;
+  if (s.base.games > 0) {
+    const prevIn = { games: String(s.base.games), big: String(s.base.big), reg: String(s.base.reg) };
+    prevPost = window.SlotBayesCore.computePosteriorFor(m, priorArr, m.settings, 0, prevIn, payload.cherryAcc, true, null, {});
+    rows += fmtRow('前任者区間', s.base.games, s.base.big, s.base.reg, '-', prevPost.expPayout, false);
+  }
+
+  if (payload.selfGames > 0) {
+    const selfIn = {
+      games: String(payload.selfGames),
+      big: String(payload.selfBig),
+      reg: String(payload.selfReg),
+      myGames: String(payload.selfGames),
+      grape: s.cur.grape !== null ? String(s.cur.grape) : '',
+      soloReg: s.cur.soloReg !== null ? String(s.cur.soloReg) : '',
+      cherReg: s.cur.cherReg !== null ? String(s.cur.cherReg) : '',
+      koyaku1: s.cur.koyaku1 !== null ? String(s.cur.koyaku1) : ''
+    };
+    selfPost = window.SlotBayesCore.computePosteriorFor(m, priorArr, m.settings, 0, selfIn, payload.cherryAcc, false, null, calcOpts);
+    rows += fmtRow('自力区間', payload.selfGames, payload.selfBig, payload.selfReg, grapeLabel, selfPost.expPayout, true);
+  } else {
+    rows += fmtRow('自力区間', 0, 0, 0, '-', null, true);
+  }
+  tbody.innerHTML = rows;
+
+  if (s.base.games > 0 && payload.selfGames >= 300 && prevPost && selfPost) {
+    if (prevPost.expPayout >= 102 && selfPost.expPayout < 99.5) {
+      insEl.innerHTML = `<strong class="num-warn">前任者バイアス注意:</strong> 前任者区間（${prevPost.expPayout.toFixed(1)}%）に比べて自力区間（${selfPost.expPayout.toFixed(1)}%）が大きく失速しています。台全体の合算に引っ張られず慎重に判断してください。`;
+    } else if (prevPost.expPayout < 99.5 && selfPost.expPayout >= 102) {
+      insEl.innerHTML = `<strong class="num-pos">自力区間が良好:</strong> 前任者区間（${prevPost.expPayout.toFixed(1)}%）より着席後の自力区間（${selfPost.expPayout.toFixed(1)}%）が大きく上向いています。`;
+    } else {
+      insEl.textContent = `途中着席台です（前任者 ${s.base.games.toLocaleString()}G ＋ 自力 ${payload.selfGames.toLocaleString()}G）。`;
+    }
+  } else if (s.base.games === 0) {
+    insEl.textContent = '朝一0Gからの稼働のため、台全体と自力区間が一致しています。';
+  } else {
+    insEl.textContent = '途中着席台です。自力300G以上回すと前任者区間との乖離コメントを表示します。';
+  }
+}
+
+function renderBarsAndFolds(s, m, payload, priorArr, calcOpts, post, factors, borderPayout) {
+  const barColors = { 1: '#64748b', 2: '#64748b', 3: '#0ea5e9', 4: '#f59e0b', 5: '#f97316', 6: '#22c55e' };
+  document.getElementById('resultBars').innerHTML = m.settings.map((st, i) => {
+    const pct = post.probs[i] * 100;
+    return `<div class="bar-row">
+      <div class="bar-lbl">設定${st}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct.toFixed(1)}%;background:${barColors[st] || '#38bdf8'};"></div></div>
+      <div class="bar-pct">${pct.toFixed(1)}%</div>
+    </div>`;
+  }).join('');
+
+  // 1. 寄与度分解
+  const fList = document.getElementById('factorList');
+  const fNote = document.getElementById('factorNote');
+  const fSum = document.getElementById('foldContribSummary');
+  if (factors.length === 0) {
+    fList.innerHTML = '<div style="font-size:11px;color:var(--muted);">数値入力後に各要素の寄与度を表示します。</div>';
+    fNote.textContent = '';
+    fSum.textContent = '入力待ち';
+  } else {
+    const maxAbs = Math.max(1.5, ...factors.map(f => Math.abs(f.lbf)));
+    const tagOf = (v) => v >= 0.8 ? { t: '強い＋', c: 'num-pos' } : (v >= 0.25 ? { t: 'やや＋', c: 'num-pos' } : (v <= -0.8 ? { t: '強い－', c: 'num-neg' } : (v <= -0.25 ? { t: 'やや－', c: 'num-neg' } : { t: '中立', c: '' })));
+    fList.innerHTML = factors.map(f => {
+      const pct = Math.min(48, Math.round((Math.abs(f.lbf) / maxAbs) * 48));
+      const fillStyle = f.lbf >= 0 ? `left:50%;width:${pct}%;background:#22c55e;` : `left:${50 - pct}%;width:${pct}%;background:#ef4444;`;
+      const tg = tagOf(f.lbf);
+      return `<div class="contrib-row">
+        <div class="contrib-lbl">${esc(f.label)}</div>
+        <div class="contrib-track"><div class="contrib-mid"></div><div class="contrib-fill" style="${fillStyle}"></div></div>
+        <div class="contrib-val ${tg.c}">${tg.t} <span style="color:var(--muted);font-weight:500;font-size:10px;">${esc(f.measureTxt)}</span></div>
+      </div>`;
+    }).join('');
+    const fBig = factors.find(f => f.id === 'big');
+    const regSum = factors.filter(f => ['reg', 'soloReg', 'cherReg', 'prevReg'].includes(f.id)).reduce((a, f) => a + f.lbf, 0);
+    const fGrape = factors.find(f => f.id === 'grape');
+    if (fBig && fBig.lbf >= 0.35 && (regSum <= -0.35 || (fGrape && fGrape.lbf <= -0.35))) {
+      fNote.innerHTML = '<strong class="num-warn">騙し台注意:</strong> BIG先行の寄与が中心で、REGまたはブドウが伴っていません。';
+      fSum.innerHTML = '<span class="num-warn">騙し台注意（BIG先行）</span>';
+    } else if (fBig && fBig.lbf <= -0.35 && (regSum >= 0.35 || (fGrape && fGrape.lbf >= 0.35))) {
+      fNote.innerHTML = '<strong class="num-pos">不発高設定の兆候:</strong> BIGは重いものの、REGやブドウが高設定側へ寄与しています。';
+      fSum.innerHTML = '<span class="num-pos">不発高設定の兆候</span>';
+    } else {
+      fNote.textContent = '※右（緑）ほど高設定(4以上)を支持、左（赤）ほど低設定を支持する対数ベイズファクターです。';
+      fSum.textContent = `${factors.length}要素を分解表示中`;
+    }
+  }
+
+  // 2. タイムラインSVG
+  renderTimelineChart(s, borderPayout);
+
+  // 3. 換金レート＆撤退ライン
+  const { lend, exch } = parseRate(s.rate);
+  const rateLbl = lend === exch ? `等価(${lend})` : `${lend}/${exch}`;
+  const retG = window.SlotBayesCore.calcATypeRetreatGames(m, priorArr, m.settings, payload.srcInputs, payload.cherryAcc, borderPayout, calcOpts);
+  let retTxt = '総G入力後に算出', retCls = '';
+  if (retG === 0) { retTxt = 'すでにボーダー未満（即ヤメ水準）'; retCls = 'num-neg'; }
+  else if (retG > 3000) { retTxt = 'あと 3,000G 以上（強続行）'; retCls = 'num-pos'; }
+  else if (retG !== null) { retTxt = `あと約 ${retG.toLocaleString()} G`; retCls = retG <= 300 ? 'num-warn' : 'num-pos'; }
+
+  document.getElementById('retreatInfoBox').innerHTML =
+    `<div>実質ボーダー目安: <strong>${borderPayout.toFixed(1)}%</strong>（${rateLbl}・残3,000G基準）</div>` +
+    `<div style="margin-top:4px;">ノーボーナス見切りG数目安: <strong class="${retCls}">${retTxt}</strong></div>`;
+  document.getElementById('foldPushSummary').innerHTML = `${rateLbl} ボーダー${borderPayout.toFixed(1)}% ／ 見切り <span class="${retCls}">${retG === 0 ? '即ヤメ圏' : (retG > 3000 ? '3,000G+' : (retG !== null ? '+' + retG + 'G' : '-'))}</span>`;
+}
+
+function renderTimelineChart(s, borderPayout) {
+  const wrap = document.getElementById('timelineChartWrap');
+  const sumEl = document.getElementById('foldTimelineSummary');
+  const evs = s.events || [];
+  if (evs.length < 2) {
+    wrap.innerHTML = '<div style="text-align:center;color:var(--muted);padding:14px;font-size:11px;">推移グラフは2件以上の記録（当選・区切り記録、または推移履歴へ記録）で自動描画されます。</div>';
+    sumEl.textContent = `記録 ${evs.length}件（2件〜グラフ表示）`;
+    return;
+  }
+
+  const firstP = Number(evs[0].expPayout) || 100;
+  const lastP = Number(evs[evs.length - 1].expPayout) || 100;
+  const deltaP = lastP - firstP;
+  sumEl.innerHTML = `${evs.length}点推移: ${firstP.toFixed(1)}% → <strong class="${lastP >= 100 ? 'num-pos' : 'num-neg'}">${lastP.toFixed(1)}%</strong> (${deltaP >= 0 ? '+' : ''}${deltaP.toFixed(1)}pt)`;
+
+  const W = 560, H = 175, padL = 44, padR = 14, padT = 14, padB = 24;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const pays = evs.map(e => Number(e.expPayout) || 100);
+  const minY = Math.min(96.5, Math.min(...pays) - 0.8);
+  const maxY = Math.max(106.0, borderPayout + 1.0, Math.max(...pays) + 0.8);
+  const n = evs.length - 1;
+  const xOf = (i) => padL + (i / n) * plotW;
+  const yOf = (v) => padT + ((maxY - v) / (maxY - minY)) * plotH;
+
+  const pathPay = pays.map((v, i) => `${i === 0 ? 'M' : 'L'}${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(' ');
+  const y100 = yOf(100).toFixed(1);
+  const yBorder = yOf(borderPayout).toFixed(1);
+
+  wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">
+    <line x1="${padL}" y1="${y100}" x2="${W - padR}" y2="${y100}" stroke="#64748b" stroke-width="1" stroke-dasharray="4 4"/>
+    ${borderPayout > 100.05 ? `<line x1="${padL}" y1="${yBorder}" x2="${W - padR}" y2="${yBorder}" stroke="#f59e0b" stroke-width="1" stroke-dasharray="3 3"/>` : ''}
+    <text x="${padL - 5}" y="${Number(y100) + 3}" fill="#94a3b8" font-size="9" text-anchor="end">100%</text>
+    <text x="${padL - 5}" y="${padT + 6}" fill="#94a3b8" font-size="9" text-anchor="end">${maxY.toFixed(0)}%</text>
+    <text x="${padL - 5}" y="${H - padB}" fill="#94a3b8" font-size="9" text-anchor="end">${minY.toFixed(0)}%</text>
+    <path d="${pathPay}" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linejoin="round"/>
+    ${pays.map((v, i) => `<circle cx="${xOf(i).toFixed(1)}" cy="${yOf(v).toFixed(1)}" r="3.2" fill="${v >= borderPayout ? '#4ade80' : (v >= 100 ? '#fbbf24' : '#f87171')}"/>`).join('')}
+    <text x="${padL}" y="${H - 6}" fill="#94a3b8" font-size="9">${Number(evs[0].totalGames).toLocaleString()}G</text>
+    <text x="${W - padR}" y="${H - 6}" fill="#94a3b8" font-size="9" text-anchor="end">${Number(evs[n].totalGames).toLocaleString()}G</text>
+  </svg>`;
+}
+
+// === 操作ハンドラ ===
+function switchSession(idx) {
+  const list = ensureSessions();
+  if (idx < 0 || idx >= list.length || idx === activeIdx) return;
+  tapHistory = [];
+  activeIdx = idx;
+  document.getElementById('evTotalGamesIn').value = '';
+  renderAll();
+}
+
+function addSession() {
+  const list = ensureSessions();
+  if (list.length >= MAX_SESSIONS) return;
+  list.push(makeSession(getActive().machineKey));
+  activeIdx = list.length - 1;
+  tapHistory = [];
+  document.getElementById('evTotalGamesIn').value = '';
+  renderAll();
+  showToast(`稼働タブ（${list.length}/${MAX_SESSIONS}台）を追加しました`);
+}
+
+function closeSession(idx, e) {
+  if (e) e.stopPropagation();
+  const list = ensureSessions();
+  if (idx < 0 || idx >= list.length) return;
+  if (!isSessionEmpty(list[idx]) && !confirm('この稼働タブを閉じますか？')) return;
+  if (list.length <= 1) {
+    list[0] = makeSession(list[0].machineKey);
+    activeIdx = 0;
+  } else {
+    list.splice(idx, 1);
+    if (activeIdx > idx) activeIdx--;
+    else if (activeIdx >= list.length) activeIdx = list.length - 1;
+  }
+  tapHistory = [];
+  document.getElementById('evTotalGamesIn').value = '';
+  renderAll();
+}
+
+function clearAllSessions(staleOnly) {
+  const list = ensureSessions();
+  if (staleOnly) {
+    const kept = list.filter(s => !isSessionStale(s));
+    store.sessions = kept.length > 0 ? kept : [makeSession(getDefaultATypeKey())];
+    activeIdx = 0;
+    tapHistory = [];
+    renderAll();
+    showToast('過去日の稼働データをクリアしました');
+  } else {
+    if (!confirm(`保持中の全 ${list.length}台分 をすべてクリアしますか？`)) return;
+    store.sessions = [makeSession(getActive().machineKey)];
+    activeIdx = 0;
+    tapHistory = [];
+    renderAll();
+    showToast('すべての稼働タブをクリアしました');
+  }
+}
+
+function onMetaInput() {
+  const s = getActive();
+  s.store = (document.getElementById('supStoreInput').value || '').trim().slice(0, 40);
+  s.label = (document.getElementById('supLabelInput').value || '').trim().slice(0, 30);
+  touchActive();
+  renderSessionTabs();
+  saveStore();
+}
+
+function setPreset(p) {
+  const s = getActive();
+  s.preset = ['strict', 'event', 'flat'].includes(p) ? p : 'strict';
+  renderAll();
+}
+
+function toggleSeatEdit() {
+  const box = document.getElementById('seatEditBox');
+  const btn = document.getElementById('seatEditToggleBtn');
+  const open = !box.classList.contains('open');
+  box.classList.toggle('open', open);
+  btn.textContent = open ? '途中着席を閉じる ▴' : '途中着席を設定 ▾';
+}
+
+function setMorningZeroBase() {
+  const s = getActive();
+  s.base = { games: 0, big: 0, reg: 0 };
+  document.getElementById('seatEditBox').classList.remove('open');
+  document.getElementById('seatEditToggleBtn').textContent = '途中着席を設定 ▾';
+  touchActive();
+  renderAll();
+  showToast('朝一 0G（B0 / R0）からの開始に設定しました');
+}
+
+function onBaseInput() {
+  const s = getActive();
+  const bg = Math.max(0, Math.min(15000, Math.round(Number(document.getElementById('baseGamesIn').value) || 0)));
+  const bb = Math.max(0, Math.min(200, Math.round(Number(document.getElementById('baseBigIn').value) || 0)));
+  const br = Math.max(0, Math.min(200, Math.round(Number(document.getElementById('baseRegIn').value) || 0)));
+  const wasZeroCur = (s.cur.games === s.base.games && s.cur.big === s.base.big && s.cur.reg === s.base.reg);
+  s.base = { games: bg, big: bb, reg: br };
+  if (wasZeroCur) {
+    s.cur.games = bg; s.cur.big = bb; s.cur.reg = br;
+    const evG = document.getElementById('evTotalGamesIn');
+    if (evG) evG.value = bg || '';
+  }
+  touchActive();
+  renderAll();
+}
+
+function setInputMode(mode) {
+  const s = getActive();
+  s.inputMode = mode === 'event' ? 'event' : 'tap';
+  if (s.inputMode === 'event') {
+    document.getElementById('evTotalGamesIn').value = s.cur.games || '';
+  }
+  renderAll();
+}
+
+function onTapGamesInput(val) {
+  const s = getActive();
+  s.cur.games = Math.max(0, Math.min(15000, Math.round(Number(val) || 0)));
+  touchActive();
+  renderAll();
+}
+
+function addTapGames(delta) {
+  const s = getActive();
+  s.cur.games = Math.max(0, Math.min(15000, (s.cur.games || 0) + delta));
+  document.getElementById('tapTotalGamesIn').value = s.cur.games;
+  touchActive();
+  renderAll();
+}
+
+function toggleMinusMode() {
+  minusMode = !minusMode;
+  renderAll();
+}
+
+function toggleRegLink() {
+  const s = getActive();
+  s.regLink = !s.regLink;
+  renderAll();
+}
+
+function tapPad(id) {
+  const s = getActive();
+  const m = getMachine(s.machineKey);
+  const delta = minusMode ? -1 : 1;
+  const prevVal = s.cur[id];
+  const curNum = prevVal !== null && prevVal !== undefined ? prevVal : 0;
+  if (delta < 0 && curNum <= 0) return;
+
+  const cap = (id === 'big' || id === 'reg' || id === 'soloReg' || id === 'cherReg') ? 200 : 15000;
+  const nextVal = Math.max(0, Math.min(cap, curNum + delta));
+  const linkReg = (m.mode === 'juggler' && s.regLink && (id === 'soloReg' || id === 'cherReg'));
+  const prevReg = s.cur.reg;
+  const nextReg = linkReg ? Math.max(0, Math.min(200, prevReg + delta)) : prevReg;
+
+  const lbls = { grape: 'ブドウ', big: '総BIG', reg: '総REG', soloReg: '単独REG', cherReg: 'チェリーR', koyaku1: '小役' };
+  tapHistory.push({ id, prevVal, linkReg, prevReg, label: lbls[id] || id, delta });
+  if (tapHistory.length > 20) tapHistory.shift();
+
+  s.cur[id] = nextVal;
+  if (linkReg) s.cur.reg = nextReg;
+  touchActive();
+  renderAll();
+  if (navigator.vibrate) { try { navigator.vibrate(15); } catch (e) {} }
+}
+
+function undoLastTap() {
+  if (tapHistory.length === 0) return;
+  const s = getActive();
+  const last = tapHistory.pop();
+  s.cur[last.id] = last.prevVal;
+  if (last.linkReg) s.cur.reg = last.prevReg;
+  renderAll();
+  showToast(`「${last.label}」の${last.delta > 0 ? '+1' : '-1'}を取り消しました`);
+}
+
+function clearRealGrape() {
+  const s = getActive();
+  s.cur.grape = null;
+  tapHistory = [];
+  renderAll();
+  showToast('実測ブドウをクリアしました（逆算ブドウ優先へ戻ります）');
+}
+
+function recordTapCheckpoint() {
+  const s = getActive();
+  if (!lastEvalState || s.cur.games <= 0) {
+    showToast('先に現在総G数・当たり回数を入力してください');
+    return;
+  }
+  const { payload, post, sprt } = lastEvalState;
+  s.events.push({
+    id: 'ev_' + Date.now(),
+    ts: Date.now(),
+    type: 'check',
+    totalGames: s.cur.games,
+    selfGames: payload.selfGames,
+    big: s.cur.big,
+    reg: s.cur.reg,
+    soloReg: s.cur.soloReg,
+    cherReg: s.cur.cherReg,
+    investMedals: s.cur.investMedals,
+    outMedals: s.cur.outMedals,
+    p4plus: post.p4plus,
+    expPayout: post.expPayout,
+    sprtLambda: sprt.lambda,
+    sprtZone: sprt.zone
+  });
+  if (s.events.length > MAX_EVENTS) s.events = s.events.slice(-MAX_EVENTS);
+  touchActive();
+  renderAll();
+  showToast(`総 ${s.cur.games.toLocaleString()}G（期待割 ${post.expPayout.toFixed(1)}%）を推移履歴へ記録しました`);
+}
+
+function setSelectedEvType(t) {
+  selectedEvType = t;
+  renderEventPane(getActive(), getMachine(getActive().machineKey), buildEvalPayload(getActive(), getMachine(getActive().machineKey)));
+}
+
+function addEvGames(delta) {
+  const el = document.getElementById('evTotalGamesIn');
+  const cur = Math.max(0, Math.round(Number(el.value) || 0));
+  el.value = String(Math.min(15000, cur + delta));
+  updateEventPreview();
+}
+
+function addEvInvestK(k) {
+  const s = getActive();
+  const { lend } = parseRate(s.rate);
+  const el = document.getElementById('evInvestIn');
+  const cur = Math.max(0, Math.round(Number(el.value) || 0));
+  el.value = String(Math.min(30000, cur + Math.round(k * lend)));
+  updateEventPreview();
+}
+
+function commitEventRecord() {
+  window.SlotAppCore.clearFormError('evFormErr');
+  const s = getActive();
+  const m = getMachine(s.machineKey);
+  const gEl = document.getElementById('evTotalGamesIn');
+  const invEl = document.getElementById('evInvestIn');
+  const outEl = document.getElementById('evOutIn');
+  if ((gEl.validity && gEl.validity.badInput) || (invEl.validity && invEl.validity.badInput) || (outEl.validity && outEl.validity.badInput)) {
+    window.SlotAppCore.showFormError('evFormErr', '数値欄に不正な文字が含まれています', 'evTotalGamesIn');
+    return;
+  }
+  const gRaw = gEl.value.trim();
+  const gVal = gRaw === '' ? 0 : Number(gRaw);
+  const invVal = invEl.value.trim() === '' ? 0 : Number(invEl.value.trim());
+  const outVal = outEl.value.trim() === '' ? 0 : Number(outEl.value.trim());
+
+  if (!Number.isInteger(gVal) || gVal <= 0 || gVal > 15000) {
+    window.SlotAppCore.showFormError('evFormErr', '現在総回転数は 1〜15,000 の整数で入力してください', 'evTotalGamesIn');
+    return;
+  }
+  if (gVal < s.base.games) {
+    window.SlotAppCore.showFormError('evFormErr', `現在総回転数 (${gVal}G) が打ち始めG数 (${s.base.games}G) を下回っています`, 'evTotalGamesIn');
+    return;
+  }
+  if (!Number.isInteger(invVal) || invVal < 0 || invVal > 30000 || !Number.isInteger(outVal) || outVal < 0 || outVal > 30000) {
+    window.SlotAppCore.showFormError('evFormErr', '投資枚数・持ちメダルは 0〜30,000 の整数で入力してください', 'evInvestIn');
+    return;
+  }
+
+  // 事前スナップショット保存（取消用）
+  const prevCur = { ...s.cur };
+  s.cur.games = gVal;
+  if (selectedEvType === 'big') s.cur.big = Math.min(200, s.cur.big + 1);
+  else if (selectedEvType === 'reg') s.cur.reg = Math.min(200, s.cur.reg + 1);
+  else if (selectedEvType === 'soloReg') {
+    s.cur.soloReg = Math.min(200, (s.cur.soloReg || 0) + 1);
+    s.cur.reg = Math.min(200, s.cur.reg + 1);
+  } else if (selectedEvType === 'cherReg') {
+    s.cur.cherReg = Math.min(200, (s.cur.cherReg || 0) + 1);
+    s.cur.reg = Math.min(200, s.cur.reg + 1);
+  }
+  if (m.mode === 'juggler') {
+    s.cur.investMedals = invVal;
+    s.cur.outMedals = outVal;
+  }
+
+  const payload = buildEvalPayload(s, m);
+  const errs = validateSession(s, m, payload);
+  if (errs.length > 0) {
+    s.cur = prevCur;
+    window.SlotAppCore.showFormError('evFormErr', errs, 'evTotalGamesIn');
+    return;
+  }
+
+  const priorArr = m.priors[s.preset] || m.priors.strict;
+  const borderPayout = calcBorderPayout(s.rate);
+  const calcOpts = { estGrapeWeight: TUNING_EST.estGrapeWeight, selfReverseGrape: payload.selfRevForCalc };
+  const post = window.SlotBayesCore.computePosteriorFor(m, priorArr, m.settings, 0, payload.srcInputs, payload.cherryAcc, false, null, calcOpts);
+  const sprt = window.SlotBayesCore.computeATypeSPRT(m, payload.srcInputs, {
+    preset: s.preset, cherryAcc: payload.cherryAcc, estGrapeWeight: TUNING_EST.estGrapeWeight,
+    selfReverseGrape: payload.selfRevForCalc, expPayout: post.expPayout, borderPayout: borderPayout
+  });
+
+  s.events.push({
+    id: 'ev_' + Date.now(),
+    ts: Date.now(),
+    type: selectedEvType,
+    prevCur: prevCur,
+    totalGames: s.cur.games,
+    selfGames: payload.selfGames,
+    big: s.cur.big,
+    reg: s.cur.reg,
+    soloReg: s.cur.soloReg,
+    cherReg: s.cur.cherReg,
+    investMedals: s.cur.investMedals,
+    outMedals: s.cur.outMedals,
+    p4plus: post.p4plus,
+    expPayout: post.expPayout,
+    sprtLambda: sprt.lambda,
+    sprtZone: sprt.zone
+  });
+  if (s.events.length > MAX_EVENTS) s.events = s.events.slice(-MAX_EVENTS);
+  tapHistory = [];
+  touchActive();
+  renderAll();
+  const tLbl = { big: 'BIG', reg: 'REG', soloReg: '単独REG', cherReg: 'チェリーREG', check: '区切り確認' }[selectedEvType] || '記録';
+  showToast(`${tLbl}（総${s.cur.games.toLocaleString()}G）を記録しました`);
+}
+
+function rollbackLastEvent() {
+  const s = getActive();
+  if (!s.events || s.events.length === 0) return;
+  const last = s.events.pop();
+  if (last && last.prevCur) {
+    s.cur = { ...s.cur, ...last.prevCur };
+    document.getElementById('evTotalGamesIn').value = s.cur.games || '';
+  }
+  tapHistory = [];
+  renderAll();
+  showToast('直前の記録を取り消しました');
+}
+
+function onRateOrAccChange() {
+  const s = getActive();
+  s.rate = document.getElementById('supRateSelect').value;
+  s.cherryAcc = document.getElementById('supCherryAcc').value;
+  renderAll();
+}
+
+function resetActiveSession() {
+  const s = getActive();
+  if (isSessionEmpty(s)) { showToast('データはすでに空です'); return; }
+  if (!confirm('この台の稼働データ（着席ベース・小役・履歴）をリセットしますか？')) return;
+  const fresh = makeSession(s.machineKey);
+  fresh.id = s.id;
+  fresh.preset = s.preset;
+  fresh.rate = s.rate;
+  fresh.inputMode = s.inputMode;
+  store.sessions[activeIdx] = fresh;
+  tapHistory = [];
+  document.getElementById('evTotalGamesIn').value = '';
+  renderAll();
+  showToast('この台の稼働データをリセットしました');
+}
+
+// === Wake Lock ===
+function updateWakeUI() {
+  const btn = document.getElementById('wakeToggleBtn');
+  if (!btn) return;
+  if (!('wakeLock' in navigator)) { btn.style.display = 'none'; return; }
+  btn.style.display = 'inline-flex';
+  btn.className = 'oc-toggle' + (wakeLock ? ' active-blue' : '');
+  btn.textContent = wakeLock ? '消灯防止: ON' : '消灯防止: OFF';
+}
+async function requestWake() {
+  if (!('wakeLock' in navigator)) return;
+  try {
+    wakeLock = await navigator.wakeLock.request('screen');
+    wakeLock.addEventListener('release', () => { wakeLock = null; updateWakeUI(); });
+    updateWakeUI();
+  } catch (e) { wakeLock = null; wakeDesired = false; updateWakeUI(); }
+}
+async function toggleWakeLock() {
+  if (wakeLock) {
+    wakeDesired = false;
+    try { await wakeLock.release(); } catch (e) {}
+    wakeLock = null; updateWakeUI();
+    showToast('画面消灯防止をOFFにしました');
+  } else {
+    wakeDesired = true;
+    await requestWake();
+    if (wakeLock) showToast('稼働中の画面消灯を防止します');
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && wakeDesired) requestWake();
+});
+
+// === 機種ピッカー・台情報・用語解説 ===
+function openMachinePicker(catOpt) {
+  loadFavMachines();
+  document.getElementById('mpSearchInput').value = '';
+  if (catOpt === 'a') mpCategory = 'a_all';
+  document.querySelectorAll('#mpTabs .mp-tab').forEach(b => b.classList.toggle('active', b.dataset.cat === mpCategory));
+  renderMachinePickerList();
+  document.getElementById('machinePickerModal').classList.add('open');
+}
+function closeMachinePicker() { document.getElementById('machinePickerModal').classList.remove('open'); }
+function setMpCategory(cat) {
+  mpCategory = cat;
+  document.querySelectorAll('#mpTabs .mp-tab').forEach(b => b.classList.toggle('active', b.dataset.cat === cat));
+  renderMachinePickerList();
+}
+function renderMachinePickerList() {
+  const qNorm = norm(document.getElementById('mpSearchInput').value || '');
+  const curKey = getActive().machineKey;
+  const all = [];
+  Object.keys(MACHINES).forEach((k, idx) => {
+    const m = MACHINES[k];
+    if (m.archived) return;
+    all.push({ key: k, m, idx, isCustom: false, isA: isATypeMachine(m), fav: isFavMachine(m.name) });
+  });
+  Object.keys(customMachines).forEach((k, idx) => {
+    const m = customMachines[k];
+    all.push({ key: k, m, idx: 10000 + idx, isCustom: true, isA: isATypeMachine(m), fav: isFavMachine(m.name) });
+  });
+
+  let list = all;
+  if (qNorm) list = list.filter(x => norm(x.m.name).includes(qNorm));
+  else if (mpCategory === 'fav') list = list.filter(x => x.fav);
+  else if (mpCategory === 'a_all') list = list.filter(x => x.isA);
+  else if (mpCategory === 'juggler') list = list.filter(x => !x.isCustom && x.m.group === 'juggler');
+  else if (mpCategory === 'custom') list = list.filter(x => x.isCustom);
+  else if (mpCategory === 'at') list = list.filter(x => !x.isA);
+
+  list.sort((a, b) => (b.fav - a.fav) || (a.idx - b.idx));
+  document.getElementById('mpCountInfo').textContent = `表示中: ${list.length}機種`;
+  renderedPickerKeys = list.map(x => x.key);
+  const el = document.getElementById('mpList');
+  if (list.length === 0) {
+    el.innerHTML = '<div style="text-align:center;color:var(--muted);padding:16px;font-size:12px;">該当する機種がありません。</div>';
+    return;
+  }
+  el.innerHTML = list.map((x, idx) => `
+    <div class="mp-item ${x.key === curKey ? 'active' : ''}" onclick="selectPickerMachine(${idx})">
+      <div class="mp-item-main">
+        <div class="mp-item-name">${esc(x.m.name)}</div>
+        <div class="mp-item-meta">
+          <span class="mp-tag ${x.isCustom ? 'custom' : (!x.isA ? 'at-wip' : '')}">${esc(!x.isA ? 'AT機 (v3.1予定)' : (x.m.category || 'Aタイプ'))}</span>
+        </div>
+      </div>
+      <button type="button" class="mp-fav-btn ${x.fav ? 'on' : ''}" onclick="toggleFavByIdx(${idx}, event)">${x.fav ? '★' : '☆'}</button>
+    </div>
+  `).join('');
+}
+function toggleFavByIdx(idx, e) {
+  if (e) e.stopPropagation();
+  const k = renderedPickerKeys[idx];
+  if (!k) return;
+  const n = norm(getMachine(k).name);
+  if (favMachineNorms.has(n)) favMachineNorms.delete(n);
+  else favMachineNorms.add(n);
+  saveFavMachines();
+  renderMachinePickerList();
+  renderAll();
+}
+function selectPickerMachine(idx) {
+  const key = renderedPickerKeys[idx];
+  closeMachinePicker();
+  if (!key) return;
+  const s = getActive();
+  if (s.machineKey === key) return;
+  if (!isSessionEmpty(s)) {
+    if (!confirm(`現在の稼働データをクリアして「${getMachine(key).name}」へ切り替えますか？\n（今の台を残す場合は「＋ 追加」から別タブを開いてください）`)) return;
+  }
+  const fresh = makeSession(key);
+  fresh.id = s.id;
+  fresh.store = s.store;
+  fresh.rate = s.rate;
+  fresh.inputMode = s.inputMode;
+  store.sessions[activeIdx] = fresh;
+  tapHistory = [];
+  document.getElementById('evTotalGamesIn').value = '';
+  renderAll();
+}
+
+function openMachineInfo() {
+  const s = getActive();
+  const m = getMachine(s.machineKey);
+  if (window.SlotMachineInfo && typeof window.SlotMachineInfo.open === 'function') {
+    const curInputs = (isATypeMachine(m) && s.cur.games > 0)
+      ? { games: s.cur.games, big: s.cur.big, reg: s.cur.reg }
+      : null;
+    window.SlotMachineInfo.open({ spec: m, name: m.name, isCustom: !!customMachines[s.machineKey], isTestEnv: IS_TEST_ENV, currentInputs: curInputs });
+  }
+}
+function openGlossary(k) {
+  const item = GLOSSARY[k];
+  if (!item) return;
+  document.getElementById('glossTitle').textContent = item.title;
+  document.getElementById('glossBody').textContent = item.body;
+  document.getElementById('glossaryModal').classList.add('open');
+}
+function closeGlossary() { document.getElementById('glossaryModal').classList.remove('open'); }
+
+// === ツール間連携（送信＆受信） ===
+function goEstimatorFromAtPlaceholder() {
+  const s = getActive();
+  const m = getMachine(s.machineKey);
+  const p = new URLSearchParams();
+  p.set('machine', m.name);
+  if (s.store) p.set('store', s.store);
+  const u = extractStrictUnitNumber(s.label);
+  if (u !== null) p.set('unit', String(u));
+  window.location.href = 'estimator.html?' + p.toString();
+}
+
+function sendToLog() {
+  if (!lastEvalState) { showToast('入力エラーを修正してから送信してください'); return; }
+  const { s, m, payload, post } = lastEvalState;
+  const { lend, exch } = parseRate(s.rate);
+  const p = new URLSearchParams();
+  p.set('from', 'support');
+  p.set('machine', m.name);
+  if (s.store) p.set('store', s.store);
+  const u = extractStrictUnitNumber(s.label);
+  if (u !== null) p.set('unit', String(u));
+  if (payload.selfGames > 0) {
+    p.set('myGames', String(payload.selfGames));
+    p.set('myBig', String(payload.selfBig));
+    p.set('myReg', String(payload.selfReg));
+  }
+  p.set('expPayout', post.expPayout.toFixed(1));
+  p.set('p4plus', (post.p4plus * 100).toFixed(1));
+  p.set('lendRate', String(lend));
+  p.set('exchangeRate', String(exch));
+  if (s.cur.investMedals > 0 || s.cur.outMedals > 0) {
+    p.set('inMedals', String(s.cur.investMedals));
+    p.set('outMedals', String(s.cur.outMedals));
+  }
+  window.location.href = 'log.html?' + p.toString();
+}
+
+function sendToEstimator() {
+  if (!lastEvalState) { showToast('入力エラーを修正してから送信してください'); return; }
+  const { s, m, payload } = lastEvalState;
+  const p = new URLSearchParams();
+  p.set('from', 'support');
+  p.set('machine', m.name);
+  if (s.store) p.set('store', s.store);
+  if (s.label) p.set('label', s.label);
+  p.set('preset', s.preset);
+  p.set('cherryAcc', s.cherryAcc);
+  p.set('startGames', String(s.base.games));
+  if (s.cur.games > 0) p.set('games', String(s.cur.games));
+  p.set('big', String(s.cur.big));
+  p.set('reg', String(s.cur.reg));
+  if (payload.selfGames > 0) p.set('myGames', String(payload.selfGames));
+  if (s.cur.grape !== null) p.set('grape', String(s.cur.grape));
+  if (s.cur.soloReg !== null) p.set('soloReg', String(s.cur.soloReg));
+  if (s.cur.cherReg !== null) p.set('cherReg', String(s.cur.cherReg));
+  if (s.cur.koyaku1 !== null) p.set('koyaku1', String(s.cur.koyaku1));
+  if (s.base.games === 0 && (s.cur.investMedals > 0 || s.cur.outMedals > 0)) {
+    p.set('diff', String(payload.selfDiff));
+  }
+  window.location.href = 'estimator.html?' + p.toString();
+}
+
+function copySupportSummary() {
+  if (!lastEvalState) { showToast('コピーできる判定結果がありません'); return; }
+  const { s, m, payload, post, sprt } = lastEvalState;
+  const lbl = s.label ? ` (${s.label})` : '';
+  const text = [
+    `【実戦サポート】${m.name}${lbl}`,
+    `総${s.cur.games.toLocaleString()}G (自力${payload.selfGames.toLocaleString()}G) / B${s.cur.big} R${s.cur.reg}`,
+    `設定4以上: ${(post.p4plus * 100).toFixed(1)}% / 期待割: ${post.expPayout.toFixed(1)}%`,
+    `SPRT判定: ${sprt.label}${sprt.ready ? ` (Λ=${sprt.lambda >= 0 ? '+' : ''}${sprt.lambda.toFixed(2)})` : ''}`
+  ].join('\n');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => showToast('実戦サポート要約をコピーしました')).catch(() => fallbackCopy(text));
+  } else fallbackCopy(text);
+}
+
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text; document.body.appendChild(ta); ta.select();
+  document.execCommand('copy'); document.body.removeChild(ta);
+  showToast('コピーしました');
+}
+
+function clearHandoffBanner() {
+  const el = document.getElementById('handoffBanner');
+  if (el) el.innerHTML = '';
+}
+
+function checkIncomingHandoff() {
+  const params = new URLSearchParams(window.location.search);
+  const from = params.get('from');
+  const machName = (params.get('machine') || '').trim();
+  const storeName = (params.get('store') || '').trim().slice(0, 40);
+  const unitParam = (params.get('unit') || '').trim();
+  const labelParam = (params.get('label') || '').trim().slice(0, 30);
+  if (!from && !machName && !unitParam) return;
+
+  const key = machName ? findMachineKeyByName(machName) : getDefaultATypeKey();
+  const list = ensureSessions();
+  let targetIdx = list.findIndex(isSessionEmpty);
+  if (targetIdx < 0) {
+    if (list.length < MAX_SESSIONS) {
+      list.push(makeSession(key || getDefaultATypeKey()));
+      targetIdx = list.length - 1;
+    } else {
+      const staleIdx = list.findIndex(isSessionStale);
+      if (staleIdx >= 0) targetIdx = staleIdx;
+      else if (confirm(`稼働タブが上限（${MAX_SESSIONS}台）です。現在のタブを上書きして引き継ぎますか？`)) targetIdx = activeIdx;
+    }
+  }
+
+  if (targetIdx >= 0) {
+    const ns = makeSession(key || getDefaultATypeKey());
+    ns.store = storeName;
+    ns.label = labelParam || (unitParam ? `${unitParam}番台` : '');
+    const pr = params.get('preset');
+    if (['strict', 'event', 'flat'].includes(pr)) ns.preset = pr;
+
+    const pInt = (k, mx) => {
+      const v = params.get(k);
+      if (v === null || v === '') return 0;
+      const n = Number(v);
+      return (isFinite(n) && n >= 0 && n <= mx) ? Math.round(n) : 0;
+    };
+    const sg = pInt('startGames', 15000);
+    const sb = pInt('startBig', 200);
+    const sr = pInt('startReg', 200);
+    ns.base = { games: sg, big: sb, reg: sr };
+    ns.cur.games = sg;
+    ns.cur.big = sb;
+    ns.cur.reg = sr;
+    ns.updatedDate = todayStr();
+
+    list[targetIdx] = ns;
+    activeIdx = targetIdx;
+    const m = getMachine(ns.machineKey);
+    const baseNote = sg > 0 ? `（途中着席: ${sg.toLocaleString()}G / B${sb} R${sr} を打ち始めにセット）` : '（朝一0G開始でセット）';
+    const srcLbl = from === 'board' ? '朝一候補リスト' : '設定判別';
+    document.getElementById('handoffBanner').innerHTML = `<div class="alert good alert-dismissible">
+      <div class="alert-body"><strong>${srcLbl}から引き継ぎました:</strong> ${esc(m.name)}${ns.label ? ' ' + esc(ns.label) : ''} ${baseNote}</div>
+      <button type="button" class="alert-close" onclick="clearHandoffBanner()">×</button>
+    </div>`;
+  }
+
+  if (window.history && window.history.replaceState) {
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
+}
+
+// === 初期化 ===
+if (!window.SlotAppCore || !window.SlotBayesCore || !Object.keys(MACHINES).length) {
+  alert('共通モジュール（app-core.js / machines-data.js / bayes-core.js）が読み込まれていません。');
+}
+window.SlotAppCore.applyTestEnvUI(IS_TEST_ENV);
+if (window.SlotTuningConfig && window.SlotTuningConfig.initAdminEntry) {
+  window.SlotTuningConfig.initAdminEntry(IS_TEST_ENV);
+}
+loadFavMachines();
+loadCustomMachines();
+populateStoreDatalist();
+loadStore();
+checkIncomingHandoff();
+renderAll();
+
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (document.getElementById('machinePickerModal').classList.contains('open')) closeMachinePicker();
+  else if (document.getElementById('glossaryModal').classList.contains('open')) closeGlossary();
+});
+
+window.addEventListener('storage', (e) => {
+  if (e && e.key === SUPPORT_STORAGE_KEY) {
+    document.getElementById('syncAlertBanner').innerHTML = `<div class="alert warn alert-dismissible">
+      <div class="alert-body" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <span><strong>別タブで更新されました:</strong> 最新データを読み込みますか？</span>
+        <button type="button" class="small primary-soft" onclick="loadStore();renderAll();document.getElementById('syncAlertBanner').innerHTML='';showToast('最新を読み込みました');">再読込</button>
+      </div>
+      <button type="button" class="alert-close" onclick="document.getElementById('syncAlertBanner').innerHTML=''">×</button>
+    </div>`;
+  }
+});
+
+window.SlotAppCore.initOfflineAndPwa({
+  isTestEnv: IS_TEST_ENV,
+  reloadBtnClass: 'small primary-soft',
+  onToast: showToast
+});
+</script>
+</body>
+</html>
