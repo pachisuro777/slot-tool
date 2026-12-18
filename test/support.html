@@ -563,6 +563,74 @@
     padding: 8px; font-size: 11px; color: #cbd5e1; white-space: pre-wrap; word-break: break-all;
     margin: 0 0 8px 0; line-height: 1.45; font-family: inherit;
   }
+
+  /* シンプルモード / 詳細モード 切替（設定判別と共通設定） */
+  body.simple-mode .adv-only { display: none !important; }
+  body:not(.simple-mode) .simple-only { display: none !important; }
+  body.simple-mode .preset-row { grid-template-columns: repeat(2, 1fr); }
+  .mode-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 7px 10px; margin-bottom: 10px; flex-wrap: wrap;
+  }
+  .mode-bar-lbl { font-size: 11px; color: var(--muted); font-weight: 700; }
+  .mode-bar .mode-seg {
+    display: inline-flex; grid-template-columns: none; background: var(--bg);
+    border: 1px solid var(--border); border-radius: 8px; padding: 2px; gap: 2px;
+    margin: 0 0 0 auto;
+  }
+  .mode-bar .mode-seg-btn {
+    padding: 4px 10px; font-size: 11px; font-weight: 700; border: none;
+    border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer;
+  }
+  .mode-bar .mode-seg-btn.active { background: var(--accent-dark); color: #fff; }
+  @media (max-width: 420px) {
+    .mode-bar .mode-seg-btn { padding: 4px 7px; font-size: 10px; }
+  }
+
+  /* シンプルモード ひとこと判定カード */
+  .verdict-box {
+    border-radius: 9px; padding: 10px 12px; margin-top: 2px;
+    border: 1px solid var(--border); background: var(--bg);
+  }
+  .verdict-box.good { background: var(--green-bg); border-color: rgba(34, 197, 94, 0.55); }
+  .verdict-box.warn { background: var(--amber-bg); border-color: rgba(245, 158, 11, 0.55); }
+  .verdict-box.danger { background: var(--red-bg); border-color: rgba(239, 68, 68, 0.55); }
+  .verdict-box.info { background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.45); }
+  .verdict-title { font-size: 14px; font-weight: 800; margin-bottom: 2px; }
+  .verdict-box.good .verdict-title { color: #4ade80; }
+  .verdict-box.warn .verdict-title { color: #fbbf24; }
+  .verdict-box.danger .verdict-title { color: #f87171; }
+  .verdict-box.info .verdict-title { color: #38bdf8; }
+  .verdict-desc { font-size: 12px; color: var(--text); line-height: 1.45; }
+
+  .simple-start-fold {
+    margin-top: 8px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 10px;
+  }
+  .simple-start-fold > summary {
+    list-style: none; cursor: pointer; font-size: 11px; font-weight: 700;
+    color: var(--accent); display: flex; align-items: center; justify-content: space-between;
+  }
+  .simple-start-fold > summary::-webkit-details-marker { display: none; }
+  .simple-start-fold > summary::after { content: "▸"; color: var(--muted); font-size: 12px; }
+  .simple-start-fold[open] > summary::after { content: "▾"; color: var(--accent); }
+  .simple-start-body { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); }
+  .simple-reset-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    flex-wrap: wrap; margin-bottom: 7px; font-size: 12px;
+  }
+  .sim-reset-chk {
+    display: inline-flex; align-items: center; gap: 6px; font-weight: 700;
+    color: var(--text); cursor: pointer;
+  }
+  .sim-reset-chk input { width: 16px; height: 16px; margin: 0; }
+  .sim-reset-in-wrap { display: none; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); }
+  .sim-reset-in-wrap.open { display: inline-flex; }
+  .sim-reset-in-wrap input { width: 78px; padding: 4px 6px; font-size: 13px; text-align: right; font-weight: 700; }
+  .sim-action-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; }
+  .sim-action-2 button { padding: 13px 6px; font-size: 13px; font-weight: 800; }
+  .sim-undo-link-row { text-align: right; margin-top: 6px; }
 </style>
 <script src="app-core.js"></script>
 <script src="machines-data.js"></script>
@@ -592,6 +660,13 @@
 </header>
 
 <div class="container">
+  <div class="mode-bar">
+    <span class="mode-bar-lbl">表示切替</span>
+    <div class="mode-seg">
+      <button type="button" class="mode-seg-btn" id="modeBtnSimple" onclick="setUiMode('simple')">シンプルモード</button>
+      <button type="button" class="mode-seg-btn active" id="modeBtnDetail" onclick="setUiMode('detail')">詳細モード</button>
+    </div>
+  </div>
   <div id="pwaUpdateBanner"></div>
   <div id="syncAlertBanner"></div>
   <div id="storageWarnBanner"></div>
@@ -599,7 +674,7 @@
 
   <!-- 対象機種・着席ベース -->
   <div class="card">
-    <div class="worktab-wrap">
+    <div class="worktab-wrap adv-only">
       <div class="worktab-head">
         <span id="supTabCountLbl">稼働中の台（1/3台）</span>
         <button type="button" class="small danger" id="clearAllTabsBtn" style="padding:2px 6px;display:none;" onclick="clearAllSessions(false)">全クリア</button>
@@ -625,7 +700,7 @@
       <div class="quick-chip-row" id="recentMachineChips" style="display:none;"></div>
     </div>
 
-    <div class="form-grid" style="margin-top:8px;">
+    <div class="form-grid adv-only" style="margin-top:8px;">
       <div class="field">
         <label>店舗名（収支連携用・任意）</label>
         <input type="text" id="supStoreInput" list="supStoreList" maxlength="40" placeholder="例: マイホール1" oninput="onMetaInput()">
@@ -639,8 +714,8 @@
         </div>
       </div>
     </div>
-    <div class="quick-chip-row" id="recentStoreChips" style="display:none;"></div>
-    <div class="quick-tags-collapse" id="supQuickTags">
+    <div class="quick-chip-row adv-only" id="recentStoreChips" style="display:none;"></div>
+    <div class="quick-tags-collapse adv-only" id="supQuickTags">
       <button type="button" class="quick-chip" onclick="appendSupTag('角台')">+ 角台</button>
       <button type="button" class="quick-chip" onclick="appendSupTag('角2')">+ 角2</button>
       <button type="button" class="quick-chip" onclick="appendSupTag('上げ狙い')">+ 上げ狙い</button>
@@ -651,15 +726,26 @@
     <!-- Aタイプ専用：配分モデル＆着席ベース -->
     <div id="aTypeMetaArea">
       <div class="field" style="margin-top:8px;">
-        <label><span>ホール配分モデル（事前確率・SPRT基準連動）</span></label>
+        <label><span><span class="adv-only">ホール配分モデル（事前確率・SPRT基準連動）</span><span class="simple-only">ホール配分モデル</span></span></label>
         <div class="preset-row">
-          <button type="button" class="preset-btn active" data-preset="strict" onclick="setPreset('strict')">通常日・シビア</button>
-          <button type="button" class="preset-btn" data-preset="event" onclick="setPreset('event')">特定日・還元</button>
-          <button type="button" class="preset-btn" data-preset="flat" onclick="setPreset('flat')">フラット(均等)</button>
+          <button type="button" class="preset-btn active" data-preset="strict" onclick="setPreset('strict')"><span class="adv-only">通常日・シビア</span><span class="simple-only">普段の日</span></button>
+          <button type="button" class="preset-btn" data-preset="event" onclick="setPreset('event')"><span class="adv-only">特定日・還元</span><span class="simple-only">イベント日</span></button>
+          <button type="button" class="preset-btn adv-only" data-preset="flat" onclick="setPreset('flat')">フラット(均等)</button>
         </div>
       </div>
 
-      <div class="seat-bar">
+      <details class="simple-start-fold simple-only" id="simpleAStartFold">
+        <summary><span id="simpleAStartSummary">途中から打ち始めた（打ち始めG数: 0G）</span></summary>
+        <div class="simple-start-body">
+          <div style="display:flex;gap:6px;align-items:center;">
+            <input type="number" id="simBaseGamesIn" inputmode="numeric" min="0" max="15000" placeholder="打ち始めG数 (例: 1500)" style="flex:1;padding:6px 8px;font-size:14px;" oninput="onSimpleBaseGamesInput(this.value)">
+            <button type="button" class="small success" onclick="resetSimpleBaseGames()">朝一0Gに戻す</button>
+          </div>
+          <div style="font-size:10px;color:var(--muted);margin-top:5px;line-height:1.4;">※入力するとそのG数を差し引いた「自力G数」で収支ログへ送ります（途中着席時はBIG/REG回数は空欄で安全転送します）。</div>
+        </div>
+      </details>
+
+      <div class="seat-bar adv-only">
         <span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
           <span class="seat-pill morning" id="seatSummaryPill">朝一 0G 開始</span>
         </span>
@@ -668,7 +754,7 @@
           <button type="button" class="small" id="seatEditToggleBtn" onclick="toggleSeatEdit()">途中着席を設定 ▾</button>
         </span>
       </div>
-      <div class="seat-edit-box" id="seatEditBox">
+      <div class="seat-edit-box adv-only" id="seatEditBox">
         <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">途中稼働台に座ったときのデータカウンター値を入力すると、自力区間と前任者区間を分離して計算します。</div>
         <div class="form-grid-3">
           <div class="field">
@@ -690,23 +776,23 @@
     <!-- AT機専用：稼働スタイル＆着席ベース -->
     <div id="atMetaArea" style="display:none;">
       <div class="field" style="margin-top:8px;">
-        <label><span>稼働スタイル（期待値計算の前提）<button type="button" class="q-btn" onclick="openGlossary('at_support')">?</button></span></label>
+        <label><span><span class="adv-only">稼働スタイル（期待値計算の前提）<button type="button" class="q-btn" onclick="openGlossary('at_support')">?</button></span><span class="simple-only">打ち方を選ぶ</span></span></label>
         <div class="mode-seg" style="margin-bottom:0;">
-          <button type="button" class="mode-seg-btn active" id="btnAtStyleSetting" onclick="setAtPlayStyle('setting')">設定狙い（推測連動）</button>
+          <button type="button" class="mode-seg-btn active" id="btnAtStyleSetting" onclick="setAtPlayStyle('setting')"><span class="adv-only">設定狙い（推測連動）</span><span class="simple-only">設定狙い</span></button>
           <button type="button" class="mode-seg-btn" id="btnAtStyleCeiling" onclick="setAtPlayStyle('ceiling')">天井・ゾーン狙い（設定1固定）</button>
         </div>
       </div>
 
       <div class="field" id="atPriorWrap" style="margin-top:8px;">
-        <label><span>ホール配分モデル（設定狙い時の事前確率）</span></label>
+        <label><span><span class="adv-only">ホール配分モデル（設定狙い時の事前確率）</span><span class="simple-only">ホール配分モデル</span></span></label>
         <div class="preset-row">
-          <button type="button" class="preset-btn active" data-at-preset="strict" onclick="setPreset('strict')">通常日・シビア</button>
-          <button type="button" class="preset-btn" data-at-preset="event" onclick="setPreset('event')">特定日・還元</button>
-          <button type="button" class="preset-btn" data-at-preset="flat" onclick="setPreset('flat')">フラット(均等)</button>
+          <button type="button" class="preset-btn active" data-at-preset="strict" onclick="setPreset('strict')"><span class="adv-only">通常日・シビア</span><span class="simple-only">普段の日</span></button>
+          <button type="button" class="preset-btn" data-at-preset="event" onclick="setPreset('event')"><span class="adv-only">特定日・還元</span><span class="simple-only">イベント日</span></button>
+          <button type="button" class="preset-btn adv-only" data-at-preset="flat" onclick="setPreset('flat')">フラット(均等)</button>
         </div>
       </div>
 
-      <div class="seat-bar">
+      <div class="seat-bar adv-only">
         <span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
           <span class="seat-pill morning" id="atSeatSummaryPill">朝一 0G 開始</span>
         </span>
@@ -715,7 +801,7 @@
           <button type="button" class="small" id="atSeatEditToggleBtn" onclick="toggleAtSeatEdit()">途中着席を設定 ▾</button>
         </span>
       </div>
-      <div class="seat-edit-box" id="atSeatEditBox">
+      <div class="seat-edit-box adv-only" id="atSeatEditBox">
         <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">途中稼働台に着席したときのデータカウンター値・現在ハマりGを入力すると、自力区間と前任者区間を分離します。</div>
         <div class="form-grid" style="margin-bottom:6px;">
           <div class="field">
@@ -745,7 +831,7 @@
       <div class="summary-grid" id="atKpiGrid"></div>
 
       <div class="ceil-prog-wrap">
-        <div class="ceil-mode-row">
+        <div class="ceil-mode-row adv-only">
           <button type="button" class="ceil-mode-btn active" id="btnCeilNormal" onclick="setAtCeilMode('normal')">通常天井</button>
           <button type="button" class="ceil-mode-btn" id="btnCeilReset" onclick="setAtCeilMode('reset')">短縮・リセ天井</button>
           <span class="ceil-reset-in-wrap" id="atResetCeilWrap">
@@ -754,12 +840,23 @@
           </span>
           <span id="atCeilPctLbl" style="margin-left:auto;font-size:11px;font-weight:800;color:var(--accent);"></span>
         </div>
+        <div class="simple-reset-row simple-only">
+          <label class="sim-reset-chk" for="simAtResetChk">
+            <input type="checkbox" id="simAtResetChk" onchange="onSimAtResetToggle(this.checked)">
+            <span>朝一リセット（短縮天井を使う）</span>
+          </label>
+          <span class="sim-reset-in-wrap" id="simAtResetCeilWrap">
+            <input type="number" id="simAtResetCeilIn" inputmode="numeric" min="50" max="5000" placeholder="650" oninput="onAtResetCeilInput(this.value)">
+            <span>G</span>
+          </span>
+          <span id="simAtCeilPctLbl" style="margin-left:auto;font-size:11px;font-weight:800;color:var(--accent);"></span>
+        </div>
         <div class="ceil-track"><div class="ceil-fill" id="atCeilFill" style="width:0%;"></div></div>
-        <div class="ceil-mini-grid" id="atCeilMiniGrid"></div>
+        <div class="ceil-mini-grid adv-only" id="atCeilMiniGrid"></div>
         <div class="at-border-line" id="atBorderLine"></div>
       </div>
 
-      <div class="stop-bar">
+      <div class="stop-bar adv-only">
         <div style="font-size:11px;color:var(--muted);font-weight:700;margin-bottom:5px;">ヤメ時ステータス＆メモ</div>
         <div class="stop-pills">
           <button type="button" class="stop-pill active-continue" data-stop="continue" onclick="setAtStopStatus('continue')">天井・続行</button>
@@ -770,8 +867,65 @@
       </div>
     </div>
 
+    <!-- シンプルモード用：AT機 1画面入力カード -->
+    <div class="card simple-only" id="atSimpleInputCard">
+      <h2>
+        <span>実戦入力</span>
+        <span class="self-g-pill" id="simAtThroughPill">スルー 0回</span>
+      </h2>
+      <div class="g-bar">
+        <span class="g-bar-lbl">現在ハマりG</span>
+        <input type="number" id="simAtCurGamesIn" inputmode="numeric" min="0" max="5000" placeholder="0" oninput="onAtCurGamesInput(this.value)">
+        <button type="button" class="small" onclick="addAtCurGames(50)">+50</button>
+        <button type="button" class="small" onclick="addAtCurGames(100)">+100</button>
+        <button type="button" class="small" onclick="addAtCurGames(200)">+200</button>
+        <button type="button" class="small" onclick="resetAtCurGames()">0G</button>
+      </div>
+      <div class="sim-action-2">
+        <button type="button" class="primary" id="simAtHitBtn" onclick="commitAtEventSimple('hit')">当たった（0Gへリセット）</button>
+        <button type="button" class="warn" id="simAtThroughBtn" onclick="commitAtEventSimple('through')">スルーした（0回）</button>
+      </div>
+      <div class="sim-undo-link-row" id="simAtUndoRow" style="display:none;">
+        <button type="button" class="small" onclick="rollbackLastAtEvent()">直前の記録を取消</button>
+      </div>
+      <div class="field" id="simAtConfirmWrap" style="display:none;margin-top:9px;">
+        <label for="simAtConfirmSelect">確定演出（トロフィー・終了画面など）</label>
+        <select id="simAtConfirmSelect" onchange="onSimAtConfirmChange()"></select>
+      </div>
+      <div class="oc-cash-panel">
+        <div class="oc-cash-head">
+          <strong style="color:#4ade80;">投資・持ちメダル</strong>
+          <span id="simAtInvText" style="color:var(--accent);font-weight:700;">累計投資 0枚</span>
+        </div>
+        <div class="oc-cash-btns">
+          <button type="button" class="cash-quick-btn" onclick="addSupInvestK(-1)">-1k</button>
+          <button type="button" class="cash-quick-btn" onclick="addSupInvestK(1)">+1k</button>
+          <button type="button" class="cash-quick-btn" onclick="addSupInvestK(5)">+5k</button>
+          <button type="button" class="cash-quick-btn" onclick="addSupInvestK(10)">+10k</button>
+        </div>
+        <div class="oc-out-row">
+          <label for="simAtOutIn">現在持ちメダル</label>
+          <input type="number" id="simAtOutIn" inputmode="numeric" min="0" max="30000" placeholder="0" oninput="onOcSupOutInput(this.value)">
+          <span id="simAtDiffPill" class="oc-diff-pill">差枚 0枚</span>
+        </div>
+        <button type="button" class="success" style="width:100%;padding:10px;font-size:13px;font-weight:800;" onclick="sendToLog()">ヤメて収支ログへ送る →</button>
+      </div>
+    </div>
+
+    <!-- シンプルモード用：AT設定狙い時のみ設定1〜6バー表示 -->
+    <div class="card simple-only" id="atSimpleBarsCard" style="display:none;">
+      <h2><span>設定ごとの期待度</span></h2>
+      <div id="simAtResultBars"></div>
+    </div>
+
+    <!-- シンプルモード用：ATリセット -->
+    <div class="card simple-only" style="padding:10px 13px;">
+      <button type="button" class="reset-danger-btn" style="margin-top:0;" onclick="resetActiveSession()">この台の稼働データをリセット</button>
+      <div id="simAtSourceNote" style="font-size:11px;color:var(--muted);margin-top:8px;line-height:1.45;"></div>
+    </div>
+
     <!-- 2. 実戦データ入力（AT機：稼働記録 vs 確定・示唆＆小役） -->
-    <div class="card">
+    <div class="card adv-only">
       <h2><span>実戦データ入力</span></h2>
       <button type="button" class="oc-launch-btn" onclick="openOneHandSupModal()">片手集中カウンターを開く（小役・投資・収支直結）</button>
       <div class="mode-seg">
@@ -867,7 +1021,7 @@
     </div>
 
     <!-- 3. 分析・履歴折りたたみ＆ツール間連携 -->
-    <div class="card">
+    <div class="card adv-only">
       <h2>
         <span>設定推測・履歴＆精算</span>
         <button type="button" class="small" id="atFoldToggleAllBtn" onclick="toggleAllSupFolds('at')">すべて開く ▼</button>
@@ -994,7 +1148,7 @@
     <!-- リアルタイム状態＆SPRT逐次判定 -->
     <div class="card">
       <h2>
-        <span>リアルタイム判定＆SPRT逐次検定<button type="button" class="q-btn" onclick="openGlossary('sprt')">?</button></span>
+        <span><span class="adv-only">リアルタイム判定＆SPRT逐次検定<button type="button" class="q-btn" onclick="openGlossary('sprt')">?</button></span><span class="simple-only">いまの判定</span></span>
         <span id="statusGamesTag" style="font-size:11px;color:var(--muted);font-weight:600;"></span>
       </h2>
       <div class="summary-grid">
@@ -1002,7 +1156,11 @@
         <div class="sum-card"><div class="s-lbl">設定5・6</div><div class="s-val" id="sumHigh56">-</div></div>
         <div class="sum-card"><div class="s-lbl">期待機械割</div><div class="s-val" id="sumPayout">-</div></div>
       </div>
-      <div class="sprt-box hold" id="sprtBox">
+      <div id="simpleAVerdictBox" class="verdict-box info simple-only">
+        <div class="verdict-title" id="simpleAVerdictTitle">データ入力待ち</div>
+        <div class="verdict-desc" id="simpleAVerdictDesc">総G数とBIG・REGを入力すると、続行かヤメかの目安を表示します。</div>
+      </div>
+      <div class="sprt-box hold adv-only" id="sprtBox">
         <div class="sprt-head">
           <span class="sprt-badge wait" id="sprtBadge">データ入力待ち</span>
           <span class="sprt-meta" id="sprtMeta">-</span>
@@ -1022,8 +1180,47 @@
       </div>
     </div>
 
+    <!-- シンプルモード用：Aタイプ 1画面入力カード -->
+    <div class="card simple-only" id="aSimpleInputCard">
+      <h2>
+        <span>実戦入力</span>
+        <span class="self-g-pill" id="simTapSelfGPill">自力 0G</span>
+      </h2>
+      <div class="g-bar">
+        <span class="g-bar-lbl">現在総G</span>
+        <input type="number" id="simTapGamesIn" inputmode="numeric" min="0" max="15000" placeholder="0" oninput="onTapGamesInput(this.value)">
+        <button type="button" class="small" onclick="addTapGames(100)">+100</button>
+        <button type="button" class="small" onclick="addTapGames(500)">+500</button>
+      </div>
+      <div class="oc-mode-bar">
+        <button type="button" class="oc-undo-btn" id="simTapUndoBtn" onclick="undoLastTap()" disabled>1手戻す</button>
+        <div class="oc-toggle-group">
+          <button type="button" class="oc-toggle" id="simTapMinusBtn" onclick="toggleMinusMode()">修正(-1): OFF</button>
+        </div>
+      </div>
+      <div class="pad-grid" id="simTapPadGrid"></div>
+      <div class="oc-cash-panel">
+        <div class="oc-cash-head">
+          <strong style="color:#4ade80;">投資・持ちメダル</strong>
+          <span id="simAInvText" style="color:var(--accent);font-weight:700;">累計投資 0枚</span>
+        </div>
+        <div class="oc-cash-btns">
+          <button type="button" class="cash-quick-btn" onclick="addSupInvestK(-1)">-1k</button>
+          <button type="button" class="cash-quick-btn" onclick="addSupInvestK(1)">+1k</button>
+          <button type="button" class="cash-quick-btn" onclick="addSupInvestK(5)">+5k</button>
+          <button type="button" class="cash-quick-btn" onclick="addSupInvestK(10)">+10k</button>
+        </div>
+        <div class="oc-out-row">
+          <label for="simAOutIn">現在持ちメダル</label>
+          <input type="number" id="simAOutIn" inputmode="numeric" min="0" max="30000" placeholder="0" oninput="onOcSupOutInput(this.value)">
+          <span id="simADiffPill" class="oc-diff-pill">差枚 0枚</span>
+        </div>
+        <button type="button" class="success" style="width:100%;padding:10px;font-size:13px;font-weight:800;" onclick="sendToLog()">ヤメて収支ログへ送る →</button>
+      </div>
+    </div>
+
     <!-- 実戦データ入力（タップ計測 vs 当選・区切り逆算） -->
-    <div class="card">
+    <div class="card adv-only">
       <h2><span>実戦データ入力</span></h2>
       <button type="button" class="oc-launch-btn" onclick="openOneHandSupModal()">片手集中カウンターを開く（小役・投資・収支直結）</button>
       <div class="mode-seg">
@@ -1124,7 +1321,7 @@
     </div>
 
     <!-- 区間分離比較 -->
-    <div class="card">
+    <div class="card adv-only">
       <h2><span>区間分離比較（台全体 vs 自力区間）<button type="button" class="q-btn" onclick="openGlossary('split')">?</button></span></h2>
       <div class="table-wrap">
         <table>
@@ -1147,12 +1344,12 @@
     <!-- 設定別 事後確率＆折りたたみ詳細 -->
     <div class="card">
       <h2>
-        <span>設定別 事後確率（ベイズ推定）</span>
-        <button type="button" class="small" id="aFoldToggleAllBtn" onclick="toggleAllSupFolds('a')">すべて開く ▼</button>
+        <span><span class="adv-only">設定別 事後確率（ベイズ推定）</span><span class="simple-only">設定ごとの期待度</span></span>
+        <button type="button" class="small adv-only" id="aFoldToggleAllBtn" onclick="toggleAllSupFolds('a')">すべて開く ▼</button>
       </h2>
       <div id="resultBars"></div>
 
-      <details class="fold-panel" id="foldContrib" ontoggle="onSupFoldToggle('aContrib', this.open)">
+      <details class="fold-panel adv-only" id="foldContrib" ontoggle="onSupFoldToggle('aContrib', this.open)">
         <summary>
           <div class="fold-sum-main">
             <span class="fold-sum-title">判定根拠の寄与度分解（騙し台／不発台チェック）</span>
@@ -1165,7 +1362,7 @@
         </div>
       </details>
 
-      <details class="fold-panel" id="foldTimeline" ontoggle="onSupFoldToggle('aTimeline', this.open)">
+      <details class="fold-panel adv-only" id="foldTimeline" ontoggle="onSupFoldToggle('aTimeline', this.open)">
         <summary>
           <div class="fold-sum-main">
             <span class="fold-sum-title" style="color:#4ade80;">実戦タイムライン（期待割・設定4+ 推移グラフ）</span>
@@ -1178,7 +1375,7 @@
         </div>
       </details>
 
-      <details class="fold-panel" id="foldPush" ontoggle="onSupFoldToggle('aPush', this.open)">
+      <details class="fold-panel adv-only" id="foldPush" ontoggle="onSupFoldToggle('aPush', this.open)">
         <summary>
           <div class="fold-sum-main">
             <span class="fold-sum-title" style="color:var(--amber);">換金レート・撤退ライン・目押し精度設定</span>
@@ -1225,7 +1422,7 @@
         </div>
       </details>
 
-      <div class="result-actions">
+      <div class="result-actions adv-only">
         <button type="button" class="success" onclick="sendToLog()">収支ログへ送る →</button>
         <button type="button" class="primary-soft" onclick="sendToEstimator()">設定判別で詳しく見る →</button>
         <button type="button" class="primary-soft" onclick="sendToPredictor()">狙い台予測へ →</button>
@@ -1256,7 +1453,7 @@
       <button type="button" class="mp-tab" data-cat="juggler" onclick="setMpCategory('juggler')">ジャグラー</button>
       <button type="button" class="mp-tab" data-cat="a_other" onclick="setMpCategory('a_other')">Aタイプ(他)</button>
       <button type="button" class="mp-tab" data-cat="at" onclick="setMpCategory('at')">スマスロ・AT</button>
-      <button type="button" class="mp-tab" data-cat="custom" onclick="setMpCategory('custom')">カスタム</button>
+      <button type="button" class="mp-tab adv-only" data-cat="custom" onclick="setMpCategory('custom')">カスタム</button>
     </div>
     <div id="mpCountInfo" style="font-size:11px;color:var(--muted);margin-bottom:6px;"></div>
     <div class="mp-list" id="mpList"></div>
@@ -1364,6 +1561,7 @@ const CUSTOM_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_estimator_c
 const FAV_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_fav_machines_v1';
 const SHARED_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_predictor_v1_data';
 const LOG_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_personal_log_v1_data';
+const UI_MODE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_ui_mode_v1';
 const MAX_SESSIONS = 3;
 const MAX_EVENTS = 100;
 
@@ -1398,6 +1596,7 @@ const GLOSSARY = {
   }
 };
 
+let currentUiMode = 'detail';
 let customMachines = {};
 let favMachineNorms = new Set();
 let mpCategory = 'all';
@@ -1577,6 +1776,100 @@ function extractStrictUnitNumber(labelStr) {
   return (isFinite(num) && num >= 0 && num <= 99999) ? Math.round(num) : null;
 }
 
+function loadUiMode() {
+  const params = new URLSearchParams(window.location.search);
+  const urlMode = params.get('mode');
+  if (urlMode === 'simple' || urlMode === 'detail') {
+    currentUiMode = urlMode;
+    try { localStorage.setItem(UI_MODE_KEY, currentUiMode); } catch (e) {}
+    params.delete('mode');
+    if (window.history && window.history.replaceState) {
+      const rest = params.toString();
+      window.history.replaceState({}, document.title, window.location.pathname + (rest ? '?' + rest : ''));
+    }
+  } else {
+    try {
+      const saved = localStorage.getItem(UI_MODE_KEY);
+      currentUiMode = saved === 'simple' ? 'simple' : 'detail';
+    } catch (e) {
+      currentUiMode = 'detail';
+    }
+  }
+  applyUiMode();
+}
+
+function setUiMode(mode) {
+  const next = mode === 'simple' ? 'simple' : 'detail';
+  if (next === currentUiMode) return;
+  currentUiMode = next;
+  try { localStorage.setItem(UI_MODE_KEY, currentUiMode); } catch (e) {}
+  if (currentUiMode === 'simple') {
+    tapHistory = tapHistory.filter(h => h.id === 'big' || h.id === 'reg');
+    if (document.getElementById('oneHandSupModal')?.classList.contains('open')) closeOneHandSupModal();
+    if (document.getElementById('shareSupModal')?.classList.contains('open')) closeShareSupModal();
+  }
+  applyUiMode();
+  renderAll();
+}
+
+function applyUiMode() {
+  const isSimple = currentUiMode === 'simple';
+  document.body.classList.toggle('simple-mode', isSimple);
+  const bS = document.getElementById('modeBtnSimple');
+  const bD = document.getElementById('modeBtnDetail');
+  if (bS) bS.classList.toggle('active', isSimple);
+  if (bD) bD.classList.toggle('active', !isSimple);
+}
+
+function onSimpleBaseGamesInput(val) {
+  const s = getActive();
+  const prevBase = s.base.games;
+  const bg = Math.max(0, Math.min(15000, Math.round(Number(val) || 0)));
+  s.base.games = bg;
+  if (s.cur.games === prevBase) s.cur.games = bg;
+  touchActive();
+  renderAll();
+}
+
+function resetSimpleBaseGames() {
+  const s = getActive();
+  const prevBase = s.base.games;
+  s.base.games = 0;
+  if (s.cur.games === prevBase) s.cur.games = 0;
+  const el = document.getElementById('simBaseGamesIn');
+  if (el) el.value = '';
+  touchActive();
+  renderAll();
+  showToast('朝一 0G 開始に戻しました');
+}
+
+function onSimAtResetToggle(checked) {
+  setAtCeilMode(checked ? 'reset' : 'normal');
+}
+
+function onSimAtConfirmChange() {
+  const s = getActive();
+  const el = document.getElementById('simAtConfirmSelect');
+  if (!el) return;
+  s.at.confirm = el.value;
+  touchActive();
+  renderAll();
+}
+
+function commitAtEventSimple(kind) {
+  const s = getActive();
+  const m = getMachine(s.machineKey);
+  const prevAuto = s.at.autoAddGames;
+  s.at.autoAddGames = true;
+  if (kind === 'through') {
+    commitAtEvent('through');
+  } else {
+    commitAtEvent(m.mode === 'tokyoghoul' ? 'at_hit_cz' : 'at_hit');
+  }
+  s.at.autoAddGames = prevAuto;
+  saveStore();
+}
+
 function loadCustomMachines() {
   customMachines = {};
   const parsed = readJson(CUSTOM_MACHINES_KEY);
@@ -1626,8 +1919,9 @@ function recordRecentMachine(key) {
 function renderRecentMachineChips() {
   const wrap = document.getElementById('recentMachineChips');
   if (!wrap) return;
+  const isSimple = currentUiMode === 'simple';
   const valid = (store.recentMachines || [])
-    .filter(k => (MACHINES[k] && !MACHINES[k].archived) || customMachines[k])
+    .filter(k => (MACHINES[k] && !MACHINES[k].archived) || (!isSimple && customMachines[k]))
     .slice(0, 2);
   renderedRecentMachineKeys = valid;
   if (valid.length <= 1) {
@@ -2093,10 +2387,29 @@ function onAtCustomRateInput() {
 
 // 入力オブジェクトおよび自力区間逆算ブドウの構築
 function buildEvalPayload(s, m) {
+  const isSimple = currentUiMode === 'simple';
   const selfGames = Math.max(0, s.cur.games - s.base.games);
   const selfBig = Math.max(0, s.cur.big - s.base.big);
   const selfReg = Math.max(0, s.cur.reg - s.base.reg);
-  const chAcc = Number(s.cherryAcc) || 1.0;
+  const chAcc = isSimple ? 1.0 : (Number(s.cherryAcc) || 1.0);
+  if (isSimple) {
+    return {
+      selfGames,
+      selfBig: s.base.games === 0 ? s.cur.big : 0,
+      selfReg: s.base.games === 0 ? s.cur.reg : 0,
+      selfDiff: s.cur.outMedals - s.cur.investMedals,
+      hasMedals: (s.cur.investMedals > 0 || s.cur.outMedals > 0),
+      cherryAcc: 1.0,
+      srcInputs: {
+        games: s.cur.games > 0 ? String(s.cur.games) : '',
+        big: s.cur.games > 0 || s.cur.big > 0 ? String(s.cur.big) : '',
+        reg: s.cur.games > 0 || s.cur.reg > 0 ? String(s.cur.reg) : ''
+      },
+      selfRevRaw: null,
+      selfRevForCalc: null,
+      revWeight: 0
+    };
+  }
 
   const srcInputs = {
     games: s.cur.games > 0 ? String(s.cur.games) : '',
@@ -2135,14 +2448,15 @@ function buildEvalPayload(s, m) {
 
 function validateSession(s, m, payload) {
   const errs = [];
+  const isSimple = currentUiMode === 'simple';
   if (!isATypeMachine(m)) return errs;
   if (s.base.games > s.cur.games) {
     errs.push(`打ち始めG数 (${s.base.games}G) が現在総G数 (${s.cur.games}G) を超えています。`);
   }
-  if (s.base.big > s.cur.big) {
+  if (!isSimple && s.base.big > s.cur.big) {
     errs.push(`打ち始めBIG (${s.base.big}) が現在総BIG (${s.cur.big}) を超えています。`);
   }
-  if (s.base.reg > s.cur.reg) {
+  if (!isSimple && s.base.reg > s.cur.reg) {
     errs.push(`打ち始めREG (${s.base.reg}) が現在総REG (${s.cur.reg}) を超えています。`);
   }
   const g = s.cur.games;
@@ -2154,7 +2468,7 @@ function validateSession(s, m, payload) {
     if (s.cur.big + s.cur.reg > g) errs.push(`BIG+REG合計 (${s.cur.big + s.cur.reg}回) が総回転数 (${g}G) を超えています。`);
     else if (g >= 200 && (s.cur.big + s.cur.reg) > g / 15) errs.push(`BIG+REG合算 (1/${(g / (s.cur.big + s.cur.reg)).toFixed(1)}) が異常値です。`);
   }
-  if (payload.selfGames > 0) {
+  if (!isSimple && payload.selfGames > 0) {
     if (m.mode === 'juggler') {
       if (s.cur.grape !== null && s.cur.grape > payload.selfGames) {
         errs.push(`実測ブドウ回数 (${s.cur.grape}回) が自力G数 (${payload.selfGames}G) を超えています。`);
@@ -2175,7 +2489,7 @@ function validateSession(s, m, payload) {
 
 function getSessionWarnings(s, m, payload) {
   const warns = [];
-  if (!isATypeMachine(m)) return warns;
+  if (!isATypeMachine(m) || currentUiMode === 'simple') return warns;
   const hasSelfCount = (s.cur.grape !== null && s.cur.grape > 0) || (s.cur.soloReg !== null && s.cur.soloReg > 0) || (s.cur.cherReg !== null && s.cur.cherReg > 0) || (s.cur.koyaku1 !== null && s.cur.koyaku1 > 0);
   if (payload.selfGames === 0 && hasSelfCount) {
     warns.push('自力小役・内訳がカウントされていますが自力G数が0Gです。現在総G数を更新すると計算に反映されます。');
@@ -2212,7 +2526,12 @@ function renderAll() {
   }
 
   // 配分プリセット・着席ベースUI
-  document.querySelectorAll('.preset-btn[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === s.preset));
+  const uiPreset = (currentUiMode === 'simple' && s.preset === 'flat') ? 'strict' : s.preset;
+  document.querySelectorAll('.preset-btn[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === uiPreset));
+  const simStartSum = document.getElementById('simpleAStartSummary');
+  if (simStartSum) simStartSum.textContent = s.base.games > 0 ? `途中から打ち始めた（打ち始めG数: ${s.base.games.toLocaleString()}G）` : '途中から打ち始めた（打ち始めG数: 0G）';
+  const simBaseIn = document.getElementById('simBaseGamesIn');
+  if (simBaseIn && document.activeElement !== simBaseIn) simBaseIn.value = s.base.games || '';
   const pill = document.getElementById('seatSummaryPill');
   if (s.base.games === 0 && s.base.big === 0 && s.base.reg === 0) {
     pill.textContent = '朝一 0G 開始';
@@ -2274,24 +2593,32 @@ function renderAll() {
     document.getElementById('foldContribSummary').textContent = '入力エラーあり';
     document.getElementById('retreatInfoBox').textContent = '入力エラー修正後に算出します';
     document.getElementById('foldPushSummary').textContent = '入力エラーあり';
+    const svBoxErr = document.getElementById('simpleAVerdictBox');
+    if (svBoxErr) {
+      svBoxErr.className = 'verdict-box danger simple-only';
+      document.getElementById('simpleAVerdictTitle').textContent = '入力を確認してください';
+      document.getElementById('simpleAVerdictDesc').textContent = errs[0];
+    }
     if (document.getElementById('oneHandSupModal')?.classList.contains('open')) renderOneHandSupModal();
     saveStore();
     return;
   }
 
-  const priorArr = m.priors[s.preset] || m.priors.strict;
+  const isSimple = currentUiMode === 'simple';
+  const effPreset = (isSimple && s.preset === 'flat') ? 'strict' : s.preset;
+  const priorArr = m.priors[effPreset] || m.priors.strict;
   const borderPayout = calcBorderPayout(s);
-  const calcOpts = {
+  const calcOpts = isSimple ? {} : {
     estGrapeWeight: TUNING_EST.estGrapeWeight,
     selfReverseGrape: payload.selfRevForCalc
   };
 
-  const post = window.SlotBayesCore.computePosteriorFor(m, priorArr, m.settings, 0, payload.srcInputs, payload.cherryAcc, false, null, calcOpts);
+  const post = window.SlotBayesCore.computePosteriorFor(m, priorArr, m.settings, 0, payload.srcInputs, payload.cherryAcc, isSimple, null, calcOpts);
   const sprt = window.SlotBayesCore.computeATypeSPRT(m, payload.srcInputs, {
-    preset: s.preset,
+    preset: effPreset,
     cherryAcc: payload.cherryAcc,
     estGrapeWeight: TUNING_EST.estGrapeWeight,
-    selfReverseGrape: payload.selfRevForCalc,
+    selfReverseGrape: isSimple ? null : payload.selfRevForCalc,
     expPayout: post.expPayout,
     borderPayout: borderPayout
   });
@@ -2341,6 +2668,28 @@ function renderAll() {
     } else {
       sprtDesc.textContent = `${phaseTxt}現時点では高設定・低設定の優劣が確定していない保留域です（期待割 ${post.expPayout.toFixed(1)}%／ボーダー ${borderPayout.toFixed(1)}%）。小役・REG推移を見ながら検証を続けてください。`;
     }
+  }
+
+  // シンプルモード用 3色ひとこと判定カード（裏側でSPRT逐次検定を使用）
+  const svBox = document.getElementById('simpleAVerdictBox');
+  if (svBox) {
+    let vCls = 'info', vTitle = 'データ入力待ち', vDesc = '総G数とBIG・REGを入力すると、続行かヤメかの目安を表示します。';
+    if (s.cur.games <= 0) {
+      vCls = 'info'; vTitle = 'データ入力待ち'; vDesc = '総G数とBIG・REGを入力すると、続行かヤメかの目安を表示します。';
+    } else if (!sprt.ready) {
+      vCls = 'info'; vTitle = 'もう少し回して確認'; vDesc = `現在 ${s.cur.games.toLocaleString()}G です。300G以上回すと続行・ヤメの目安判定が安定してきます。`;
+    } else if (sprt.zone === 'continue') {
+      vCls = 'good'; vTitle = '続行OK（高設定寄り）'; vDesc = `今のペースは好調です（設定4以上 ${(post.p4plus * 100).toFixed(1)}% ／ 期待割 ${post.expPayout.toFixed(1)}%）。時間と予算の範囲で続けて問題ない水準です。`;
+    } else if (sprt.zone === 'retreat') {
+      vCls = 'danger'; vTitle = 'ヤメ検討（低設定寄り）'; vDesc = `低設定寄りに傾いています（期待割 ${post.expPayout.toFixed(1)}%）。強い根拠がなければ別台探し・ヤメを検討する目安です。`;
+    } else if (sprt.guardedByBorder) {
+      vCls = 'warn'; vTitle = '様子見（期待割プラス圏）'; vDesc = `当たりは少し重めですが期待割 ${post.expPayout.toFixed(1)}% を維持しているため、まだ慌てず様子見がおすすめです。`;
+    } else {
+      vCls = 'warn'; vTitle = '様子見（まだ判断保留）'; vDesc = `現時点では高設定・低設定の差が出ていません（設定4以上 ${(post.p4plus * 100).toFixed(1)}%）。もう少し回して確認しましょう。`;
+    }
+    svBox.className = 'verdict-box ' + vCls + ' simple-only';
+    document.getElementById('simpleAVerdictTitle').textContent = vTitle;
+    document.getElementById('simpleAVerdictDesc').textContent = vDesc;
   }
 
   renderSplitComparison(s, m, payload, priorArr, calcOpts, post);
@@ -2468,6 +2817,48 @@ function renderTapPane(s, m, payload) {
     } else {
       tMedSum.textContent = '未入力（ヤメ時に入力すると収支ログへそのまま転送）';
     }
+  }
+
+  // シンプルモード用 Aタイプ1画面入力UI同期
+  const simGIn = document.getElementById('simTapGamesIn');
+  if (simGIn && document.activeElement !== simGIn) simGIn.value = s.cur.games || '';
+  const simSG = document.getElementById('simTapSelfGPill');
+  if (simSG) simSG.textContent = `自力 ${sg.toLocaleString()}G`;
+  const simUndo = document.getElementById('simTapUndoBtn');
+  if (simUndo) {
+    simUndo.disabled = tapHistory.length === 0;
+    simUndo.textContent = tapHistory.length === 0 ? '1手戻す' : `1手戻す(${tapHistory[tapHistory.length - 1].label})`;
+  }
+  const simMinus = document.getElementById('simTapMinusBtn');
+  if (simMinus) {
+    simMinus.className = 'oc-toggle' + (minusMode ? ' active-red' : '');
+    simMinus.textContent = minusMode ? '修正(-1): ON' : '修正(-1): OFF';
+  }
+  const simPadGrid = document.getElementById('simTapPadGrid');
+  if (simPadGrid) {
+    const bigProb = (totG > 0 && s.cur.big > 0) ? `1/${(totG / s.cur.big).toFixed(1)}` : '-';
+    const regProb = (totG > 0 && s.cur.reg > 0) ? `1/${(totG / s.cur.reg).toFixed(1)}` : '-';
+    simPadGrid.innerHTML = `
+      <button type="button" class="oc-pad bonus-pad${minusMode ? ' minus-mode' : ''}" onclick="tapPad('big')">
+        <span class="oc-pad-lbl">総BIG</span>
+        <span class="oc-pad-cnt">${s.cur.big}</span>
+        <span class="oc-pad-prob">${bigProb}</span>
+      </button>
+      <button type="button" class="oc-pad bonus-pad${minusMode ? ' minus-mode' : ''}" onclick="tapPad('reg')">
+        <span class="oc-pad-lbl">総REG</span>
+        <span class="oc-pad-cnt">${s.cur.reg}</span>
+        <span class="oc-pad-prob">${regProb}</span>
+      </button>`;
+  }
+  const simInvYen = Math.round((s.cur.investMedals / lend) * 1000);
+  const simAInv = document.getElementById('simAInvText');
+  if (simAInv) simAInv.textContent = `累計投資 ${s.cur.investMedals.toLocaleString()}枚 (約${simInvYen.toLocaleString()}円 / ${lend}枚換算)`;
+  const simAOut = document.getElementById('simAOutIn');
+  if (simAOut && document.activeElement !== simAOut) simAOut.value = s.cur.outMedals || '';
+  const simADiff = document.getElementById('simADiffPill');
+  if (simADiff) {
+    simADiff.textContent = `差枚 ${tDiff > 0 ? '+' : ''}${tDiff.toLocaleString()}枚`;
+    simADiff.className = 'oc-diff-pill ' + (tDiff > 0 ? 'num-pos' : (tDiff < 0 ? 'num-neg' : ''));
   }
 }
 
@@ -3203,6 +3594,7 @@ function openMachinePicker(catOpt) {
   loadFavMachines();
   document.getElementById('mpSearchInput').value = '';
   if (catOpt === 'a') mpCategory = 'juggler';
+  if (currentUiMode === 'simple' && mpCategory === 'custom') mpCategory = 'all';
   document.querySelectorAll('#mpTabs .mp-tab').forEach(b => b.classList.toggle('active', b.dataset.cat === mpCategory));
   renderMachinePickerList();
   document.getElementById('machinePickerModal').classList.add('open');
@@ -3222,10 +3614,12 @@ function renderMachinePickerList() {
     if (m.archived) return;
     all.push({ key: k, m, idx, isCustom: false, isA: isATypeMachine(m), fav: isFavMachine(m.name) });
   });
-  Object.keys(customMachines).forEach((k, idx) => {
-    const m = customMachines[k];
-    all.push({ key: k, m, idx: 10000 + idx, isCustom: true, isA: isATypeMachine(m), fav: isFavMachine(m.name) });
-  });
+  if (currentUiMode !== 'simple') {
+    Object.keys(customMachines).forEach((k, idx) => {
+      const m = customMachines[k];
+      all.push({ key: k, m, idx: 10000 + idx, isCustom: true, isA: isATypeMachine(m), fav: isFavMachine(m.name) });
+    });
+  }
 
   let list = all;
   if (qNorm) list = list.filter(x => norm(x.m.name).includes(qNorm));
@@ -3421,24 +3815,27 @@ function getAtTabSubText(s, m) {
 }
 
 function buildAtEvalPayload(s, m) {
+  const isSimple = currentUiMode === 'simple';
   const at = s.at;
   const selfGames = Math.max(0, s.cur.games - s.base.games);
   const selfDiff = s.cur.outMedals - s.cur.investMedals;
   const hitFields = getAtHitFields(m);
 
   const srcInputs = {
-    games: s.cur.games > 0 ? String(s.cur.games) : '',
-    myGames: selfGames > 0 ? String(selfGames) : ''
+    games: s.cur.games > 0 ? String(s.cur.games) : ''
   };
+  if (!isSimple && selfGames > 0) srcInputs.myGames = String(selfGames);
   hitFields.forEach(f => {
     const v = Number(at.curHits[f.id]) || 0;
     if (s.cur.games > 0 || v > 0) srcInputs[f.id] = String(v);
   });
-  (m.details || []).forEach(f => {
-    if (f.isTrial) return;
-    const v = at.details[f.id];
-    if (v !== undefined && v !== null && v !== '') srcInputs[f.id] = String(v);
-  });
+  if (!isSimple) {
+    (m.details || []).forEach(f => {
+      if (f.isTrial) return;
+      const v = at.details[f.id];
+      if (v !== undefined && v !== null && v !== '') srcInputs[f.id] = String(v);
+    });
+  }
 
   let allowedSettings = m.settings;
   if (m.confirms && m.confirms.length > 0) {
@@ -3451,6 +3848,7 @@ function buildAtEvalPayload(s, m) {
 
 function validateAtSession(s, m, payload) {
   const errs = [];
+  const isSimple = currentUiMode === 'simple';
   const at = s.at;
   if (s.base.games > s.cur.games) {
     errs.push(`打ち始め通常G (${s.base.games}G) が現在通常総G (${s.cur.games}G) を超えています。`);
@@ -3458,7 +3856,7 @@ function validateAtSession(s, m, payload) {
   payload.hitFields.forEach(f => {
     const bv = Number(at.baseHits[f.id]) || 0;
     const cv = Number(at.curHits[f.id]) || 0;
-    if (bv > cv) errs.push(`打ち始め「${f.label}」(${bv}) が現在累計 (${cv}) を超えています。`);
+    if (!isSimple && bv > cv) errs.push(`打ち始め「${f.label}」(${bv}) が現在累計 (${cv}) を超えています。`);
     if (s.cur.games === 0 && cv > 0) errs.push(`通常総Gが0Gのまま「${f.label}」(${cv}回) が入力されています。`);
     if (s.cur.games > 0 && cv > s.cur.games) errs.push(`「${f.label}」(${cv}回) が通常総G (${s.cur.games}G) を超えています。`);
     else if (s.cur.games >= 200 && cv > s.cur.games / 15) errs.push(`「${f.label}」(1/${(s.cur.games / cv).toFixed(1)}) が異常値です。`);
@@ -3467,25 +3865,28 @@ function validateAtSession(s, m, payload) {
     const b = Number(at.curHits.bonus) || 0, st = Number(at.curHits.stHit) || 0;
     if (st > b) errs.push(`ST初当り (${st}回) がボーナス初当り (${b}回) を超えています。`);
   }
-  if (m.mode === 'tokyoghoul') {
-    const cz = Number(at.curHits.czHit) || 0, rz = Number(at.details.rizeCz) || 0;
-    if (rz > cz && cz > 0) errs.push(`上位CZ「大喰いの利世」(${rz}回) がCZ合算 (${cz}回) を超えています。`);
-  }
-  (m.details || []).forEach(f => {
-    if (f.isTrial) return;
-    const v = Number(at.details[f.id]) || 0;
-    if (f.rateTrialId) {
-      const tr = Number(at.details[f.rateTrialId]) || 0;
-      if (v > tr) errs.push(`「${f.label}」(${v}) が試行回数 (${tr}) を超えています。`);
-    } else if (!f.isRateTrial && payload.selfGames > 0 && v > payload.selfGames) {
-      errs.push(`「${f.label}」(${v}回) が自力G数 (${payload.selfGames}G) を超えています。`);
+  if (!isSimple) {
+    if (m.mode === 'tokyoghoul') {
+      const cz = Number(at.curHits.czHit) || 0, rz = Number(at.details.rizeCz) || 0;
+      if (rz > cz && cz > 0) errs.push(`上位CZ「大喰いの利世」(${rz}回) がCZ合算 (${cz}回) を超えています。`);
     }
-  });
+    (m.details || []).forEach(f => {
+      if (f.isTrial) return;
+      const v = Number(at.details[f.id]) || 0;
+      if (f.rateTrialId) {
+        const tr = Number(at.details[f.rateTrialId]) || 0;
+        if (v > tr) errs.push(`「${f.label}」(${v}) が試行回数 (${tr}) を超えています。`);
+      } else if (!f.isRateTrial && payload.selfGames > 0 && v > payload.selfGames) {
+        errs.push(`「${f.label}」(${v}回) が自力G数 (${payload.selfGames}G) を超えています。`);
+      }
+    });
+  }
   return errs;
 }
 
 function getAtSessionWarnings(s, m, payload) {
   const warns = [];
+  if (currentUiMode === 'simple') return warns;
   const at = s.at;
   const hasSelfOnlyDetail = (m.details || []).some(f => !f.isTrial && !f.isRateTrial && !f.rateTrialId && (Number(at.details[f.id]) || 0) > 0);
   if (payload.selfGames === 0 && hasSelfOnlyDetail) {
@@ -3501,12 +3902,14 @@ function renderAtAll(s, m) {
   const effCeil = getAtEffectiveCeiling(s, m);
 
   // Meta UI
+  const isSimple = currentUiMode === 'simple';
+  const effAtPreset = (isSimple && s.preset === 'flat') ? 'strict' : s.preset;
   document.getElementById('btnAtStyleSetting').classList.toggle('active', at.playStyle === 'setting');
   const ceilStyleBtn = document.getElementById('btnAtStyleCeiling');
   ceilStyleBtn.classList.toggle('active', at.playStyle === 'ceiling');
-  ceilStyleBtn.textContent = `天井・ゾーン狙い（設定${minSetting}固定）`;
+  ceilStyleBtn.textContent = isSimple ? `天井狙い（設定${minSetting}計算）` : `天井・ゾーン狙い（設定${minSetting}固定）`;
   document.getElementById('atPriorWrap').style.display = at.playStyle === 'setting' ? 'flex' : 'none';
-  document.querySelectorAll('[data-at-preset]').forEach(b => b.classList.toggle('active', b.dataset.atPreset === s.preset));
+  document.querySelectorAll('[data-at-preset]').forEach(b => b.classList.toggle('active', b.dataset.atPreset === effAtPreset));
 
   // Seat base UI
   const hitFields = getAtHitFields(m);
@@ -3628,6 +4031,45 @@ function renderAtAll(s, m) {
   }
 
   document.getElementById('atSourceNote').textContent = m.note || '';
+  const simNote = document.getElementById('simAtSourceNote');
+  if (simNote) simNote.textContent = m.note || '';
+
+  // シンプルモード用 AT入力UI同期
+  const simRC = document.getElementById('simAtResetChk');
+  if (simRC) simRC.checked = (at.ceilMode === 'reset');
+  const simRCWrap = document.getElementById('simAtResetCeilWrap');
+  if (simRCWrap) simRCWrap.classList.toggle('open', at.ceilMode === 'reset');
+  const simRCIn = document.getElementById('simAtResetCeilIn');
+  if (simRCIn && document.activeElement !== simRCIn) simRCIn.value = at.resetCeiling || '';
+  const simAtGIn = document.getElementById('simAtCurGamesIn');
+  if (simAtGIn && document.activeElement !== simAtGIn) simAtGIn.value = at.curGames || '';
+  const simThrPill = document.getElementById('simAtThroughPill');
+  if (simThrPill) simThrPill.textContent = `スルー ${at.throughCount}回`;
+  const simThrBtn = document.getElementById('simAtThroughBtn');
+  if (simThrBtn) simThrBtn.textContent = `スルーした（現在${at.throughCount}回）`;
+  const simUndoRow = document.getElementById('simAtUndoRow');
+  if (simUndoRow) simUndoRow.style.display = s.events.length > 0 ? 'block' : 'none';
+  const simCWrap = document.getElementById('simAtConfirmWrap');
+  const simCSel = document.getElementById('simAtConfirmSelect');
+  if (simCWrap && simCSel) {
+    if (m.confirms && m.confirms.length > 0) {
+      simCWrap.style.display = 'flex';
+      simCSel.innerHTML = m.confirms.map((c, idx) => `<option value="${idx}">${esc(c.label)}</option>`).join('');
+      simCSel.value = at.confirm || '0';
+    } else {
+      simCWrap.style.display = 'none';
+    }
+  }
+  const simAtInvYen = Math.round((s.cur.investMedals / lend) * 1000);
+  const simAtInvEl = document.getElementById('simAtInvText');
+  if (simAtInvEl) simAtInvEl.textContent = `累計投資 ${s.cur.investMedals.toLocaleString()}枚 (約${simAtInvYen.toLocaleString()}円 / ${lend}枚換算)`;
+  const simAtOutEl = document.getElementById('simAtOutIn');
+  if (simAtOutEl && document.activeElement !== simAtOutEl) simAtOutEl.value = s.cur.outMedals || '';
+  const simAtDiffEl = document.getElementById('simAtDiffPill');
+  if (simAtDiffEl) {
+    simAtDiffEl.textContent = `差枚 ${selfDiff > 0 ? '+' : ''}${selfDiff.toLocaleString()}枚`;
+    simAtDiffEl.className = 'oc-diff-pill ' + (selfDiff > 0 ? 'num-pos' : (selfDiff < 0 ? 'num-neg' : ''));
+  }
 
   const payload = buildAtEvalPayload(s, m);
   document.getElementById('atSelfGPill').textContent = `自力 ${payload.selfGames.toLocaleString()}G`;
@@ -3652,21 +4094,25 @@ function renderAtAll(s, m) {
     document.getElementById('atFactorList').innerHTML = '';
     document.getElementById('foldAtBayesSummary').textContent = '入力エラーあり';
     document.getElementById('atMcGrid').innerHTML = '';
+    const simAtBC = document.getElementById('atSimpleBarsCard');
+    if (simAtBC) simAtBC.style.display = 'none';
     return;
   }
 
-  const priorArr = m.priors[s.preset] || m.priors.strict;
-  const post = window.SlotBayesCore.computePosteriorFor(m, priorArr, payload.allowedSettings, 0, payload.srcInputs, 1.0, false, null, {});
+  const priorArr = m.priors[effAtPreset] || m.priors.strict;
+  const post = window.SlotBayesCore.computePosteriorFor(m, priorArr, payload.allowedSettings, 0, payload.srcInputs, 1.0, isSimple, null, {});
   const minSettingProbs = m.settings.map((_, i) => (i === 0 ? 1 : 0));
   const evalProbs = (at.playStyle === 'ceiling') ? minSettingProbs : post.probs;
   const evalPayout = (at.playStyle === 'ceiling') ? m.payout[0] : post.expPayout;
+  const effCoinHold = isSimple ? ((m.atSpec && Number(m.atSpec.coinHold)) || 33.0) : at.coinHold;
+  const effTyOverride = isSimple ? '' : at.tyOverride;
 
   const ceilEv = window.SlotBayesCore.computeAtCeilingEval(m, evalProbs, {
     curGames: at.curGames,
     ceiling: effCeil,
     normalCeiling: defCeil,
-    coinHold: at.coinHold,
-    tyOverride: at.tyOverride,
+    coinHold: effCoinHold,
+    tyOverride: effTyOverride,
     lend,
     exch
   });
@@ -3675,13 +4121,22 @@ function renderAtAll(s, m) {
   lastEvalState = { isAt: true, s, m, payload, post, evalProbs, evalPayout, ceilEv, factors };
 
   // KPI Grid
-  document.getElementById('atStatusHeadTitle').textContent = at.playStyle === 'ceiling'
-    ? `天井・ゾーン狙い（設定${minSetting}固定）`
-    : '設定狙い＆次当たり期待値';
+  document.getElementById('atStatusHeadTitle').textContent = isSimple
+    ? (at.playStyle === 'ceiling' ? `天井狙いの目安（設定${minSetting}計算）` : 'いまの状況・天井までの目安')
+    : (at.playStyle === 'ceiling' ? `天井・ゾーン狙い（設定${minSetting}固定）` : '設定狙い＆次当たり期待値');
 
   const nextCls = ceilEv.expDiffNext >= 0 ? 'pos' : 'neg';
   const nextSign = `${ceilEv.expDiffNext > 0 ? '+' : ''}${ceilEv.expDiffNext.toLocaleString()}枚`;
-  if (at.playStyle === 'ceiling') {
+  const maxInvLbl = ceilEv.maxInvYen >= 10000
+    ? `約${(ceilEv.maxInvYen / 10000).toFixed(1)}万円`
+    : `約${ceilEv.maxInvYen.toLocaleString()}円`;
+  if (isSimple) {
+    document.getElementById('atKpiGrid').innerHTML = `
+      <div class="sum-card"><div class="s-lbl">天井まで残り</div><div class="s-val">${ceilEv.remToCeil.toLocaleString()}G</div></div>
+      <div class="sum-card"><div class="s-lbl">天井まで最大</div><div class="s-val neg" style="font-size:15px;">${maxInvLbl}</div></div>
+      <div class="sum-card"><div class="s-lbl">次当たり期待</div><div class="s-val ${nextCls}" style="font-size:15px;">${nextSign}</div></div>
+    `;
+  } else if (at.playStyle === 'ceiling') {
     document.getElementById('atKpiGrid').innerHTML = `
       <div class="sum-card"><div class="s-lbl">天井到達率</div><div class="s-val ${ceilEv.ceilProb >= 0.35 ? 'num-warn' : ''}">${(ceilEv.ceilProb * 100).toFixed(1)}%</div></div>
       <div class="sum-card"><div class="s-lbl">天井時 最大投資</div><div class="s-val neg">${Math.round(ceilEv.maxInvYen / 1000)}k円</div></div>
@@ -3698,6 +4153,8 @@ function renderAtAll(s, m) {
   // Ceiling progress & 4 mini cells
   const pct = effCeil > 0 ? Math.min(100, Math.round((at.curGames / effCeil) * 100)) : 0;
   document.getElementById('atCeilPctLbl').textContent = `${at.curGames.toLocaleString()}G / ${effCeil.toLocaleString()}G (${pct}%)`;
+  const simPctLbl = document.getElementById('simAtCeilPctLbl');
+  if (simPctLbl) simPctLbl.textContent = `${at.curGames.toLocaleString()} / ${effCeil.toLocaleString()}G`;
   const fillEl = document.getElementById('atCeilFill');
   fillEl.style.width = pct + '%';
   fillEl.className = 'ceil-fill' + (ceilEv.expDiffNext >= 0 ? ' hot' : (pct >= 50 ? ' near' : ''));
@@ -3713,9 +4170,30 @@ function renderAtAll(s, m) {
   const fmtBG = (g) => g === null ? '到達困難' : (g === 0 ? '0G〜(全区間＋)' : `約${g.toLocaleString()}G〜`);
   const overWarn = ceilEv.curOverCeiling ? `<div style="color:#fca5a5;margin-bottom:3px;"><strong>注意:</strong> 現在ハマり(${at.curGames}G)が適用天井(${effCeil}G)を超えています。</div>` : '';
   const premLbl = at.playStyle === 'ceiling' ? `設定${minSetting}固定` : '現在推測分布';
-  document.getElementById('atBorderLine').innerHTML = overWarn + (lend === exch
-    ? `<strong>打ち始めプラス目安 (${premLbl}・等価):</strong> ${fmtBG(ceilEv.carryBorderG)}`
-    : `<strong>打ち始め目安 (${premLbl}):</strong> 持玉 <strong>${fmtBG(ceilEv.carryBorderG)}</strong> ／ 現金(${lend}/${exch}) <strong>${fmtBG(ceilEv.cashBorderG)}</strong>`);
+  document.getElementById('atBorderLine').innerHTML = isSimple
+    ? (overWarn + `<strong>プラス目安:</strong> ${ceilEv.carryBorderG === null ? '天井狙いは厳しめ' : (ceilEv.carryBorderG === 0 ? '0G〜（どこからでも期待プラス目安）' : `約${ceilEv.carryBorderG.toLocaleString()}G〜 からプラス目安`)}`)
+    : (overWarn + (lend === exch
+        ? `<strong>打ち始めプラス目安 (${premLbl}・等価):</strong> ${fmtBG(ceilEv.carryBorderG)}`
+        : `<strong>打ち始め目安 (${premLbl}):</strong> 持玉 <strong>${fmtBG(ceilEv.carryBorderG)}</strong> ／ 現金(${lend}/${exch}) <strong>${fmtBG(ceilEv.cashBorderG)}</strong>`));
+
+  const simAtBarsCard = document.getElementById('atSimpleBarsCard');
+  const simAtBars = document.getElementById('simAtResultBars');
+  if (simAtBarsCard && simAtBars) {
+    if (isSimple && at.playStyle === 'setting') {
+      simAtBarsCard.style.display = 'block';
+      const barColorsSim = { 1: '#64748b', 2: '#64748b', 3: '#0ea5e9', 4: '#f59e0b', 5: '#f97316', 6: '#22c55e' };
+      simAtBars.innerHTML = m.settings.map((st, i) => {
+        const bp = post.probs[i] * 100;
+        return `<div class="bar-row">
+          <div class="bar-lbl">設定${st}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${bp.toFixed(1)}%;background:${barColorsSim[st] || '#38bdf8'};"></div></div>
+          <div class="bar-pct">${bp.toFixed(1)}%</div>
+        </div>`;
+      }).join('');
+    } else {
+      simAtBarsCard.style.display = 'none';
+    }
+  }
 
   // Fold 1: Bayes + Split + Factors
   renderAtBayesFold(s, m, payload, priorArr, post, factors);
@@ -3988,6 +4466,7 @@ function getAtMcSignature(s, m) {
 }
 
 function ensureAtSupportMcFresh(immediate, delayMs) {
+  if (currentUiMode === 'simple') return;
   if (!lastEvalState || !lastEvalState.isAt) return;
   const { s, m } = lastEvalState;
   const sig = getAtMcSignature(s, m);
@@ -4416,7 +4895,7 @@ function sendToLog() {
   if (u !== null) p.set('unit', String(u));
   if (payload.selfGames > 0) {
     p.set('myGames', String(payload.selfGames));
-    if (!lastEvalState.isAt) {
+    if (!lastEvalState.isAt && (currentUiMode !== 'simple' || s.base.games === 0)) {
       p.set('myBig', String(payload.selfBig));
       p.set('myReg', String(payload.selfReg));
     }
@@ -4796,10 +5275,13 @@ function buildSupShareUrl(unitOverride) {
     if (s.cur.reg > 0 || s.cur.games > 0) p.set('r', String(s.cur.reg));
     if (s.base.games === 0 && (s.cur.investMedals > 0 || s.cur.outMedals > 0)) p.set('d', String(payload.selfDiff));
     if (m.mode === 'juggler' && s.cherryAcc !== '1.0') p.set('ca', s.cherryAcc);
-    if (s.cur.grape !== null) p.set('det_grape', String(s.cur.grape));
-    if (s.cur.soloReg !== null) p.set('det_soloReg', String(s.cur.soloReg));
-    if (s.cur.cherReg !== null) p.set('det_cherReg', String(s.cur.cherReg));
-    if (s.cur.koyaku1 !== null) p.set('det_koyaku1', String(s.cur.koyaku1));
+    const detailFieldsA = (m.details || []).filter(f => !f.isTrial);
+    const kPairsA = [];
+    detailFieldsA.forEach((f, idx) => {
+      const v = s.cur[f.id];
+      if (v !== null && v !== undefined && isFinite(Number(v))) kPairsA.push(`${idx}:${Math.round(Number(v))}`);
+    });
+    if (kPairsA.length > 0) p.set('k', kPairsA.join(','));
   } else {
     const at = s.at;
     if (at.curHits.atHit > 0) p.set('a', String(at.curHits.atHit));
@@ -4807,9 +5289,13 @@ function buildSupShareUrl(unitOverride) {
     if (at.curHits.bonus > 0) p.set('bn', String(at.curHits.bonus));
     if (at.curHits.stHit > 0) p.set('st', String(at.curHits.stHit));
     if (at.confirm && at.confirm !== '0') p.set('c', at.confirm);
-    Object.keys(at.details || {}).forEach(k => {
-      if (at.details[k] !== undefined && at.details[k] !== null && at.details[k] !== '') p.set('det_' + k, String(at.details[k]));
+    const detailFieldsAt = (m.details || []).filter(f => !f.isTrial);
+    const kPairsAt = [];
+    detailFieldsAt.forEach((f, idx) => {
+      const raw = at.details && at.details[f.id];
+      if (raw !== undefined && raw !== null && raw !== '' && isFinite(Number(raw))) kPairsAt.push(`${idx}:${Math.round(Number(raw))}`);
     });
+    if (kPairsAt.length > 0) p.set('k', kPairsAt.join(','));
   }
   return u.toString() + '?' + p.toString();
 }
@@ -4993,6 +5479,7 @@ window.SlotAppCore.applyTestEnvUI(IS_TEST_ENV);
 if (window.SlotTuningConfig && window.SlotTuningConfig.initAdminEntry) {
   window.SlotTuningConfig.initAdminEntry(IS_TEST_ENV);
 }
+loadUiMode();
 loadFavMachines();
 loadCustomMachines();
 populateStoreDatalist();
@@ -5011,6 +5498,12 @@ document.addEventListener('keydown', (e) => {
 });
 
 window.addEventListener('storage', (e) => {
+  if (e && e.key === UI_MODE_KEY) {
+    currentUiMode = e.newValue === 'simple' ? 'simple' : 'detail';
+    applyUiMode();
+    renderAll();
+    return;
+  }
   if (e && e.key === SUPPORT_STORAGE_KEY) {
     document.getElementById('syncAlertBanner').innerHTML = `<div class="alert warn alert-dismissible">
       <div class="alert-body" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
