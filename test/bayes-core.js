@@ -584,6 +584,14 @@
     const lend = (isFinite(Number(p.lend)) && Number(p.lend) > 0) ? Number(p.lend) : 46;
     const exch = (isFinite(Number(p.exch)) && Number(p.exch) > 0) ? Number(p.exch) : 52;
 
+    const defCeil = (m && m.atSpec && isFinite(Number(m.atSpec.ceiling)) && Number(m.atSpec.ceiling) >= 50)
+      ? Math.round(Number(m.atSpec.ceiling))
+      : ceilG;
+    const normParam = Number(p.normalCeiling);
+    const tyBaseCeil = (isFinite(normParam) && normParam >= 50 && normParam <= 5000)
+      ? Math.max(ceilG, Math.round(normParam))
+      : Math.max(ceilG, defCeil);
+
     const remToCeil = Math.max(0, ceilG - curG);
     const medalsPerG = 50 / coinHold;
     const denoms = getAtPrimaryDenoms(m);
@@ -598,7 +606,7 @@
       const prob = 1 / denoms[i];
       const cp = remToCeil === 0 ? 1 : Math.pow(1 - prob, remToCeil);
       const eg = remToCeil === 0 ? 0 : (1 - cp) / prob;
-      const eg0 = (1 - Math.pow(1 - prob, ceilG)) / prob;
+      const eg0 = (1 - Math.pow(1 - prob, tyBaseCeil)) / prob;
       ceilProb += w * cp;
       expGames += w * eg;
       const cycTy = eg0 * (medalsPerG + 3 * (m.payout[i] - 100) / 100);
@@ -680,6 +688,14 @@
     const trials = Math.max(200, Math.min(5000, Math.round(Number(p.trials) || 2000)));
     const halfSig2 = 0.5 * sigma * sigma;
 
+    const defCeil = (m && m.atSpec && isFinite(Number(m.atSpec.ceiling)) && Number(m.atSpec.ceiling) >= 50)
+      ? Math.round(Number(m.atSpec.ceiling))
+      : ceilG;
+    const normParam = Number(p.normalCeiling);
+    const normalCeilG = (isFinite(normParam) && normParam >= 50 && normParam <= 5000)
+      ? Math.max(ceilG, Math.round(normParam))
+      : Math.max(ceilG, defCeil);
+
     const medalsPerG = 50 / coinHold;
     const denoms = getAtPrimaryDenoms(m);
 
@@ -699,7 +715,7 @@
 
       const hitP = 1 / denoms[sIdx];
       const log1mp = Math.log(Math.max(1e-9, 1 - hitP));
-      const eg0 = (1 - Math.pow(1 - hitP, ceilG)) / hitP;
+      const eg0 = (1 - Math.pow(1 - hitP, normalCeilG)) / hitP;
       const settingTy = tyManual !== null
         ? tyManual
         : Math.max(50, eg0 * (medalsPerG + 3 * (m.payout[sIdx] - 100) / 100));
@@ -709,7 +725,7 @@
       let firstCycle = true;
 
       while (leftG > 0) {
-        const capG = firstCycle ? Math.max(1, ceilG - curG) : ceilG;
+        const capG = firstCycle ? Math.max(1, ceilG - curG) : normalCeilG;
         firstCycle = false;
 
         let u = Math.random();

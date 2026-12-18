@@ -760,7 +760,7 @@ body.simple-mode .adv-only { display: none !important; }
 <header>
   <div class="header-top">
     <div class="title-wrap">
-      <h1>実戦設定分析</h1>
+      <h1>設定判別</h1>
       <span class="ver-badge">v3.1.0</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
@@ -773,7 +773,7 @@ body.simple-mode .adv-only { display: none !important; }
   <nav class="global-nav">
     <a class="gnav-item" href="index.html">狙い台予測</a>
     <a class="gnav-item active" href="estimator.html">設定判別</a>
-    <a class="gnav-item" href="support.html">実戦サポート</a>
+    <a class="gnav-item" href="support.html">実戦支援</a>
     <a class="gnav-item" href="log.html">収支ログ</a>
   </nav>
 </header>
@@ -1110,7 +1110,7 @@ body.simple-mode .adv-only { display: none !important; }
               <input type="number" step="0.1" id="atCoinHold" inputmode="decimal" min="15" max="80" placeholder="33.0" oninput="onAtParamChange()">
             </div>
             <div class="at-param-cell">
-              <span>期待獲得TY (空欄=自動)</span>
+              <span>平均獲得枚数 (TY)<button type="button" class="q-btn" onclick="openGlossary('ty')">?</button></span>
               <input type="number" id="atTyOverride" inputmode="numeric" min="50" max="10000" placeholder="自動逆算" oninput="onAtParamChange()">
             </div>
           </div>
@@ -1145,7 +1145,7 @@ body.simple-mode .adv-only { display: none !important; }
     </details>
 
     <div class="result-actions">
-      <button type="button" class="primary" id="btnSendToSupport" style="grid-column:1/-1;display:none;" onclick="sendToSupport()">この台で打ち始める（実戦サポートへ） →</button>
+      <button type="button" class="primary" id="btnSendToSupport" style="grid-column:1/-1;display:none;" onclick="sendToSupport()">この台で打ち始める（実戦支援へ） →</button>
       <button type="button" class="primary-soft" onclick="copyResult()">テキストコピー</button>
       <button type="button" class="primary-soft" onclick="openShareStatusModal()">速報・画像・QR共有</button>
       <button type="button" class="success adv-only" onclick="sendToLog()">収支ログへ →</button>
@@ -1556,6 +1556,10 @@ const GLOSSARY = {
   early: {
     title: '2,000G未満の序盤分析とトレードオフ',
     body: 'Aタイプでは500G〜1,999Gの間、仮に設定5・6だった場合に現在の結果以下となる確率（下側確率）から早期足切り候補を判定します。1,000G・1,500Gの撤退目安は低設定の負債を抑えられる反面、設定5・6を序盤の下振れで誤って捨てるリスク（誤捨て率）とトレードオフの関係にあります。なおAT機は初当り分母が大きく序盤足切りの精度が低いため、残り検証コストのみ表示します。'
+  },
+  ty: {
+    title: '平均獲得枚数 (TY) とは',
+    body: 'ATやボーナスに1回当選したときに得られる平均獲得枚数（投資分を差し引く前の総回収枚数）のことです。空欄のままにすると、各設定の公表機械割と通常天井・コイン持ちから1周期あたりの理論値を自動逆算します。解析サイト等の値を手入力する場合は「差枚（純増収支）」ではなく「投資を引く前の獲得枚数」を入力してください。'
   }
 };
 
@@ -2729,7 +2733,7 @@ function checkIncomingHandoff() {
         if (staleIdx >= 0) {
           tabs[staleIdx] = makeWorkTab(mKey);
           targetIdx = staleIdx;
-        } else if (confirm(`タブが上限（${MAX_WORK_TABS}台）です。現在のタブへ実戦サポートの数値を上書き読み込みしますか？`)) {
+        } else if (confirm(`タブが上限（${MAX_WORK_TABS}台）です。現在のタブへ実戦支援の数値を上書き読み込みしますか？`)) {
           tabs[currentTabIdx] = makeWorkTab(mKey);
           targetIdx = currentTabIdx;
         }
@@ -2791,7 +2795,7 @@ function checkIncomingHandoff() {
         forceDetailModeForHandoffIfNeeded(true);
         syncGlobalsFromActiveTab();
         recordRecentMachine(currentMachineKey);
-        setHandoffBanner('good', `<strong>実戦サポートから数値を引き継ぎました:</strong> ${escapeHtml(m.name)}${sl.label ? ' ' + escapeHtml(sl.label) : ''}（詳細モードで静的検証できます）。`, true);
+        setHandoffBanner('good', `<strong>実戦支援から数値を引き継ぎました:</strong> ${escapeHtml(m.name)}${sl.label ? ' ' + escapeHtml(sl.label) : ''}（詳細モードで静的検証できます）。`, true);
       }
     }
     if (window.history && window.history.replaceState) {
@@ -2807,7 +2811,7 @@ function checkIncomingHandoff() {
 
   let targetKey = machName ? findMachineKeyByName(machName) : currentMachineKey;
   if (!targetKey) {
-    setHandoffBanner('warn', `<strong>機種未一致:</strong> 狙い台予測から渡された機種「${escapeHtml(machName)}」が実戦判別プリセットに見つかりませんでした。手動で選択するか「＋機種管理」から登録してください。`, false);
+    setHandoffBanner('warn', `<strong>機種未一致:</strong> 狙い台予測から渡された機種「${escapeHtml(machName)}」が設定判別プリセットに見つかりませんでした。手動で選択するか「＋機種管理」から登録してください。`, false);
   } else {
     const m = getMachine(targetKey);
     const cleanUnit = unitParam !== null && unitParam !== '' ? String(unitParam).trim() : '';
@@ -4796,7 +4800,7 @@ function renderAtCeilingSim(m, probs, expPayout) {
     <div class="gap-cell">
       <div class="gap-lbl">次当たりヤメ期待</div>
       <div class="gap-val ${ev.expDiffNext >= 0 ? 'num-pos' : 'num-neg'}">${ev.expDiffNext > 0 ? '+' : ''}${ev.expDiffNext.toLocaleString()}枚</div>
-      <div class="gap-sub">TY目安 ${Math.round(ev.usedTy)}枚</div>
+      <div class="gap-sub">平均獲得(TY) ${Math.round(ev.usedTy)}枚</div>
     </div>
   `;
 
@@ -4808,14 +4812,14 @@ function renderAtCeilingSim(m, probs, expPayout) {
       ? `<div style="color:#fca5a5;margin-bottom:4px;"><strong>注意:</strong> 現在ハマり (${ev.curG.toLocaleString()}G) が天井 (${ev.ceilG.toLocaleString()}G) を超えています。天井G数を確認してください。</div>`
       : '';
     if (lend === exch) {
-      borderBar.innerHTML = `${curOverWarn}<strong>打ち始めプラス目安 (等価):</strong> ${fmtBorderG(ev.carryBorderG)} <span style="font-size:11px;color:var(--muted);">（現設定分布・TY目安${Math.round(ev.usedTy)}枚）</span>`;
+      borderBar.innerHTML = `${curOverWarn}<strong>打ち始めプラス目安 (等価):</strong> ${fmtBorderG(ev.carryBorderG)} <span style="font-size:11px;color:var(--muted);">（現設定分布・平均獲得(TY)約${Math.round(ev.usedTy)}枚）</span>`;
     } else {
       borderBar.innerHTML = `${curOverWarn}<strong>打ち始めプラス目安:</strong> 持ちメダル <strong>${fmtBorderG(ev.carryBorderG)}</strong> ／ 現金(${lend}/${exch}) <strong>${fmtBorderG(ev.cashBorderG)}</strong>`;
     }
   }
 
   document.getElementById('atCeilingNote').textContent =
-    `※打ち切り幾何分布モデル（貸出${lend}枚/千円換算）。ゾーン偏り・有利区間優遇/冷遇は非考慮の目安値です。天井G数・コイン持ち・TYはタブごとに自動記憶されます。`;
+    `※打ち切り幾何分布モデル（貸出${lend}枚/千円換算）。ゾーン偏り・有利区間優遇/冷遇は非考慮の目安値です。天井G数・コイン持ち・平均獲得枚数 (TY) はタブごとに自動記憶されます。`;
   lastAtBorderSummary = lend === exch
     ? `打ち始め ${fmtBorderG(ev.carryBorderG)}`
     : `打ち始め 持玉${fmtBorderG(ev.carryBorderG)} / 現金${fmtBorderG(ev.cashBorderG)}`;

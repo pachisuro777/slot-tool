@@ -228,7 +228,7 @@ body.tabs-sticky-on header { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); }
   color: #fbbf24; border-color: rgba(245, 158, 11, 0.6); background: var(--amber-bg);
 }
 
-/* 共通 OCR プレビューUI（狙い台予測・実戦判別共通） */
+/* 共通 OCR プレビューUI（狙い台予測・設定判別共通） */
 .ocr-preset-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; }
 .ocr-drop-active {
   outline: 2px dashed var(--accent); outline-offset: -4px;

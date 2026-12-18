@@ -616,7 +616,7 @@
                 </div>
                 <div class="wf-mb-btn-grp">
                   <button type="button" class="small warn" data-mb-act="mark-taken" data-id="${esc(it.id)}">埋まり</button>
-                  <button type="button" class="small primary-soft" data-mb-act="go-sup" data-id="${esc(it.id)}">サポート</button>
+                  <button type="button" class="small primary-soft" data-mb-act="go-sup" data-id="${esc(it.id)}">実戦支援</button>
                   <button type="button" class="small success" data-mb-act="go-est" data-id="${esc(it.id)}">確保→判別</button>
                 </div>
               </div>

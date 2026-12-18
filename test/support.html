@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>実戦サポート v3.1.0</title>
+<title>実戦支援ツール v3.1.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -350,7 +350,7 @@
   .alert.danger { background: var(--red-bg); border-color: rgba(239,68,68,0.45); color: #fecaca; }
   .alert.good { background: var(--green-bg); border-color: rgba(16,185,129,0.45); color: #bbf7d0; }
 
-  /* AT機 実戦サポート (v3.1) */
+  /* AT機 実戦支援 (v3.1) */
   .ceil-prog-wrap {
     background: var(--bg); border: 1px solid var(--border); border-radius: 9px;
     padding: 9px 10px; margin-bottom: 10px;
@@ -441,6 +441,18 @@
     margin: 6px 0 8px 0; cursor: pointer;
   }
   .auto-add-chk input { width: 15px; height: 15px; margin: 0; flex-shrink: 0; }
+  .at-seat-quick-bar {
+    display: none; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    background: var(--amber-bg); border: 1px solid rgba(245, 158, 11, 0.5);
+    color: #fde68a; border-radius: 8px; padding: 7px 9px; margin-bottom: 8px; font-size: 11px; line-height: 1.4;
+  }
+  .at-seat-quick-bar.show { display: flex; }
+  .at-post-hit-bar {
+    display: none; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    background: var(--green-bg); border: 1px solid rgba(16, 185, 129, 0.5);
+    color: #bbf7d0; border-radius: 8px; padding: 7px 9px; margin-top: 8px; font-size: 11px; line-height: 1.4;
+  }
+  .at-post-hit-bar.show { display: flex; }
 </style>
 <script src="app-core.js"></script>
 <script src="machines-data.js"></script>
@@ -453,7 +465,7 @@
 <header>
   <div class="header-top">
     <div class="title-wrap">
-      <h1>実戦サポート</h1>
+      <h1>実戦支援</h1>
       <span class="ver-badge">v3.1.0</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
@@ -464,7 +476,7 @@
   <nav class="global-nav">
     <a class="gnav-item" href="index.html">狙い台予測</a>
     <a class="gnav-item" href="estimator.html">設定判別</a>
-    <a class="gnav-item active" href="support.html">実戦サポート</a>
+    <a class="gnav-item active" href="support.html">実戦支援</a>
     <a class="gnav-item" href="log.html">収支ログ</a>
   </nav>
 </header>
@@ -475,7 +487,7 @@
   <div id="handoffBanner"></div>
 
   <div class="v3-indep-note">
-    <strong>実戦サポート (v3):</strong> 「設定判別」の比較データとは独立して保存されます（誤上書き防止）。ヤメ時は下部ボタンから収支ログへ一括転送できます。
+    <strong>実戦支援 (v3):</strong> 「設定判別」の比較データとは独立して保存されます（誤上書き防止）。ヤメ時は下部ボタンから収支ログへ一括転送できます。
   </div>
 
   <!-- 対象機種・着席ベース -->
@@ -657,6 +669,10 @@
           <button type="button" class="small" onclick="addAtCurGames(200)">+200</button>
           <button type="button" class="small" onclick="resetAtCurGames()">0G</button>
         </div>
+        <div id="atSeatQuickBar" class="at-seat-quick-bar">
+          <span id="atSeatQuickText">途中ハマり台を打つ場合は着席Gに固定すると、これからの消化G数だけが自力Gへ加算されます。</span>
+          <button type="button" class="small warn" id="atSeatQuickBtn" onclick="setAtCurGamesAsSeatBase()">着席Gに固定</button>
+        </div>
 
         <div class="through-bar">
           <div style="display:flex;align-items:center;gap:6px;">
@@ -695,6 +711,10 @@
           </div>
         </div>
 
+        <div id="atPostHitBar" class="at-post-hit-bar">
+          <span id="atPostHitText">AT終了後に上の持ちメダルを更新したら、直前の当選履歴・差枚グラフへ反映できます。</span>
+          <button type="button" class="small success" onclick="updateLastAtHitMedals()">直前当選へ出玉反映</button>
+        </div>
         <div class="at-action-grid" id="atActionBtns"></div>
         <div class="at-hit-chips" id="atHitChips"></div>
       </div>
@@ -716,6 +736,7 @@
             <span style="font-size:12px;font-weight:700;color:var(--accent);">機種別 詳細カウント（自力区間）</span>
             <div class="oc-toggle-group">
               <button type="button" class="oc-undo-btn" id="atDetailUndoBtn" onclick="undoLastAtDetail()" disabled>1手戻す</button>
+              <button type="button" class="oc-toggle active-green" id="atRateLinkToggleBtn" style="display:none;" onclick="toggleAtRateLink()">試行連動: ON</button>
               <button type="button" class="oc-toggle" id="atWakeToggleBtn" style="display:none;" onclick="toggleWakeLock()">消灯防止: OFF</button>
               <button type="button" class="oc-toggle" id="atMinusToggleBtn" onclick="toggleMinusMode()">修正(-1): OFF</button>
             </div>
@@ -767,7 +788,7 @@
         </div>
       </details>
 
-      <details class="fold-panel" id="foldAtParams">
+      <details class="fold-panel" id="foldAtParams" ontoggle="if(this.open) ensureAtSupportMcFresh(true)">
         <summary>
           <div class="fold-sum-main">
             <span class="fold-sum-title" style="color:var(--amber);">換金レート・天井パラメータ調整＆残Gモンテカルロ試算</span>
@@ -793,17 +814,25 @@
               <input type="number" step="0.1" id="atCoinHoldIn" inputmode="decimal" min="15" max="80" placeholder="33.0" oninput="onAtRateOrParamChange()">
             </div>
           </div>
-          <div class="form-grid" style="margin-bottom:10px;">
+          <div class="form-grid" style="margin-bottom:8px;">
             <div class="field">
-              <label>期待獲得TY (空欄=自動逆算)</label>
+              <label><span>平均獲得枚数 (TY)<button type="button" class="q-btn" onclick="openGlossary('ty')">?</button></span><span style="font-size:10px;color:var(--muted);">空欄=自動</span></label>
               <input type="number" id="atTyOverrideIn" inputmode="numeric" min="50" max="10000" placeholder="自動逆算" oninput="onAtRateOrParamChange()">
             </div>
             <div class="field">
-              <label>残G モンテカルロ試算 (通常G)</label>
-              <div style="display:flex;gap:5px;">
-                <input type="number" id="atMcRemIn" inputmode="numeric" min="200" max="9000" step="100" value="2000" oninput="onAtRateOrParamChange()">
-                <button type="button" class="small primary-soft" onclick="runAtSupportMc()">試算</button>
-              </div>
+              <label>荒波度（獲得枚数分布）</label>
+              <select id="atMcVolSelect" onchange="onAtRateOrParamChange()">
+                <option value="mild">マイルド (σ=0.65)</option>
+                <option value="standard" selected>標準 (σ=0.90)</option>
+                <option value="wild">荒波 (σ=1.25)</option>
+              </select>
+            </div>
+          </div>
+          <div class="field" style="margin-bottom:10px;">
+            <label>残G モンテカルロ試算 (通常時稼働G)</label>
+            <div style="display:flex;gap:5px;">
+              <input type="number" id="atMcRemIn" inputmode="numeric" min="200" max="9000" step="100" value="2000" oninput="onAtRateOrParamChange()">
+              <button type="button" class="small primary-soft" onclick="runAtSupportMc(true)">再試算</button>
             </div>
           </div>
           <div class="ceil-mini-grid" id="atMcGrid"></div>
@@ -815,7 +844,7 @@
         <button type="button" class="success" onclick="sendToLog()">収支ログへ送る →</button>
         <button type="button" class="primary-soft" onclick="sendToEstimator()">設定判別で詳しく見る →</button>
         <button type="button" onclick="copySupportSummary()">テキストコピー</button>
-        <button type="button" onclick="openGlossary('at_support')">ATサポート解説</button>
+        <button type="button" onclick="openGlossary('at_support')">AT支援解説</button>
       </div>
       <button type="button" class="reset-danger-btn" onclick="resetActiveSession()">この台の稼働データをリセット</button>
       <div id="atSourceNote" style="font-size:11px;color:var(--muted);margin-top:10px;padding-top:8px;border-top:1px solid var(--border);line-height:1.45;"></div>
@@ -885,6 +914,31 @@
         </div>
         <div class="pad-grid" id="tapPadGrid"></div>
         <div id="tapGrapeNote" class="grape-mode-note" style="display:none;"></div>
+        <details class="fold-panel" id="foldTapMedals" style="margin-top:9px;">
+          <summary>
+            <div class="fold-sum-main">
+              <span class="fold-sum-title">投資・持ちメダル（収支ログ連携・自力差枚）</span>
+              <span class="fold-sum-line" id="foldTapMedalsSummary">未入力（ヤメ時に入力すると収支ログへそのまま転送）</span>
+            </div>
+          </summary>
+          <div class="fold-body">
+            <div class="form-grid">
+              <div class="field">
+                <label><span>累計投資 (枚)</span><span id="tapInvHint" style="color:var(--accent);font-size:10px;"></span></label>
+                <input type="number" id="tapInvestIn" inputmode="numeric" min="0" max="30000" placeholder="0" oninput="onTapMedalsInput()">
+                <div class="cash-quick-row">
+                  <button type="button" class="cash-quick-btn" onclick="addTapInvestK(1)">+1k</button>
+                  <button type="button" class="cash-quick-btn" onclick="addTapInvestK(5)">+5k</button>
+                  <button type="button" class="cash-quick-btn" onclick="addTapInvestK(10)">+10k</button>
+                </div>
+              </div>
+              <div class="field">
+                <label><span>現在持ちメダル (枚)</span><span id="tapDiffHint" style="font-size:10px;font-weight:700;"></span></label>
+                <input type="number" id="tapOutIn" inputmode="numeric" min="0" max="30000" placeholder="0" oninput="onTapMedalsInput()">
+              </div>
+            </div>
+          </div>
+        </details>
         <div style="margin-top:9px;display:flex;gap:6px;flex-wrap:wrap;">
           <button type="button" class="small primary-soft" style="flex:1;" onclick="recordTapCheckpoint()">現在の数値を推移履歴へ記録（グラフ更新）</button>
         </div>
@@ -900,7 +954,10 @@
           <button type="button" class="small" onclick="addEvGames(500)">+500</button>
         </div>
 
-        <div style="font-size:11px;color:var(--muted);font-weight:600;">記録する出来事（当選種別または区切り確認）</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:11px;color:var(--muted);font-weight:600;">
+          <span>今回追加する出来事（または区切り確認）</span>
+          <span id="evCurTotalsHint" style="color:var(--accent);"></span>
+        </div>
         <div class="ev-type-row" id="evTypeRow"></div>
 
         <div id="evMedalInputs" class="form-grid">
@@ -1028,7 +1085,7 @@
 </div>
 
 <footer>
-  <div>実戦サポート v3.1.0（Aタイプ・AT機両対応）</div>
+  <div>実戦支援ツール v3.1.0（Aタイプ・AT機両対応）</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1094,8 +1151,12 @@ const GLOSSARY = {
     body: '途中から座った空き台では、前任者の引き強に引っ張られて「台全体」は高設定に見えても、自分が打ち始めてからの「自力区間」は低設定挙動というケースが多発します。打ち始めG・BIG・REGを登録しておくと、前任者区間と自力区間を切り分けて評価でき、途中稼働台でも自力区間だけの投資・持ちメダルからブドウを正確に逆算できます（自力500G未満は誤差が大きいため参考表示のみ）。'
   },
   at_support: {
-    title: 'AT機 実戦サポートの使い分け（設定狙い vs 天井・ゾーン狙い）',
+    title: 'AT機 実戦支援の使い分け（設定狙い vs 天井・ゾーン狙い）',
     body: 'AT機は初当り分母が大きく序盤の初当り回数だけで早期足切りする精度が低いため、SPRTの代わりに「天井・次当たり期待値」「確定・示唆カウンター」「ヤメ時管理」を中心に構成しています。「天井・ゾーン狙い」を選ぶと最低設定固定（設定1、非搭載機は設定2）で現実的な天井期待値を計算し、収支ログ転送時にも自動で「ゾーン・天井狙い」タグが付与されます。'
+  },
+  ty: {
+    title: '平均獲得枚数 (TY) とは',
+    body: 'ATやボーナスに1回当選したときに得られる平均獲得枚数（投資分を差し引く前の総回収枚数）のことです。空欄のままにすると、各設定の公表機械割と通常天井・コイン持ちから1周期あたりの理論値を自動逆算します。解析サイト等の値を手入力する場合は「差枚（純増収支）」ではなく「投資を引く前の獲得枚数」を入力してください。'
   }
 };
 
@@ -1110,6 +1171,16 @@ let wakeLock = null;
 let wakeDesired = false;
 let selectedEvType = 'big';
 let lastEvalState = null;
+let lastAtMcSig = '';
+let atMcDebounceTimer = null;
+
+function clearVolatileHistories() {
+  tapHistory = [];
+  atDetailHistory = [];
+  lastAtMcSig = '';
+  const mcGrid = document.getElementById('atMcGrid');
+  if (mcGrid) mcGrid.innerHTML = '';
+}
 
 let store = {
   version: '3.1.0',
@@ -1218,6 +1289,7 @@ function makeDefaultAtState(m) {
     cycleStartGames: 0,
     throughCount: 0,
     autoAddGames: true,
+    rateLink: true,
     baseHits: { atHit: 0, czHit: 0, bonus: 0, stHit: 0 },
     curHits: { atHit: 0, czHit: 0, bonus: 0, stHit: 0 },
     confirm: '0',
@@ -1314,6 +1386,7 @@ function sanitizeSession(raw) {
     cycleStartGames: Math.max(0, Math.min(5000, Math.round(Number(ra.cycleStartGames) || 0))),
     throughCount: Math.max(0, Math.min(99, Math.round(Number(ra.throughCount) || 0))),
     autoAddGames: ra.autoAddGames !== false,
+    rateLink: ra.rateLink !== false,
     baseHits: {
       atHit: Math.max(0, Math.min(300, Math.round(Number(bh.atHit) || 0))),
       czHit: Math.max(0, Math.min(300, Math.round(Number(bh.czHit) || 0))),
@@ -1461,13 +1534,13 @@ function buildEvalPayload(s, m) {
 function validateSession(s, m, payload) {
   const errs = [];
   if (!isATypeMachine(m)) return errs;
-  if (s.base.games > s.cur.games && s.cur.games > 0) {
+  if (s.base.games > s.cur.games) {
     errs.push(`打ち始めG数 (${s.base.games}G) が現在総G数 (${s.cur.games}G) を超えています。`);
   }
-  if (s.base.big > s.cur.big && s.cur.games > 0) {
+  if (s.base.big > s.cur.big) {
     errs.push(`打ち始めBIG (${s.base.big}) が現在総BIG (${s.cur.big}) を超えています。`);
   }
-  if (s.base.reg > s.cur.reg && s.cur.games > 0) {
+  if (s.base.reg > s.cur.reg) {
     errs.push(`打ち始めREG (${s.base.reg}) が現在総REG (${s.cur.reg}) を超えています。`);
   }
   const g = s.cur.games;
@@ -1479,17 +1552,33 @@ function validateSession(s, m, payload) {
     if (s.cur.big + s.cur.reg > g) errs.push(`BIG+REG合計 (${s.cur.big + s.cur.reg}回) が総回転数 (${g}G) を超えています。`);
     else if (g >= 200 && (s.cur.big + s.cur.reg) > g / 15) errs.push(`BIG+REG合算 (1/${(g / (s.cur.big + s.cur.reg)).toFixed(1)}) が異常値です。`);
   }
-  if (payload.selfGames > 0 && m.mode === 'juggler') {
-    if (s.cur.grape !== null && payload.selfGames >= 50 && s.cur.grape > payload.selfGames / 2) {
-      errs.push(`実測ブドウ回数 (${s.cur.grape}回) が自力G数 (${payload.selfGames}G) に対して異常値です。`);
-    }
-    const sr = s.cur.soloReg || 0;
-    const cr = s.cur.cherReg || 0;
-    if (sr + cr > payload.selfReg && s.cur.reg >= s.base.reg) {
-      errs.push(`単独REG＋チェリーREG (${sr + cr}回) が自力REG (${payload.selfReg}回) を超えています。`);
+  if (payload.selfGames > 0) {
+    if (m.mode === 'juggler') {
+      if (s.cur.grape !== null && s.cur.grape > payload.selfGames) {
+        errs.push(`実測ブドウ回数 (${s.cur.grape}回) が自力G数 (${payload.selfGames}G) を超えています。`);
+      } else if (s.cur.grape !== null && payload.selfGames >= 50 && s.cur.grape > payload.selfGames / 2) {
+        errs.push(`実測ブドウ回数 (${s.cur.grape}回) が自力G数 (${payload.selfGames}G) に対して異常値です。`);
+      }
+      const sr = s.cur.soloReg || 0;
+      const cr = s.cur.cherReg || 0;
+      if (sr + cr > payload.selfReg && s.cur.reg >= s.base.reg) {
+        errs.push(`単独REG＋チェリーREG (${sr + cr}回) が自力REG (${payload.selfReg}回) を超えています。`);
+      }
+    } else if (s.cur.koyaku1 !== null && s.cur.koyaku1 > payload.selfGames) {
+      errs.push(`小役回数 (${s.cur.koyaku1}回) が自力G数 (${payload.selfGames}G) を超えています。`);
     }
   }
   return errs;
+}
+
+function getSessionWarnings(s, m, payload) {
+  const warns = [];
+  if (!isATypeMachine(m)) return warns;
+  const hasSelfCount = (s.cur.grape !== null && s.cur.grape > 0) || (s.cur.soloReg !== null && s.cur.soloReg > 0) || (s.cur.cherReg !== null && s.cur.cherReg > 0) || (s.cur.koyaku1 !== null && s.cur.koyaku1 > 0);
+  if (payload.selfGames === 0 && hasSelfCount) {
+    warns.push('自力小役・内訳がカウントされていますが自力G数が0Gです。現在総G数を更新すると計算に反映されます。');
+  }
+  return warns;
 }
 
 function renderAll() {
@@ -1550,7 +1639,10 @@ function renderAll() {
 
   const payload = buildEvalPayload(s, m);
   const errs = validateSession(s, m, payload);
-  document.getElementById('alertArea').innerHTML = errs.map(e => `<div class="alert danger"><strong>入力エラー:</strong> ${esc(e)}</div>`).join('');
+  const warns = errs.length === 0 ? getSessionWarnings(s, m, payload) : [];
+  document.getElementById('alertArea').innerHTML =
+    errs.map(e => `<div class="alert danger"><strong>入力エラー:</strong> ${esc(e)}</div>`).join('') +
+    warns.map(w => `<div class="alert warn"><strong>確認:</strong> ${esc(w)}</div>`).join('');
 
   renderTapPane(s, m, payload);
   renderEventPane(s, m, payload);
@@ -1559,14 +1651,25 @@ function renderAll() {
 
   if (errs.length > 0) {
     lastEvalState = null;
+    document.getElementById('statusGamesTag').textContent = '入力エラー';
     document.getElementById('sumHigh4').textContent = '-';
     document.getElementById('sumHigh56').textContent = '-';
     const pEl = document.getElementById('sumPayout');
     pEl.textContent = '-'; pEl.className = 's-val';
     document.getElementById('resultBars').innerHTML = '<div style="text-align:center;color:#fca5a5;padding:12px;font-size:12px;">入力エラーを修正すると結果を表示します。</div>';
+    document.getElementById('sprtBox').className = 'sprt-box retreat';
     document.getElementById('sprtBadge').textContent = '入力エラーあり';
     document.getElementById('sprtBadge').className = 'sprt-badge retreat';
+    document.getElementById('sprtMeta').textContent = '-';
+    document.getElementById('sprtGaugeDot').style.left = '50%';
     document.getElementById('sprtDesc').textContent = errs[0];
+    document.getElementById('splitTableBody').innerHTML = '<tr><td colspan="6" style="text-align:center;color:#fca5a5;padding:10px;">入力エラー修正後に表示します</td></tr>';
+    document.getElementById('splitInsightBox').textContent = '';
+    document.getElementById('factorList').innerHTML = '';
+    document.getElementById('factorNote').textContent = '';
+    document.getElementById('foldContribSummary').textContent = '入力エラーあり';
+    document.getElementById('retreatInfoBox').textContent = '入力エラー修正後に算出します';
+    document.getElementById('foldPushSummary').textContent = '入力エラーあり';
     saveStore();
     return;
   }
@@ -1734,6 +1837,32 @@ function renderTapPane(s, m, payload) {
   } else {
     noteEl.style.display = 'none';
   }
+
+  const { lend } = parseRate(s.rate);
+  const tInv = document.getElementById('tapInvestIn');
+  const tOut = document.getElementById('tapOutIn');
+  if (tInv && document.activeElement !== tInv) tInv.value = s.cur.investMedals || '';
+  if (tOut && document.activeElement !== tOut) tOut.value = s.cur.outMedals || '';
+  const tInvHint = document.getElementById('tapInvHint');
+  if (tInvHint) tInvHint.textContent = s.cur.investMedals > 0 ? `約${Math.round((s.cur.investMedals / lend) * 1000).toLocaleString()}円` : '';
+  const tDiff = s.cur.outMedals - s.cur.investMedals;
+  const tDiffHint = document.getElementById('tapDiffHint');
+  if (tDiffHint) {
+    if (s.cur.investMedals > 0 || s.cur.outMedals > 0) {
+      tDiffHint.textContent = `自力差枚 ${tDiff > 0 ? '+' : ''}${tDiff.toLocaleString()}枚`;
+      tDiffHint.className = tDiff >= 0 ? 'num-pos' : 'num-neg';
+    } else {
+      tDiffHint.textContent = ''; tDiffHint.className = '';
+    }
+  }
+  const tMedSum = document.getElementById('foldTapMedalsSummary');
+  if (tMedSum) {
+    if (s.cur.investMedals > 0 || s.cur.outMedals > 0) {
+      tMedSum.innerHTML = `投 ${s.cur.investMedals.toLocaleString()}枚 / 持 ${s.cur.outMedals.toLocaleString()}枚 (<strong class="${tDiff >= 0 ? 'num-pos' : 'num-neg'}">${tDiff > 0 ? '+' : ''}${tDiff.toLocaleString()}枚</strong>)`;
+    } else {
+      tMedSum.textContent = '未入力（ヤメ時に入力すると収支ログへそのまま転送）';
+    }
+  }
 }
 
 function renderEventPane(s, m, payload) {
@@ -1759,11 +1888,14 @@ function renderEventPane(s, m, payload) {
       ];
   if (!types.some(t => t.id === selectedEvType)) selectedEvType = 'big';
 
+  const curTotEl = document.getElementById('evCurTotalsHint');
+  if (curTotEl) curTotEl.textContent = `現在累計: 総${s.cur.games.toLocaleString()}G / B${s.cur.big} R${s.cur.reg}`;
+
   document.getElementById('evTypeRow').innerHTML = types.map(t =>
     `<button type="button" class="ev-pill ${t.cls} ${selectedEvType === t.id ? 'active' : ''}" onclick="setSelectedEvType('${t.id}')">${t.lbl}</button>`
   ).join('');
 
-  document.getElementById('evMedalInputs').style.display = m.mode === 'juggler' ? 'grid' : 'none';
+  document.getElementById('evMedalInputs').style.display = 'grid';
   updateEventPreview();
 
   const wrap = document.getElementById('evHistoryWrap');
@@ -1819,6 +1951,10 @@ function updateEventPreview() {
   const selfDiff = outM - invM;
 
   let lines = [`登録後: 総 <strong>${gVal.toLocaleString()}G</strong>（自力 <strong>${nextSelfG.toLocaleString()}G</strong>）／ 自力 B${nextSelfB} R${nextSelfR}`];
+  if (m.mode !== 'juggler' && (invM > 0 || outM > 0)) {
+    const diffStr = `${selfDiff > 0 ? '+' : ''}${selfDiff.toLocaleString()}枚`;
+    lines.push(`自力差枚: <strong class="${selfDiff >= 0 ? 'num-pos' : 'num-neg'}">${diffStr}</strong>（収支ログへ引き継ぎ可能）`);
+  }
   if (m.mode === 'juggler') {
     const diffStr = `${selfDiff > 0 ? '+' : ''}${selfDiff.toLocaleString()}枚`;
     if (s.cur.grape !== null) {
@@ -2024,7 +2160,7 @@ function renderTimelineChart(s, borderPayout) {
 function switchSession(idx) {
   const list = ensureSessions();
   if (idx < 0 || idx >= list.length || idx === activeIdx) return;
-  tapHistory = [];
+  clearVolatileHistories();
   activeIdx = idx;
   document.getElementById('evTotalGamesIn').value = '';
   renderAll();
@@ -2035,7 +2171,7 @@ function addSession() {
   if (list.length >= MAX_SESSIONS) return;
   list.push(makeSession(getActive().machineKey));
   activeIdx = list.length - 1;
-  tapHistory = [];
+  clearVolatileHistories();
   document.getElementById('evTotalGamesIn').value = '';
   renderAll();
   showToast(`稼働タブ（${list.length}/${MAX_SESSIONS}台）を追加しました`);
@@ -2054,7 +2190,7 @@ function closeSession(idx, e) {
     if (activeIdx > idx) activeIdx--;
     else if (activeIdx >= list.length) activeIdx = list.length - 1;
   }
-  tapHistory = [];
+  clearVolatileHistories();
   document.getElementById('evTotalGamesIn').value = '';
   renderAll();
 }
@@ -2065,14 +2201,16 @@ function clearAllSessions(staleOnly) {
     const kept = list.filter(s => !isSessionStale(s));
     store.sessions = kept.length > 0 ? kept : [makeSession(getDefaultATypeKey())];
     activeIdx = 0;
-    tapHistory = [];
+    clearVolatileHistories();
+    document.getElementById('evTotalGamesIn').value = '';
     renderAll();
     showToast('過去日の稼働データをクリアしました');
   } else {
     if (!confirm(`保持中の全 ${list.length}台分 をすべてクリアしますか？`)) return;
     store.sessions = [makeSession(getActive().machineKey)];
     activeIdx = 0;
-    tapHistory = [];
+    clearVolatileHistories();
+    document.getElementById('evTotalGamesIn').value = '';
     renderAll();
     showToast('すべての稼働タブをクリアしました');
   }
@@ -2103,7 +2241,17 @@ function toggleSeatEdit() {
 
 function setMorningZeroBase() {
   const s = getActive();
+  const hasBase = (s.base.games > 0 || s.base.big > 0 || s.base.reg > 0);
+  const noSelfYet = (s.cur.games === s.base.games && s.cur.big === s.base.big && s.cur.reg === s.base.reg && s.events.length === 0 && s.cur.grape === null && s.cur.soloReg === null && s.cur.cherReg === null && s.cur.koyaku1 === null);
+  if (hasBase && !noSelfYet) {
+    if (!confirm(`現在入力中の総G数 (${s.cur.games.toLocaleString()}G) はそのまま残し、打ち始めベースのみ朝一0Gへ変更しますか？（前任者区間も自力区間へ合算されます）`)) return;
+  }
   s.base = { games: 0, big: 0, reg: 0 };
+  if (noSelfYet) {
+    s.cur.games = 0; s.cur.big = 0; s.cur.reg = 0;
+    const evG = document.getElementById('evTotalGamesIn');
+    if (evG) evG.value = '';
+  }
   document.getElementById('seatEditBox').classList.remove('open');
   document.getElementById('seatEditToggleBtn').textContent = '途中着席を設定 ▾';
   touchActive();
@@ -2132,7 +2280,26 @@ function setInputMode(mode) {
   s.inputMode = mode === 'event' ? 'event' : 'tap';
   if (s.inputMode === 'event') {
     document.getElementById('evTotalGamesIn').value = s.cur.games || '';
+    if (tapHistory.length > 0) selectedEvType = 'check';
   }
+  renderAll();
+}
+
+function onTapMedalsInput() {
+  const s = getActive();
+  s.cur.investMedals = Math.max(0, Math.min(30000, Math.round(Number(document.getElementById('tapInvestIn')?.value) || 0)));
+  s.cur.outMedals = Math.max(0, Math.min(30000, Math.round(Number(document.getElementById('tapOutIn')?.value) || 0)));
+  touchActive();
+  renderAll();
+}
+
+function addTapInvestK(k) {
+  const s = getActive();
+  const { lend } = parseRate(s.rate);
+  s.cur.investMedals = Math.min(30000, (s.cur.investMedals || 0) + Math.round(k * lend));
+  const el = document.getElementById('tapInvestIn');
+  if (el) el.value = s.cur.investMedals;
+  touchActive();
   renderAll();
 }
 
@@ -2297,10 +2464,8 @@ function commitEventRecord() {
     s.cur.cherReg = Math.min(200, (s.cur.cherReg || 0) + 1);
     s.cur.reg = Math.min(200, s.cur.reg + 1);
   }
-  if (m.mode === 'juggler') {
-    s.cur.investMedals = invVal;
-    s.cur.outMedals = outVal;
-  }
+  s.cur.investMedals = invVal;
+  s.cur.outMedals = outVal;
 
   const payload = buildEvalPayload(s, m);
   const errs = validateSession(s, m, payload);
@@ -2375,7 +2540,7 @@ function resetActiveSession() {
   fresh.rate = s.rate;
   fresh.inputMode = s.inputMode;
   store.sessions[activeIdx] = fresh;
-  tapHistory = [];
+  clearVolatileHistories();
   document.getElementById('evTotalGamesIn').value = '';
   renderAll();
   showToast('この台の稼働データをリセットしました');
@@ -2499,7 +2664,7 @@ function selectPickerMachine(idx) {
   fresh.rate = s.rate;
   fresh.inputMode = s.inputMode;
   store.sessions[activeIdx] = fresh;
-  tapHistory = [];
+  clearVolatileHistories();
   document.getElementById('evTotalGamesIn').value = '';
   renderAll();
 }
@@ -2526,7 +2691,7 @@ function openGlossary(k) {
 }
 function closeGlossary() { document.getElementById('glossaryModal').classList.remove('open'); }
 
-// === AT機 実戦サポートエンジン (v3.1) ===
+// === AT機 実戦支援エンジン (v3.1) ===
 function getAtHitFields(m) {
   return (m && Array.isArray(m.primary)) ? m.primary.filter(f => f.id !== 'games' && f.denom) : [];
 }
@@ -2583,13 +2748,13 @@ function buildAtEvalPayload(s, m) {
 function validateAtSession(s, m, payload) {
   const errs = [];
   const at = s.at;
-  if (s.base.games > s.cur.games && s.cur.games > 0) {
+  if (s.base.games > s.cur.games) {
     errs.push(`打ち始め通常G (${s.base.games}G) が現在通常総G (${s.cur.games}G) を超えています。`);
   }
   payload.hitFields.forEach(f => {
     const bv = Number(at.baseHits[f.id]) || 0;
     const cv = Number(at.curHits[f.id]) || 0;
-    if (bv > cv && s.cur.games > 0) errs.push(`打ち始め「${f.label}」(${bv}) が現在累計 (${cv}) を超えています。`);
+    if (bv > cv) errs.push(`打ち始め「${f.label}」(${bv}) が現在累計 (${cv}) を超えています。`);
     if (s.cur.games === 0 && cv > 0) errs.push(`通常総Gが0Gのまま「${f.label}」(${cv}回) が入力されています。`);
     if (s.cur.games > 0 && cv > s.cur.games) errs.push(`「${f.label}」(${cv}回) が通常総G (${s.cur.games}G) を超えています。`);
     else if (s.cur.games >= 200 && cv > s.cur.games / 15) errs.push(`「${f.label}」(1/${(s.cur.games / cv).toFixed(1)}) が異常値です。`);
@@ -2603,12 +2768,26 @@ function validateAtSession(s, m, payload) {
     if (rz > cz && cz > 0) errs.push(`上位CZ「大喰いの利世」(${rz}回) がCZ合算 (${cz}回) を超えています。`);
   }
   (m.details || []).forEach(f => {
-    if (!f.rateTrialId) return;
-    const tr = Number(at.details[f.rateTrialId]) || 0;
+    if (f.isTrial) return;
     const v = Number(at.details[f.id]) || 0;
-    if (v > tr) errs.push(`「${f.label}」(${v}) が試行回数 (${tr}) を超えています。`);
+    if (f.rateTrialId) {
+      const tr = Number(at.details[f.rateTrialId]) || 0;
+      if (v > tr) errs.push(`「${f.label}」(${v}) が試行回数 (${tr}) を超えています。`);
+    } else if (!f.isRateTrial && payload.selfGames > 0 && v > payload.selfGames) {
+      errs.push(`「${f.label}」(${v}回) が自力G数 (${payload.selfGames}G) を超えています。`);
+    }
   });
   return errs;
+}
+
+function getAtSessionWarnings(s, m, payload) {
+  const warns = [];
+  const at = s.at;
+  const hasSelfOnlyDetail = (m.details || []).some(f => !f.isTrial && !f.isRateTrial && !f.rateTrialId && (Number(at.details[f.id]) || 0) > 0);
+  if (payload.selfGames === 0 && hasSelfOnlyDetail) {
+    warns.push('機種別の詳細小役がカウントされていますが自力G数が0Gです。通常総Gを更新（または当選・区切り記録）すると設定推測へ反映されます。');
+  }
+  return warns;
 }
 
 function renderAtAll(s, m) {
@@ -2708,6 +2887,42 @@ function renderAtAll(s, m) {
   if (tyIn && document.activeElement !== tyIn) tyIn.value = at.tyOverride || '';
   const mcIn = document.getElementById('atMcRemIn');
   if (mcIn && document.activeElement !== mcIn) mcIn.value = at.mcRemGames || 2000;
+  const volSel = document.getElementById('atMcVolSelect');
+  if (volSel) {
+    const vMap = {
+      mild: `マイルド (σ=${(TUNING_EST.atSigmaMild || 0.65).toFixed(2)})`,
+      standard: `標準 (σ=${(TUNING_EST.atSigmaStandard || 0.90).toFixed(2)})`,
+      wild: `荒波 (σ=${(TUNING_EST.atSigmaWild || 1.25).toFixed(2)})`
+    };
+    Array.from(volSel.options).forEach(opt => { if (vMap[opt.value]) opt.textContent = vMap[opt.value]; });
+    volSel.value = at.mcVol || 'standard';
+  }
+
+  // 途中ハマりGを着席ベースへ1タップ固定するガイドバー
+  const sqBar = document.getElementById('atSeatQuickBar');
+  if (sqBar) {
+    const showQuickSeat = (s.events.length === 0 && at.baseCurGames === 0 && at.curGames > 0 && at.cycleStartGames === 0);
+    sqBar.classList.toggle('show', showQuickSeat);
+    if (showQuickSeat) {
+      document.getElementById('atSeatQuickText').textContent =
+        `途中ハマり台（現在 ${at.curGames}G）から打つ場合は「着席${at.curGames}Gに固定」を押すと、これからの消化G数だけが自力Gへ加算されます。`;
+      document.getElementById('atSeatQuickBtn').textContent = `着席${at.curGames}Gに固定`;
+    }
+  }
+
+  // AT終了後の持ちメダルを直前当選履歴へ反映するバー
+  const phBar = document.getElementById('atPostHitBar');
+  if (phBar) {
+    const lastEv = s.events.length > 0 ? s.events[s.events.length - 1] : null;
+    const isRecentHit = !!(lastEv && (lastEv.type === 'at_hit' || lastEv.type === 'at_hit_cz') && at.curGames <= 50);
+    const medalsChanged = isRecentHit && (lastEv.investMedals !== s.cur.investMedals || lastEv.outMedals !== s.cur.outMedals);
+    phBar.classList.toggle('show', isRecentHit);
+    if (isRecentHit) {
+      document.getElementById('atPostHitText').textContent = medalsChanged
+        ? `持ちメダルが変更されました（投${s.cur.investMedals}/持${s.cur.outMedals}枚）。直前の${lastEv.hitAtG}G当選履歴とグラフへ反映しますか？`
+        : `AT消化終了後に上の「現在持ちメダル」を入力し、右のボタンを押すと直前当選（${lastEv.hitAtG}G）の出玉がグラフへ反映されます。`;
+    }
+  }
 
   document.getElementById('atSourceNote').textContent = m.note || '';
 
@@ -2716,11 +2931,24 @@ function renderAtAll(s, m) {
   document.getElementById('atStatusGamesTag').textContent = `現${at.curGames}G / 総${s.cur.games.toLocaleString()}G (自力${payload.selfGames.toLocaleString()}G)`;
 
   const errs = validateAtSession(s, m, payload);
-  document.getElementById('atAlertArea').innerHTML = errs.map(e => `<div class="alert danger"><strong>入力エラー:</strong> ${esc(e)}</div>`).join('');
+  const warns = errs.length === 0 ? getAtSessionWarnings(s, m, payload) : [];
+  document.getElementById('atAlertArea').innerHTML =
+    errs.map(e => `<div class="alert danger"><strong>入力エラー:</strong> ${esc(e)}</div>`).join('') +
+    warns.map(w => `<div class="alert warn"><strong>確認:</strong> ${esc(w)}</div>`).join('');
 
   if (errs.length > 0) {
     lastEvalState = null;
+    lastAtMcSig = '';
     document.getElementById('atKpiGrid').innerHTML = '<div class="sum-card" style="grid-column:1/-1;"><div class="s-val neg" style="font-size:13px;">入力エラーあり（上を確認してください）</div></div>';
+    document.getElementById('atCeilPctLbl').textContent = '-';
+    document.getElementById('atCeilFill').style.width = '0%';
+    document.getElementById('atCeilMiniGrid').innerHTML = '';
+    document.getElementById('atBorderLine').textContent = '入力エラーを修正すると天井・期待値を表示します。';
+    document.getElementById('atResultBars').innerHTML = '<div style="text-align:center;color:#fca5a5;padding:10px;font-size:12px;">入力エラー修正後に表示します</div>';
+    document.getElementById('atSplitTableBody').innerHTML = '';
+    document.getElementById('atFactorList').innerHTML = '';
+    document.getElementById('foldAtBayesSummary').textContent = '入力エラーあり';
+    document.getElementById('atMcGrid').innerHTML = '';
     return;
   }
 
@@ -2733,6 +2961,7 @@ function renderAtAll(s, m) {
   const ceilEv = window.SlotBayesCore.computeAtCeilingEval(m, evalProbs, {
     curGames: at.curGames,
     ceiling: effCeil,
+    normalCeiling: defCeil,
     coinHold: at.coinHold,
     tyOverride: at.tyOverride,
     lend,
@@ -2775,7 +3004,7 @@ function renderAtAll(s, m) {
     <div class="ceil-mini-cell"><div class="ceil-mini-lbl">天井まで残り</div><div class="ceil-mini-val">${ceilEv.remToCeil.toLocaleString()}G</div><div class="ceil-mini-sub">到達率 ${(ceilEv.ceilProb * 100).toFixed(1)}%</div></div>
     <div class="ceil-mini-cell"><div class="ceil-mini-lbl">平均必要投資</div><div class="ceil-mini-val">${ceilEv.avgInvMedals.toLocaleString()}枚</div><div class="ceil-mini-sub">約${ceilEv.avgInvYen.toLocaleString()}円</div></div>
     <div class="ceil-mini-cell"><div class="ceil-mini-lbl">天井 最大投資</div><div class="ceil-mini-val num-neg">${ceilEv.maxInvMedals.toLocaleString()}枚</div><div class="ceil-mini-sub">約${ceilEv.maxInvYen.toLocaleString()}円</div></div>
-    <div class="ceil-mini-cell"><div class="ceil-mini-lbl">次当たり期待</div><div class="ceil-mini-val ${ceilEv.expDiffNext >= 0 ? 'num-pos' : 'num-neg'}">${nextSign}</div><div class="ceil-mini-sub">TY目安 ${Math.round(ceilEv.usedTy)}枚</div></div>
+    <div class="ceil-mini-cell"><div class="ceil-mini-lbl">次当たり期待</div><div class="ceil-mini-val ${ceilEv.expDiffNext >= 0 ? 'num-pos' : 'num-neg'}">${nextSign}</div><div class="ceil-mini-sub">平均獲得(TY) ${Math.round(ceilEv.usedTy)}枚</div></div>
   `;
 
   const fmtBG = (g) => g === null ? '到達困難' : (g === 0 ? '0G〜(全区間＋)' : `約${g.toLocaleString()}G〜`);
@@ -2791,9 +3020,8 @@ function renderAtAll(s, m) {
   renderAtTimelineFold(s, m);
   // Fold 3 summary
   const rateShort = lend === exch ? `等価(${lend})` : `${lend}/${exch}`;
-  document.getElementById('foldAtParamsSummary').textContent = `${rateShort} ／ ${at.coinHold}G/50枚 ／ TY目安 ${Math.round(ceilEv.usedTy)}枚`;
-  const mcGrid = document.getElementById('atMcGrid');
-  if (mcGrid && mcGrid.innerHTML.trim() === '') runAtSupportMc();
+  document.getElementById('foldAtParamsSummary').textContent = `${rateShort} ／ ${at.coinHold}G/50枚 ／ 平均獲得(TY) ${Math.round(ceilEv.usedTy)}枚`;
+  ensureAtSupportMcFresh(false);
 }
 
 function renderAtActionControls(s, m, hitFields) {
@@ -2806,9 +3034,10 @@ function renderAtActionControls(s, m, hitFields) {
     `;
   } else if (m.mode === 'tokyoghoul') {
     btns.innerHTML = `
-      <button type="button" class="primary" onclick="commitAtEvent('at_hit')">AT当選 (AT+1・0G)</button>
+      <button type="button" class="primary" onclick="commitAtEvent('at_hit_cz')">CZ経由AT (CZ+1/AT+1・0G)</button>
+      <button type="button" class="primary-soft" onclick="commitAtEvent('at_hit')">直撃・天井AT (AT+1・0G)</button>
       <button type="button" class="warn" onclick="commitAtEvent('through')">CZスルー (CZ+1/スルー+1)</button>
-      <button type="button" class="primary-soft" style="grid-column:1/-1;" onclick="commitAtEvent('check')">区切り記録（現在ハマり・差枚を履歴へ）</button>
+      <button type="button" onclick="commitAtEvent('check')">区切り記録（現在ハマり・差枚）</button>
     `;
   } else {
     const mainLbl = hitFields[0] ? hitFields[0].label.replace(/（[^）]*）|回数/g, '').trim() : 'AT初当り';
@@ -2882,6 +3111,13 @@ function renderAtHintAndDetails(s, m) {
   const uBtn = document.getElementById('atDetailUndoBtn');
   uBtn.disabled = atDetailHistory.length === 0;
   uBtn.textContent = atDetailHistory.length === 0 ? '1手戻す' : `1手戻す(${atDetailHistory[atDetailHistory.length - 1].label})`;
+  const hasRateField = detFields.some(f => !!f.rateTrialId);
+  const rlBtn = document.getElementById('atRateLinkToggleBtn');
+  if (rlBtn) {
+    rlBtn.style.display = hasRateField ? 'inline-flex' : 'none';
+    rlBtn.className = 'oc-toggle' + (at.rateLink !== false ? ' active-green' : '');
+    rlBtn.textContent = at.rateLink !== false ? '試行連動: ON' : '試行連動: OFF';
+  }
   const mBtn = document.getElementById('atMinusToggleBtn');
   mBtn.className = 'oc-toggle' + (minusMode ? ' active-red' : '');
   mBtn.textContent = minusMode ? '修正(-1): ON' : '修正(-1): OFF';
@@ -3010,13 +3246,13 @@ function renderAtTimelineFold(s, m) {
     <text x="${padL - 5}" y="${padT + 6}" fill="#94a3b8" font-size="9" text-anchor="end">+${Math.round(maxY)}</text>
     <text x="${padL - 5}" y="${H - padB}" fill="#94a3b8" font-size="9" text-anchor="end">${Math.round(minY)}</text>
     <path d="${pathD}" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linejoin="round"/>
-    ${pts.slice(1).map((p, idx) => `<circle cx="${xOf(idx + 1).toFixed(1)}" cy="${yOf(p.diff).toFixed(1)}" r="3.5" fill="${p.type === 'at_hit' ? '#4ade80' : (p.type === 'through' ? '#f59e0b' : '#38bdf8')}"/>`).join('')}
+    ${pts.slice(1).map((p, idx) => `<circle cx="${xOf(idx + 1).toFixed(1)}" cy="${yOf(p.diff).toFixed(1)}" r="3.5" fill="${(p.type === 'at_hit' || p.type === 'at_hit_cz') ? '#4ade80' : (p.type === 'through' ? '#f59e0b' : '#38bdf8')}"/>`).join('')}
     <text x="${padL}" y="${H - 6}" fill="#94a3b8" font-size="9">開始</text>
     <text x="${W - padR}" y="${H - 6}" fill="#94a3b8" font-size="9" text-anchor="end">自力${Number(evs[evs.length - 1].selfGames || 0).toLocaleString()}G</text>
   </svg>`;
 
-  const lblMap = { at_hit: m.mode === 'kabaneri' ? 'ST当選' : 'AT当選', through: 'スルー', check: '区切り' };
-  const clsMap = { at_hit: 'big', through: 'reg', check: 'chk' };
+  const lblMap = { at_hit: m.mode === 'kabaneri' ? 'ST当選' : (m.mode === 'tokyoghoul' ? '直撃/天井AT' : 'AT当選'), at_hit_cz: 'CZ経由AT', through: 'スルー', check: '区切り' };
+  const clsMap = { at_hit: 'big', at_hit_cz: 'big', through: 'reg', check: 'chk' };
   const rev = [...evs].reverse();
   histWrap.innerHTML = `
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-size:11px;color:var(--muted);">
@@ -3039,14 +3275,45 @@ function renderAtTimelineFold(s, m) {
   `;
 }
 
-function runAtSupportMc() {
+function getAtMcSignature(s, m) {
+  const at = s.at;
+  return [
+    s.id, s.machineKey, at.playStyle, s.preset, getAtEffectiveCeiling(s, m),
+    at.curGames, at.coinHold, at.tyOverride, at.mcRemGames, at.mcVol,
+    at.confirm, s.cur.games, JSON.stringify(at.curHits), JSON.stringify(at.details)
+  ].join('|');
+}
+
+function ensureAtSupportMcFresh(immediate) {
+  if (!lastEvalState || !lastEvalState.isAt) return;
+  const { s, m } = lastEvalState;
+  const sig = getAtMcSignature(s, m);
+  if (sig === lastAtMcSig && document.getElementById('atMcGrid')?.innerHTML.trim() !== '') return;
+  const foldEl = document.getElementById('foldAtParams');
+  if (!foldEl || !foldEl.open) {
+    lastAtMcSig = '';
+    const g = document.getElementById('atMcGrid');
+    if (g) g.innerHTML = '';
+    return;
+  }
+  if (atMcDebounceTimer) { clearTimeout(atMcDebounceTimer); atMcDebounceTimer = null; }
+  if (immediate) {
+    runAtSupportMc(false);
+  } else {
+    atMcDebounceTimer = setTimeout(() => { runAtSupportMc(false); }, 180);
+  }
+}
+
+function runAtSupportMc(force) {
   if (!lastEvalState || !lastEvalState.isAt) return;
   const { s, m, evalProbs } = lastEvalState;
   const at = s.at;
+  const defCeil = (m.atSpec && m.atSpec.ceiling) ? Number(m.atSpec.ceiling) : 1000;
   const sigma = at.mcVol === 'mild' ? (TUNING_EST.atSigmaMild || 0.65) : (at.mcVol === 'wild' ? (TUNING_EST.atSigmaWild || 1.25) : (TUNING_EST.atSigmaStandard || 0.90));
   const mc = window.SlotBayesCore.runAtMonteCarloEval(m, evalProbs, {
     curGames: at.curGames,
     ceiling: getAtEffectiveCeiling(s, m),
+    normalCeiling: defCeil,
     coinHold: at.coinHold,
     tyOverride: at.tyOverride,
     remGames: at.mcRemGames || 2000,
@@ -3054,12 +3321,14 @@ function runAtSupportMc() {
     trials: 2000
   });
   if (!mc) return;
+  lastAtMcSig = getAtMcSignature(s, m);
   document.getElementById('atMcGrid').innerHTML = `
     <div class="ceil-mini-cell"><div class="ceil-mini-lbl">期待差枚</div><div class="ceil-mini-val ${mc.avgDiff >= 0 ? 'num-pos' : 'num-neg'}">${mc.avgDiff > 0 ? '+' : ''}${mc.avgDiff.toLocaleString()}枚</div></div>
     <div class="ceil-mini-cell"><div class="ceil-mini-lbl">プラス終了率</div><div class="ceil-mini-val ${mc.winRate >= 50 ? 'num-pos' : 'num-warn'}">${mc.winRate.toFixed(1)}%</div></div>
     <div class="ceil-mini-cell"><div class="ceil-mini-lbl">+2,000枚以上</div><div class="ceil-mini-val num-pos">${mc.plus2kRate.toFixed(1)}%</div></div>
     <div class="ceil-mini-cell"><div class="ceil-mini-lbl">-2,000枚以下</div><div class="ceil-mini-val num-neg">${mc.minus2kRate.toFixed(1)}%</div></div>
   `;
+  if (force) showToast('2,000回モンテカルロ試算を更新しました');
 }
 
 // === AT機 操作ハンドラ ===
@@ -3068,7 +3337,6 @@ function setAtPlayStyle(st) {
   s.at.playStyle = st === 'ceiling' ? 'ceiling' : 'setting';
   touchActive();
   renderAll();
-  runAtSupportMc();
 }
 function toggleAtSeatEdit() {
   const box = document.getElementById('atSeatEditBox');
@@ -3079,15 +3347,51 @@ function toggleAtSeatEdit() {
 }
 function setAtMorningZeroBase() {
   const s = getActive();
+  const m = getMachine(s.machineKey);
+  const hitFields = getAtHitFields(m);
+  const hasBase = s.base.games > 0 || s.at.baseCurGames > 0 || hitFields.some(f => (Number(s.at.baseHits[f.id]) || 0) > 0);
+  const noSelfYet = s.cur.games === s.base.games && s.at.curGames === s.at.baseCurGames &&
+    hitFields.every(f => (Number(s.at.curHits[f.id]) || 0) === (Number(s.at.baseHits[f.id]) || 0)) &&
+    s.events.length === 0;
+  if (hasBase && !noSelfYet) {
+    if (!confirm(`現在の通常総G (${s.cur.games.toLocaleString()}G) は残したまま、打ち始めベースのみ朝一0Gへ変更しますか？（前任者分も自力区間へ合算されます）`)) return;
+  }
   s.base.games = 0;
   s.at.baseCurGames = 0;
   s.at.cycleStartGames = 0;
   s.at.baseHits = { atHit: 0, czHit: 0, bonus: 0, stHit: 0 };
+  if (noSelfYet) {
+    s.cur.games = 0;
+    s.at.curGames = 0;
+    s.at.curHits = { atHit: 0, czHit: 0, bonus: 0, stHit: 0 };
+  }
   document.getElementById('atSeatEditBox').classList.remove('open');
   document.getElementById('atSeatEditToggleBtn').textContent = '途中着席を設定 ▾';
   touchActive();
   renderAll();
   showToast('朝一 0G からの開始に設定しました');
+}
+function setAtCurGamesAsSeatBase() {
+  const s = getActive();
+  const g = s.at.curGames || 0;
+  if (g <= 0) return;
+  s.at.baseCurGames = g;
+  s.at.cycleStartGames = g;
+  touchActive();
+  renderAll();
+  showToast(`着席ハマりGを ${g}G に固定しました（以降の消化分のみ自力Gへ加算）`);
+}
+function updateLastAtHitMedals() {
+  const s = getActive();
+  if (!s.events || s.events.length === 0) return;
+  const last = s.events[s.events.length - 1];
+  if (!last || (last.type !== 'at_hit' && last.type !== 'at_hit_cz')) return;
+  last.investMedals = s.cur.investMedals;
+  last.outMedals = s.cur.outMedals;
+  last.selfDiff = s.cur.outMedals - s.cur.investMedals;
+  touchActive();
+  renderAll();
+  showToast(`直前当選履歴の自力差枚を ${last.selfDiff > 0 ? '+' : ''}${last.selfDiff.toLocaleString()}枚 へ更新しました`);
 }
 function onAtBaseInput() {
   const s = getActive();
@@ -3129,7 +3433,6 @@ function setAtCeilMode(mode) {
   }
   touchActive();
   renderAll();
-  runAtSupportMc();
 }
 function onAtResetCeilInput(val) {
   const s = getActive();
@@ -3227,6 +3530,11 @@ function stepAtHint(id, delta) {
   touchActive();
   renderAll();
 }
+function toggleAtRateLink() {
+  const s = getActive();
+  s.at.rateLink = !(s.at.rateLink !== false);
+  renderAll();
+}
 function tapAtDetailPad(id) {
   const s = getActive();
   const m = getMachine(s.machineKey);
@@ -3237,9 +3545,21 @@ function tapAtDetailPad(id) {
   const next = Math.max(0, Math.min(15000, curNum + delta));
   const f = (m.details || []).find(x => x.id === id);
   const lbl = f ? f.label.replace(/（[^）]*）|\([^)]*\)|回数/g, '').trim().slice(0, 8) : id;
-  atDetailHistory.push({ id, prev, label: lbl, delta });
+
+  const linkTrialId = (f && f.rateTrialId && s.at.rateLink !== false) ? f.rateTrialId : null;
+  let prevTrial = undefined;
+  let nextTrial = undefined;
+  if (linkTrialId) {
+    prevTrial = s.at.details[linkTrialId];
+    const curTrialNum = prevTrial !== undefined && prevTrial !== null ? Number(prevTrial) : 0;
+    nextTrial = Math.max(0, Math.min(15000, curTrialNum + delta));
+    if (delta > 0 && nextTrial < next) nextTrial = next;
+  }
+
+  atDetailHistory.push({ id, prev, linkTrialId, prevTrial, label: lbl, delta });
   if (atDetailHistory.length > 20) atDetailHistory.shift();
   s.at.details[id] = next;
+  if (linkTrialId) s.at.details[linkTrialId] = nextTrial;
   touchActive();
   renderAll();
   if (navigator.vibrate) { try { navigator.vibrate(15); } catch (e) {} }
@@ -3250,6 +3570,10 @@ function undoLastAtDetail() {
   const last = atDetailHistory.pop();
   if (last.prev === undefined || last.prev === null) delete s.at.details[last.id];
   else s.at.details[last.id] = last.prev;
+  if (last.linkTrialId) {
+    if (last.prevTrial === undefined || last.prevTrial === null) delete s.at.details[last.linkTrialId];
+    else s.at.details[last.linkTrialId] = last.prevTrial;
+  }
   renderAll();
   showToast(`「${last.label}」の${last.delta > 0 ? '+1' : '-1'}を取り消しました`);
 }
@@ -3259,11 +3583,12 @@ function onAtRateOrParamChange() {
   const hold = Number(document.getElementById('atCoinHoldIn').value);
   if (isFinite(hold) && hold >= 15 && hold <= 80) s.at.coinHold = Math.round(hold * 10) / 10;
   s.at.tyOverride = document.getElementById('atTyOverrideIn').value.trim();
+  const volSel = document.getElementById('atMcVolSelect');
+  if (volSel && ['mild', 'standard', 'wild'].includes(volSel.value)) s.at.mcVol = volSel.value;
   const rem = Number(document.getElementById('atMcRemIn').value);
   if (isFinite(rem) && rem >= 200 && rem <= 9000) s.at.mcRemGames = Math.round(rem);
   touchActive();
   renderAll();
-  runAtSupportMc();
 }
 
 function commitAtEvent(evType) {
@@ -3285,12 +3610,15 @@ function commitAtEvent(evType) {
   const deltaG = at.autoAddGames ? Math.max(0, at.curGames - at.cycleStartGames) : 0;
   s.cur.games = Math.min(15000, (s.cur.games || 0) + deltaG);
 
-  if (evType === 'at_hit') {
+  if (evType === 'at_hit' || evType === 'at_hit_cz') {
     if (m.mode === 'kabaneri') {
       at.curHits.bonus = Math.min(300, (at.curHits.bonus || 0) + 1);
       at.curHits.stHit = Math.min(500, (at.curHits.stHit || 0) + 1);
     } else {
       at.curHits.atHit = Math.min(300, (at.curHits.atHit || 0) + 1);
+      if (evType === 'at_hit_cz' && m.mode === 'tokyoghoul') {
+        at.curHits.czHit = Math.min(300, (at.curHits.czHit || 0) + 1);
+      }
     }
     at.curGames = 0;
     at.cycleStartGames = 0;
@@ -3325,7 +3653,7 @@ function commitAtEvent(evType) {
     ts: Date.now(),
     type: evType,
     prevSnap,
-    hitAtG: evType === 'at_hit' ? hitAtG : undefined,
+    hitAtG: (evType === 'at_hit' || evType === 'at_hit_cz') ? hitAtG : undefined,
     curGames: at.curGames,
     totalGames: s.cur.games,
     selfGames: payload.selfGames,
@@ -3338,7 +3666,7 @@ function commitAtEvent(evType) {
   if (s.events.length > MAX_EVENTS) s.events = s.events.slice(-MAX_EVENTS);
   touchActive();
   renderAll();
-  const lbl = evType === 'at_hit' ? `${hitAtG}G当選を記録（0Gリセット）` : (evType === 'through' ? `スルー記録（現在${at.throughCount}スルー）` : '区切り記録を追加しました');
+  const lbl = (evType === 'at_hit' || evType === 'at_hit_cz') ? `${hitAtG}G当選を記録（0Gリセット・AT終了後に持ちメダル反映可）` : (evType === 'through' ? `スルー記録（現在${at.throughCount}スルー）` : '区切り記録を追加しました');
   showToast(lbl);
 }
 
@@ -3378,9 +3706,12 @@ function sendToLog() {
     }
   }
   if (lastEvalState.isAt) {
-    p.set('expPayout', lastEvalState.evalPayout.toFixed(1));
-    p.set('p4plus', (post.p4plus * 100).toFixed(1));
-    if (s.at.playStyle === 'ceiling') p.set('tag', 'ゾーン・天井狙い');
+    if (s.at.playStyle === 'ceiling') {
+      p.set('tag', 'ゾーン・天井狙い');
+    } else {
+      p.set('expPayout', post.expPayout.toFixed(1));
+      p.set('p4plus', (post.p4plus * 100).toFixed(1));
+    }
   } else {
     p.set('expPayout', post.expPayout.toFixed(1));
     p.set('p4plus', (post.p4plus * 100).toFixed(1));
@@ -3448,7 +3779,7 @@ function copySupportSummary() {
     const ev = lastEvalState.ceilEv;
     const styleLbl = at.playStyle === 'ceiling' ? `天井・ゾーン狙い(設定${m.settings[0]}固定)` : '設定狙い';
     text = [
-      `【実戦サポート/AT】${m.name}${lbl} [${styleLbl}]`,
+      `【実戦支援/AT】${m.name}${lbl} [${styleLbl}]`,
       `現${at.curGames}G / 天井${ev.ceilG}G (スルー${at.throughCount}回) ｜ 通常総${s.cur.games.toLocaleString()}G (自力${payload.selfGames.toLocaleString()}G)`,
       `次当たりヤメ期待: ${ev.expDiffNext > 0 ? '+' : ''}${ev.expDiffNext.toLocaleString()}枚 (到達率${(ev.ceilProb * 100).toFixed(1)}%)`,
       `設定4以上: ${(post.p4plus * 100).toFixed(1)}% / 期待割: ${lastEvalState.evalPayout.toFixed(1)}%` + (at.stopMemo ? `\nヤメ時メモ: ${at.stopMemo}` : '')
@@ -3456,14 +3787,14 @@ function copySupportSummary() {
   } else {
     const { sprt } = lastEvalState;
     text = [
-      `【実戦サポート】${m.name}${lbl}`,
+      `【実戦支援】${m.name}${lbl}`,
       `総${s.cur.games.toLocaleString()}G (自力${payload.selfGames.toLocaleString()}G) / B${s.cur.big} R${s.cur.reg}`,
       `設定4以上: ${(post.p4plus * 100).toFixed(1)}% / 期待割: ${post.expPayout.toFixed(1)}%`,
       `SPRT判定: ${sprt.label}${sprt.ready ? ` (Λ=${sprt.lambda >= 0 ? '+' : ''}${sprt.lambda.toFixed(2)})` : ''}`
     ].join('\n');
   }
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(() => showToast('実戦サポート要約をコピーしました')).catch(() => fallbackCopy(text));
+    navigator.clipboard.writeText(text).then(() => showToast('実戦支援要約をコピーしました')).catch(() => fallbackCopy(text));
   } else fallbackCopy(text);
 }
 
@@ -3600,7 +3931,7 @@ window.addEventListener('storage', (e) => {
     document.getElementById('syncAlertBanner').innerHTML = `<div class="alert warn alert-dismissible">
       <div class="alert-body" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
         <span><strong>別タブで更新されました:</strong> 最新データを読み込みますか？</span>
-        <button type="button" class="small primary-soft" onclick="loadStore();renderAll();document.getElementById('syncAlertBanner').innerHTML='';showToast('最新を読み込みました');">再読込</button>
+        <button type="button" class="small primary-soft" onclick="clearVolatileHistories();loadStore();document.getElementById('evTotalGamesIn').value='';renderAll();document.getElementById('syncAlertBanner').innerHTML='';showToast('最新を読み込みました');">再読込</button>
       </div>
       <button type="button" class="alert-close" onclick="document.getElementById('syncAlertBanner').innerHTML=''">×</button>
     </div>`;

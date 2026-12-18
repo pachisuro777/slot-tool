@@ -546,7 +546,7 @@
   <nav class="global-nav">
     <a class="gnav-item" href="index.html">狙い台予測</a>
     <a class="gnav-item" href="estimator.html">設定判別</a>
-    <a class="gnav-item" href="support.html">実戦サポート</a>
+    <a class="gnav-item" href="support.html">実戦支援</a>
     <a class="gnav-item active" href="log.html">収支ログ</a>
   </nav>
   <div id="headerTabsSlot"></div>
@@ -677,7 +677,7 @@
       <!-- 期待値検証＆稼働時間（詳細モード専用） -->
       <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
         <div style="font-size:12px; color:var(--accent); font-weight:700; margin-bottom:6px;">
-          期待値検証＆稼働時間（実戦判別連携・任意）<button type="button" class="q-btn" onclick="openGlossary('expected')">?</button>
+          期待値検証＆稼働時間（設定判別・実戦支援連携・任意）<button type="button" class="q-btn" onclick="openGlossary('expected')">?</button>
         </div>
         <div class="form-grid">
           <div class="field">
@@ -1445,11 +1445,11 @@
         </label>
         <label class="chk-row" id="brRowCustom">
           <input type="checkbox" id="brChkCustom">
-          <span id="brLblCustom">実戦判別 カスタム機種</span>
+          <span id="brLblCustom">設定判別 カスタム機種</span>
         </label>
         <label class="chk-row" id="brRowSupport">
           <input type="checkbox" id="brChkSupport">
-          <span id="brLblSupport">実戦サポート (v3)</span>
+          <span id="brLblSupport">実戦支援 (v3)</span>
         </label>
         <label class="chk-row" id="brRowPrefs">
           <input type="checkbox" id="brChkPrefs">
@@ -5482,7 +5482,7 @@ function checkHandoffParams() {
   }
   updateLivePreview();
 
-  const srcTitle = fromSrc === 'support' ? '実戦サポート' : '設定判別';
+  const srcTitle = fromSrc === 'support' ? '実戦支援' : '設定判別';
   const storeTxt = store ? `【${escapeHtml(store)}】` : '';
   const unitTxt = (unit !== null && unit !== '' && !isNaN(Number(unit))) ? ` #${Math.abs(Math.round(Number(unit)))}` : '';
   const brTxt = (myBig !== null && myBig !== '') || (myReg !== null && myReg !== '') ? (fromSrc === 'support' ? ' / 自力B・R反映済' : ' / 朝一自力B・R反映済') : '';
@@ -5491,9 +5491,12 @@ function checkHandoffParams() {
   const warnMsg = isTotalGames === '1'
     ? '（※自力回転数が未入力だったため総回転数を仮セットしています。前任者分がある場合は自分の稼働ゲーム数に修正してください）'
     : '';
+  const expTxt = expPayout
+    ? ` / 期待機械割 ${escapeHtml(expPayout)}%`
+    : (appliedTags.includes('ゾーン・天井狙い') ? ' / 期待機械割 空欄（天井・ゾーン狙い）' : '');
   document.getElementById('handoffBanner').innerHTML = `
     <div class="alert good alert-dismissible">
-      <div class="alert-body"><strong>${srcTitle}から数値を引き継ぎました:</strong> ${storeTxt}${escapeHtml(machine || '')}${unitTxt} / 期待機械割 ${escapeHtml(expPayout || '-')}%${brTxt}${medalTxt}${tagTxt} ${warnMsg}</div>
+      <div class="alert-body"><strong>${srcTitle}から数値を引き継ぎました:</strong> ${storeTxt}${escapeHtml(machine || '')}${unitTxt}${expTxt}${brTxt}${medalTxt}${tagTxt} ${warnMsg}</div>
       <button type="button" class="alert-close" title="閉じる" onclick="clearHandoffBanner()">×</button>
     </div>
   `;
@@ -5836,13 +5839,13 @@ function handleFullBundleFile(e) {
         : '収支ログ＆貯メダル台帳（ファイルに未含有）';
       const custCnt = hasCust ? Object.keys(d.customMachines).length : 0;
       const custTxt = hasCust
-        ? `実戦判別 カスタム機種（${custCnt}機種）`
-        : '実戦判別 カスタム機種（ファイルに未含有）';
+        ? `設定判別 カスタム機種（${custCnt}機種）`
+        : '設定判別 カスタム機種（ファイルに未含有）';
 
       setRow('brRowPred', 'brChkPred', 'brLblPred', hasPred, predTxt);
       setRow('brRowLog', 'brChkLog', 'brLblLog', hasLog, logTxt);
       setRow('brRowCustom', 'brChkCustom', 'brLblCustom', hasCust, custTxt);
-      setRow('brRowSupport', 'brChkSupport', 'brLblSupport', hasSupport, hasSupport ? `実戦サポート (v3)（${d.supportV3.sessions.length}タブ）` : '実戦サポート (v3)（未含有・旧版バックアップ）');
+      setRow('brRowSupport', 'brChkSupport', 'brLblSupport', hasSupport, hasSupport ? `実戦支援 (v3)（${d.supportV3.sessions.length}タブ）` : '実戦支援 (v3)（未含有・旧版バックアップ）');
       setRow('brRowPrefs', 'brChkPrefs', 'brLblPrefs', hasPrefs, hasPrefs ? `共通設定（★お気に入り${favCnt}件・パネル記憶）` : '共通設定（未含有・旧版バックアップ）');
 
       const expStr = parsed.exportedAt ? parsed.exportedAt.slice(0, 10) : '日付不明';
@@ -5878,7 +5881,7 @@ function executeFullBundleRestore() {
   if (doPred) targets.push('狙い台予測');
   if (doLog) targets.push('収支ログ＆貯メダル台帳');
   if (doCust) targets.push('設定判別 カスタム機種');
-  if (doSupport) targets.push('実戦サポート (v3)');
+  if (doSupport) targets.push('実戦支援 (v3)');
   if (doPrefs) targets.push('共通設定（★お気に入り・パネル記憶）');
 
   if (targets.length === 0) {
