@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="app-common.css">
+<link rel="stylesheet" href="app-common.css?v=3.1.0-r4">
 <style>
 body.simple-mode .adv-only { display: none !important; }
   body:not(.simple-mode) .simple-only { display: none !important; }
@@ -724,12 +724,8 @@ body.simple-mode .adv-only { display: none !important; }
         <span id="priorHint" class="adv-only" style="font-size:11px;color:var(--muted);"></span>
       </label>
       <div class="preset-row">
-        <button class="preset-btn active" data-preset="strict" onclick="setPreset('strict')">
-          <span class="adv-only">通常日・シビア</span><span class="simple-only">普段の日</span>
-        </button>
-        <button class="preset-btn" data-preset="event" onclick="setPreset('event')">
-          <span class="adv-only">特定日・還元</span><span class="simple-only">イベント日</span>
-        </button>
+        <button class="preset-btn active" data-preset="strict" onclick="setPreset('strict')">通常日・シビア</button>
+        <button class="preset-btn" data-preset="event" onclick="setPreset('event')">特定日・還元</button>
         <button class="preset-btn adv-only" data-preset="flat" onclick="setPreset('flat')">フラット(均等)</button>
       </div>
     </div>
@@ -3541,14 +3537,14 @@ function renderSimpleSpecHint(m) {
     const r = m.primary.find(f => f.id === 'reg')?.denom;
     if (b && r && b[idx4] > 0 && r[idx4] > 0) {
       const c4 = 1 / (1 / b[idx4] + 1 / r[idx4]);
-      el.textContent = `台選びの目安（設定4基準）：合算 1/${c4.toFixed(1)}以下（REG 1/${r[idx4].toFixed(0)}以下）ならチャンス`;
+      el.textContent = `設定4基準目安：合算 1/${c4.toFixed(1)}以下（REG 1/${r[idx4].toFixed(0)}以下）`;
       return;
     }
   } else {
     const f = m.primary.find(x => x.denom && x.denom.length === m.settings.length);
     if (f && f.denom[idx4] > 0) {
       const ceilTxt = (m.atSpec && m.atSpec.ceiling) ? ` ／ 天井目安 ${m.atSpec.ceiling.toLocaleString()}G` : '';
-      el.textContent = `台選びの目安（設定4基準）：初当り 1/${f.denom[idx4].toFixed(1)}以下ならチャンス${ceilTxt}`;
+      el.textContent = `設定4基準目安：初当り 1/${f.denom[idx4].toFixed(1)}以下${ceilTxt}`;
       return;
     }
   }
@@ -5532,9 +5528,7 @@ function renderStatusShareCanvas() {
   ctx.font = 'bold 22px -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif';
   ctx.fillText(s.machine, 38, 56);
 
-  const presetLabel = isSimple
-    ? (currentPreset === 'event' ? 'イベント日' : '普段の日')
-    : (currentPreset === 'event' ? '特定日・還元' : (currentPreset === 'flat' ? 'フラット' : '通常日・シビア'));
+  const presetLabel = currentPreset === 'event' ? '特定日・還元' : (currentPreset === 'flat' ? 'フラット' : '通常日・シビア');
   const subParts = [`総回転: ${s.games.toLocaleString()}G`];
   if (m.mode === 'juggler' || m.mode === 'custom_a') {
     const b = getNum('big'), r = getNum('reg');

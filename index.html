@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="app-common.css">
+<link rel="stylesheet" href="app-common.css?v=3.1.0-r4">
 <style>
 button, .file-btn {
     font-family: inherit; font-size: 12px; font-weight: 600;
@@ -84,12 +84,13 @@ button, .file-btn {
 
   .tabs {
     flex: 1; min-width: 0;
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;
   }
   .tab-btn {
-    padding: 8px 4px; font-size: 12px; text-align: center;
+    min-width: 0; overflow: hidden;
+    padding: 7px 2px; font-size: 11px; text-align: center;
     background: var(--card); border: 1px solid var(--border); color: var(--muted);
-    border-radius: 8px; font-weight: 700;
+    border-radius: 7px; font-weight: 700;
   }
   body.tabs-sticky-on .card,
   body.tabs-sticky-on input,
@@ -98,11 +99,11 @@ button, .file-btn {
   body.tabs-sticky-on #dayListTitle {
     scroll-margin-top: calc(var(--header-h, 148px) + 12px);
   }
-  @media (max-width: 420px) {
+  @media (max-width: 480px) {
     .tabs-dock { gap: 4px; }
-    .tabs { gap: 4px; }
-    .tab-btn { font-size: 10px; padding: 8px 1px; }
-    .tab-pin-btn { width: 29px; }
+    .tabs { gap: 3px; }
+    .tab-btn { font-size: 10px; padding: 7px 1px; }
+    .tab-pin-btn { width: 28px; }
   }
 
   .card { padding: 13px; }

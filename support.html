@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="app-common.css">
+<link rel="stylesheet" href="app-common.css?v=3.1.0-r4">
 <style>
   .container { max-width: 720px; }
   .card h2 {
@@ -728,18 +728,18 @@
       <div class="field" style="margin-top:8px;">
         <label><span><span class="adv-only">ホール配分モデル（事前確率・SPRT基準連動）</span><span class="simple-only">ホール配分モデル</span></span></label>
         <div class="preset-row">
-          <button type="button" class="preset-btn active" data-preset="strict" onclick="setPreset('strict')"><span class="adv-only">通常日・シビア</span><span class="simple-only">普段の日</span></button>
-          <button type="button" class="preset-btn" data-preset="event" onclick="setPreset('event')"><span class="adv-only">特定日・還元</span><span class="simple-only">イベント日</span></button>
+          <button type="button" class="preset-btn active" data-preset="strict" onclick="setPreset('strict')">通常日・シビア</button>
+          <button type="button" class="preset-btn" data-preset="event" onclick="setPreset('event')">特定日・還元</button>
           <button type="button" class="preset-btn adv-only" data-preset="flat" onclick="setPreset('flat')">フラット(均等)</button>
         </div>
       </div>
 
       <details class="simple-start-fold simple-only" id="simpleAStartFold">
-        <summary><span id="simpleAStartSummary">途中から打ち始めた（打ち始めG数: 0G）</span></summary>
+        <summary><span id="simpleAStartSummary">途中着席設定（打ち始めG数: 0G）</span></summary>
         <div class="simple-start-body">
           <div style="display:flex;gap:6px;align-items:center;">
             <input type="number" id="simBaseGamesIn" inputmode="numeric" min="0" max="15000" placeholder="打ち始めG数 (例: 1500)" style="flex:1;padding:6px 8px;font-size:14px;" oninput="onSimpleBaseGamesInput(this.value)">
-            <button type="button" class="small success" onclick="resetSimpleBaseGames()">朝一0Gに戻す</button>
+            <button type="button" class="small success" onclick="resetSimpleBaseGames()">朝一0Gセット</button>
           </div>
           <div style="font-size:10px;color:var(--muted);margin-top:5px;line-height:1.4;">※入力するとそのG数を差し引いた「自力G数」で収支ログへ送ります（途中着席時はBIG/REG回数は空欄で安全転送します）。</div>
         </div>
@@ -776,7 +776,7 @@
     <!-- AT機専用：稼働スタイル＆着席ベース -->
     <div id="atMetaArea" style="display:none;">
       <div class="field" style="margin-top:8px;">
-        <label><span><span class="adv-only">稼働スタイル（期待値計算の前提）<button type="button" class="q-btn" onclick="openGlossary('at_support')">?</button></span><span class="simple-only">打ち方を選ぶ</span></span></label>
+        <label><span><span class="adv-only">稼働スタイル（期待値計算の前提）<button type="button" class="q-btn" onclick="openGlossary('at_support')">?</button></span><span class="simple-only">稼働スタイル</span></span></label>
         <div class="mode-seg" style="margin-bottom:0;">
           <button type="button" class="mode-seg-btn active" id="btnAtStyleSetting" onclick="setAtPlayStyle('setting')"><span class="adv-only">設定狙い（推測連動）</span><span class="simple-only">設定狙い</span></button>
           <button type="button" class="mode-seg-btn" id="btnAtStyleCeiling" onclick="setAtPlayStyle('ceiling')">天井・ゾーン狙い（設定1固定）</button>
@@ -786,8 +786,8 @@
       <div class="field" id="atPriorWrap" style="margin-top:8px;">
         <label><span><span class="adv-only">ホール配分モデル（設定狙い時の事前確率）</span><span class="simple-only">ホール配分モデル</span></span></label>
         <div class="preset-row">
-          <button type="button" class="preset-btn active" data-at-preset="strict" onclick="setPreset('strict')"><span class="adv-only">通常日・シビア</span><span class="simple-only">普段の日</span></button>
-          <button type="button" class="preset-btn" data-at-preset="event" onclick="setPreset('event')"><span class="adv-only">特定日・還元</span><span class="simple-only">イベント日</span></button>
+          <button type="button" class="preset-btn active" data-at-preset="strict" onclick="setPreset('strict')">通常日・シビア</button>
+          <button type="button" class="preset-btn" data-at-preset="event" onclick="setPreset('event')">特定日・還元</button>
           <button type="button" class="preset-btn adv-only" data-at-preset="flat" onclick="setPreset('flat')">フラット(均等)</button>
         </div>
       </div>
@@ -843,7 +843,7 @@
         <div class="simple-reset-row simple-only">
           <label class="sim-reset-chk" for="simAtResetChk">
             <input type="checkbox" id="simAtResetChk" onchange="onSimAtResetToggle(this.checked)">
-            <span>朝一リセット（短縮天井を使う）</span>
+            <span>短縮・リセット天井を使用</span>
           </label>
           <span class="sim-reset-in-wrap" id="simAtResetCeilWrap">
             <input type="number" id="simAtResetCeilIn" inputmode="numeric" min="50" max="5000" placeholder="650" oninput="onAtResetCeilInput(this.value)">
@@ -882,14 +882,14 @@
         <button type="button" class="small" onclick="resetAtCurGames()">0G</button>
       </div>
       <div class="sim-action-2">
-        <button type="button" class="primary" id="simAtHitBtn" onclick="commitAtEventSimple('hit')">当たった（0Gへリセット）</button>
-        <button type="button" class="warn" id="simAtThroughBtn" onclick="commitAtEventSimple('through')">スルーした（0回）</button>
+        <button type="button" class="primary" id="simAtHitBtn" onclick="commitAtEventSimple('hit')">初当り記録（0Gリセット）</button>
+        <button type="button" class="warn" id="simAtThroughBtn" onclick="commitAtEventSimple('through')">スルー記録（現在0回）</button>
       </div>
       <div class="sim-undo-link-row" id="simAtUndoRow" style="display:none;">
         <button type="button" class="small" onclick="rollbackLastAtEvent()">直前の記録を取消</button>
       </div>
       <div class="field" id="simAtConfirmWrap" style="display:none;margin-top:9px;">
-        <label for="simAtConfirmSelect">確定演出（トロフィー・終了画面など）</label>
+        <label for="simAtConfirmSelect">確定演出フィルタ（トロフィー・終了画面等）</label>
         <select id="simAtConfirmSelect" onchange="onSimAtConfirmChange()"></select>
       </div>
       <div class="oc-cash-panel">
@@ -908,13 +908,13 @@
           <input type="number" id="simAtOutIn" inputmode="numeric" min="0" max="30000" placeholder="0" oninput="onOcSupOutInput(this.value)">
           <span id="simAtDiffPill" class="oc-diff-pill">差枚 0枚</span>
         </div>
-        <button type="button" class="success" style="width:100%;padding:10px;font-size:13px;font-weight:800;" onclick="sendToLog()">ヤメて収支ログへ送る →</button>
+        <button type="button" class="success" style="width:100%;padding:10px;font-size:13px;font-weight:800;" onclick="sendToLog()">収支ログへ送る →</button>
       </div>
     </div>
 
     <!-- シンプルモード用：AT設定狙い時のみ設定1〜6バー表示 -->
     <div class="card simple-only" id="atSimpleBarsCard" style="display:none;">
-      <h2><span>設定ごとの期待度</span></h2>
+      <h2><span>設定別 事後確率（ベイズ推定）</span></h2>
       <div id="simAtResultBars"></div>
     </div>
 
@@ -1148,7 +1148,7 @@
     <!-- リアルタイム状態＆SPRT逐次判定 -->
     <div class="card">
       <h2>
-        <span><span class="adv-only">リアルタイム判定＆SPRT逐次検定<button type="button" class="q-btn" onclick="openGlossary('sprt')">?</button></span><span class="simple-only">いまの判定</span></span>
+        <span><span class="adv-only">リアルタイム判定＆SPRT逐次検定<button type="button" class="q-btn" onclick="openGlossary('sprt')">?</button></span><span class="simple-only">現在の判定</span></span>
         <span id="statusGamesTag" style="font-size:11px;color:var(--muted);font-weight:600;"></span>
       </h2>
       <div class="summary-grid">
@@ -1158,7 +1158,7 @@
       </div>
       <div id="simpleAVerdictBox" class="verdict-box info simple-only">
         <div class="verdict-title" id="simpleAVerdictTitle">データ入力待ち</div>
-        <div class="verdict-desc" id="simpleAVerdictDesc">総G数とBIG・REGを入力すると、続行かヤメかの目安を表示します。</div>
+        <div class="verdict-desc" id="simpleAVerdictDesc">総回転数とBIG・REGを入力すると、現在の続行・撤退目安を表示します。</div>
       </div>
       <div class="sprt-box hold adv-only" id="sprtBox">
         <div class="sprt-head">
@@ -1215,7 +1215,7 @@
           <input type="number" id="simAOutIn" inputmode="numeric" min="0" max="30000" placeholder="0" oninput="onOcSupOutInput(this.value)">
           <span id="simADiffPill" class="oc-diff-pill">差枚 0枚</span>
         </div>
-        <button type="button" class="success" style="width:100%;padding:10px;font-size:13px;font-weight:800;" onclick="sendToLog()">ヤメて収支ログへ送る →</button>
+        <button type="button" class="success" style="width:100%;padding:10px;font-size:13px;font-weight:800;" onclick="sendToLog()">収支ログへ送る →</button>
       </div>
     </div>
 
@@ -1344,7 +1344,7 @@
     <!-- 設定別 事後確率＆折りたたみ詳細 -->
     <div class="card">
       <h2>
-        <span><span class="adv-only">設定別 事後確率（ベイズ推定）</span><span class="simple-only">設定ごとの期待度</span></span>
+        <span>設定別 事後確率（ベイズ推定）</span>
         <button type="button" class="small adv-only" id="aFoldToggleAllBtn" onclick="toggleAllSupFolds('a')">すべて開く ▼</button>
       </h2>
       <div id="resultBars"></div>
@@ -1520,7 +1520,7 @@
         <input type="number" id="ocSupOutIn" inputmode="numeric" min="0" max="30000" placeholder="0" oninput="onOcSupOutInput(this.value)">
         <span id="ocSupDiffPill" class="oc-diff-pill">差枚 0枚</span>
       </div>
-      <button type="button" class="success" style="width:100%;padding:9px;font-size:12px;font-weight:800;" onclick="sendToLog()">ヤメて収支ログへ送る →</button>
+      <button type="button" class="success" style="width:100%;padding:9px;font-size:12px;font-weight:800;" onclick="sendToLog()">収支ログへ送る →</button>
     </div>
   </div>
 </div>
@@ -2524,7 +2524,7 @@ function renderAll() {
   const uiPreset = (currentUiMode === 'simple' && s.preset === 'flat') ? 'strict' : s.preset;
   document.querySelectorAll('.preset-btn[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === uiPreset));
   const simStartSum = document.getElementById('simpleAStartSummary');
-  if (simStartSum) simStartSum.textContent = s.base.games > 0 ? `途中から打ち始めた（打ち始めG数: ${s.base.games.toLocaleString()}G）` : '途中から打ち始めた（打ち始めG数: 0G）';
+  if (simStartSum) simStartSum.textContent = s.base.games > 0 ? `途中着席設定（打ち始めG数: ${s.base.games.toLocaleString()}G）` : '途中着席設定（打ち始めG数: 0G）';
   const simBaseIn = document.getElementById('simBaseGamesIn');
   if (simBaseIn && document.activeElement !== simBaseIn) simBaseIn.value = s.base.games || '';
   const pill = document.getElementById('seatSummaryPill');
@@ -2594,7 +2594,7 @@ function renderAll() {
     const svBoxErr = document.getElementById('simpleAVerdictBox');
     if (svBoxErr) {
       svBoxErr.className = 'verdict-box danger simple-only';
-      document.getElementById('simpleAVerdictTitle').textContent = '入力を確認してください';
+      document.getElementById('simpleAVerdictTitle').textContent = '入力エラーあり';
       document.getElementById('simpleAVerdictDesc').textContent = errs[0];
     }
     if (document.getElementById('oneHandSupModal')?.classList.contains('open')) renderOneHandSupModal();
@@ -2671,19 +2671,19 @@ function renderAll() {
   // シンプルモード用 3色ひとこと判定カード（裏側でSPRT逐次検定を使用）
   const svBox = document.getElementById('simpleAVerdictBox');
   if (svBox) {
-    let vCls = 'info', vTitle = 'データ入力待ち', vDesc = '総G数とBIG・REGを入力すると、続行かヤメかの目安を表示します。';
+    let vCls = 'info', vTitle = 'データ入力待ち', vDesc = '総回転数とBIG・REGを入力すると、現在の続行・撤退目安を表示します。';
     if (s.cur.games <= 0) {
-      vCls = 'info'; vTitle = 'データ入力待ち'; vDesc = '総G数とBIG・REGを入力すると、続行かヤメかの目安を表示します。';
+      vCls = 'info'; vTitle = 'データ入力待ち'; vDesc = '総回転数とBIG・REGを入力すると、現在の続行・撤退目安を表示します。';
     } else if (!sprt.ready) {
-      vCls = 'info'; vTitle = 'もう少し回して確認'; vDesc = `現在 ${s.cur.games.toLocaleString()}G です。300G以上回すと続行・ヤメの目安判定が安定してきます。`;
+      vCls = 'info'; vTitle = '試行回数不足（300G未満）'; vDesc = `現在 ${s.cur.games.toLocaleString()}G です。300G以上で続行・撤退の目安判定が稼働します。`;
     } else if (sprt.zone === 'continue') {
-      vCls = 'good'; vTitle = '続行OK（高設定寄り）'; vDesc = `今のペースは好調です（設定4以上 ${(post.p4plus * 100).toFixed(1)}% ／ 期待割 ${post.expPayout.toFixed(1)}%）。時間と予算の範囲で続けて問題ない水準です。`;
+      vCls = 'good'; vTitle = '続行目安（高設定寄り）'; vDesc = `設定4以上 ${(post.p4plus * 100).toFixed(1)}% ／ 期待機械割 ${post.expPayout.toFixed(1)}%。続行が合理的な水準です。`;
     } else if (sprt.zone === 'retreat') {
-      vCls = 'danger'; vTitle = 'ヤメ検討（低設定寄り）'; vDesc = `低設定寄りに傾いています（期待割 ${post.expPayout.toFixed(1)}%）。強い根拠がなければ別台探し・ヤメを検討する目安です。`;
+      vCls = 'danger'; vTitle = '早期撤退候補（低設定寄り）'; vDesc = `低設定寄りの推移です（期待機械割 ${post.expPayout.toFixed(1)}%）。強い根拠がなければ見切りを検討する水準です。`;
     } else if (sprt.guardedByBorder) {
-      vCls = 'warn'; vTitle = '様子見（期待割プラス圏）'; vDesc = `当たりは少し重めですが期待割 ${post.expPayout.toFixed(1)}% を維持しているため、まだ慌てず様子見がおすすめです。`;
+      vCls = 'warn'; vTitle = '様子見（期待機械割プラス圏）'; vDesc = `当たりは重めですが期待機械割 ${post.expPayout.toFixed(1)}% を維持しているため、現時点では保留域です。`;
     } else {
-      vCls = 'warn'; vTitle = '様子見（まだ判断保留）'; vDesc = `現時点では高設定・低設定の差が出ていません（設定4以上 ${(post.p4plus * 100).toFixed(1)}%）。もう少し回して確認しましょう。`;
+      vCls = 'warn'; vTitle = '様子見（判断保留域）'; vDesc = `現時点では高設定・低設定の優劣が確定していません（設定4以上 ${(post.p4plus * 100).toFixed(1)}%）。継続して推移を確認してください。`;
     }
     svBox.className = 'verdict-box ' + vCls + ' simple-only';
     document.getElementById('simpleAVerdictTitle').textContent = vTitle;
@@ -3909,7 +3909,7 @@ function renderAtAll(s, m) {
   document.getElementById('btnAtStyleSetting').classList.toggle('active', at.playStyle === 'setting');
   const ceilStyleBtn = document.getElementById('btnAtStyleCeiling');
   ceilStyleBtn.classList.toggle('active', at.playStyle === 'ceiling');
-  ceilStyleBtn.textContent = isSimple ? `天井狙い（設定${minSetting}計算）` : `天井・ゾーン狙い（設定${minSetting}固定）`;
+  ceilStyleBtn.textContent = `天井・ゾーン狙い（設定${minSetting}固定）`;
   document.getElementById('atPriorWrap').style.display = at.playStyle === 'setting' ? 'flex' : 'none';
   document.querySelectorAll('[data-at-preset]').forEach(b => b.classList.toggle('active', b.dataset.atPreset === effAtPreset));
 
@@ -4049,7 +4049,7 @@ function renderAtAll(s, m) {
   const simThrPill = document.getElementById('simAtThroughPill');
   if (simThrPill) simThrPill.textContent = `スルー ${at.throughCount}回`;
   const simThrBtn = document.getElementById('simAtThroughBtn');
-  if (simThrBtn) simThrBtn.textContent = `スルーした（現在${at.throughCount}回）`;
+  if (simThrBtn) simThrBtn.textContent = `スルー記録（現在${at.throughCount}回）`;
   const simUndoRow = document.getElementById('simAtUndoRow');
   if (simUndoRow) simUndoRow.style.display = s.events.length > 0 ? 'block' : 'none';
   const simCWrap = document.getElementById('simAtConfirmWrap');
@@ -4128,7 +4128,7 @@ function renderAtAll(s, m) {
 
   // KPI Grid
   document.getElementById('atStatusHeadTitle').textContent = isSimple
-    ? (at.playStyle === 'ceiling' ? `天井狙いの目安（設定${minSetting}計算）` : 'いまの状況・天井までの目安')
+    ? (at.playStyle === 'ceiling' ? `天井・ゾーン狙い（設定${minSetting}固定）` : '現在の状況・天井期待値')
     : (at.playStyle === 'ceiling' ? `天井・ゾーン狙い（設定${minSetting}固定）` : '設定狙い＆次当たり期待値');
 
   const nextCls = ceilEv.expDiffNext >= 0 ? 'pos' : 'neg';
@@ -4139,8 +4139,8 @@ function renderAtAll(s, m) {
   if (isSimple) {
     document.getElementById('atKpiGrid').innerHTML = `
       <div class="sum-card"><div class="s-lbl">天井まで残り</div><div class="s-val">${ceilEv.remToCeil.toLocaleString()}G</div></div>
-      <div class="sum-card"><div class="s-lbl">天井まで最大</div><div class="s-val neg" style="font-size:15px;">${maxInvLbl}</div></div>
-      <div class="sum-card"><div class="s-lbl">次当たり期待</div><div class="s-val ${nextCls}" style="font-size:15px;">${nextSign}</div></div>
+      <div class="sum-card"><div class="s-lbl">天井時 最大投資</div><div class="s-val neg" style="font-size:15px;">${maxInvLbl}</div></div>
+      <div class="sum-card"><div class="s-lbl">次当たりヤメ期待</div><div class="s-val ${nextCls}" style="font-size:15px;">${nextSign}</div></div>
     `;
   } else if (at.playStyle === 'ceiling') {
     document.getElementById('atKpiGrid').innerHTML = `
@@ -4177,7 +4177,7 @@ function renderAtAll(s, m) {
   const overWarn = ceilEv.curOverCeiling ? `<div style="color:#fca5a5;margin-bottom:3px;"><strong>注意:</strong> 現在ハマり(${at.curGames}G)が適用天井(${effCeil}G)を超えています。</div>` : '';
   const premLbl = at.playStyle === 'ceiling' ? `設定${minSetting}固定` : '現在推測分布';
   document.getElementById('atBorderLine').innerHTML = isSimple
-    ? (overWarn + `<strong>プラス目安:</strong> ${ceilEv.carryBorderG === null ? '天井狙いは厳しめ' : (ceilEv.carryBorderG === 0 ? '0G〜（どこからでも期待プラス目安）' : `約${ceilEv.carryBorderG.toLocaleString()}G〜 からプラス目安`)}`)
+    ? (overWarn + `<strong>打ち始めプラス目安:</strong> ${ceilEv.carryBorderG === null ? '到達困難' : (ceilEv.carryBorderG === 0 ? '0G〜（全区間プラス目安）' : `約${ceilEv.carryBorderG.toLocaleString()}G〜`)}`)
     : (overWarn + (lend === exch
         ? `<strong>打ち始めプラス目安 (${premLbl}・等価):</strong> ${fmtBG(ceilEv.carryBorderG)}`
         : `<strong>打ち始め目安 (${premLbl}):</strong> 持玉 <strong>${fmtBG(ceilEv.carryBorderG)}</strong> ／ 現金(${lend}/${exch}) <strong>${fmtBG(ceilEv.cashBorderG)}</strong>`));

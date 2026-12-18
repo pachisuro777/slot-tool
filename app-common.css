@@ -65,12 +65,13 @@ h1 { margin: 0; font-size: 15px; font-weight: 700; white-space: nowrap; }
 }
 .help-link:active { opacity: 0.75; }
 .global-nav {
-  max-width: 860px; margin: 9px auto 0 auto;
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+  max-width: 860px; margin: 7px auto 0 auto;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px;
 }
 .gnav-item {
-  padding: 10px 4px; font-size: 12px; font-weight: 800; text-align: center;
-  letter-spacing: 0.01em; border-radius: 9px; text-decoration: none;
+  min-width: 0; overflow: hidden;
+  padding: 8px 3px; font-size: 12px; font-weight: 800; text-align: center;
+  letter-spacing: 0.01em; border-radius: 8px; text-decoration: none;
   background: linear-gradient(180deg, #1f2b40 0%, #162032 100%);
   color: #cbd5e1;
   border: 1px solid #334563;
@@ -79,12 +80,16 @@ h1 { margin: 0; font-size: 15px; font-weight: 700; white-space: nowrap; }
   white-space: nowrap;
   transition: transform 0.1s, opacity 0.15s;
 }
-@media (max-width: 420px) {
-  .global-nav { gap: 4px; }
-  .gnav-item { padding: 9px 2px; font-size: 11px; letter-spacing: 0; }
+@media (max-width: 480px) {
+  header { padding: 8px 8px; }
+  .global-nav { margin-top: 7px; gap: 4px; }
+  .gnav-item { padding: 7px 2px; font-size: 11px; letter-spacing: 0; border-radius: 7px; }
+  #tabsDockSlot { padding: 7px 8px 8px 8px; }
+  body.tabs-sticky-on #headerTabsSlot { margin: 7px -8px 0 -8px; padding: 7px 8px 0 8px; }
 }
-@media (max-width: 350px) {
-  .gnav-item { font-size: 10px; }
+@media (max-width: 380px) {
+  .global-nav { gap: 3px; }
+  .gnav-item { padding: 6px 1px; font-size: 10px; }
 }
 .gnav-item:active { transform: translateY(1px); opacity: 0.85; }
 .gnav-item.active {
