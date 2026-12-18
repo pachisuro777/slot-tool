@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>狙い台予測分析ツール v2.29.2</title>
+<title>狙い台予測分析ツール v3.1.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -33,7 +33,6 @@ button, .file-btn {
     .ver-badge, .test-badge { font-size: 9px; padding: 1px 5px; }
     .header-right { gap: 3px; }
     .header-right button, .header-right .help-link { padding: 4px 5px; font-size: 10px; }
-    .gnav-item { padding: 10px 4px; font-size: 12px; }
   }
 
   .selector-bar {
@@ -362,7 +361,7 @@ button, .file-btn {
   .rank-score .pt-unit { font-size: 12px; font-weight: 700; color: var(--muted); margin-left: 1px; }
   .rank-actions { grid-area: actions; display: flex; align-items: center; gap: 7px; flex-wrap: nowrap; }
   .rank-est-btn { margin-left: 2px; }
-  @media (max-width: 599px) {
+  @media (max-width: 720px) {
     .rank-card {
       grid-template-columns: minmax(0, 1fr) auto;
       grid-template-areas:
@@ -604,7 +603,7 @@ button, .file-btn {
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析</h1>
-      <span class="ver-badge">v2.29.2</span>
+      <span class="ver-badge">v3.1.0</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -615,7 +614,8 @@ button, .file-btn {
   </div>
   <nav class="global-nav">
     <a class="gnav-item active" href="index.html">狙い台予測</a>
-    <a class="gnav-item" href="estimator.html">実戦判別</a>
+    <a class="gnav-item" href="estimator.html">設定判別</a>
+    <a class="gnav-item" href="support.html">実戦支援</a>
     <a class="gnav-item" href="log.html">収支ログ</a>
   </nav>
   <div id="headerTabsSlot"></div>
@@ -1124,7 +1124,7 @@ button, .file-btn {
 </div>
 
 <footer>
-  <div>狙い台予測分析ツール v2.29.2</div>
+  <div>狙い台予測分析ツール v3.1.0</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1340,7 +1340,7 @@ button, .file-btn {
       <div class="quick-chip-row" id="restoreHiddenMachChips"></div>
     </div>
     <div id="machImportBox" class="import-suggest-box">
-      <div style="font-size:11px;font-weight:700;color:var(--accent);">実戦判別カスタム機種・収支ログから1タップ取込</div>
+      <div style="font-size:11px;font-weight:700;color:var(--accent);">設定判別カスタム機種・収支ログから1タップ取込</div>
       <div class="quick-chip-row" id="machImportChips"></div>
     </div>
     <div class="field" style="margin-bottom:8px;">
@@ -1499,7 +1499,8 @@ button, .file-btn {
     </div>
     <div style="font-size:10px;color:var(--muted);margin-top:6px;">※日付をタップすると「1. データ入力」の該当台へ直接ジャンプします（薄い行は現在の期間・フィルタ対象外）。</div>
     <div class="btn-row">
-      <button type="button" class="primary-soft" id="uhGoEstBtn" onclick="goToEstimatorFromUnitModal()">この台を実戦判別へ →</button>
+      <button type="button" class="success" id="uhGoSupBtn" onclick="goToSupportFromUnitModal()">この台で実戦支援へ →</button>
+      <button type="button" class="primary-soft" id="uhGoEstBtn" onclick="goToEstimatorFromUnitModal()">この台を設定判別へ →</button>
     </div>
   </div>
 </div>
@@ -1764,6 +1765,7 @@ button, .file-btn {
         <label class="bundle-row" id="brRowPred"><input type="checkbox" id="brChkPred"><span id="brLblPred"></span></label>
         <label class="bundle-row" id="brRowLog"><input type="checkbox" id="brChkLog"><span id="brLblLog"></span></label>
         <label class="bundle-row" id="brRowCustom"><input type="checkbox" id="brChkCustom"><span id="brLblCustom"></span></label>
+        <label class="bundle-row" id="brRowSupport"><input type="checkbox" id="brChkSupport"><span id="brLblSupport"></span></label>
         <label class="bundle-row" id="brRowPrefs"><input type="checkbox" id="brChkPrefs"><span id="brLblPrefs"></span></label>
         <div class="btn-row">
           <button type="button" onclick="cancelFullBundleRestore()">キャンセル</button>
@@ -1827,6 +1829,7 @@ const FAV_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_fav_machines_v
 const EST_FOLDS_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_est_folds_v1';
 const LOG_FOLDS_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_log_folds_v1';
 const STICKY_TABS_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_sticky_tabs_v1';
+const SUPPORT_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_support_v3_data';
 const FULL_BUNDLE_TYPE = 'slot_tools_full_backup_v1';
 const FULL_BUNDLE_TYPE_ALT = 'neraidai_slot_tools_full_bundle_v1';
 
@@ -6488,6 +6491,17 @@ function goToEstimator(unit) {
   window.location.href = 'estimator.html?' + params.toString();
 }
 
+function goToSupport(unit) {
+  const st = getCurrentStore();
+  const m = getCurrentMachine();
+  const params = new URLSearchParams();
+  params.set('from', 'predict');
+  if (st) params.set('store', st.name);
+  if (m) params.set('machine', m.name);
+  if (unit !== null && unit !== undefined) params.set('unit', String(unit));
+  window.location.href = 'support.html?' + params.toString();
+}
+
 function renderPredictTab() {
   const sid = getCurrentStoreId();
   const mid = getCurrentMachineId();
@@ -6743,6 +6757,7 @@ function renderPredictTab() {
       <div class="rank-actions">
         <button type="button" class="small" onclick="openUnitHistoryModal(${it.unit})">履歴</button>
         <button type="button" class="small wf-pin-btn ${pinned ? 'pinned' : ''}" onclick="toggleMorningBoardPinByIdx(${idx})">${pinned ? '朝一候補✓' : '朝一候補+'}</button>
+        <button type="button" class="small success" onclick="goToSupport(${it.unit})">実戦へ →</button>
         <button type="button" class="small primary-soft rank-est-btn" onclick="goToEstimator(${it.unit})">判別へ →</button>
       </div>
     </div>
@@ -6929,8 +6944,15 @@ function goToEstimatorFromUnitModal() {
   goToEstimator(u);
 }
 
+function goToSupportFromUnitModal() {
+  if (unitHistoryModalUnit === null) return;
+  const u = unitHistoryModalUnit;
+  closeUnitHistoryModal();
+  goToSupport(u);
+}
 
-// === 実戦判別からの閉店データ受け取り ===
+
+// === 設定判別からの閉店データ受け取り ===
 function clearHandoffBanner() {
   const el = document.getElementById('handoffBanner');
   if (el) el.innerHTML = '';
@@ -6965,7 +6987,8 @@ function switchStoreFromHandoff(storeId) {
 
 function checkIncomingHandoff() {
   const params = new URLSearchParams(window.location.search);
-  if (params.get('from') !== 'estimator') return;
+  const fromSrc = params.get('from');
+  if (fromSrc !== 'estimator' && fromSrc !== 'support') return;
 
   const machName = (params.get('machine') || '').trim().slice(0, 40);
   const storeName = (params.get('store') || '').trim().slice(0, 40);
@@ -7017,9 +7040,10 @@ function checkIncomingHandoff() {
     }
   }
 
+  const srcName = fromSrc === 'support' ? '実戦支援' : '設定判別';
   document.getElementById('handoffBanner').innerHTML = `
     <div class="alert good alert-dismissible">
-      <div class="alert-body"><strong>実戦判別からデータを仮セットしました:</strong> 対象店舗（現在: <strong>${escapeHtml(getCurrentStore().name)}</strong>）と稼働日を確認してから「この台を登録 / 更新」を押してください。${restoredMachNote}${storeSwitchHtml}</div>
+      <div class="alert-body"><strong>${srcName}からデータを仮セットしました:</strong> 対象店舗（現在: <strong>${escapeHtml(getCurrentStore().name)}</strong>）と稼働日を確認してから「この台を登録 / 更新」を押してください。${restoredMachNote}${storeSwitchHtml}</div>
       <button type="button" class="alert-close" title="閉じる" onclick="clearHandoffBanner()">×</button>
     </div>
   `;
@@ -7061,8 +7085,10 @@ function openDataModal() {
   const kb = (bytes / 1024).toFixed(1);
   const logData = readLocalJsonSafe(LOG_STORAGE_KEY);
   const customData = readLocalJsonSafe(CUSTOM_MACHINES_KEY);
+  const supData = readLocalJsonSafe(SUPPORT_STORAGE_KEY);
   const logCnt = logData && Array.isArray(logData.logs) ? logData.logs.length : 0;
   const custCnt = customData && typeof customData === 'object' ? Object.keys(customData).length : 0;
+  const supCnt = supData && Array.isArray(supData.sessions) ? supData.sessions.length : 0;
 
   const usage = calcTotalAppStorageUsage();
   const totKb = (usage.totalBytes / 1024).toFixed(1);
@@ -7070,7 +7096,7 @@ function openDataModal() {
   const capWarn = usage.pct >= 70 ? ' <strong style="color:#f87171;">※容量逼迫注意</strong>' : '';
   document.getElementById('storageInfoBox').innerHTML =
     `狙い台予測: <strong>${state.stores.length}店舗</strong> ／ <strong>${state.records.length}件</strong>（${kb} KB）<br>` +
-    `他ツール保持中: 収支ログ <strong>${logCnt}件</strong> ／ カスタム機種 <strong>${custCnt}件</strong><br>` +
+    `他ツール保持中: 収支ログ <strong>${logCnt}件</strong> ／ 実戦支援 <strong>${supCnt}タブ</strong> ／ カスタム機種 <strong>${custCnt}件</strong><br>` +
     `端末合計使用量: <strong>${totKb} KB</strong> / 目安 5,120 KB (<strong>${usage.pct.toFixed(1)}%</strong>)${capWarn}` +
     `<div class="quota-mini-track"><div class="quota-mini-fill" style="width:${Math.max(1, usage.pct).toFixed(1)}%;background:${barCol};"></div></div>`;
   const fBtn = document.getElementById('exportFilteredCsvBtn');
@@ -7316,6 +7342,7 @@ function exportFullBundle() {
     try { localStorage.setItem(LOG_STORAGE_KEY, JSON.stringify(logData)); } catch (e) {}
   }
   const customData = readLocalJsonSafe(CUSTOM_MACHINES_KEY);
+  const supportData = readLocalJsonSafe(SUPPORT_STORAGE_KEY);
   const favData = readLocalJsonSafe(FAV_MACHINES_KEY);
   const foldsData = readLocalJsonSafe(EST_FOLDS_KEY);
   const logFoldsData = readLocalJsonSafe(LOG_FOLDS_KEY);
@@ -7329,13 +7356,14 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.29.2',
+    version: '3.1.0',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
       predictor: state,
       personalLog: (logData && Array.isArray(logData.logs)) ? logData : null,
       customMachines: (customData && typeof customData === 'object' && !Array.isArray(customData)) ? customData : null,
+      supportV3: (supportData && typeof supportData === 'object' && Array.isArray(supportData.sessions)) ? supportData : null,
       preferences: prefsObj
     }
   };
@@ -7365,6 +7393,7 @@ function handleFullBundleFile(e) {
       const hasPred = !!(d.predictor && Array.isArray(d.predictor.stores) && Array.isArray(d.predictor.records));
       const hasLog = !!(d.personalLog && Array.isArray(d.personalLog.logs));
       const hasCust = !!(d.customMachines && typeof d.customMachines === 'object' && !Array.isArray(d.customMachines));
+      const hasSupport = !!(d.supportV3 && typeof d.supportV3 === 'object' && Array.isArray(d.supportV3.sessions));
       const hasPrefs = !!(d.preferences && typeof d.preferences === 'object' && (Array.isArray(d.preferences.favMachines) || (d.preferences.estFolds && typeof d.preferences.estFolds === 'object') || (d.preferences.logFolds && typeof d.preferences.logFolds === 'object') || typeof d.preferences.stickyTabs === 'boolean'));
       const favCnt = (hasPrefs && Array.isArray(d.preferences.favMachines)) ? d.preferences.favMachines.length : 0;
       const bankCnt = (hasLog && d.personalLog.medalBank && typeof d.personalLog.medalBank === 'object')
@@ -7379,7 +7408,8 @@ function handleFullBundleFile(e) {
       };
       setRow('brRowPred', 'brChkPred', 'brLblPred', hasPred, hasPred ? `狙い台予測（${d.predictor.stores.length}店舗 / ${d.predictor.records.length}件）` : '狙い台予測（未含有）');
       setRow('brRowLog', 'brChkLog', 'brLblLog', hasLog, hasLog ? `収支ログ＆貯メダル台帳（${d.personalLog.logs.length}件 / ${bankCnt}店舗）` : '収支ログ＆貯メダル台帳（未含有）');
-      setRow('brRowCustom', 'brChkCustom', 'brLblCustom', hasCust, hasCust ? `実戦判別 カスタム機種（${Object.keys(d.customMachines).length}機種）` : '実戦判別 カスタム機種（未含有）');
+      setRow('brRowCustom', 'brChkCustom', 'brLblCustom', hasCust, hasCust ? `設定判別 カスタム機種（${Object.keys(d.customMachines).length}機種）` : '設定判別 カスタム機種（未含有）');
+      setRow('brRowSupport', 'brChkSupport', 'brLblSupport', hasSupport, hasSupport ? `実戦支援 (v3)（${d.supportV3.sessions.length}タブ）` : '実戦支援 (v3)（未含有・旧版バックアップ）');
       setRow('brRowPrefs', 'brChkPrefs', 'brLblPrefs', hasPrefs, hasPrefs ? `共通設定（★お気に入り${favCnt}件・パネル記憶）` : '共通設定（未含有・旧版バックアップ）');
 
       const expStr = parsed.exportedAt ? parsed.exportedAt.slice(0, 10) : '日付不明';
@@ -7406,11 +7436,13 @@ function executeFullBundleRestore() {
   const doPred = document.getElementById('brChkPred').checked && !document.getElementById('brChkPred').disabled;
   const doLog = document.getElementById('brChkLog').checked && !document.getElementById('brChkLog').disabled;
   const doCust = document.getElementById('brChkCustom').checked && !document.getElementById('brChkCustom').disabled;
+  const doSupport = document.getElementById('brChkSupport').checked && !document.getElementById('brChkSupport').disabled;
   const doPrefs = document.getElementById('brChkPrefs').checked && !document.getElementById('brChkPrefs').disabled;
   const targets = [];
   if (doPred) targets.push('狙い台予測');
   if (doLog) targets.push('収支ログ＆貯メダル台帳');
-  if (doCust) targets.push('実戦判別 カスタム機種');
+  if (doCust) targets.push('設定判別 カスタム機種');
+  if (doSupport) targets.push('実戦支援 (v3)');
   if (doPrefs) targets.push('共通設定（★お気に入り・パネル記憶）');
   if (targets.length === 0) { alert('復元する領域を1つ以上選択してください'); return; }
 
@@ -7488,6 +7520,9 @@ function executeFullBundleRestore() {
         }
       });
       localStorage.setItem(CUSTOM_MACHINES_KEY, JSON.stringify(cleanCust));
+    }
+    if (doSupport && d.supportV3 && Array.isArray(d.supportV3.sessions)) {
+      localStorage.setItem(SUPPORT_STORAGE_KEY, JSON.stringify(d.supportV3));
     }
     if (doPrefs && d.preferences) {
       if (Array.isArray(d.preferences.favMachines)) {
@@ -7643,7 +7678,7 @@ function deleteSampleData() {
 }
 
 function clearAllData() {
-  if (!confirm('狙い台予測の全データを初期化しますか？（収支ログ・実戦判別のデータは消えません）')) return;
+  if (!confirm('狙い台予測の全データを初期化しますか？（収支ログ・設定判別・実戦支援のデータは消えません）')) return;
   saveUndoSnapshot('予測データ全初期化');
   localStorage.removeItem(STORAGE_KEY);
   state = {

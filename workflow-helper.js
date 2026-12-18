@@ -1,8 +1,8 @@
-/* workflow-helper.js v2.29.2 - デイリーデータ収集チェックリスト＆朝一候補リスト（店舗別独立） */
+/* workflow-helper.js v3.1.0 - デイリーデータ収集チェックリスト＆朝一候補リスト（店舗別独立） */
 (function (global) {
   'use strict';
 
-  const VERSION = '2.29.2';
+  const VERSION = '3.1.0';
   const MAX_BOARD_ITEMS = 20;
   let cfg = null;
   let styleInjected = false;
@@ -583,7 +583,7 @@
       </div>`;
     } else {
       if (activeItems.length > 0) {
-        listHtml += `<div class="wf-mb-section-lbl"><span>狙い台 優先候補（上から優先順）</span><span>タップで確保→判別</span></div>`;
+        listHtml += `<div class="wf-mb-section-lbl"><span>狙い台 優先候補（上から優先順）</span><span>タップで実戦支援／判別へ</span></div>`;
         listHtml += activeItems.map(function (it, idx) {
           const mName = resolveLatestMachineName(it);
           const isEditingMemo = (openMemoItemId === it.id);
@@ -616,6 +616,7 @@
                 </div>
                 <div class="wf-mb-btn-grp">
                   <button type="button" class="small warn" data-mb-act="mark-taken" data-id="${esc(it.id)}">埋まり</button>
+                  <button type="button" class="small primary-soft" data-mb-act="go-sup" data-id="${esc(it.id)}">実戦支援</button>
                   <button type="button" class="small success" data-mb-act="go-est" data-id="${esc(it.id)}">確保→判別</button>
                 </div>
               </div>
@@ -766,6 +767,17 @@
       if (mName) params.set('machine', mName);
       params.set('unit', String(item.unit));
       global.location.href = 'estimator.html?' + params.toString();
+      return;
+    }
+    if (act === 'go-sup') {
+      const stObj = cfg.getCurrentStore ? cfg.getCurrentStore() : null;
+      const mName = resolveLatestMachineName(item);
+      const params = new URLSearchParams();
+      params.set('from', 'board');
+      if (stObj && stObj.name) params.set('store', stObj.name);
+      if (mName) params.set('machine', mName);
+      params.set('unit', String(item.unit));
+      global.location.href = 'support.html?' + params.toString();
     }
   }
 

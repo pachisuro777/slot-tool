@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>実戦設定分析ツール v2.29.2</title>
+<title>設定判別ツール v3.1.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -114,7 +114,6 @@ body.simple-mode .adv-only { display: none !important; }
     .ver-badge, .test-badge { font-size: 9px; padding: 1px 5px; }
     .header-right { gap: 3px; }
     .header-right button, .header-right .help-link { padding: 4px 5px; font-size: 10px; }
-    .gnav-item { padding: 10px 4px; font-size: 12px; }
     .mode-seg-btn { padding: 4px 7px; font-size: 10px; }
   }
 
@@ -278,15 +277,7 @@ body.simple-mode .adv-only { display: none !important; }
     border: 1px solid rgba(34, 197, 94, 0.45); margin-left: 4px;
   }
 
-  .diff-helper-btn {
-    padding: 3px 8px; font-size: 11px; font-weight: 700;
-    border-radius: 6px; background: rgba(56, 189, 248, 0.14);
-    border: 1px solid rgba(56, 189, 248, 0.55); color: var(--accent);
-  }
-  .diff-helper-btn.open {
-    background: var(--accent-dark);
-    border-color: var(--accent); color: #fff;
-  }
+
   .inline-act-btn {
     padding: 3px 8px; font-size: 11px; font-weight: 700;
     border-radius: 6px; background: rgba(56, 189, 248, 0.14);
@@ -295,22 +286,7 @@ body.simple-mode .adv-only { display: none !important; }
   .inline-act-btn.green {
     background: var(--green-bg); border-color: rgba(34, 197, 94, 0.5); color: #4ade80;
   }
-  .diff-helper-box {
-    display: none; grid-column: 1 / -1;
-    background: var(--bg); border: 1px solid rgba(56, 189, 248, 0.4);
-    border-radius: 8px; padding: 10px; margin-top: 2px;
-  }
-  .diff-helper-box.open { display: block; }
-  .diff-helper-grid {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px;
-  }
-  .diff-helper-cell { display: flex; flex-direction: column; gap: 3px; }
-  .diff-helper-cell span { font-size: 10px; color: var(--muted); }
-  .diff-helper-cell input { padding: 6px 7px; font-size: 13px; }
-  .diff-helper-foot {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    margin-top: 8px; flex-wrap: wrap;
-  }
+
   .start-g-box {
     background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
     padding: 8px 10px; margin-bottom: 10px;
@@ -344,22 +320,14 @@ body.simple-mode .adv-only { display: none !important; }
   @media (max-width: 420px) {
     .field[data-field-id="diff"] label { font-size: 11px; }
     .field[data-field-id="diff"] .prob-hint { font-size: 10px; }
-    .field[data-field-id="diff"] .diff-helper-btn { padding: 3px 7px; font-size: 11px; }
-  }
+    }
 
   .counter-row { display: flex; gap: 5px; align-items: center; }
   .counter-row input { flex: 1; min-width: 60px; }
   .step-btn { padding: 8px 9px; font-size: 13px; font-weight: 700; min-width: 38px; }
   .step-btn.minus { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
 
-  .counter-launch-bar {
-    display: none; margin-top: 10px;
-  }
-  .counter-launch-btn {
-    width: 100%; padding: 9px 12px; font-size: 13px; font-weight: 700;
-    background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.50);
-    color: #7dd3fc; border-radius: 8px;
-  }
+
 
   .hint-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
   .hint-row {
@@ -628,77 +596,7 @@ body.simple-mode .adv-only { display: none !important; }
   .spec-cell span { font-size: 10px; color: var(--muted); }
   .spec-cell input { padding: 6px 7px; font-size: 13px; }
 
-  .oc-target-bar {
-    font-size: 15px; font-weight: 800; color: var(--accent);
-    margin: -2px 0 9px 0; line-height: 1.35;
-  }
-  .oc-summary {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
-    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
-    padding: 8px; margin-bottom: 10px; text-align: center;
-  }
-  .oc-mode-bar {
-    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
-    margin-bottom: 10px;
-  }
-  .oc-toggle-group { display: flex; gap: 5px; flex-wrap: wrap; margin-left: auto; }
-  .oc-undo-btn {
-    padding: 6px 8px; font-size: 11px; font-weight: 700; border-radius: 8px;
-    background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.55); color: #fde68a;
-    max-width: 148px; overflow: hidden; text-overflow: ellipsis;
-  }
-  .oc-minus-toggle, .oc-link-toggle, .oc-wake-toggle {
-    padding: 6px 8px; font-size: 11px; font-weight: 700; border-radius: 8px;
-    background: var(--bg); border: 1px solid var(--border); color: var(--muted);
-  }
-  .oc-minus-toggle.active {
-    background: var(--red-bg); border-color: var(--red); color: #fecaca;
-  }
-  .oc-link-toggle.active {
-    background: var(--green-bg); border-color: rgba(34, 197, 94, 0.55); color: #4ade80;
-  }
-  .oc-wake-toggle.active {
-    background: rgba(56, 189, 248, 0.2); border-color: var(--accent); color: #bae6fd;
-  }
-  .oc-games-panel {
-    display: flex; flex-direction: column; gap: 6px;
-    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
-    padding: 8px; margin-bottom: 10px;
-  }
-  .oc-games-row {
-    display: flex; gap: 6px; align-items: center;
-  }
-  .oc-games-row span { font-size: 11px; color: var(--muted); flex: 1; white-space: nowrap; }
-  .oc-games-row input { width: 92px; padding: 6px 8px; font-size: 14px; font-weight: 700; text-align: right; }
-  .oc-sync-row {
-    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
-    padding-top: 6px; border-top: 1px dashed var(--border);
-  }
-  .oc-start-wrap {
-    display: inline-flex; align-items: center; gap: 5px;
-    font-size: 11px; color: var(--muted); white-space: nowrap;
-  }
-  .oc-start-wrap input {
-    width: 74px; padding: 4px 6px; font-size: 14px; font-weight: 700; text-align: right;
-  }
-  .oc-sync-btns {
-    display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-left: auto;
-  }
-  .oc-pad-grid {
-    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
-  }
-  .oc-pad {
-    background: var(--bg); border: 1px solid rgba(56, 189, 248, 0.45);
-    border-radius: 10px; padding: 12px 8px; min-height: 82px;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 2px; cursor: pointer; user-select: none; touch-action: manipulation;
-  }
-  .oc-pad:active { transform: scale(0.97); background: rgba(56, 189, 248, 0.18); }
-  .oc-pad.bonus-pad { border-color: rgba(245, 158, 11, 0.55); background: rgba(245, 158, 11, 0.08); }
-  .oc-pad.minus-mode { border-color: rgba(239, 68, 68, 0.65); background: rgba(239, 68, 68, 0.08); }
-  .oc-pad-lbl { font-size: 11px; color: var(--muted); font-weight: 700; text-align: center; line-height: 1.25; }
-  .oc-pad-cnt { font-size: 24px; font-weight: 900; color: var(--text); line-height: 1.15; }
-  .oc-pad-prob { font-size: 11px; color: var(--accent); font-weight: 700; }
+
 
   .share-bulletin-box {
     background: var(--bg); border: 1px solid rgba(34, 197, 94, 0.45); border-radius: 8px;
@@ -750,6 +648,7 @@ body.simple-mode .adv-only { display: none !important; }
 <script src="app-core.js"></script>
 <script src="machines-data.js"></script>
 <script src="tuning-config.js"></script>
+<script src="bayes-core.js"></script>
 <script src="ocr-engine.js"></script>
 <script src="qr-engine.js"></script>
 <script src="machine-info.js"></script>
@@ -760,8 +659,8 @@ body.simple-mode .adv-only { display: none !important; }
 <header>
   <div class="header-top">
     <div class="title-wrap">
-      <h1>実戦設定分析</h1>
-      <span class="ver-badge">v2.29.2</span>
+      <h1>設定判別</h1>
+      <span class="ver-badge">v3.1.0</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -772,7 +671,8 @@ body.simple-mode .adv-only { display: none !important; }
   </div>
   <nav class="global-nav">
     <a class="gnav-item" href="index.html">狙い台予測</a>
-    <a class="gnav-item active" href="estimator.html">実戦判別</a>
+    <a class="gnav-item active" href="estimator.html">設定判別</a>
+    <a class="gnav-item" href="support.html">実戦支援</a>
     <a class="gnav-item" href="log.html">収支ログ</a>
   </nav>
 </header>
@@ -853,9 +753,7 @@ body.simple-mode .adv-only { display: none !important; }
       <div class="compare-box" id="slotCompareBox" style="display:none;"></div>
     </div>
 
-    <div class="counter-launch-bar adv-only" id="counterLaunchBar">
-      <button type="button" class="counter-launch-btn" onclick="openOneHandCounter()">片手小役カウンターを開く（稼働中タップ用）</button>
-    </div>
+
   </div>
 
   <div class="card">
@@ -929,7 +827,7 @@ body.simple-mode .adv-only { display: none !important; }
     <details class="fold-panel adv-only" id="foldEarly" data-fold-key="early" style="display:none;" ontoggle="onFoldPanelToggle('early', this.open)">
       <summary>
         <div class="fold-sum-main">
-          <span class="fold-sum-title amber" id="foldEarlyTitle">2,000G未満の序盤分析</span>
+          <span class="fold-sum-title amber" id="foldEarlyTitle">2,000G未満の序盤分析（単発時点評価）</span>
           <span class="fold-sum-line" id="foldEarlySummary">-</span>
         </div>
       </summary>
@@ -1109,7 +1007,7 @@ body.simple-mode .adv-only { display: none !important; }
               <input type="number" step="0.1" id="atCoinHold" inputmode="decimal" min="15" max="80" placeholder="33.0" oninput="onAtParamChange()">
             </div>
             <div class="at-param-cell">
-              <span>期待獲得TY (空欄=自動)</span>
+              <span>平均獲得枚数 (TY)<button type="button" class="q-btn" onclick="openGlossary('ty')">?</button></span>
               <input type="number" id="atTyOverride" inputmode="numeric" min="50" max="10000" placeholder="自動逆算" oninput="onAtParamChange()">
             </div>
           </div>
@@ -1144,6 +1042,7 @@ body.simple-mode .adv-only { display: none !important; }
     </details>
 
     <div class="result-actions">
+      <button type="button" class="primary" id="btnSendToSupport" style="grid-column:1/-1;display:none;" onclick="sendToSupport()">この台で打ち始める（実戦支援へ） →</button>
       <button type="button" class="primary-soft" onclick="copyResult()">テキストコピー</button>
       <button type="button" class="primary-soft" onclick="openShareStatusModal()">速報・画像・QR共有</button>
       <button type="button" class="success adv-only" onclick="sendToLog()">収支ログへ →</button>
@@ -1157,7 +1056,7 @@ body.simple-mode .adv-only { display: none !important; }
 </div>
 
 <footer>
-  <div>実戦設定分析ツール v2.29.2</div>
+  <div>設定判別ツール v3.1.0</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1210,53 +1109,6 @@ body.simple-mode .adv-only { display: none !important; }
   </div>
 </div>
 
-<div id="oneHandModal" class="modal-backdrop" onclick="if(event.target===this)closeOneHandCounter()">
-  <div class="modal">
-    <h2>
-      <span id="ocTitle">片手小役カウンター</span>
-      <button type="button" class="small" onclick="closeOneHandCounter()">閉じる</button>
-    </h2>
-    <div id="ocTargetInfo" class="oc-target-bar"></div>
-    <div class="oc-summary">
-      <div class="sum-item"><div class="s-lbl">設定4以上</div><div class="s-val" id="ocHigh4" style="font-size:15px;">-</div></div>
-      <div class="sum-item"><div class="s-lbl">設定5・6</div><div class="s-val" id="ocHigh56" style="font-size:15px;">-</div></div>
-      <div class="sum-item"><div class="s-lbl">期待機械割</div><div class="s-val" id="ocPayout" style="font-size:15px;">-</div></div>
-    </div>
-    <div class="oc-mode-bar">
-      <button type="button" class="oc-undo-btn" id="ocUndoBtn" onclick="undoOcTap()" disabled>1手戻す</button>
-      <div class="oc-toggle-group">
-        <button type="button" class="oc-wake-toggle" id="ocWakeToggle" style="display:none;" onclick="toggleOcWakeLock()">画面消灯防止: OFF</button>
-        <button type="button" class="oc-link-toggle active" id="ocRegLinkToggle" style="display:none;" onclick="toggleOcRegLinkMode()">内訳REG連動: ON</button>
-        <button type="button" class="oc-minus-toggle" id="ocMinusToggle" onclick="toggleOcMinusMode()">修正(-1): OFF</button>
-      </div>
-    </div>
-    <div class="oc-games-panel">
-      <div class="oc-games-row">
-        <span>総回転数 (G)</span>
-        <input type="number" id="ocTotalGamesInput" inputmode="numeric" min="0" max="15000" placeholder="0" oninput="onOcTotalGamesInput(this.value)">
-        <button type="button" class="small" onclick="addOcTotalGames(100)">+100</button>
-        <button type="button" class="small" onclick="addOcTotalGames(500)">+500</button>
-      </div>
-      <div class="oc-games-row" id="ocGamesRow" style="display:none;">
-        <span>自力G数</span>
-        <input type="number" id="ocMyGamesInput" inputmode="numeric" min="0" max="15000" placeholder="0" oninput="onOcMyGamesInput(this.value)">
-        <button type="button" class="small" onclick="addOcMyGames(100)">+100</button>
-        <button type="button" class="small" onclick="addOcMyGames(500)">+500</button>
-      </div>
-      <div class="oc-sync-row" id="ocSyncRow" style="display:none;">
-        <label class="oc-start-wrap" for="ocStartGamesInput">
-          <span>打ち始めG</span>
-          <input type="number" id="ocStartGamesInput" inputmode="numeric" min="0" max="15000" placeholder="0" oninput="onOcStartGamesInput(this.value)">
-        </label>
-        <div class="oc-sync-btns">
-          <button type="button" class="inline-act-btn" onclick="applyMorningZeroSync()">朝一0G同期</button>
-          <button type="button" class="inline-act-btn green" id="ocApplyStartDiffBtn" style="display:none;" onclick="applyStartGamesDiff()"></button>
-        </div>
-      </div>
-    </div>
-    <div class="oc-pad-grid" id="ocPadGrid"></div>
-  </div>
-</div>
 
 <div id="customModal" class="modal-backdrop" onclick="if(event.target===this)closeCustomModal()">
   <div class="modal">
@@ -1431,10 +1283,10 @@ body.simple-mode .adv-only { display: none !important; }
       <div class="form-grid" id="ocrEstInputsArea"></div>
       <div id="ocrEstErr" style="margin-top:6px;"></div>
 
-      <div class="oc-summary" style="margin-top:10px;">
-        <div class="sum-item"><div class="s-lbl">設定4以上</div><div class="s-val" id="ocrEstP4" style="font-size:15px;">-</div></div>
-        <div class="sum-item"><div class="s-lbl">設定5・6</div><div class="s-val" id="ocrEstP56" style="font-size:15px;">-</div></div>
-        <div class="sum-item"><div class="s-lbl">期待機械割</div><div class="s-val" id="ocrEstPay" style="font-size:15px;">-</div></div>
+      <div class="summary-grid" style="margin-top:10px;">
+        <div class="sum-item sum-card"><div class="s-lbl">設定4以上</div><div class="s-val" id="ocrEstP4" style="font-size:15px;">-</div></div>
+        <div class="sum-item sum-card"><div class="s-lbl">設定5・6</div><div class="s-val" id="ocrEstP56" style="font-size:15px;">-</div></div>
+        <div class="sum-item sum-card"><div class="s-lbl">期待機械割</div><div class="s-val" id="ocrEstPay" style="font-size:15px;">-</div></div>
       </div>
       <div id="ocrEstBars" style="margin-top:6px;"></div>
     </div>
@@ -1554,17 +1406,16 @@ const GLOSSARY = {
   early: {
     title: '2,000G未満の序盤分析とトレードオフ',
     body: 'Aタイプでは500G〜1,999Gの間、仮に設定5・6だった場合に現在の結果以下となる確率（下側確率）から早期足切り候補を判定します。1,000G・1,500Gの撤退目安は低設定の負債を抑えられる反面、設定5・6を序盤の下振れで誤って捨てるリスク（誤捨て率）とトレードオフの関係にあります。なおAT機は初当り分母が大きく序盤足切りの精度が低いため、残り検証コストのみ表示します。'
+  },
+  ty: {
+    title: '平均獲得枚数 (TY) とは',
+    body: 'ATやボーナスに1回当選したときに得られる平均獲得枚数（投資分を差し引く前の総回収枚数）のことです。空欄のままにすると、各設定の公表機械割と通常天井・コイン持ちから1周期あたりの理論値を自動逆算します。解析サイト等の値を手入力する場合は「差枚（純増収支）」ではなく「投資を引く前の獲得枚数」を入力してください。'
   }
 };
 
 let currentUiMode = 'detail';
 let customMachines = {};
-let ocMinusMode = false;
-let ocTapHistory = [];
-let ocRegLinkMode = true;
-let ocWakeLock = null;
-let ocWakeDesired = false;
-let diffHelperOpen = false;
+
 let lastPostCache = null;
 let renderedRecentKeys = [];
 let mcDebounceTimer = null;
@@ -1948,6 +1799,7 @@ function makeWorkTab(machineKey) {
     confirm: '0',
     hints: { def: 0, odd: 0, even: 0, highW: 0, highS: 0 },
     cherryAcc: '1.0',
+    fromSupport: false,
     atSim: {}
   };
 }
@@ -1969,6 +1821,7 @@ function sanitizeWorkTab(raw) {
     confirm: raw.confirm !== undefined ? String(raw.confirm) : '0',
     hints: { def: 0, odd: 0, even: 0, highW: 0, highS: 0, ...(raw.hints && typeof raw.hints === 'object' ? raw.hints : {}) },
     cherryAcc: ['1.0', '0.7', '0.35'].includes(String(raw.cherryAcc)) ? String(raw.cherryAcc) : '1.0',
+    fromSupport: !!raw.fromSupport,
     atSim: (raw.atSim && typeof raw.atSim === 'object') ? { ...raw.atSim } : {}
   };
 }
@@ -2375,12 +2228,10 @@ function selectMachineFromPicker(key) {
 }
 
 function applyCurrentTabToUI(shouldRunMc) {
-  ocTapHistory = [];
   syncGlobalsFromActiveTab();
   lastAtBorderSummary = '';
   lastAtMcSummary = '';
   recordRecentMachine(currentMachineKey);
-  diffHelperOpen = false;
   updateMachineTriggerUI();
   renderMachineUI();
   syncAtSimInputsFromState();
@@ -2709,6 +2560,96 @@ function checkIncomingHandoff() {
     return;
   }
 
+  if (params.get('from') === 'support') {
+    const machParam = (params.get('machine') || '').trim();
+    const mKey = machParam ? findMachineKeyByName(machParam) : currentMachineKey;
+    if (mKey && getMachine(mKey)) {
+      const m = getMachine(mKey);
+      let targetIdx = -1;
+      const emptyIdx = tabs.findIndex(t => isSlotEmpty(getMachine(t.machineKey), t));
+      if (emptyIdx >= 0) {
+        tabs[emptyIdx] = makeWorkTab(mKey);
+        targetIdx = emptyIdx;
+      } else if (tabs.length < MAX_WORK_TABS) {
+        tabs.push(makeWorkTab(mKey));
+        targetIdx = tabs.length - 1;
+      } else {
+        const staleIdx = tabs.findIndex(t => isSlotStale(getMachine(t.machineKey), t));
+        if (staleIdx >= 0) {
+          tabs[staleIdx] = makeWorkTab(mKey);
+          targetIdx = staleIdx;
+        } else if (confirm(`タブが上限（${MAX_WORK_TABS}台）です。現在のタブへ実戦支援の数値を上書き読み込みしますか？`)) {
+          tabs[currentTabIdx] = makeWorkTab(mKey);
+          targetIdx = currentTabIdx;
+        }
+      }
+      if (targetIdx >= 0) {
+        currentTabIdx = targetIdx;
+        const sl = tabs[targetIdx];
+        const pr = params.get('preset');
+        sl.preset = ['strict', 'event', 'flat'].includes(pr) ? pr : 'strict';
+        const ca = params.get('cherryAcc');
+        sl.cherryAcc = ['1.0', '0.7', '0.35'].includes(ca) ? ca : '1.0';
+        sl.store = (params.get('store') || '').trim().slice(0, 40);
+        sl.label = (params.get('label') || '').trim().slice(0, 30);
+        sl.inputs = {};
+        const validFieldIds = new Set([
+          'games', 'big', 'reg', 'diff', 'atHit', 'czHit', 'bonus', 'stHit', 'myGames', 'grape', 'soloReg', 'cherReg', 'koyaku1',
+          ...(m.primary || []).map(f => f.id),
+          ...(m.details || []).map(f => f.id)
+        ]);
+        validFieldIds.forEach(k => {
+          const v = params.get(k);
+          if (v !== null && v !== '') {
+            const num = Number(v);
+            if (isFinite(num)) {
+              const r = Math.round(num);
+              const ok = (k === 'diff') ? (r >= -25000 && r <= 25000) : (r >= 0 && r <= 15000);
+              if (ok) sl.inputs[k] = String(r);
+            }
+          }
+        });
+        const sgRaw = params.get('startGames');
+        if (sgRaw !== null && sgRaw !== '') {
+          const sgN = Number(sgRaw);
+          if (isFinite(sgN) && sgN >= 0 && sgN <= 15000) sl.startGames = String(Math.round(sgN));
+        }
+        const cfRaw = params.get('confirm');
+        if (cfRaw !== null && cfRaw !== '' && m.confirms && Number.isInteger(Number(cfRaw)) && Number(cfRaw) >= 0 && Number(cfRaw) < m.confirms.length) {
+          sl.confirm = String(Number(cfRaw));
+        }
+        const hintsRaw = params.get('hints');
+        if (hintsRaw) {
+          const parts = hintsRaw.split(',').map(x => Math.max(0, Math.min(999, Math.round(Number(x) || 0))));
+          if (parts.length === HINT_ITEMS.length) {
+            sl.hints = { def: parts[0], odd: parts[1], even: parts[2], highW: parts[3], highS: parts[4] };
+          }
+        }
+        const atCur = params.get('atCurGames');
+        const atCeil = params.get('atCeiling');
+        const atHold = params.get('atCoinHold');
+        const atTy = params.get('atTyOverride');
+        if (atCur !== null || atCeil !== null || atHold !== null || atTy !== null) {
+          sl.atSim = sl.atSim || {};
+          if (atCur !== null && atCur !== '' && isFinite(Number(atCur))) sl.atSim.curGames = String(Math.max(0, Math.min(5000, Math.round(Number(atCur)))));
+          if (atCeil !== null && atCeil !== '' && isFinite(Number(atCeil))) sl.atSim.ceiling = Math.max(50, Math.min(5000, Math.round(Number(atCeil))));
+          if (atHold !== null && atHold !== '' && isFinite(Number(atHold))) sl.atSim.coinHold = Math.max(15, Math.min(80, Number(atHold)));
+          if (atTy !== null && atTy !== '' && isFinite(Number(atTy))) sl.atSim.tyOverride = String(Math.max(50, Math.min(10000, Math.round(Number(atTy)))));
+        }
+        sl.fromSupport = true;
+        sl.updatedDate = todayStr();
+        forceDetailModeForHandoffIfNeeded(true);
+        syncGlobalsFromActiveTab();
+        recordRecentMachine(currentMachineKey);
+        setHandoffBanner('good', `<strong>実戦支援から数値を引き継ぎました:</strong> ${escapeHtml(m.name)}${sl.label ? ' ' + escapeHtml(sl.label) : ''}（詳細モードで静的検証できます）。`, true);
+      }
+    }
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+    return;
+  }
+
   const machName = params.get('machine');
   const unitParam = params.get('unit');
   const storeParam = (params.get('store') || '').trim();
@@ -2716,7 +2657,7 @@ function checkIncomingHandoff() {
 
   let targetKey = machName ? findMachineKeyByName(machName) : currentMachineKey;
   if (!targetKey) {
-    setHandoffBanner('warn', `<strong>機種未一致:</strong> 狙い台予測から渡された機種「${escapeHtml(machName)}」が実戦判別プリセットに見つかりませんでした。手動で選択するか「＋機種管理」から登録してください。`, false);
+    setHandoffBanner('warn', `<strong>機種未一致:</strong> 狙い台予測から渡された機種「${escapeHtml(machName)}」が設定判別プリセットに見つかりませんでした。手動で選択するか「＋機種管理」から登録してください。`, false);
   } else {
     const m = getMachine(targetKey);
     const cleanUnit = unitParam !== null && unitParam !== '' ? String(unitParam).trim() : '';
@@ -3091,18 +3032,6 @@ function renderSlotTabsAndCompare() {
 function onStartGamesInput(val) {
   const slot = getActiveSlot();
   slot.startGames = val;
-  const ocSEl = document.getElementById('ocStartGamesInput');
-  if (ocSEl && document.activeElement !== ocSEl) ocSEl.value = val;
-  markActiveSlotTouched();
-  updateStartGamesHelper();
-  saveDraft();
-}
-
-function onOcStartGamesInput(val) {
-  const slot = getActiveSlot();
-  slot.startGames = val;
-  const sEl = document.getElementById('in_startGames');
-  if (sEl && document.activeElement !== sEl) sEl.value = val;
   markActiveSlotTouched();
   updateStartGamesHelper();
   saveDraft();
@@ -3118,16 +3047,12 @@ function applyMorningZeroSync() {
   slot.startGames = '0';
   const sEl = document.getElementById('in_startGames');
   if (sEl) sEl.value = '0';
-  const ocSEl = document.getElementById('ocStartGamesInput');
-  if (ocSEl) ocSEl.value = '0';
 
   if (hasValidPosTotG) {
     const syncVal = String(rawTotG);
     inputs.myGames = syncVal;
     const mEl = document.getElementById('in_myGames');
     if (mEl) mEl.value = syncVal;
-    const ocMyEl = document.getElementById('ocMyGamesInput');
-    if (ocMyEl) ocMyEl.value = syncVal;
     markActiveSlotTouched();
     recalc(false);
     showToast(`朝一0G：自力G数を ${rawTotG.toLocaleString()}G に同期しました`);
@@ -3146,8 +3071,7 @@ function applyMorningZeroSync() {
 function getStartGamesDiffInfo() {
   const slot = getActiveSlot();
   const sEl = document.getElementById('in_startGames');
-  const ocSEl = document.getElementById('ocStartGamesInput');
-  const badDom = !!((sEl && sEl.validity && sEl.validity.badInput) || (ocSEl && ocSEl.validity && ocSEl.validity.badInput));
+  const badDom = !!(sEl && sEl.validity && sEl.validity.badInput);
   if (badDom) {
     return { valid: false, bad: true, startG: null, diff: 0, same: false };
   }
@@ -3176,12 +3100,10 @@ function updateStartGamesHelper() {
   const info = getStartGamesDiffInfo();
   const btn = document.getElementById('applyStartDiffBtn');
   const sEl = document.getElementById('in_startGames');
-  const ocSEl = document.getElementById('ocStartGamesInput');
   const totG = getNum('games') || 0;
   const startExceeds = !info.bad && info.startG !== null && totG > 0 && info.startG > totG;
   const hasErr = info.bad || startExceeds;
   if (sEl) sEl.classList.toggle('input-err', hasErr);
-  if (ocSEl) ocSEl.classList.toggle('input-err', hasErr);
   if (btn) {
     if (info.valid) {
       btn.style.display = 'inline-flex';
@@ -3203,28 +3125,6 @@ function updateStartGamesHelper() {
       btn.disabled = false;
     }
   }
-  const ocBtn = document.getElementById('ocApplyStartDiffBtn');
-  if (ocBtn) {
-    if (info.valid) {
-      ocBtn.style.display = 'inline-flex';
-      ocBtn.disabled = false;
-      ocBtn.textContent = info.same ? `差分一致済 (${info.diff.toLocaleString()}G)` : `差分 ${info.diff.toLocaleString()}G 反映`;
-      ocBtn.className = info.same ? 'inline-act-btn' : 'inline-act-btn green';
-    } else if (info.bad) {
-      ocBtn.style.display = 'inline-flex';
-      ocBtn.disabled = true;
-      ocBtn.textContent = '0〜15,000整数';
-      ocBtn.className = 'inline-act-btn';
-    } else if (startExceeds) {
-      ocBtn.style.display = 'inline-flex';
-      ocBtn.disabled = true;
-      ocBtn.textContent = '打ち始め > 総G';
-      ocBtn.className = 'inline-act-btn';
-    } else {
-      ocBtn.style.display = 'none';
-      ocBtn.disabled = false;
-    }
-  }
 }
 
 function applyStartGamesDiff() {
@@ -3234,29 +3134,8 @@ function applyStartGamesDiff() {
   markActiveSlotTouched();
   const el = document.getElementById('in_myGames');
   if (el) el.value = info.diff;
-  const ocMyEl = document.getElementById('ocMyGamesInput');
-  if (ocMyEl) ocMyEl.value = info.diff;
   recalc(false);
   showToast(`自力G数を ${info.diff.toLocaleString()}G に反映しました`);
-}
-
-function syncDiffHelperUI() {
-  const box = document.getElementById('diffHelperBox');
-  if (box) box.classList.toggle('open', diffHelperOpen);
-  const btn = document.getElementById('diffHelperToggleBtn');
-  if (btn) {
-    btn.classList.toggle('open', diffHelperOpen);
-    btn.textContent = diffHelperOpen ? '計算補助▴' : '計算補助▾';
-  }
-}
-
-function toggleDiffHelper() {
-  diffHelperOpen = !diffHelperOpen;
-  syncDiffHelperUI();
-  if (diffHelperOpen) {
-    syncDiffHelperLendLabel();
-    updateDiffHelperPreview();
-  }
 }
 
 function syncGapCustomUI() {
@@ -3388,68 +3267,6 @@ function onGapCustomInput() {
 
 function getCurrentLendRate() {
   return getEffectiveGapParams().lend;
-}
-
-function syncDiffHelperLendLabel() {
-  const el = document.getElementById('dhLendSpan');
-  if (el) el.textContent = `投資(千円・${getCurrentLendRate()}枚換算)`;
-}
-
-function onDiffHelperCashInput() {
-  const kStr = document.getElementById('dhCashK')?.value;
-  if (kStr === '' || kStr === undefined) {
-    updateDiffHelperPreview();
-    return;
-  }
-  const k = Number(kStr);
-  if (!isNaN(k) && k >= 0) {
-    const lend = getCurrentLendRate();
-    const el = document.getElementById('dhInMedals');
-    if (el) el.value = Math.round(k * lend);
-  }
-  updateDiffHelperPreview();
-}
-
-function updateDiffHelperPreview() {
-  const inM = Number(document.getElementById('dhInMedals')?.value) || 0;
-  const outM = Number(document.getElementById('dhOutMedals')?.value) || 0;
-  const diff = outM - inM;
-  const el = document.getElementById('dhCalcResult');
-  if (el) {
-    el.textContent = `計算結果: ${diff > 0 ? '+' : ''}${diff.toLocaleString()}枚`;
-    el.className = diff >= 0 ? 'num-pos' : 'num-neg';
-  }
-}
-
-function applyDiffHelper() {
-  const inEl = document.getElementById('dhInMedals');
-  const outEl = document.getElementById('dhOutMedals');
-  const kEl = document.getElementById('dhCashK');
-  if ((inEl && inEl.validity && inEl.validity.badInput) || (outEl && outEl.validity && outEl.validity.badInput) || (kEl && kEl.validity && kEl.validity.badInput)) {
-    showToast('差枚補助に不正な文字が含まれています');
-    return;
-  }
-  const inRaw = (inEl?.value || '').trim();
-  const outRaw = (outEl?.value || '').trim();
-  const inM = inRaw === '' ? 0 : Number(inRaw);
-  const outM = outRaw === '' ? 0 : Number(outRaw);
-  if (!Number.isInteger(inM) || inM < 0 || inM > 30000 || !Number.isInteger(outM) || outM < 0 || outM > 30000) {
-    showToast('投資・持ちメダルは 0〜30,000 の整数で入力してください');
-    return;
-  }
-  const diff = outM - inM;
-  if (diff < -25000 || diff > 25000) {
-    showToast('計算結果の差枚数が -25,000〜+25,000枚 の範囲外です');
-    return;
-  }
-  inputs.diff = String(diff);
-  markActiveSlotTouched();
-  const diffEl = document.getElementById('in_diff');
-  if (diffEl) diffEl.value = diff;
-  diffHelperOpen = false;
-  syncDiffHelperUI();
-  recalc(false);
-  showToast(`差枚数 ${diff > 0 ? '+' : ''}${diff.toLocaleString()}枚 を反映しました`);
 }
 
 function getHintCounts() {
@@ -3590,54 +3407,11 @@ function onAtMcRemGamesInput() {
   }, 250);
 }
 
-function logGamma(z) {
-  const p = [
-    676.5203681218851, -1259.1392167224028, 771.32342877765313,
-    -176.61502916214059, 12.507343278686905, -0.13857109526572012,
-    9.9843695780195716e-6, 1.5056327351493116e-7
-  ];
-  if (z < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * z)) - logGamma(1 - z);
-  z -= 1;
-  let x = 0.99999999999980993;
-  for (let i = 0; i < p.length; i++) x += p[i] / (z + i + 1);
-  const t = z + p.length - 0.5;
-  return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
-}
+function logGamma(z) { return window.SlotBayesCore.logGamma(z); }
 
-function binomLogPmf(k, n, p) {
-  if (k < 0 || k > n) return -1e300;
-  if (p <= 0) return k === 0 ? 0 : -1e300;
-  if (p >= 1) return k === n ? 0 : -1e300;
-  return logGamma(n + 1) - logGamma(k + 1) - logGamma(n - k + 1) + k * Math.log(p) + (n - k) * Math.log(1 - p);
-}
+function binomLogPmf(k, n, p) { return window.SlotBayesCore.binomLogPmf(k, n, p); }
 
-function binomCdf(k, n, p) {
-  const ki = Math.floor(k);
-  const ni = Math.round(n);
-  if (ni <= 0) return 1.0;
-  if (ki < 0) return 0.0;
-  if (ki >= ni) return 1.0;
-  if (p <= 0) return 1.0;
-  if (p >= 1) return 0.0;
-  const mean = ni * p;
-  if (ki <= mean) {
-    let s = 0;
-    for (let i = ki; i >= 0; i--) {
-      const term = Math.exp(binomLogPmf(i, ni, p));
-      s += term;
-      if (term < 1e-15 && i < ki) break;
-    }
-    return Math.min(1, Math.max(0, s));
-  } else {
-    let s = 0;
-    for (let i = ki + 1; i <= ni; i++) {
-      const term = Math.exp(binomLogPmf(i, ni, p));
-      s += term;
-      if (term < 1e-15 && i > ki + 1) break;
-    }
-    return Math.min(1, Math.max(0, 1 - s));
-  }
-}
+function binomCdf(k, n, p) { return window.SlotBayesCore.binomCdf(k, n, p); }
 
 function getGapSimGames() {
   const v = Number(document.getElementById('gapGamesSelect')?.value);
@@ -3652,32 +3426,11 @@ function getGapBorderPayout() {
   return 100 + (((gapLoss / 1000) * gp.exch) / (simG * 3)) * 100;
 }
 
-function calcATypeRetreatGames(m, priorArr, allowed, srcInputs, cherryAcc, borderPayout) {
-  const g = getNumFrom(srcInputs, 'games') || 0;
-  if (g <= 0) return null;
-  const baseRes = computePosteriorFor(m, priorArr, allowed, 0, srcInputs, cherryAcc, false);
-  if (baseRes.expPayout < borderPayout) return 0;
-  for (let addG = 20; addG <= 3000; addG += 20) {
-    const r = computePosteriorFor(m, priorArr, allowed, addG, srcInputs, cherryAcc, false);
-    if (r.expPayout < borderPayout) return addG;
-  }
-  return 3001; // 3000G+
-}
+function calcATypeRetreatGames(m, priorArr, allowed, srcInputs, cherryAcc, borderPayout) { return window.SlotBayesCore.calcATypeRetreatGames(m, priorArr, allowed, srcInputs, cherryAcc, borderPayout, { estGrapeWeight: TUNING_EST.estGrapeWeight }); }
 
-function logBinomLik(k, n, p) {
-  if (n <= 0 || k < 0 || k > n) return 0;
-  if (p <= 0) return k === 0 ? 0 : -1e9;
-  if (p >= 1) return k === n ? 0 : -1e9;
-  return k * Math.log(p) + (n - k) * Math.log(1 - p);
-}
+function logBinomLik(k, n, p) { return window.SlotBayesCore.logBinomLik(k, n, p); }
 
-function normCdf(z) {
-  const sign = z < 0 ? -1 : 1;
-  const x = Math.abs(z) / Math.SQRT2;
-  const t = 1 / (1 + 0.3275911 * x);
-  const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
-  return 0.5 * (1 + sign * y);
-}
+function normCdf(z) { return window.SlotBayesCore.normCdf(z); }
 
 function randNorm() {
   let u = 0, v = 0;
@@ -3709,7 +3462,6 @@ function clearPrimaryInputs() {
   const m = getMachine(currentMachineKey);
   const isSimple = currentUiMode === 'simple';
   const targetFields = m.primary.filter(f => !isSimple || REQUIRED_PRIMARY_IDS.includes(f.id));
-  const dhIds = (!isSimple && m.mode === 'juggler') ? ['dhCashK', 'dhInMedals', 'dhOutMedals'] : [];
 
   const hasPrimary = targetFields.some(f => {
     const el = document.getElementById('in_' + f.id);
@@ -3718,27 +3470,17 @@ function clearPrimaryInputs() {
     const hasDom = !!(el && (el.value !== '' || (el.validity && el.validity.badInput)));
     return hasVal || hasDom;
   });
-  const hasDh = dhIds.some(id => {
-    const el = document.getElementById(id);
-    return !!(el && (el.value !== '' || (el.validity && el.validity.badInput)));
-  });
 
-  if (!hasPrimary && !hasDh) {
+  if (!hasPrimary) {
     showToast('入力はすでに空です');
     return;
   }
 
-  ocTapHistory = [];
   targetFields.forEach(f => {
     delete inputs[f.id];
     const el = document.getElementById('in_' + f.id);
     if (el) el.value = '';
   });
-  dhIds.forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.value = '';
-  });
-  if (dhIds.length > 0) updateDiffHelperPreview();
 
   recalc(currentUiMode === 'detail');
   const firstEl = document.getElementById('in_games');
@@ -3767,9 +3509,7 @@ function resetInputs() {
   fresh.id = tab.id;
   fresh.preset = tab.preset;
   draftStore.workTabs[currentTabIdx] = fresh;
-  ocTapHistory = [];
   syncGlobalsFromActiveTab();
-  diffHelperOpen = false;
   renderMachineUI();
   syncAtSimInputsFromState();
   recalc(currentUiMode === 'detail');
@@ -3839,9 +3579,7 @@ function renderMachineUI() {
   document.getElementById('machineTypeTag').textContent = m.category;
   renderSimpleSpecHint(m);
 
-  const isAType = (m.mode === 'juggler' || m.mode === 'custom_a');
-  const hasCountable = isAType || (m.details || []).some(f => !f.isTrial);
-  document.getElementById('counterLaunchBar').style.display = hasCountable ? 'block' : 'none';
+
 
   const chWrap = document.getElementById('cherryAccWrap');
   if (m.mode === 'juggler') {
@@ -3857,46 +3595,15 @@ function renderMachineUI() {
     const isReq = REQUIRED_PRIMARY_IDS.includes(f.id);
     const advCls = isReq ? '' : ' adv-only';
     const reqBadge = isReq ? '<span class="req-badge simple-only">必須</span>' : '';
-    const extraBtn = (f.id === 'diff' && m.mode === 'juggler')
-      ? `<button type="button" id="diffHelperToggleBtn" class="diff-helper-btn adv-only ${diffHelperOpen ? 'open' : ''}" onclick="toggleDiffHelper()">${diffHelperOpen ? '計算補助▴' : '計算補助▾'}</button>`
-      : '';
     const maxAttr = f.id === 'games' ? 15000 : ((m.mode === 'juggler' || m.mode === 'custom_a') ? 200 : 300);
     const inputHtml = (f.id === 'diff')
       ? `<div class="sign-input-row"><button type="button" class="sign-toggle-btn" title="プラス・マイナス反転" onclick="toggleDiffSign()">±</button><input type="number" id="in_${f.id}" inputmode="numeric" min="-25000" max="25000" placeholder="${f.placeholder || '0'}" value="${inputs[f.id] ?? ''}" oninput="onInput('${f.id}', this.value)"></div>`
       : `<input type="number" id="in_${f.id}" inputmode="numeric" min="0" max="${maxAttr}" placeholder="${f.placeholder || '0'}" value="${inputs[f.id] ?? ''}" oninput="onInput('${f.id}', this.value)">`;
     return `<div class="field${advCls}" data-field-id="${f.id}">
-      <label><span class="field-lbl-txt">${escapeHtml(f.label)}${reqBadge}</span><span class="field-lbl-meta"><span class="prob-hint" id="hint_${f.id}"></span>${extraBtn}</span></label>
+      <label><span class="field-lbl-txt">${escapeHtml(f.label)}${reqBadge}</span><span class="field-lbl-meta"><span class="prob-hint" id="hint_${f.id}"></span></span></label>
       ${inputHtml}
     </div>`;
   }).join('');
-
-  if (m.mode === 'juggler') {
-    const lend = getCurrentLendRate();
-    pHtml += `
-      <div class="diff-helper-box adv-only ${diffHelperOpen ? 'open' : ''}" id="diffHelperBox">
-        <div style="font-size:11px;font-weight:700;color:var(--accent);">差枚計算補助（朝一0Gからの自力稼働専用）</div>
-        <div class="diff-helper-grid">
-          <div class="diff-helper-cell">
-            <span id="dhLendSpan">投資(千円・${lend}枚換算)</span>
-            <input type="number" step="0.5" id="dhCashK" inputmode="decimal" min="0" max="5000" placeholder="例: 10" oninput="onDiffHelperCashInput()">
-          </div>
-          <div class="diff-helper-cell">
-            <span>総投資(枚)</span>
-            <input type="number" id="dhInMedals" inputmode="numeric" min="0" max="30000" placeholder="例: 460" oninput="updateDiffHelperPreview()">
-          </div>
-          <div class="diff-helper-cell">
-            <span>現在持ちメダル(枚)</span>
-            <input type="number" id="dhOutMedals" inputmode="numeric" min="0" max="30000" placeholder="例: 1200" oninput="updateDiffHelperPreview()">
-          </div>
-        </div>
-        <div class="diff-helper-foot">
-          <strong id="dhCalcResult" class="num-pos" style="font-size:12px;">計算結果: 0枚</strong>
-          <button type="button" class="small primary" onclick="applyDiffHelper()">差枚へ反映</button>
-        </div>
-        <div class="gap-note">※前任者の稼働がある台で自分の投資・持玉を入れるとブドウ逆算が歪みます。空き台の場合はデータカウンターの差枚グラフから入力してください。</div>
-      </div>
-    `;
-  }
   pHtml += `</div>`;
   pArea.innerHTML = pHtml;
   syncPrimaryGridLayout(m);
@@ -3972,7 +3679,6 @@ function toggleDiffSign() {
 
 function onInput(id, val) {
   clearHandoffBanner(true);
-  ocTapHistory = [];
   inputs[id] = val;
   markActiveSlotTouched();
   recalc(false);
@@ -3980,7 +3686,6 @@ function onInput(id, val) {
 
 function stepInput(id, delta) {
   clearHandoffBanner(true);
-  ocTapHistory = [];
   const cur = Number(inputs[id]) || 0;
   const next = Math.max(0, Math.min(15000, cur + delta));
   inputs[id] = String(next);
@@ -4007,19 +3712,7 @@ function getCherryAccuracy() {
   return isNaN(v) || v <= 0 ? 1.0 : v;
 }
 
-function estimateJugglerGrape(m, games, big, reg, diff, cherryAccOpt) {
-  if (!games || games <= 0 || big === null || reg === null || diff === null) return null;
-  const gc = m.grapeCalc || { bigMedals: 240, regMedals: 96, grapePay: 8, cherryPay: 2, cherryDenom: 35.0 };
-  const cherryAcc = (cherryAccOpt !== undefined && cherryAccOpt > 0) ? cherryAccOpt : getCherryAccuracy();
-  const totalIn = games * 3;
-  const bonusOut = big * gc.bigMedals + reg * gc.regMedals;
-  const replayOut = (games / 7.298) * 3;
-  const cherryOut = (games / gc.cherryDenom) * gc.cherryPay * cherryAcc;
-  const grapeMedals = diff + totalIn - bonusOut - replayOut - cherryOut;
-  const estCount = Math.round(grapeMedals / gc.grapePay);
-  if (estCount <= 0 || estCount >= games) return null;
-  return { count: estCount, denom: games / estCount };
-}
+function estimateJugglerGrape(m, games, big, reg, diff, cherryAccOpt) { return window.SlotBayesCore.estimateJugglerGrape(m, games, big, reg, diff, (cherryAccOpt !== undefined && cherryAccOpt > 0) ? cherryAccOpt : getCherryAccuracy()); }
 
 function updateHints(m) {
   const g = getNum('games') || 0;
@@ -4063,168 +3756,7 @@ function updateHints(m) {
   });
 }
 
-function computePosteriorFor(m, priorArr, allowedSettings, addNoBonusGames, srcInputs, cherryAcc, simpleOnly, extraBonus) {
-  const addG = addNoBonusGames || 0;
-  const addB = (extraBonus && extraBonus.addB) ? extraBonus.addB : 0;
-  const addR = (extraBonus && extraBonus.addR) ? extraBonus.addR : 0;
-  const baseGames = getNumFrom(srcInputs, 'games') || 0;
-  const games = baseGames + addG;
-  const myGames = simpleOnly ? 0 : (getNumFrom(srcInputs, 'myGames') || 0);
-  const estG = (!simpleOnly && m.mode === 'juggler')
-    ? estimateJugglerGrape(m, baseGames, getNumFrom(srcInputs, 'big'), getNumFrom(srcInputs, 'reg'), getNumFrom(srcInputs, 'diff'), cherryAcc)
-    : null;
-
-  const logPosts = m.settings.map((s, idx) => {
-    if (!allowedSettings.includes(s)) return -1e12;
-    let lp = Math.log(Math.max(priorArr[idx], 1e-9));
-
-    if (m.mode === 'juggler') {
-      const big = getNumFrom(srcInputs, 'big');
-      const reg = getNumFrom(srcInputs, 'reg');
-      const pBig = 1 / m.primary.find(f => f.id === 'big').denom[idx];
-      const pReg = 1 / m.primary.find(f => f.id === 'reg').denom[idx];
-
-      if (games > 0 && big !== null) lp += logBinomLik(big + addB, games, pBig);
-
-      if (simpleOnly) {
-        if (games > 0 && reg !== null) lp += logBinomLik(reg + addR, games, pReg);
-      } else {
-        const grape = getNumFrom(srcInputs, 'grape');
-        const soloReg = getNumFrom(srcInputs, 'soloReg');
-        const cherReg = getNumFrom(srcInputs, 'cherReg');
-        const pGrape = 1 / m.details.find(f => f.id === 'grape').denom[idx];
-        const pSolo = 1 / m.details.find(f => f.id === 'soloReg').denom[idx];
-        const pCher = 1 / m.details.find(f => f.id === 'cherReg').denom[idx];
-
-        const hasSolo = myGames > 0 && soloReg !== null;
-        const hasCher = myGames > 0 && cherReg !== null;
-        if (hasSolo && hasCher) {
-          lp += logBinomLik(soloReg, myGames, pSolo);
-          lp += logBinomLik(cherReg, myGames, pCher);
-          if (baseGames > myGames && reg !== null) {
-            const prevG = baseGames - myGames;
-            const prevR = Math.max(0, reg - (soloReg + cherReg));
-            if (prevR <= prevG) lp += logBinomLik(prevR, prevG, pReg);
-          }
-          if (addG > 0) lp += logBinomLik(addR, addG, pReg);
-        } else if (hasSolo || hasCher) {
-          const knownR = hasSolo ? soloReg : cherReg;
-          const pKnown = hasSolo ? pSolo : pCher;
-          const pOtherMy = hasSolo ? pCher : pSolo;
-          lp += logBinomLik(knownR, myGames, pKnown);
-          if (reg !== null && baseGames > 0) {
-            const prevG = Math.max(0, baseGames - myGames);
-            const remR = Math.max(0, reg - knownR);
-            const pRem = (myGames * pOtherMy + prevG * pReg) / baseGames;
-            if (remR <= baseGames) lp += logBinomLik(remR, baseGames, pRem);
-          }
-          if (addG > 0) lp += logBinomLik(addR, addG, pReg);
-        } else if (games > 0 && reg !== null) {
-          lp += logBinomLik(reg + addR, games, pReg);
-        }
-
-        if (myGames > 0 && grape !== null) {
-          lp += logBinomLik(grape, myGames, pGrape);
-        } else if (estG) {
-          lp += TUNING_EST.estGrapeWeight * logBinomLik(estG.count, baseGames, pGrape);
-        }
-      }
-    } else if (m.mode === 'custom_a') {
-      const big = getNumFrom(srcInputs, 'big');
-      const reg = getNumFrom(srcInputs, 'reg');
-      const pBig = 1 / m.primary.find(f => f.id === 'big').denom[idx];
-      const pReg = 1 / m.primary.find(f => f.id === 'reg').denom[idx];
-      if (games > 0 && big !== null) lp += logBinomLik(big + addB, games, pBig);
-      if (games > 0 && reg !== null) lp += logBinomLik(reg + addR, games, pReg);
-      if (!simpleOnly) {
-        (m.details || []).forEach(f => {
-          if (f.isTrial) return;
-          const v = getNumFrom(srcInputs, f.id);
-          if (myGames > 0 && v !== null) lp += logBinomLik(v, myGames, 1 / f.denom[idx]);
-        });
-      }
-    } else if (m.mode === 'at_simple') {
-      const atHit = getNumFrom(srcInputs, 'atHit');
-      const pAt = 1 / m.primary.find(f => f.id === 'atHit').denom[idx];
-      if (games > 0 && atHit !== null) lp += logBinomLik(atHit, games, pAt);
-
-      if (!simpleOnly) {
-        (m.details || []).forEach(f => {
-          if (f.isTrial || f.isRateTrial) return;
-          const v = getNumFrom(srcInputs, f.id);
-          if (f.rateTrialId) {
-            const tr = getNumFrom(srcInputs, f.rateTrialId) || 0;
-            if (tr > 0 && v !== null && v <= tr) lp += logBinomLik(v, tr, f.rate[idx]);
-          } else if (myGames > 0 && v !== null) {
-            lp += logBinomLik(v, myGames, 1 / f.denom[idx]);
-          }
-        });
-      }
-    } else if (m.mode === 'tokyoghoul') {
-      const atHit = getNumFrom(srcInputs, 'atHit');
-      const czHit = simpleOnly ? null : getNumFrom(srcInputs, 'czHit');
-      const pAt = 1 / m.primary.find(f => f.id === 'atHit').denom[idx];
-      const pCz = 1 / m.primary.find(f => f.id === 'czHit').denom[idx];
-
-      if (games > 0 && atHit !== null && czHit !== null) {
-        lp += 0.7 * logBinomLik(atHit, games, pAt);
-        lp += 0.5 * logBinomLik(czHit, games, pCz);
-      } else if (games > 0 && atHit !== null) {
-        lp += logBinomLik(atHit, games, pAt);
-      } else if (games > 0 && czHit !== null) {
-        lp += logBinomLik(czHit, games, pCz);
-      }
-
-      if (!simpleOnly) {
-        (m.details || []).forEach(f => {
-          if (f.isTrial) return;
-          const v = getNumFrom(srcInputs, f.id);
-          if (myGames > 0 && v !== null) {
-            const weight = (f.id === 'rizeCz' && czHit !== null) ? 0.7 : 1.0;
-            lp += weight * logBinomLik(v, myGames, 1 / f.denom[idx]);
-          }
-        });
-      }
-    } else if (m.mode === 'kabaneri') {
-      const bonus = getNumFrom(srcInputs, 'bonus');
-      const stHit = simpleOnly ? null : getNumFrom(srcInputs, 'stHit');
-      const pBonus = 1 / m.primary.find(f => f.id === 'bonus').denom[idx];
-      const pSt = 1 / m.primary.find(f => f.id === 'stHit').denom[idx];
-
-      if (games > 0 && bonus !== null && stHit !== null && bonus >= stHit && bonus > 0) {
-        lp += logBinomLik(bonus, games, pBonus);
-        const pStGivenB = Math.min(0.999, Math.max(0.001, pSt / pBonus));
-        lp += logBinomLik(stHit, bonus, pStGivenB);
-      } else if (games > 0 && bonus !== null) {
-        lp += logBinomLik(bonus, games, pBonus);
-      } else if (games > 0 && stHit !== null) {
-        lp += logBinomLik(stHit, games, pSt);
-      }
-
-      if (!simpleOnly) {
-        (m.details || []).forEach(f => {
-          if (f.isTrial) return;
-          const v = getNumFrom(srcInputs, f.id);
-          if (myGames > 0 && v !== null) lp += logBinomLik(v, myGames, 1 / f.denom[idx]);
-        });
-      }
-    }
-    return lp;
-  });
-
-  const maxLp = Math.max(...logPosts);
-  const exps = logPosts.map(lp => (lp < -1e11) ? 0 : Math.exp(lp - maxLp));
-  const sumExp = exps.reduce((a, b) => a + b, 0);
-  const probs = sumExp > 0 ? exps.map(e => e / sumExp) : m.settings.map(() => 0);
-
-  let p4plus = 0, p56 = 0, expPayout = 0;
-  m.settings.forEach((s, i) => {
-    if (s >= 4) p4plus += probs[i];
-    if (s >= 5) p56 += probs[i];
-    expPayout += probs[i] * m.payout[i];
-  });
-  return { probs, p4plus, p56, expPayout };
-}
+function computePosteriorFor(m, priorArr, allowedSettings, addNoBonusGames, srcInputs, cherryAcc, simpleOnly, extraBonus) { return window.SlotBayesCore.computePosteriorFor(m, priorArr, allowedSettings, addNoBonusGames, srcInputs, cherryAcc, simpleOnly, extraBonus, { estGrapeWeight: TUNING_EST.estGrapeWeight }); }
 
 function computePosterior(m, priorArr, allowedSettings, addNoBonusGames) {
   return computePosteriorFor(m, priorArr, allowedSettings, addNoBonusGames, inputs, getCherryAccuracy(), currentUiMode === 'simple');
@@ -4250,186 +3782,11 @@ function getCurrentRateSummaryText(m, games) {
   return '';
 }
 
-function logMeanExp(vals) {
-  if (!vals || vals.length === 0) return 0;
-  const mx = Math.max(...vals);
-  if (mx < -1e11) return -1e12;
-  const sum = vals.reduce((acc, v) => acc + Math.exp(v - mx), 0);
-  return mx + Math.log(sum / vals.length);
-}
+function logMeanExp(vals) { return window.SlotBayesCore.logMeanExp(vals); }
 
-function calcLogBayesFactor(llArr, m) {
-  const lowSet = m.settings.slice(0, 2);
-  const highVals = [], lowVals = [];
-  m.settings.forEach((s, i) => {
-    if (s >= 4) highVals.push(llArr[i]);
-    if (lowSet.includes(s)) lowVals.push(llArr[i]);
-  });
-  if (highVals.length === 0 || lowVals.length === 0) return 0;
-  return logMeanExp(highVals) - logMeanExp(lowVals);
-}
+function calcLogBayesFactor(llArr, m) { return window.SlotBayesCore.calcLogBayesFactor(llArr, m); }
 
-function computeFactorContributions(m, srcInputs, cherryAcc, simpleOnly) {
-  const games = getNumFrom(srcInputs, 'games') || 0;
-  const myGames = simpleOnly ? 0 : (getNumFrom(srcInputs, 'myGames') || 0);
-  const factors = [];
-
-  const pushFactor = (id, label, measureTxt, llFn) => {
-    const llArr = m.settings.map((s, idx) => llFn(idx));
-    const lbf = calcLogBayesFactor(llArr, m);
-    if (isFinite(lbf)) {
-      factors.push({ id, label, measureTxt, lbf });
-    }
-  };
-
-  if (m.mode === 'juggler') {
-    const big = getNumFrom(srcInputs, 'big');
-    const reg = getNumFrom(srcInputs, 'reg');
-    const bigD = m.primary.find(f => f.id === 'big').denom;
-    const regD = m.primary.find(f => f.id === 'reg').denom;
-    if (games > 0 && big !== null) {
-      pushFactor('big', 'BIG確率', big > 0 ? `1/${(games / big).toFixed(1)}` : '0回', i => logBinomLik(big, games, 1 / bigD[i]));
-    }
-    if (simpleOnly) {
-      if (games > 0 && reg !== null) {
-        pushFactor('reg', 'REG確率', reg > 0 ? `1/${(games / reg).toFixed(1)}` : '0回', i => logBinomLik(reg, games, 1 / regD[i]));
-      }
-    } else {
-      const grape = getNumFrom(srcInputs, 'grape');
-      const soloReg = getNumFrom(srcInputs, 'soloReg');
-      const cherReg = getNumFrom(srcInputs, 'cherReg');
-      const gD = m.details.find(f => f.id === 'grape').denom;
-      const sD = m.details.find(f => f.id === 'soloReg').denom;
-      const cD = m.details.find(f => f.id === 'cherReg').denom;
-      const hasSolo = myGames > 0 && soloReg !== null;
-      const hasCher = myGames > 0 && cherReg !== null;
-      if (hasSolo && hasCher) {
-        pushFactor('soloReg', '単独REG', soloReg > 0 ? `1/${(myGames / soloReg).toFixed(0)}` : '0回', i => logBinomLik(soloReg, myGames, 1 / sD[i]));
-        pushFactor('cherReg', 'チェリーREG', cherReg > 0 ? `1/${(myGames / cherReg).toFixed(0)}` : '0回', i => logBinomLik(cherReg, myGames, 1 / cD[i]));
-        if (games > myGames && reg !== null) {
-          const prevG = games - myGames;
-          const prevR = Math.max(0, reg - (soloReg + cherReg));
-          if (prevR <= prevG) {
-            pushFactor('prevReg', '前任REG', prevR > 0 ? `1/${(prevG / prevR).toFixed(0)}` : '0回', i => logBinomLik(prevR, prevG, 1 / regD[i]));
-          }
-        }
-      } else if (hasSolo || hasCher) {
-        const knownR = hasSolo ? soloReg : cherReg;
-        const knownId = hasSolo ? 'soloReg' : 'cherReg';
-        const knownLbl = hasSolo ? '単独REG' : 'チェリーREG';
-        const knownD = hasSolo ? sD : cD;
-        const otherD = hasSolo ? cD : sD;
-        pushFactor(knownId, knownLbl, knownR > 0 ? `1/${(myGames / knownR).toFixed(0)}` : '0回', i => logBinomLik(knownR, myGames, 1 / knownD[i]));
-        if (reg !== null && games > 0) {
-          const prevG = Math.max(0, games - myGames);
-          const remR = Math.max(0, reg - knownR);
-          if (remR <= games) {
-            const remLbl = prevG === 0 ? (hasSolo ? '推定チェリーREG' : '推定単独REG') : '残余REG(前任等)';
-            const remBaseG = prevG === 0 ? myGames : games;
-            pushFactor('prevReg', remLbl, remR > 0 ? `1/${(remBaseG / remR).toFixed(0)}` : '0回', i => {
-              const pRem = (myGames * (1 / otherD[i]) + prevG * (1 / regD[i])) / games;
-              return logBinomLik(remR, games, pRem);
-            });
-          }
-        }
-      } else if (games > 0 && reg !== null) {
-        pushFactor('reg', 'REG確率', reg > 0 ? `1/${(games / reg).toFixed(1)}` : '0回', i => logBinomLik(reg, games, 1 / regD[i]));
-      }
-
-      const estG = estimateJugglerGrape(m, games, big, reg, getNumFrom(srcInputs, 'diff'), cherryAcc);
-      if (myGames > 0 && grape !== null) {
-        pushFactor('grape', '実測ブドウ', grape > 0 ? `1/${(myGames / grape).toFixed(2)}` : '0回', i => logBinomLik(grape, myGames, 1 / gD[i]));
-      } else if (estG) {
-        pushFactor('grape', '逆算ブドウ', `1/${estG.denom.toFixed(2)}`, i => TUNING_EST.estGrapeWeight * logBinomLik(estG.count, games, 1 / gD[i]));
-      }
-    }
-  } else if (m.mode === 'custom_a') {
-    const big = getNumFrom(srcInputs, 'big');
-    const reg = getNumFrom(srcInputs, 'reg');
-    const bigD = m.primary.find(f => f.id === 'big').denom;
-    const regD = m.primary.find(f => f.id === 'reg').denom;
-    if (games > 0 && big !== null) pushFactor('big', 'BIG確率', big > 0 ? `1/${(games / big).toFixed(1)}` : '0回', i => logBinomLik(big, games, 1 / bigD[i]));
-    if (games > 0 && reg !== null) pushFactor('reg', 'REG確率', reg > 0 ? `1/${(games / reg).toFixed(1)}` : '0回', i => logBinomLik(reg, games, 1 / regD[i]));
-    if (!simpleOnly) {
-      (m.details || []).forEach(f => {
-        if (f.isTrial) return;
-        const v = getNumFrom(srcInputs, f.id);
-        if (myGames > 0 && v !== null) {
-          pushFactor(f.id, f.label.replace(/回数$/, ''), v > 0 ? `1/${(myGames / v).toFixed(1)}` : '0回', i => logBinomLik(v, myGames, 1 / f.denom[i]));
-        }
-      });
-    }
-  } else if (m.mode === 'at_simple') {
-    const atHit = getNumFrom(srcInputs, 'atHit');
-    const atF = m.primary.find(f => f.id === 'atHit');
-    if (games > 0 && atHit !== null && atF) {
-      pushFactor('atHit', atF.label.replace(/回数$/, ''), atHit > 0 ? `1/${(games / atHit).toFixed(1)}` : '0回', i => logBinomLik(atHit, games, 1 / atF.denom[i]));
-    }
-    if (!simpleOnly) {
-      (m.details || []).forEach(f => {
-        if (f.isTrial || f.isRateTrial) return;
-        const v = getNumFrom(srcInputs, f.id);
-        if (f.rateTrialId) {
-          const tr = getNumFrom(srcInputs, f.rateTrialId) || 0;
-          if (tr > 0 && v !== null && v <= tr) {
-            pushFactor(f.id, f.label.replace(/回数$/, ''), `${((v / tr) * 100).toFixed(0)}%`, i => logBinomLik(v, tr, f.rate[i]));
-          }
-        } else if (myGames > 0 && v !== null) {
-          pushFactor(f.id, f.label.replace(/回数$/, ''), v > 0 ? `1/${(myGames / v).toFixed(1)}` : '0回', i => logBinomLik(v, myGames, 1 / f.denom[i]));
-        }
-      });
-    }
-  } else if (m.mode === 'tokyoghoul') {
-    const atHit = getNumFrom(srcInputs, 'atHit');
-    const czHit = simpleOnly ? null : getNumFrom(srcInputs, 'czHit');
-    const atD = m.primary.find(f => f.id === 'atHit').denom;
-    const czD = m.primary.find(f => f.id === 'czHit').denom;
-    if (games > 0 && atHit !== null && czHit !== null) {
-      pushFactor('atHit', 'AT初当り(重み0.7)', atHit > 0 ? `1/${(games / atHit).toFixed(1)}` : '0回', i => 0.7 * logBinomLik(atHit, games, 1 / atD[i]));
-      pushFactor('czHit', 'CZ初当り(重み0.5)', czHit > 0 ? `1/${(games / czHit).toFixed(1)}` : '0回', i => 0.5 * logBinomLik(czHit, games, 1 / czD[i]));
-    } else if (games > 0 && atHit !== null) {
-      pushFactor('atHit', 'AT初当り', atHit > 0 ? `1/${(games / atHit).toFixed(1)}` : '0回', i => logBinomLik(atHit, games, 1 / atD[i]));
-    } else if (games > 0 && czHit !== null) {
-      pushFactor('czHit', 'CZ初当り', czHit > 0 ? `1/${(games / czHit).toFixed(1)}` : '0回', i => logBinomLik(czHit, games, 1 / czD[i]));
-    }
-    if (!simpleOnly) {
-      (m.details || []).forEach(f => {
-        if (f.isTrial) return;
-        const v = getNumFrom(srcInputs, f.id);
-        if (myGames > 0 && v !== null) {
-          const w = (f.id === 'rizeCz' && czHit !== null) ? 0.7 : 1.0;
-          pushFactor(f.id, f.label.replace(/回数$/, ''), v > 0 ? `1/${(myGames / v).toFixed(1)}` : '0回', i => w * logBinomLik(v, myGames, 1 / f.denom[i]));
-        }
-      });
-    }
-  } else if (m.mode === 'kabaneri') {
-    const bonus = getNumFrom(srcInputs, 'bonus');
-    const stHit = simpleOnly ? null : getNumFrom(srcInputs, 'stHit');
-    const bD = m.primary.find(f => f.id === 'bonus').denom;
-    const stD = m.primary.find(f => f.id === 'stHit').denom;
-    if (games > 0 && bonus !== null && stHit !== null && bonus >= stHit && bonus > 0) {
-      pushFactor('bonus', 'ボーナス初当り', `1/${(games / bonus).toFixed(1)}`, i => logBinomLik(bonus, games, 1 / bD[i]));
-      pushFactor('stHit', 'ST突入率(条件付)', `${((stHit / bonus) * 100).toFixed(0)}%`, i => {
-        const pStGivenB = Math.min(0.999, Math.max(0.001, (1 / stD[i]) / (1 / bD[i])));
-        return logBinomLik(stHit, bonus, pStGivenB);
-      });
-    } else if (games > 0 && bonus !== null) {
-      pushFactor('bonus', 'ボーナス初当り', bonus > 0 ? `1/${(games / bonus).toFixed(1)}` : '0回', i => logBinomLik(bonus, games, 1 / bD[i]));
-    } else if (games > 0 && stHit !== null) {
-      pushFactor('stHit', 'ST初当り', stHit > 0 ? `1/${(games / stHit).toFixed(1)}` : '0回', i => logBinomLik(stHit, games, 1 / stD[i]));
-    }
-    if (!simpleOnly) {
-      (m.details || []).forEach(f => {
-        if (f.isTrial) return;
-        const v = getNumFrom(srcInputs, f.id);
-        if (myGames > 0 && v !== null) {
-          pushFactor(f.id, f.label.replace(/回数$/, ''), v > 0 ? `1/${(myGames / v).toFixed(1)}` : '0回', i => logBinomLik(v, myGames, 1 / f.denom[i]));
-        }
-      });
-    }
-  }
-  return factors;
-}
+function computeFactorContributions(m, srcInputs, cherryAcc, simpleOnly) { return window.SlotBayesCore.computeFactorContributions(m, srcInputs, cherryAcc, simpleOnly, { estGrapeWeight: TUNING_EST.estGrapeWeight }); }
 
 function renderFactorBox(m, factors) {
   const box = document.getElementById('factorBox');
@@ -4686,7 +4043,7 @@ function renderEarlyAnalysisBox(m, effPreset, expPayout, borderPayout, games, ea
   }
 
   // Aタイプ（ジャグラー・汎用A・カスタムA）
-  if (titleEl) titleEl.innerHTML = `2,000G未満の序盤分析＆早期撤退ライン（Aタイプ専用）<button type="button" class="q-btn" onclick="openGlossary('early')">?</button>`;
+  if (titleEl) titleEl.innerHTML = `2,000G未満の序盤分析＆早期撤退ライン（単発時点評価・Aタイプ専用）<button type="button" class="q-btn" onclick="openGlossary('early')">?</button>`;
   let html = '';
 
   // 1. 残り検証コスト＆高設定下側確率（500G以上）
@@ -4782,14 +4139,14 @@ function renderEarlyAnalysisBox(m, effPreset, expPayout, borderPayout, games, ea
 
       html += `
         <div class="early-tradeoff-note">
-          <strong>トレードオフに関する注意:</strong> 1,000G・1,500Gでの早期撤退は低設定の負債を抑えられる反面、上記の確率で本物の高設定を序盤の下振れで手放すリスクと引き換えになります。特定日や強い根拠がある場合は基準を緩め、ブドウ等の小役と併せて判断してください。
+          <strong>トレードオフ＆前提に関する注意:</strong> 本パネルは空き台確認等の「単発時点」を固定p値で評価する指標です（稼働中に何度も途中チェックを行う場合は、誤捨て率上昇を抑える「実戦支援」の SPRT 逐次検定をご利用ください）。1,000G・1,500Gでの早期撤退は低設定の負債を抑えられる反面、上記の確率で本物の高設定を序盤の下振れで手放すリスクと引き換えになります。
         </div>
       `;
     }
   }
 
   bodyEl.innerHTML = html;
-  if (foldTitleEl) foldTitleEl.textContent = '2,000G未満の序盤分析';
+  if (foldTitleEl) foldTitleEl.textContent = '2,000G未満の序盤分析（単発時点評価）';
   if (foldSumEl) {
     const sumParts = [];
     if (earlyEval) {
@@ -4871,7 +4228,6 @@ function renderVerdictBox(m, games, myGames, hasRateInput, contradictions, p4plu
 function renderGapBox(expPayout) {
   const gp = getEffectiveGapParams();
   const { lend, exch, cashK, cashLabel, invertedRate } = gp;
-  syncDiffHelperLendLabel();
 
   const simGames = getGapSimGames();
   const expDiffMedals = simGames * 3 * (expPayout - 100) / 100;
@@ -5073,8 +4429,7 @@ function renderATypeTools(m, priorArr, allowedSettings, probs, expPayout, border
 }
 
 function getAtPrimaryDenoms(m) {
-  const f = m.primary.find(x => x.denom && x.denom.length === m.settings.length);
-  return f ? f.denom : m.settings.map(() => 330);
+  return window.SlotBayesCore.getAtPrimaryDenoms(m);
 }
 
 function renderAtCeilingSim(m, probs, expPayout) {
@@ -5086,110 +4441,61 @@ function renderAtCeilingSim(m, probs, expPayout) {
   }
   if (foldSimAt) foldSimAt.style.display = 'block';
 
-  const curG = Math.max(0, Math.min(5000, Math.round(Number(document.getElementById('atCurGames').value) || 0)));
-  const ceilG = Math.max(50, Math.min(5000, Math.round(Number(document.getElementById('atCeiling').value) || 1000)));
-  const coinHold = Math.max(15, Math.min(80, Number(document.getElementById('atCoinHold').value) || 33.0));
-  const tyRaw = document.getElementById('atTyOverride').value;
-  const tyNum = Number(tyRaw);
-  const tyManual = (tyRaw !== '' && isFinite(tyNum) && tyNum > 0) ? Math.max(50, Math.min(10000, tyNum)) : null;
-
-  const remToCeil = Math.max(0, ceilG - curG);
-  const medalsPerG = 50 / coinHold;
-  const denoms = getAtPrimaryDenoms(m);
-
   const { lend, exch } = getEffectiveGapParams();
-
-  let ceilProb = 0;
-  let expGames = 0;
-  let autoTy = 0;
-
-  m.settings.forEach((s, i) => {
-    const w = probs[i];
-    if (w <= 0) return;
-    const p = 1 / denoms[i];
-    const cp = remToCeil === 0 ? 1 : Math.pow(1 - p, remToCeil);
-    const eg = remToCeil === 0 ? 0 : (1 - cp) / p;
-    const eg0 = (1 - Math.pow(1 - p, ceilG)) / p;
-    ceilProb += w * cp;
-    expGames += w * eg;
-    const cycTy = eg0 * (medalsPerG + 3 * (m.payout[i] - 100) / 100);
-    autoTy += w * Math.max(50, cycTy);
+  const ev = window.SlotBayesCore.computeAtCeilingEval(m, probs, {
+    curGames: document.getElementById('atCurGames').value,
+    ceiling: document.getElementById('atCeiling').value,
+    coinHold: document.getElementById('atCoinHold').value,
+    tyOverride: document.getElementById('atTyOverride').value,
+    lend,
+    exch
   });
 
-  const usedTy = tyManual !== null ? tyManual : autoTy;
-  const avgInvMedals = Math.round(expGames * medalsPerG);
-  const maxInvMedals = Math.round(remToCeil * medalsPerG);
-  const avgInvYen = Math.round((avgInvMedals / lend) * 1000);
-  const maxInvYen = Math.round((maxInvMedals / lend) * 1000);
-  const expDiffNext = Math.round(usedTy - avgInvMedals);
-
   const tyInput = document.getElementById('atTyOverride');
-  if (tyInput) tyInput.placeholder = `自動約${Math.round(autoTy)}枚`;
+  if (tyInput) tyInput.placeholder = `自動約${Math.round(ev.autoTy)}枚`;
 
   document.getElementById('atCeilingGrid').innerHTML = `
     <div class="gap-cell">
       <div class="gap-lbl">天井到達率</div>
-      <div class="gap-val ${ceilProb >= 0.3 ? 'num-warn' : ''}">${(ceilProb * 100).toFixed(1)}%</div>
-      <div class="gap-sub">残り${remToCeil.toLocaleString()}G</div>
+      <div class="gap-val ${ev.ceilProb >= 0.3 ? 'num-warn' : ''}">${(ev.ceilProb * 100).toFixed(1)}%</div>
+      <div class="gap-sub">残り${ev.remToCeil.toLocaleString()}G</div>
     </div>
     <div class="gap-cell">
       <div class="gap-lbl">平均必要投資</div>
-      <div class="gap-val">${avgInvMedals.toLocaleString()}枚</div>
-      <div class="gap-sub">約${avgInvYen.toLocaleString()}円 (${Math.round(expGames)}G)</div>
+      <div class="gap-val">${ev.avgInvMedals.toLocaleString()}枚</div>
+      <div class="gap-sub">約${ev.avgInvYen.toLocaleString()}円 (${Math.round(ev.expGames)}G)</div>
     </div>
     <div class="gap-cell">
       <div class="gap-lbl">天井時 最大投資</div>
-      <div class="gap-val num-neg">${maxInvMedals.toLocaleString()}枚</div>
-      <div class="gap-sub">約${maxInvYen.toLocaleString()}円</div>
+      <div class="gap-val num-neg">${ev.maxInvMedals.toLocaleString()}枚</div>
+      <div class="gap-sub">約${ev.maxInvYen.toLocaleString()}円</div>
     </div>
     <div class="gap-cell">
       <div class="gap-lbl">次当たりヤメ期待</div>
-      <div class="gap-val ${expDiffNext >= 0 ? 'num-pos' : 'num-neg'}">${expDiffNext > 0 ? '+' : ''}${expDiffNext.toLocaleString()}枚</div>
-      <div class="gap-sub">TY目安 ${Math.round(usedTy)}枚</div>
+      <div class="gap-val ${ev.expDiffNext >= 0 ? 'num-pos' : 'num-neg'}">${ev.expDiffNext > 0 ? '+' : ''}${ev.expDiffNext.toLocaleString()}枚</div>
+      <div class="gap-sub">平均獲得(TY) ${Math.round(ev.usedTy)}枚</div>
     </div>
   `;
 
-  // 打ち始めボーダー（次当たりヤメ期待値がプラスになる最小開始G数）を逆算
-  const expInvAtStart = (startG) => {
-    const rem = Math.max(0, ceilG - startG);
-    if (rem === 0) return 0;
-    let eg = 0;
-    m.settings.forEach((s, i) => {
-      const w = probs[i];
-      if (w <= 0) return;
-      const p = 1 / denoms[i];
-      eg += w * ((1 - Math.pow(1 - p, rem)) / p);
-    });
-    return eg * medalsPerG;
-  };
-  let carryBorderG = null;
-  let cashBorderG = null;
-  const cashMaxInv = (lend > 0 && exch > 0) ? usedTy * (lend / exch) : usedTy;
-  for (let sg = 0; sg <= ceilG; sg += 10) {
-    const inv = expInvAtStart(sg);
-    if (carryBorderG === null && inv <= usedTy) carryBorderG = sg;
-    if (cashBorderG === null && inv <= cashMaxInv) cashBorderG = sg;
-    if (carryBorderG !== null && cashBorderG !== null) break;
-  }
   const fmtBorderG = (gVal) => gVal === null ? '到達困難' : (gVal === 0 ? '0G〜 (全区間＋)' : `約${gVal.toLocaleString()}G〜`);
   const borderBar = document.getElementById('atBorderBar');
   if (borderBar) {
     borderBar.style.display = 'block';
-    const curOverWarn = curG > ceilG
-      ? `<div style="color:#fca5a5;margin-bottom:4px;"><strong>注意:</strong> 現在ハマり (${curG.toLocaleString()}G) が天井 (${ceilG.toLocaleString()}G) を超えています。天井G数を確認してください。</div>`
+    const curOverWarn = ev.curOverCeiling
+      ? `<div style="color:#fca5a5;margin-bottom:4px;"><strong>注意:</strong> 現在ハマり (${ev.curG.toLocaleString()}G) が天井 (${ev.ceilG.toLocaleString()}G) を超えています。天井G数を確認してください。</div>`
       : '';
     if (lend === exch) {
-      borderBar.innerHTML = `${curOverWarn}<strong>打ち始めプラス目安 (等価):</strong> ${fmtBorderG(carryBorderG)} <span style="font-size:11px;color:var(--muted);">（現設定分布・TY目安${Math.round(usedTy)}枚）</span>`;
+      borderBar.innerHTML = `${curOverWarn}<strong>打ち始めプラス目安 (等価):</strong> ${fmtBorderG(ev.carryBorderG)} <span style="font-size:11px;color:var(--muted);">（現設定分布・平均獲得(TY)約${Math.round(ev.usedTy)}枚）</span>`;
     } else {
-      borderBar.innerHTML = `${curOverWarn}<strong>打ち始めプラス目安:</strong> 持ちメダル <strong>${fmtBorderG(carryBorderG)}</strong> ／ 現金(${lend}/${exch}) <strong>${fmtBorderG(cashBorderG)}</strong>`;
+      borderBar.innerHTML = `${curOverWarn}<strong>打ち始めプラス目安:</strong> 持ちメダル <strong>${fmtBorderG(ev.carryBorderG)}</strong> ／ 現金(${lend}/${exch}) <strong>${fmtBorderG(ev.cashBorderG)}</strong>`;
     }
   }
 
   document.getElementById('atCeilingNote').textContent =
-    `※打ち切り幾何分布モデル（貸出${lend}枚/千円換算）。ゾーン偏り・有利区間優遇/冷遇は非考慮の目安値です。天井G数・コイン持ち・TYはタブごとに自動記憶されます。`;
+    `※打ち切り幾何分布モデル（貸出${lend}枚/千円換算）。ゾーン偏り・有利区間優遇/冷遇は非考慮の目安値です。天井G数・コイン持ち・平均獲得枚数 (TY) はタブごとに自動記憶されます。`;
   lastAtBorderSummary = lend === exch
-    ? `打ち始め ${fmtBorderG(carryBorderG)}`
-    : `打ち始め 持玉${fmtBorderG(carryBorderG)} / 現金${fmtBorderG(cashBorderG)}`;
+    ? `打ち始め ${fmtBorderG(ev.carryBorderG)}`
+    : `打ち始め 持玉${fmtBorderG(ev.carryBorderG)} / 現金${fmtBorderG(ev.cashBorderG)}`;
   updateAtSimFoldSummary();
 }
 
@@ -5198,96 +4504,38 @@ function runAtMonteCarlo() {
   const { m, probs } = lastPostCache;
   if (m.mode === 'juggler' || m.mode === 'custom_a') return;
 
-  const curG = Math.max(0, Math.min(5000, Math.round(Number(document.getElementById('atCurGames').value) || 0)));
-  const ceilG = Math.max(50, Math.min(5000, Math.round(Number(document.getElementById('atCeiling').value) || 1000)));
-  const coinHold = Math.max(15, Math.min(80, Number(document.getElementById('atCoinHold').value) || 33.0));
-  const tyRaw = document.getElementById('atTyOverride').value;
-  const tyNum = Number(tyRaw);
-  const tyManual = (tyRaw !== '' && isFinite(tyNum) && tyNum > 0) ? Math.max(50, Math.min(10000, tyNum)) : null;
-  const remG = Math.max(200, Math.min(9000, Math.round(Number(document.getElementById('atMcRemGames').value) || 2000)));
   const volKey = document.getElementById('atMcVol').value || 'standard';
   const sigma = volKey === 'mild' ? TUNING_EST.atSigmaMild : (volKey === 'wild' ? TUNING_EST.atSigmaWild : TUNING_EST.atSigmaStandard);
-  const halfSig2 = 0.5 * sigma * sigma;
-
-  const medalsPerG = 50 / coinHold;
-  const denoms = getAtPrimaryDenoms(m);
-
-  const cdf = [];
-  let acc = 0;
-  probs.forEach(w => { acc += w; cdf.push(acc); });
-  if (acc <= 0) return;
-
-  const TRIALS = 2000;
-  let sumDiff = 0, wins = 0, plus2k = 0, minus2k = 0;
-
-  for (let t = 0; t < TRIALS; t++) {
-    const r = Math.random() * acc;
-    let sIdx = cdf.findIndex(c => r <= c);
-    if (sIdx < 0) sIdx = cdf.length - 1;
-
-    const p = 1 / denoms[sIdx];
-    const log1mp = Math.log(Math.max(1e-9, 1 - p));
-    const eg0 = (1 - Math.pow(1 - p, ceilG)) / p;
-    const settingTy = tyManual !== null
-      ? tyManual
-      : Math.max(50, eg0 * (medalsPerG + 3 * (m.payout[sIdx] - 100) / 100));
-
-    let leftG = remG;
-    let diff = 0;
-    let firstCycle = true;
-
-    while (leftG > 0) {
-      const capG = firstCycle ? Math.max(1, ceilG - curG) : ceilG;
-      firstCycle = false;
-
-      let u = Math.random();
-      if (u <= 1e-12) u = 1e-12;
-      let hitG = Math.floor(Math.log(u) / log1mp) + 1;
-      if (hitG > capG) hitG = capG;
-
-      if (hitG > leftG) {
-        diff -= leftG * medalsPerG;
-        leftG = 0;
-        break;
-      }
-
-      diff -= hitG * medalsPerG;
-      leftG -= hitG;
-
-      const gain = settingTy * Math.exp(sigma * randNorm() - halfSig2);
-      diff += gain;
-    }
-
-    sumDiff += diff;
-    if (diff > 0) wins++;
-    if (diff >= 2000) plus2k++;
-    if (diff <= -2000) minus2k++;
-  }
-
-  const avgDiff = Math.round(sumDiff / TRIALS);
-  const winRate = (wins / TRIALS) * 100;
-  const p2kRate = (plus2k / TRIALS) * 100;
-  const m2kRate = (minus2k / TRIALS) * 100;
+  const mc = window.SlotBayesCore.runAtMonteCarloEval(m, probs, {
+    curGames: document.getElementById('atCurGames').value,
+    ceiling: document.getElementById('atCeiling').value,
+    coinHold: document.getElementById('atCoinHold').value,
+    tyOverride: document.getElementById('atTyOverride').value,
+    remGames: document.getElementById('atMcRemGames').value,
+    sigma,
+    trials: 2000
+  });
+  if (!mc) return;
 
   document.getElementById('atMcGrid').innerHTML = `
     <div class="gap-cell">
       <div class="gap-lbl">期待差枚</div>
-      <div class="gap-val ${avgDiff >= 0 ? 'num-pos' : 'num-neg'}">${avgDiff > 0 ? '+' : ''}${avgDiff.toLocaleString()}枚</div>
+      <div class="gap-val ${mc.avgDiff >= 0 ? 'num-pos' : 'num-neg'}">${mc.avgDiff > 0 ? '+' : ''}${mc.avgDiff.toLocaleString()}枚</div>
     </div>
     <div class="gap-cell">
       <div class="gap-lbl">プラス終了率</div>
-      <div class="gap-val ${winRate >= 50 ? 'num-pos' : 'num-warn'}">${winRate.toFixed(1)}%</div>
+      <div class="gap-val ${mc.winRate >= 50 ? 'num-pos' : 'num-warn'}">${mc.winRate.toFixed(1)}%</div>
     </div>
     <div class="gap-cell">
       <div class="gap-lbl">+2,000枚以上</div>
-      <div class="gap-val num-pos">${p2kRate.toFixed(1)}%</div>
+      <div class="gap-val num-pos">${mc.plus2kRate.toFixed(1)}%</div>
     </div>
     <div class="gap-cell">
       <div class="gap-lbl">-2,000枚以下</div>
-      <div class="gap-val num-neg">${m2kRate.toFixed(1)}%</div>
+      <div class="gap-val num-neg">${mc.minus2kRate.toFixed(1)}%</div>
     </div>
   `;
-  lastAtMcSummary = `残${remG.toLocaleString()}G 勝率 <span class="${winRate >= 50 ? 'num-pos' : 'num-warn'}">${winRate.toFixed(1)}%</span>`;
+  lastAtMcSummary = `残${mc.remG.toLocaleString()}G 勝率 <span class="${mc.winRate >= 50 ? 'num-pos' : 'num-warn'}">${mc.winRate.toFixed(1)}%</span>`;
   updateAtSimFoldSummary();
 }
 
@@ -5528,6 +4776,18 @@ function recalc(shouldRunMc, skipSave = false) {
   const m = getMachine(currentMachineKey);
   const isSimple = currentUiMode === 'simple';
   syncPrimaryGridLayout(m);
+  const supBtn = document.getElementById('btnSendToSupport');
+  const activeTabForSup = getActiveSlot();
+  if (supBtn) {
+    supBtn.style.display = 'inline-flex';
+    if (activeTabForSup && activeTabForSup.fromSupport) {
+      supBtn.className = 'primary-soft';
+      supBtn.textContent = '実戦支援へ戻る（稼働中の台を開く） →';
+    } else {
+      supBtn.className = 'primary';
+      supBtn.textContent = 'この台で打ち始める（実戦支援へ） →';
+    }
+  }
   updateHints(m);
   updateStartGamesHelper();
 
@@ -5583,9 +4843,7 @@ function recalc(shouldRunMc, skipSave = false) {
     if (fgSum) fgSum.textContent = '入力エラー解消後に計算';
     updateFoldToggleAllBtn();
     renderSlotTabsAndCompare();
-    if (document.getElementById('oneHandModal').classList.contains('open')) {
-      renderOneHandCounterBody();
-    }
+
     if (!skipSave) saveDraft();
     return;
   }
@@ -5720,323 +4978,8 @@ function recalc(shouldRunMc, skipSave = false) {
 
   renderSlotTabsAndCompare();
 
-  if (document.getElementById('oneHandModal').classList.contains('open')) {
-    renderOneHandCounterBody();
-  }
+
   if (!skipSave) saveDraft();
-}
-
-function updateOcWakeUI() {
-  const btn = document.getElementById('ocWakeToggle');
-  if (!btn) return;
-  if (!('wakeLock' in navigator)) {
-    btn.style.display = 'none';
-    return;
-  }
-  btn.style.display = 'inline-flex';
-  const active = !!ocWakeLock;
-  btn.classList.toggle('active', active);
-  btn.textContent = active ? '画面消灯防止: ON' : '画面消灯防止: OFF';
-}
-
-async function requestOcWakeLock() {
-  if (!('wakeLock' in navigator)) return;
-  try {
-    ocWakeLock = await navigator.wakeLock.request('screen');
-    ocWakeLock.addEventListener('release', () => {
-      ocWakeLock = null;
-      updateOcWakeUI();
-    });
-    updateOcWakeUI();
-  } catch (e) {
-    ocWakeLock = null;
-    ocWakeDesired = false;
-    updateOcWakeUI();
-    showToast('画面消灯防止を有効化できませんでした（省電力設定等を確認）');
-  }
-}
-
-async function releaseOcWakeLock() {
-  if (ocWakeLock) {
-    try { await ocWakeLock.release(); } catch (e) {}
-    ocWakeLock = null;
-  }
-  updateOcWakeUI();
-}
-
-async function toggleOcWakeLock() {
-  if (ocWakeLock) {
-    ocWakeDesired = false;
-    await releaseOcWakeLock();
-    showToast('画面消灯防止をOFFにしました');
-  } else {
-    ocWakeDesired = true;
-    await requestOcWakeLock();
-    if (ocWakeLock) showToast('カウンター表示中の画面消灯を防止します');
-  }
-}
-
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && ocWakeDesired && document.getElementById('oneHandModal').classList.contains('open')) {
-    requestOcWakeLock();
-  }
-});
-
-function openOneHandCounter() {
-  ocMinusMode = false;
-  ocTapHistory = [];
-  updateOcMinusUI();
-  updateOcRegLinkUI();
-  updateOcWakeUI();
-  renderOneHandCounterBody();
-  document.getElementById('oneHandModal').classList.add('open');
-}
-
-function closeOneHandCounter() {
-  ocWakeDesired = false;
-  releaseOcWakeLock();
-  document.getElementById('oneHandModal').classList.remove('open');
-}
-
-function toggleOcMinusMode() {
-  ocMinusMode = !ocMinusMode;
-  updateOcMinusUI();
-  renderOneHandCounterBody();
-}
-
-function toggleOcRegLinkMode() {
-  ocRegLinkMode = !ocRegLinkMode;
-  updateOcRegLinkUI();
-}
-
-function updateOcRegLinkUI() {
-  const btn = document.getElementById('ocRegLinkToggle');
-  if (!btn) return;
-  const m = getMachine(currentMachineKey);
-  if (m.mode === 'juggler') {
-    btn.style.display = 'inline-flex';
-    btn.classList.toggle('active', ocRegLinkMode);
-    btn.textContent = ocRegLinkMode ? '内訳REG連動: ON' : '内訳REG連動: OFF';
-  } else {
-    btn.style.display = 'none';
-  }
-}
-
-function updateOcMinusUI() {
-  const btn = document.getElementById('ocMinusToggle');
-  btn.classList.toggle('active', ocMinusMode);
-  btn.textContent = ocMinusMode ? '修正(-1): ON' : '修正(-1): OFF';
-}
-
-function updateOcUndoUI() {
-  const btn = document.getElementById('ocUndoBtn');
-  if (!btn) return;
-  if (ocTapHistory.length === 0) {
-    btn.disabled = true;
-    btn.textContent = '1手戻す';
-  } else {
-    const last = ocTapHistory[ocTapHistory.length - 1];
-    btn.disabled = false;
-    btn.textContent = `1手戻す(${last.label})`;
-  }
-}
-
-function undoOcTap() {
-  if (ocTapHistory.length === 0) return;
-  const last = ocTapHistory.pop();
-  inputs[last.id] = last.prevVal;
-  const el = document.getElementById('in_' + last.id);
-  if (el) el.value = last.prevVal;
-  if (last.linkedReg) {
-    inputs.reg = last.prevReg;
-    const regEl = document.getElementById('in_reg');
-    if (regEl) regEl.value = last.prevReg;
-  }
-  markActiveSlotTouched();
-  recalc(false);
-  updateOcUndoUI();
-  showToast(`「${last.label}」の${last.delta > 0 ? '+1' : '-1'}を取り消しました`);
-}
-
-function onOcTotalGamesInput(val) {
-  inputs.games = val;
-  markActiveSlotTouched();
-  const mainEl = document.getElementById('in_games');
-  if (mainEl) mainEl.value = val;
-  recalc(false);
-}
-
-function addOcTotalGames(delta) {
-  const cur = Number(inputs.games) || 0;
-  const next = Math.max(0, Math.min(15000, cur + delta));
-  inputs.games = String(next);
-  markActiveSlotTouched();
-  const mainEl = document.getElementById('in_games');
-  if (mainEl) mainEl.value = next;
-  const ocEl = document.getElementById('ocTotalGamesInput');
-  if (ocEl) ocEl.value = next;
-  recalc(false);
-}
-
-function onOcMyGamesInput(val) {
-  inputs.myGames = val;
-  markActiveSlotTouched();
-  const mainEl = document.getElementById('in_myGames');
-  if (mainEl) mainEl.value = val;
-  recalc(false);
-}
-
-function addOcMyGames(delta) {
-  const cur = Number(inputs.myGames) || 0;
-  const next = Math.max(0, Math.min(15000, cur + delta));
-  inputs.myGames = String(next);
-  markActiveSlotTouched();
-  const mainEl = document.getElementById('in_myGames');
-  if (mainEl) mainEl.value = next;
-  const ocEl = document.getElementById('ocMyGamesInput');
-  if (ocEl) ocEl.value = next;
-  recalc(false);
-}
-
-function tapOcPad(id) {
-  const delta = ocMinusMode ? -1 : 1;
-  const prevRaw = inputs[id] !== undefined ? String(inputs[id]) : '';
-  const prevVal = Number(inputs[id]) || 0;
-  if (delta < 0 && prevVal <= 0) return;
-
-  const m = getMachine(currentMachineKey);
-  const shouldLinkReg = (m.mode === 'juggler' && ocRegLinkMode && (id === 'soloReg' || id === 'cherReg'));
-
-  const padCap = (id === 'big' || id === 'reg' || id === 'soloReg' || id === 'cherReg') ? 200 : 15000;
-  const nextVal = Math.max(0, Math.min(padCap, prevVal + delta));
-  const prevRegRaw = inputs.reg !== undefined ? String(inputs.reg) : '';
-  const prevReg = Number(inputs.reg) || 0;
-  const nextReg = shouldLinkReg ? Math.max(0, Math.min(200, prevReg + delta)) : prevReg;
-  if (nextVal === prevVal && (!shouldLinkReg || nextReg === prevReg)) return;
-
-  const lblMap = { big: '総BIG', reg: '総REG' };
-  const detF = (m.details || []).find(f => f.id === id);
-  const padLbl = lblMap[id] || (detF ? detF.label.replace(/\(推定値\)|回数/g, '').trim() : id);
-  ocTapHistory.push({
-    id,
-    prevVal: prevRaw,
-    linkedReg: shouldLinkReg && nextReg !== prevReg,
-    prevReg: prevRegRaw,
-    label: padLbl,
-    delta
-  });
-  if (ocTapHistory.length > 20) ocTapHistory.shift();
-
-  inputs[id] = String(nextVal);
-  const el = document.getElementById('in_' + id);
-  if (el) el.value = nextVal;
-
-  if (shouldLinkReg) {
-    inputs.reg = String(nextReg);
-    const regEl = document.getElementById('in_reg');
-    if (regEl) regEl.value = nextReg;
-  }
-
-  markActiveSlotTouched();
-  recalc(false);
-  if (navigator.vibrate) {
-    try { navigator.vibrate(15); } catch (e) {}
-  }
-}
-
-function renderOneHandCounterBody() {
-  const m = getMachine(currentMachineKey);
-  const s = window._lastSummary;
-  const slotLbl = (getActiveSlot().label || '').trim();
-  const tgtEl = document.getElementById('ocTargetInfo');
-  if (tgtEl) tgtEl.textContent = `対象: ${m.name}${slotLbl ? ` (${slotLbl})` : ''}`;
-  updateOcRegLinkUI();
-  updateOcWakeUI();
-  updateOcUndoUI();
-
-  if (s) {
-    document.getElementById('ocHigh4').textContent = (s.p4plus * 100).toFixed(1) + '%';
-    document.getElementById('ocHigh56').textContent = (s.p56 * 100).toFixed(1) + '%';
-    const pEl = document.getElementById('ocPayout');
-    pEl.textContent = s.expPayout.toFixed(1) + '%';
-    pEl.className = 's-val ' + (s.expPayout >= 100 ? 'pos' : 'neg');
-  } else {
-    document.getElementById('ocHigh4').textContent = '-';
-    document.getElementById('ocHigh56').textContent = '-';
-    const pEl = document.getElementById('ocPayout');
-    pEl.textContent = 'エラー';
-    pEl.className = 's-val neg';
-  }
-
-  const ocTotIn = document.getElementById('ocTotalGamesInput');
-  if (ocTotIn && document.activeElement !== ocTotIn) {
-    ocTotIn.value = inputs.games ?? '';
-  }
-
-  const hasMyGames = (m.details || []).some(f => f.isTrial);
-  const gRow = document.getElementById('ocGamesRow');
-  const syncRow = document.getElementById('ocSyncRow');
-  if (hasMyGames) {
-    gRow.style.display = 'flex';
-    syncRow.style.display = 'flex';
-    const ocIn = document.getElementById('ocMyGamesInput');
-    if (document.activeElement !== ocIn) ocIn.value = inputs.myGames ?? '';
-    const ocStartIn = document.getElementById('ocStartGamesInput');
-    if (ocStartIn && document.activeElement !== ocStartIn) ocStartIn.value = getActiveSlot().startGames ?? '';
-    updateStartGamesHelper();
-  } else {
-    gRow.style.display = 'none';
-    syncRow.style.display = 'none';
-  }
-
-  const totG = getNum('games') || 0;
-  const mg = getNum('myGames') || 0;
-  const padItems = [];
-
-  if (m.mode === 'juggler' || m.mode === 'custom_a') {
-    const bigCnt = getNum('big') || 0;
-    const regCnt = getNum('reg') || 0;
-    padItems.push({
-      id: 'big',
-      label: '総BIG',
-      cnt: bigCnt,
-      probTxt: (totG > 0 && bigCnt > 0) ? `1/${(totG / bigCnt).toFixed(1)}` : '-',
-      isBonus: true
-    });
-    padItems.push({
-      id: 'reg',
-      label: '総REG',
-      cnt: regCnt,
-      probTxt: (totG > 0 && regCnt > 0) ? `1/${(totG / regCnt).toFixed(1)}` : '-',
-      isBonus: true
-    });
-  }
-
-  (m.details || []).filter(f => !f.isTrial).forEach(f => {
-    const cnt = getNum(f.id) || 0;
-    let probTxt = '-';
-    if (f.rateTrialId) {
-      const tr = getNum(f.rateTrialId) || 0;
-      if (tr > 0) probTxt = `${((cnt / tr) * 100).toFixed(1)}%`;
-    } else if (!f.isRateTrial && mg > 0 && cnt > 0) {
-      probTxt = `1/${(mg / cnt).toFixed(1)}`;
-    } else if (f.isRateTrial) {
-      probTxt = '試行回数';
-    }
-    const shortLbl = f.label.replace(/\(推定値\)|回数/g, '').trim();
-    padItems.push({ id: f.id, label: shortLbl, cnt, probTxt, isBonus: false });
-  });
-
-  document.getElementById('ocPadGrid').innerHTML = padItems.map(p => {
-    const extraCls = ocMinusMode ? 'minus-mode' : (p.isBonus ? 'bonus-pad' : '');
-    return `
-      <button type="button" class="oc-pad ${extraCls}" onclick="tapOcPad('${p.id}')">
-        <span class="oc-pad-lbl">${escapeHtml(p.label)}</span>
-        <span class="oc-pad-cnt">${p.cnt}</span>
-        <span class="oc-pad-prob">${p.probTxt}</span>
-      </button>
-    `;
-  }).join('');
 }
 
 function getOcrEstFields(m) {
@@ -6674,7 +5617,7 @@ function renderStatusShareCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v2.29.2 ｜ ベイズ推定による設定期待度', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v3.1.0 ｜ ベイズ推定による設定期待度', 38, H - 28);
 }
 
 function openShareStatusModal() {
@@ -6757,6 +5700,57 @@ function copyResult() {
   } else {
     fallbackCopy(text);
   }
+}
+
+function sendToSupport() {
+  const m = getMachine(currentMachineKey);
+  const sl = getActiveSlot();
+  if (sl && sl.fromSupport) {
+    window.location.href = 'support.html';
+    return;
+  }
+  if (!checkBeforeSend(m)) return;
+  const params = new URLSearchParams();
+  params.set('from', 'estimator');
+  params.set('machine', m.name);
+  if (sl && sl.store) params.set('store', sl.store);
+  const strictUnit = extractStrictUnitNumber(sl ? sl.label : '');
+  if (strictUnit !== null) params.set('unit', String(strictUnit));
+  else if (sl && sl.label) params.set('label', sl.label);
+  params.set('preset', currentPreset || 'strict');
+
+  const g = getNum('games');
+  if (m.mode === 'juggler' || m.mode === 'custom_a') {
+    const b = getNum('big');
+    const r = getNum('reg');
+    if (g !== null && g > 0) {
+      params.set('startGames', String(Math.round(g)));
+      if (b !== null && b >= 0) params.set('startBig', String(Math.round(b)));
+      if (r !== null && r >= 0) params.set('startReg', String(Math.round(r)));
+    }
+  } else {
+    if (g !== null && g > 0) params.set('startGames', String(Math.round(g)));
+    ['atHit', 'czHit', 'bonus', 'stHit'].forEach(id => {
+      const v = getNum(id);
+      if (v !== null && v >= 0) params.set('start_' + id, String(Math.round(v)));
+    });
+    const curG = document.getElementById('atCurGames')?.value;
+    const ceilG = document.getElementById('atCeiling')?.value;
+    const hold = document.getElementById('atCoinHold')?.value;
+    const ty = document.getElementById('atTyOverride')?.value;
+    if (curG !== undefined && curG !== '' && Number(curG) >= 0) params.set('curGames', String(Math.round(Number(curG))));
+    if (ceilG !== undefined && ceilG !== '' && Number(ceilG) >= 50) params.set('ceiling', String(Math.round(Number(ceilG))));
+    if (hold !== undefined && hold !== '' && Number(hold) >= 15) params.set('coinHold', String(Number(hold)));
+    if (ty !== undefined && ty !== '' && Number(ty) >= 50) params.set('tyOverride', String(Math.round(Number(ty))));
+    const cSel = document.getElementById('confirmSelect');
+    if (cSel && cSel.value && cSel.value !== '0') params.set('confirm', cSel.value);
+    const hc = getHintCounts();
+    const hTot = HINT_ITEMS.reduce((sum, it) => sum + (Number(hc[it.id]) || 0), 0);
+    if (hTot > 0) {
+      params.set('hints', HINT_ITEMS.map(it => Math.max(0, Number(hc[it.id]) || 0)).join(','));
+    }
+  }
+  window.location.href = 'support.html?' + params.toString();
 }
 
 function sendToLog() {
@@ -7351,7 +6345,6 @@ document.addEventListener('keydown', (e) => {
     ['machinePickerModal', closeMachinePicker],
     ['glossaryModal', closeGlossary],
     ['machineSwitchModal', closeMachineSwitchModal],
-    ['oneHandModal', closeOneHandCounter],
     ['customModal', closeCustomModal],
     ['shareStatusModal', closeShareStatusModal]
   ];
@@ -7377,7 +6370,6 @@ function showCrossTabSyncBanner() {
   </div>`;
 }
 function reloadFromCrossTabSync() {
-  ocTapHistory = [];
   loadFavMachines();
   loadCustomMachines();
   loadDraft();

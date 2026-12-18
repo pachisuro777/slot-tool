@@ -1,4 +1,4 @@
-/* app-common.css v2.28.3 - SLOT ANALYTICS 共通CSS基盤（テーマ変数・ヘッダー・ナビ・共通モーダル・ピッカー・OCR・トースト・タブ固定） */
+/* app-common.css v3.1.0 - SLOT ANALYTICS 共通CSS基盤（テーマ変数・ヘッダー・4タブナビ・共通モーダル・ピッカー・OCR・トースト・タブ固定） */
 @view-transition { navigation: auto; }
 :root {
   --bg: #0b111e;
@@ -29,7 +29,7 @@ body {
   padding-bottom: 44px;
 }
 
-/* ヘッダー・バッジ・3ツールナビ */
+/* ヘッダー・バッジ・4ツールナビ */
 header {
   background: #070c16; border-bottom: 1px solid var(--border);
   padding: 9px 12px; position: sticky; top: 0; z-index: 60;
@@ -66,17 +66,25 @@ h1 { margin: 0; font-size: 15px; font-weight: 700; white-space: nowrap; }
 .help-link:active { opacity: 0.75; }
 .global-nav {
   max-width: 860px; margin: 9px auto 0 auto;
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
 }
 .gnav-item {
-  padding: 11px 6px; font-size: 13px; font-weight: 800; text-align: center;
-  letter-spacing: 0.03em; border-radius: 9px; text-decoration: none;
+  padding: 10px 4px; font-size: 12px; font-weight: 800; text-align: center;
+  letter-spacing: 0.01em; border-radius: 9px; text-decoration: none;
   background: linear-gradient(180deg, #1f2b40 0%, #162032 100%);
   color: #cbd5e1;
   border: 1px solid #334563;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.28);
   display: flex; align-items: center; justify-content: center;
+  white-space: nowrap;
   transition: transform 0.1s, opacity 0.15s;
+}
+@media (max-width: 420px) {
+  .global-nav { gap: 4px; }
+  .gnav-item { padding: 9px 2px; font-size: 11px; letter-spacing: 0; }
+}
+@media (max-width: 350px) {
+  .gnav-item { font-size: 10px; }
 }
 .gnav-item:active { transform: translateY(1px); opacity: 0.85; }
 .gnav-item.active {
@@ -220,7 +228,7 @@ body.tabs-sticky-on header { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); }
   color: #fbbf24; border-color: rgba(245, 158, 11, 0.6); background: var(--amber-bg);
 }
 
-/* 共通 OCR プレビューUI（狙い台予測・実戦判別共通） */
+/* 共通 OCR プレビューUI（狙い台予測・設定判別共通） */
 .ocr-preset-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; }
 .ocr-drop-active {
   outline: 2px dashed var(--accent); outline-offset: -4px;

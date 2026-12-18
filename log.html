@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>収支ログ管理・分析ツール v2.29.2</title>
+<title>収支ログ管理・分析ツール v3.1.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -41,7 +41,6 @@
   @media (max-width: 420px) {
     h1 { font-size: 13px; }
     .header-right button, .header-right .help-link { padding: 4px 6px; font-size: 11px; }
-    .gnav-item { padding: 10px 4px; font-size: 12px; }
   }
 
   .tabs {
@@ -536,7 +535,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>収支ログ分析</h1>
-      <span class="ver-badge">v2.29.2</span>
+      <span class="ver-badge">v3.1.0</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -546,7 +545,8 @@
   </div>
   <nav class="global-nav">
     <a class="gnav-item" href="index.html">狙い台予測</a>
-    <a class="gnav-item" href="estimator.html">実戦判別</a>
+    <a class="gnav-item" href="estimator.html">設定判別</a>
+    <a class="gnav-item" href="support.html">実戦支援</a>
     <a class="gnav-item active" href="log.html">収支ログ</a>
   </nav>
   <div id="headerTabsSlot"></div>
@@ -677,7 +677,7 @@
       <!-- 期待値検証＆稼働時間（詳細モード専用） -->
       <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
         <div style="font-size:12px; color:var(--accent); font-weight:700; margin-bottom:6px;">
-          期待値検証＆稼働時間（実戦判別連携・任意）<button type="button" class="q-btn" onclick="openGlossary('expected')">?</button>
+          期待値検証＆稼働時間（設定判別・実戦支援連携・任意）<button type="button" class="q-btn" onclick="openGlossary('expected')">?</button>
         </div>
         <div class="form-grid">
           <div class="field">
@@ -1278,7 +1278,7 @@
 </div>
 
 <footer>
-  <div>収支ログ管理・分析ツール v2.29.2</div>
+  <div>収支ログ管理・分析ツール v3.1.0</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1445,7 +1445,11 @@
         </label>
         <label class="chk-row" id="brRowCustom">
           <input type="checkbox" id="brChkCustom">
-          <span id="brLblCustom">実戦判別 カスタム機種</span>
+          <span id="brLblCustom">設定判別 カスタム機種</span>
+        </label>
+        <label class="chk-row" id="brRowSupport">
+          <input type="checkbox" id="brChkSupport">
+          <span id="brLblSupport">実戦支援 (v3)</span>
         </label>
         <label class="chk-row" id="brRowPrefs">
           <input type="checkbox" id="brChkPrefs">
@@ -1493,6 +1497,7 @@ const FAV_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_fav_machines_v
 const EST_FOLDS_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_est_folds_v1';
 const LOG_FOLDS_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_log_folds_v1';
 const STICKY_TABS_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_sticky_tabs_v1';
+const SUPPORT_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_support_v3_data';
 const FULL_BUNDLE_TYPE = 'slot_tools_full_backup_v1';
 const FULL_BUNDLE_TYPE_ALT = 'neraidai_slot_tools_full_bundle_v1';
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
@@ -5442,29 +5447,56 @@ function checkHandoffParams() {
   const p4plus = parseFloatRange(params.get('p4plus'), 0, 100);
   const myBig = parseIntRange(params.get('myBig'), 0, 200);
   const myReg = parseIntRange(params.get('myReg'), 0, 200);
+  const lendRate = parseFloatRange(params.get('lendRate'), 10, 1000);
+  const exchangeRate = parseFloatRange(params.get('exchangeRate'), 10, 1000);
+  const inMedals = parseIntRange(params.get('inMedals'), 0, 30000);
+  const outMedals = parseIntRange(params.get('outMedals'), 0, 30000);
+  const fromSrc = params.get('from');
   const isTotalGames = params.get('isTotalGames');
+  const tagParam = (params.get('tag') || '').trim();
 
   if (!store && !machine && !expPayout) return;
 
   if (store) document.getElementById('inStore').value = store;
   if (machine) document.getElementById('inMachine').value = machine;
   if (unit !== null) document.getElementById('inUnit').value = unit;
+  if (lendRate !== null) document.getElementById('inLendRate').value = lendRate;
+  if (exchangeRate !== null) document.getElementById('inExchangeRate').value = exchangeRate;
+  if (inMedals !== null) document.getElementById('inMedalsIn').value = inMedals;
+  if (outMedals !== null) document.getElementById('inMedalsOut').value = outMedals;
   if (myGames !== null) document.getElementById('inMyGames').value = myGames;
   if (expPayout !== null) document.getElementById('inExpPayout').value = expPayout;
   if (p4plus !== null) document.getElementById('inP4Plus').value = p4plus;
   if (myBig !== null) document.getElementById('inMyBig').value = myBig;
   if (myReg !== null) document.getElementById('inMyReg').value = myReg;
+  const appliedTags = [];
+  if (tagParam) {
+    const allowedTags = new Set([...REASON_TAGS, ...getCustomTags()]);
+    tagParam.split(',').map(x => x.trim()).filter(Boolean).forEach(t => {
+      if (allowedTags.has(t)) {
+        selectedTags.add(t);
+        appliedTags.push(t);
+      }
+    });
+    if (appliedTags.length > 0) renderTagChips();
+  }
   updateLivePreview();
 
+  const srcTitle = fromSrc === 'support' ? '実戦支援' : '設定判別';
   const storeTxt = store ? `【${escapeHtml(store)}】` : '';
   const unitTxt = (unit !== null && unit !== '' && !isNaN(Number(unit))) ? ` #${Math.abs(Math.round(Number(unit)))}` : '';
-  const brTxt = (myBig !== null && myBig !== '') || (myReg !== null && myReg !== '') ? ' / 朝一自力B・R反映済' : '';
+  const brTxt = (myBig !== null && myBig !== '') || (myReg !== null && myReg !== '') ? (fromSrc === 'support' ? ' / 自力B・R反映済' : ' / 朝一自力B・R反映済') : '';
+  const medalTxt = (inMedals !== null || outMedals !== null) ? ` / 投資${inMedals || 0}・回収${outMedals || 0}枚` : '';
+  const tagTxt = appliedTags.length > 0 ? ` / タグ: ${escapeHtml(appliedTags.join('・'))}` : '';
   const warnMsg = isTotalGames === '1'
     ? '（※自力回転数が未入力だったため総回転数を仮セットしています。前任者分がある場合は自分の稼働ゲーム数に修正してください）'
     : '';
+  const expTxt = expPayout
+    ? ` / 期待機械割 ${escapeHtml(expPayout)}%`
+    : (appliedTags.includes('ゾーン・天井狙い') ? ' / 期待機械割 空欄（天井・ゾーン狙い）' : '');
   document.getElementById('handoffBanner').innerHTML = `
     <div class="alert good alert-dismissible">
-      <div class="alert-body"><strong>実戦判別から数値を引き継ぎました:</strong> ${storeTxt}${escapeHtml(machine || '')}${unitTxt} / 期待機械割 ${escapeHtml(expPayout || '-')}%${brTxt} ${warnMsg}</div>
+      <div class="alert-body"><strong>${srcTitle}から数値を引き継ぎました:</strong> ${storeTxt}${escapeHtml(machine || '')}${unitTxt}${expTxt}${brTxt}${medalTxt}${tagTxt} ${warnMsg}</div>
       <button type="button" class="alert-close" title="閉じる" onclick="clearHandoffBanner()">×</button>
     </div>
   `;
@@ -5480,8 +5512,10 @@ function openDataModal() {
   const bankCnt = Object.keys(logState.medalBank || {}).length;
   const predData = readLocalJsonSafe(SHARED_STORAGE_KEY);
   const customData = readLocalJsonSafe(CUSTOM_MACHINES_KEY);
+  const supData = readLocalJsonSafe(SUPPORT_STORAGE_KEY);
   const predCnt = predData && Array.isArray(predData.records) ? predData.records.length : 0;
   const custCnt = customData && typeof customData === 'object' ? Object.keys(customData).length : 0;
+  const supCnt = supData && Array.isArray(supData.sessions) ? supData.sessions.length : 0;
 
   const usage = calcTotalAppStorageUsage();
   const totKb = (usage.totalBytes / 1024).toFixed(1);
@@ -5489,7 +5523,7 @@ function openDataModal() {
   const capWarn = usage.pct >= 70 ? ' <strong style="color:#f87171;">※容量逼迫注意</strong>' : '';
   document.getElementById('storageInfoBox').innerHTML =
     `収支ログ: <strong>${logState.logs.length}件</strong> ／ 貯メダル台帳: <strong>${bankCnt}店舗</strong>（${kb} KB）<br>` +
-    `他ツール保持中: 狙い台予測 <strong>${predCnt}件</strong> ／ カスタム機種 <strong>${custCnt}件</strong><br>` +
+    `他ツール保持中: 狙い台予測 <strong>${predCnt}件</strong> ／ 実戦支援 <strong>${supCnt}タブ</strong> ／ カスタム機種 <strong>${custCnt}件</strong><br>` +
     `端末合計使用量: <strong>${totKb} KB</strong> / 目安 5,120 KB (<strong>${usage.pct.toFixed(1)}%</strong>)${capWarn}` +
     `<div class="quota-mini-track"><div class="quota-mini-fill" style="width:${Math.max(1, usage.pct).toFixed(1)}%;background:${barCol};"></div></div>`;
   const fBtn = document.getElementById('exportFilteredCsvBtn');
@@ -5733,6 +5767,7 @@ function exportFullBundle() {
     try { localStorage.setItem(SHARED_STORAGE_KEY, JSON.stringify(predData)); } catch (e) {}
   }
   const customData = readLocalJsonSafe(CUSTOM_MACHINES_KEY);
+  const supportData = readLocalJsonSafe(SUPPORT_STORAGE_KEY);
   const favData = readLocalJsonSafe(FAV_MACHINES_KEY);
   const foldsData = readLocalJsonSafe(EST_FOLDS_KEY);
   const logFoldsData = readLocalJsonSafe(LOG_FOLDS_KEY);
@@ -5746,13 +5781,14 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '2.29.2',
+    version: '3.1.0',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
       predictor: (predData && Array.isArray(predData.stores) && Array.isArray(predData.machines) && Array.isArray(predData.records)) ? predData : null,
       personalLog: logState,
       customMachines: (customData && typeof customData === 'object' && !Array.isArray(customData)) ? customData : null,
+      supportV3: (supportData && typeof supportData === 'object' && Array.isArray(supportData.sessions)) ? supportData : null,
       preferences: prefsObj
     }
   };
@@ -5782,6 +5818,7 @@ function handleFullBundleFile(e) {
       const hasPred = !!(d.predictor && Array.isArray(d.predictor.stores) && Array.isArray(d.predictor.machines) && Array.isArray(d.predictor.records));
       const hasLog = !!(d.personalLog && Array.isArray(d.personalLog.logs));
       const hasCust = !!(d.customMachines && typeof d.customMachines === 'object' && !Array.isArray(d.customMachines));
+      const hasSupport = !!(d.supportV3 && typeof d.supportV3 === 'object' && Array.isArray(d.supportV3.sessions));
       const hasPrefs = !!(d.preferences && typeof d.preferences === 'object' && (Array.isArray(d.preferences.favMachines) || (d.preferences.estFolds && typeof d.preferences.estFolds === 'object') || (d.preferences.logFolds && typeof d.preferences.logFolds === 'object') || typeof d.preferences.stickyTabs === 'boolean'));
       const favCnt = (hasPrefs && Array.isArray(d.preferences.favMachines)) ? d.preferences.favMachines.length : 0;
 
@@ -5804,12 +5841,13 @@ function handleFullBundleFile(e) {
         : '収支ログ＆貯メダル台帳（ファイルに未含有）';
       const custCnt = hasCust ? Object.keys(d.customMachines).length : 0;
       const custTxt = hasCust
-        ? `実戦判別 カスタム機種（${custCnt}機種）`
-        : '実戦判別 カスタム機種（ファイルに未含有）';
+        ? `設定判別 カスタム機種（${custCnt}機種）`
+        : '設定判別 カスタム機種（ファイルに未含有）';
 
       setRow('brRowPred', 'brChkPred', 'brLblPred', hasPred, predTxt);
       setRow('brRowLog', 'brChkLog', 'brLblLog', hasLog, logTxt);
       setRow('brRowCustom', 'brChkCustom', 'brLblCustom', hasCust, custTxt);
+      setRow('brRowSupport', 'brChkSupport', 'brLblSupport', hasSupport, hasSupport ? `実戦支援 (v3)（${d.supportV3.sessions.length}タブ）` : '実戦支援 (v3)（未含有・旧版バックアップ）');
       setRow('brRowPrefs', 'brChkPrefs', 'brLblPrefs', hasPrefs, hasPrefs ? `共通設定（★お気に入り${favCnt}件・パネル記憶）` : '共通設定（未含有・旧版バックアップ）');
 
       const expStr = parsed.exportedAt ? parsed.exportedAt.slice(0, 10) : '日付不明';
@@ -5838,12 +5876,14 @@ function executeFullBundleRestore() {
   const doPred = document.getElementById('brChkPred').checked && !document.getElementById('brChkPred').disabled;
   const doLog = document.getElementById('brChkLog').checked && !document.getElementById('brChkLog').disabled;
   const doCust = document.getElementById('brChkCustom').checked && !document.getElementById('brChkCustom').disabled;
+  const doSupport = document.getElementById('brChkSupport').checked && !document.getElementById('brChkSupport').disabled;
   const doPrefs = document.getElementById('brChkPrefs').checked && !document.getElementById('brChkPrefs').disabled;
 
   const targets = [];
   if (doPred) targets.push('狙い台予測');
   if (doLog) targets.push('収支ログ＆貯メダル台帳');
-  if (doCust) targets.push('実戦判別 カスタム機種');
+  if (doCust) targets.push('設定判別 カスタム機種');
+  if (doSupport) targets.push('実戦支援 (v3)');
   if (doPrefs) targets.push('共通設定（★お気に入り・パネル記憶）');
 
   if (targets.length === 0) {
@@ -5978,6 +6018,9 @@ function executeFullBundleRestore() {
         }
       });
       localStorage.setItem(CUSTOM_MACHINES_KEY, JSON.stringify(cleanCust));
+    }
+    if (doSupport && d.supportV3 && Array.isArray(d.supportV3.sessions)) {
+      localStorage.setItem(SUPPORT_STORAGE_KEY, JSON.stringify(d.supportV3));
     }
     if (doPrefs && d.preferences) {
       if (Array.isArray(d.preferences.favMachines)) {
