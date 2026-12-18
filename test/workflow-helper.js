@@ -1,8 +1,8 @@
-/* workflow-helper.js v3.0.0 - デイリーデータ収集チェックリスト＆朝一候補リスト（店舗別独立） */
+/* workflow-helper.js v3.1.0 - デイリーデータ収集チェックリスト＆朝一候補リスト（店舗別独立） */
 (function (global) {
   'use strict';
 
-  const VERSION = '3.0.0';
+  const VERSION = '3.1.0';
   const MAX_BOARD_ITEMS = 20;
   let cfg = null;
   let styleInjected = false;

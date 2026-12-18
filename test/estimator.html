@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>設定判別ツール v3.0.0</title>
+<title>設定判別ツール v3.1.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -761,7 +761,7 @@ body.simple-mode .adv-only { display: none !important; }
   <div class="header-top">
     <div class="title-wrap">
       <h1>実戦設定分析</h1>
-      <span class="ver-badge">v3.0.0</span>
+      <span class="ver-badge">v3.1.0</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -1159,7 +1159,7 @@ body.simple-mode .adv-only { display: none !important; }
 </div>
 
 <footer>
-  <div>設定判別ツール v3.0.0</div>
+  <div>設定判別ツール v3.1.0</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -2744,8 +2744,12 @@ function checkIncomingHandoff() {
         sl.store = (params.get('store') || '').trim().slice(0, 40);
         sl.label = (params.get('label') || '').trim().slice(0, 30);
         sl.inputs = {};
-        const numKeys = ['games', 'big', 'reg', 'diff', 'myGames', 'grape', 'soloReg', 'cherReg', 'koyaku1'];
-        numKeys.forEach(k => {
+        const validFieldIds = new Set([
+          'games', 'big', 'reg', 'diff', 'atHit', 'czHit', 'bonus', 'stHit', 'myGames', 'grape', 'soloReg', 'cherReg', 'koyaku1',
+          ...(m.primary || []).map(f => f.id),
+          ...(m.details || []).map(f => f.id)
+        ]);
+        validFieldIds.forEach(k => {
           const v = params.get(k);
           if (v !== null && v !== '') {
             const num = Number(v);
@@ -2760,6 +2764,28 @@ function checkIncomingHandoff() {
         if (sgRaw !== null && sgRaw !== '') {
           const sgN = Number(sgRaw);
           if (isFinite(sgN) && sgN >= 0 && sgN <= 15000) sl.startGames = String(Math.round(sgN));
+        }
+        const cfRaw = params.get('confirm');
+        if (cfRaw !== null && cfRaw !== '' && m.confirms && Number.isInteger(Number(cfRaw)) && Number(cfRaw) >= 0 && Number(cfRaw) < m.confirms.length) {
+          sl.confirm = String(Number(cfRaw));
+        }
+        const hintsRaw = params.get('hints');
+        if (hintsRaw) {
+          const parts = hintsRaw.split(',').map(x => Math.max(0, Math.min(999, Math.round(Number(x) || 0))));
+          if (parts.length === HINT_ITEMS.length) {
+            sl.hints = { def: parts[0], odd: parts[1], even: parts[2], highW: parts[3], highS: parts[4] };
+          }
+        }
+        const atCur = params.get('atCurGames');
+        const atCeil = params.get('atCeiling');
+        const atHold = params.get('atCoinHold');
+        const atTy = params.get('atTyOverride');
+        if (atCur !== null || atCeil !== null || atHold !== null || atTy !== null) {
+          sl.atSim = sl.atSim || {};
+          if (atCur !== null && atCur !== '' && isFinite(Number(atCur))) sl.atSim.curGames = String(Math.max(0, Math.min(5000, Math.round(Number(atCur)))));
+          if (atCeil !== null && atCeil !== '' && isFinite(Number(atCeil))) sl.atSim.ceiling = Math.max(50, Math.min(5000, Math.round(Number(atCeil))));
+          if (atHold !== null && atHold !== '' && isFinite(Number(atHold))) sl.atSim.coinHold = Math.max(15, Math.min(80, Number(atHold)));
+          if (atTy !== null && atTy !== '' && isFinite(Number(atTy))) sl.atSim.tyOverride = String(Math.max(50, Math.min(10000, Math.round(Number(atTy)))));
         }
         sl.updatedDate = todayStr();
         forceDetailModeForHandoffIfNeeded(true);
@@ -4726,8 +4752,7 @@ function renderATypeTools(m, priorArr, allowedSettings, probs, expPayout, border
 }
 
 function getAtPrimaryDenoms(m) {
-  const f = m.primary.find(x => x.denom && x.denom.length === m.settings.length);
-  return f ? f.denom : m.settings.map(() => 330);
+  return window.SlotBayesCore.getAtPrimaryDenoms(m);
 }
 
 function renderAtCeilingSim(m, probs, expPayout) {
@@ -4739,110 +4764,61 @@ function renderAtCeilingSim(m, probs, expPayout) {
   }
   if (foldSimAt) foldSimAt.style.display = 'block';
 
-  const curG = Math.max(0, Math.min(5000, Math.round(Number(document.getElementById('atCurGames').value) || 0)));
-  const ceilG = Math.max(50, Math.min(5000, Math.round(Number(document.getElementById('atCeiling').value) || 1000)));
-  const coinHold = Math.max(15, Math.min(80, Number(document.getElementById('atCoinHold').value) || 33.0));
-  const tyRaw = document.getElementById('atTyOverride').value;
-  const tyNum = Number(tyRaw);
-  const tyManual = (tyRaw !== '' && isFinite(tyNum) && tyNum > 0) ? Math.max(50, Math.min(10000, tyNum)) : null;
-
-  const remToCeil = Math.max(0, ceilG - curG);
-  const medalsPerG = 50 / coinHold;
-  const denoms = getAtPrimaryDenoms(m);
-
   const { lend, exch } = getEffectiveGapParams();
-
-  let ceilProb = 0;
-  let expGames = 0;
-  let autoTy = 0;
-
-  m.settings.forEach((s, i) => {
-    const w = probs[i];
-    if (w <= 0) return;
-    const p = 1 / denoms[i];
-    const cp = remToCeil === 0 ? 1 : Math.pow(1 - p, remToCeil);
-    const eg = remToCeil === 0 ? 0 : (1 - cp) / p;
-    const eg0 = (1 - Math.pow(1 - p, ceilG)) / p;
-    ceilProb += w * cp;
-    expGames += w * eg;
-    const cycTy = eg0 * (medalsPerG + 3 * (m.payout[i] - 100) / 100);
-    autoTy += w * Math.max(50, cycTy);
+  const ev = window.SlotBayesCore.computeAtCeilingEval(m, probs, {
+    curGames: document.getElementById('atCurGames').value,
+    ceiling: document.getElementById('atCeiling').value,
+    coinHold: document.getElementById('atCoinHold').value,
+    tyOverride: document.getElementById('atTyOverride').value,
+    lend,
+    exch
   });
 
-  const usedTy = tyManual !== null ? tyManual : autoTy;
-  const avgInvMedals = Math.round(expGames * medalsPerG);
-  const maxInvMedals = Math.round(remToCeil * medalsPerG);
-  const avgInvYen = Math.round((avgInvMedals / lend) * 1000);
-  const maxInvYen = Math.round((maxInvMedals / lend) * 1000);
-  const expDiffNext = Math.round(usedTy - avgInvMedals);
-
   const tyInput = document.getElementById('atTyOverride');
-  if (tyInput) tyInput.placeholder = `自動約${Math.round(autoTy)}枚`;
+  if (tyInput) tyInput.placeholder = `自動約${Math.round(ev.autoTy)}枚`;
 
   document.getElementById('atCeilingGrid').innerHTML = `
     <div class="gap-cell">
       <div class="gap-lbl">天井到達率</div>
-      <div class="gap-val ${ceilProb >= 0.3 ? 'num-warn' : ''}">${(ceilProb * 100).toFixed(1)}%</div>
-      <div class="gap-sub">残り${remToCeil.toLocaleString()}G</div>
+      <div class="gap-val ${ev.ceilProb >= 0.3 ? 'num-warn' : ''}">${(ev.ceilProb * 100).toFixed(1)}%</div>
+      <div class="gap-sub">残り${ev.remToCeil.toLocaleString()}G</div>
     </div>
     <div class="gap-cell">
       <div class="gap-lbl">平均必要投資</div>
-      <div class="gap-val">${avgInvMedals.toLocaleString()}枚</div>
-      <div class="gap-sub">約${avgInvYen.toLocaleString()}円 (${Math.round(expGames)}G)</div>
+      <div class="gap-val">${ev.avgInvMedals.toLocaleString()}枚</div>
+      <div class="gap-sub">約${ev.avgInvYen.toLocaleString()}円 (${Math.round(ev.expGames)}G)</div>
     </div>
     <div class="gap-cell">
       <div class="gap-lbl">天井時 最大投資</div>
-      <div class="gap-val num-neg">${maxInvMedals.toLocaleString()}枚</div>
-      <div class="gap-sub">約${maxInvYen.toLocaleString()}円</div>
+      <div class="gap-val num-neg">${ev.maxInvMedals.toLocaleString()}枚</div>
+      <div class="gap-sub">約${ev.maxInvYen.toLocaleString()}円</div>
     </div>
     <div class="gap-cell">
       <div class="gap-lbl">次当たりヤメ期待</div>
-      <div class="gap-val ${expDiffNext >= 0 ? 'num-pos' : 'num-neg'}">${expDiffNext > 0 ? '+' : ''}${expDiffNext.toLocaleString()}枚</div>
-      <div class="gap-sub">TY目安 ${Math.round(usedTy)}枚</div>
+      <div class="gap-val ${ev.expDiffNext >= 0 ? 'num-pos' : 'num-neg'}">${ev.expDiffNext > 0 ? '+' : ''}${ev.expDiffNext.toLocaleString()}枚</div>
+      <div class="gap-sub">TY目安 ${Math.round(ev.usedTy)}枚</div>
     </div>
   `;
 
-  // 打ち始めボーダー（次当たりヤメ期待値がプラスになる最小開始G数）を逆算
-  const expInvAtStart = (startG) => {
-    const rem = Math.max(0, ceilG - startG);
-    if (rem === 0) return 0;
-    let eg = 0;
-    m.settings.forEach((s, i) => {
-      const w = probs[i];
-      if (w <= 0) return;
-      const p = 1 / denoms[i];
-      eg += w * ((1 - Math.pow(1 - p, rem)) / p);
-    });
-    return eg * medalsPerG;
-  };
-  let carryBorderG = null;
-  let cashBorderG = null;
-  const cashMaxInv = (lend > 0 && exch > 0) ? usedTy * (lend / exch) : usedTy;
-  for (let sg = 0; sg <= ceilG; sg += 10) {
-    const inv = expInvAtStart(sg);
-    if (carryBorderG === null && inv <= usedTy) carryBorderG = sg;
-    if (cashBorderG === null && inv <= cashMaxInv) cashBorderG = sg;
-    if (carryBorderG !== null && cashBorderG !== null) break;
-  }
   const fmtBorderG = (gVal) => gVal === null ? '到達困難' : (gVal === 0 ? '0G〜 (全区間＋)' : `約${gVal.toLocaleString()}G〜`);
   const borderBar = document.getElementById('atBorderBar');
   if (borderBar) {
     borderBar.style.display = 'block';
-    const curOverWarn = curG > ceilG
-      ? `<div style="color:#fca5a5;margin-bottom:4px;"><strong>注意:</strong> 現在ハマり (${curG.toLocaleString()}G) が天井 (${ceilG.toLocaleString()}G) を超えています。天井G数を確認してください。</div>`
+    const curOverWarn = ev.curOverCeiling
+      ? `<div style="color:#fca5a5;margin-bottom:4px;"><strong>注意:</strong> 現在ハマり (${ev.curG.toLocaleString()}G) が天井 (${ev.ceilG.toLocaleString()}G) を超えています。天井G数を確認してください。</div>`
       : '';
     if (lend === exch) {
-      borderBar.innerHTML = `${curOverWarn}<strong>打ち始めプラス目安 (等価):</strong> ${fmtBorderG(carryBorderG)} <span style="font-size:11px;color:var(--muted);">（現設定分布・TY目安${Math.round(usedTy)}枚）</span>`;
+      borderBar.innerHTML = `${curOverWarn}<strong>打ち始めプラス目安 (等価):</strong> ${fmtBorderG(ev.carryBorderG)} <span style="font-size:11px;color:var(--muted);">（現設定分布・TY目安${Math.round(ev.usedTy)}枚）</span>`;
     } else {
-      borderBar.innerHTML = `${curOverWarn}<strong>打ち始めプラス目安:</strong> 持ちメダル <strong>${fmtBorderG(carryBorderG)}</strong> ／ 現金(${lend}/${exch}) <strong>${fmtBorderG(cashBorderG)}</strong>`;
+      borderBar.innerHTML = `${curOverWarn}<strong>打ち始めプラス目安:</strong> 持ちメダル <strong>${fmtBorderG(ev.carryBorderG)}</strong> ／ 現金(${lend}/${exch}) <strong>${fmtBorderG(ev.cashBorderG)}</strong>`;
     }
   }
 
   document.getElementById('atCeilingNote').textContent =
     `※打ち切り幾何分布モデル（貸出${lend}枚/千円換算）。ゾーン偏り・有利区間優遇/冷遇は非考慮の目安値です。天井G数・コイン持ち・TYはタブごとに自動記憶されます。`;
   lastAtBorderSummary = lend === exch
-    ? `打ち始め ${fmtBorderG(carryBorderG)}`
-    : `打ち始め 持玉${fmtBorderG(carryBorderG)} / 現金${fmtBorderG(cashBorderG)}`;
+    ? `打ち始め ${fmtBorderG(ev.carryBorderG)}`
+    : `打ち始め 持玉${fmtBorderG(ev.carryBorderG)} / 現金${fmtBorderG(ev.cashBorderG)}`;
   updateAtSimFoldSummary();
 }
 
@@ -4851,96 +4827,38 @@ function runAtMonteCarlo() {
   const { m, probs } = lastPostCache;
   if (m.mode === 'juggler' || m.mode === 'custom_a') return;
 
-  const curG = Math.max(0, Math.min(5000, Math.round(Number(document.getElementById('atCurGames').value) || 0)));
-  const ceilG = Math.max(50, Math.min(5000, Math.round(Number(document.getElementById('atCeiling').value) || 1000)));
-  const coinHold = Math.max(15, Math.min(80, Number(document.getElementById('atCoinHold').value) || 33.0));
-  const tyRaw = document.getElementById('atTyOverride').value;
-  const tyNum = Number(tyRaw);
-  const tyManual = (tyRaw !== '' && isFinite(tyNum) && tyNum > 0) ? Math.max(50, Math.min(10000, tyNum)) : null;
-  const remG = Math.max(200, Math.min(9000, Math.round(Number(document.getElementById('atMcRemGames').value) || 2000)));
   const volKey = document.getElementById('atMcVol').value || 'standard';
   const sigma = volKey === 'mild' ? TUNING_EST.atSigmaMild : (volKey === 'wild' ? TUNING_EST.atSigmaWild : TUNING_EST.atSigmaStandard);
-  const halfSig2 = 0.5 * sigma * sigma;
-
-  const medalsPerG = 50 / coinHold;
-  const denoms = getAtPrimaryDenoms(m);
-
-  const cdf = [];
-  let acc = 0;
-  probs.forEach(w => { acc += w; cdf.push(acc); });
-  if (acc <= 0) return;
-
-  const TRIALS = 2000;
-  let sumDiff = 0, wins = 0, plus2k = 0, minus2k = 0;
-
-  for (let t = 0; t < TRIALS; t++) {
-    const r = Math.random() * acc;
-    let sIdx = cdf.findIndex(c => r <= c);
-    if (sIdx < 0) sIdx = cdf.length - 1;
-
-    const p = 1 / denoms[sIdx];
-    const log1mp = Math.log(Math.max(1e-9, 1 - p));
-    const eg0 = (1 - Math.pow(1 - p, ceilG)) / p;
-    const settingTy = tyManual !== null
-      ? tyManual
-      : Math.max(50, eg0 * (medalsPerG + 3 * (m.payout[sIdx] - 100) / 100));
-
-    let leftG = remG;
-    let diff = 0;
-    let firstCycle = true;
-
-    while (leftG > 0) {
-      const capG = firstCycle ? Math.max(1, ceilG - curG) : ceilG;
-      firstCycle = false;
-
-      let u = Math.random();
-      if (u <= 1e-12) u = 1e-12;
-      let hitG = Math.floor(Math.log(u) / log1mp) + 1;
-      if (hitG > capG) hitG = capG;
-
-      if (hitG > leftG) {
-        diff -= leftG * medalsPerG;
-        leftG = 0;
-        break;
-      }
-
-      diff -= hitG * medalsPerG;
-      leftG -= hitG;
-
-      const gain = settingTy * Math.exp(sigma * randNorm() - halfSig2);
-      diff += gain;
-    }
-
-    sumDiff += diff;
-    if (diff > 0) wins++;
-    if (diff >= 2000) plus2k++;
-    if (diff <= -2000) minus2k++;
-  }
-
-  const avgDiff = Math.round(sumDiff / TRIALS);
-  const winRate = (wins / TRIALS) * 100;
-  const p2kRate = (plus2k / TRIALS) * 100;
-  const m2kRate = (minus2k / TRIALS) * 100;
+  const mc = window.SlotBayesCore.runAtMonteCarloEval(m, probs, {
+    curGames: document.getElementById('atCurGames').value,
+    ceiling: document.getElementById('atCeiling').value,
+    coinHold: document.getElementById('atCoinHold').value,
+    tyOverride: document.getElementById('atTyOverride').value,
+    remGames: document.getElementById('atMcRemGames').value,
+    sigma,
+    trials: 2000
+  });
+  if (!mc) return;
 
   document.getElementById('atMcGrid').innerHTML = `
     <div class="gap-cell">
       <div class="gap-lbl">期待差枚</div>
-      <div class="gap-val ${avgDiff >= 0 ? 'num-pos' : 'num-neg'}">${avgDiff > 0 ? '+' : ''}${avgDiff.toLocaleString()}枚</div>
+      <div class="gap-val ${mc.avgDiff >= 0 ? 'num-pos' : 'num-neg'}">${mc.avgDiff > 0 ? '+' : ''}${mc.avgDiff.toLocaleString()}枚</div>
     </div>
     <div class="gap-cell">
       <div class="gap-lbl">プラス終了率</div>
-      <div class="gap-val ${winRate >= 50 ? 'num-pos' : 'num-warn'}">${winRate.toFixed(1)}%</div>
+      <div class="gap-val ${mc.winRate >= 50 ? 'num-pos' : 'num-warn'}">${mc.winRate.toFixed(1)}%</div>
     </div>
     <div class="gap-cell">
       <div class="gap-lbl">+2,000枚以上</div>
-      <div class="gap-val num-pos">${p2kRate.toFixed(1)}%</div>
+      <div class="gap-val num-pos">${mc.plus2kRate.toFixed(1)}%</div>
     </div>
     <div class="gap-cell">
       <div class="gap-lbl">-2,000枚以下</div>
-      <div class="gap-val num-neg">${m2kRate.toFixed(1)}%</div>
+      <div class="gap-val num-neg">${mc.minus2kRate.toFixed(1)}%</div>
     </div>
   `;
-  lastAtMcSummary = `残${remG.toLocaleString()}G 勝率 <span class="${winRate >= 50 ? 'num-pos' : 'num-warn'}">${winRate.toFixed(1)}%</span>`;
+  lastAtMcSummary = `残${mc.remG.toLocaleString()}G 勝率 <span class="${mc.winRate >= 50 ? 'num-pos' : 'num-warn'}">${mc.winRate.toFixed(1)}%</span>`;
   updateAtSimFoldSummary();
 }
 
@@ -5182,7 +5100,7 @@ function recalc(shouldRunMc, skipSave = false) {
   const isSimple = currentUiMode === 'simple';
   syncPrimaryGridLayout(m);
   const supBtn = document.getElementById('btnSendToSupport');
-  if (supBtn) supBtn.style.display = (m.mode === 'juggler' || m.mode === 'custom_a') ? 'inline-flex' : 'none';
+  if (supBtn) supBtn.style.display = 'inline-flex';
   updateHints(m);
   updateStartGamesHelper();
 
@@ -6329,7 +6247,7 @@ function renderStatusShareCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v3.0.0 ｜ ベイズ推定による設定期待度', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v3.1.0 ｜ ベイズ推定による設定期待度', 38, H - 28);
 }
 
 function openShareStatusModal() {
@@ -6416,10 +6334,6 @@ function copyResult() {
 
 function sendToSupport() {
   const m = getMachine(currentMachineKey);
-  if (!(m.mode === 'juggler' || m.mode === 'custom_a')) {
-    showToast('実戦サポート (v3.0) は現在Aタイプ対応です');
-    return;
-  }
   const sl = getActiveSlot();
   const params = new URLSearchParams();
   params.set('from', 'estimator');
@@ -6429,13 +6343,37 @@ function sendToSupport() {
   if (strictUnit !== null) params.set('unit', String(strictUnit));
   else if (sl && sl.label) params.set('label', sl.label);
   params.set('preset', currentPreset || 'strict');
+
   const g = getNum('games');
-  const b = getNum('big');
-  const r = getNum('reg');
-  if (g !== null && g > 0) {
-    params.set('startGames', String(Math.round(g)));
-    if (b !== null && b >= 0) params.set('startBig', String(Math.round(b)));
-    if (r !== null && r >= 0) params.set('startReg', String(Math.round(r)));
+  if (m.mode === 'juggler' || m.mode === 'custom_a') {
+    const b = getNum('big');
+    const r = getNum('reg');
+    if (g !== null && g > 0) {
+      params.set('startGames', String(Math.round(g)));
+      if (b !== null && b >= 0) params.set('startBig', String(Math.round(b)));
+      if (r !== null && r >= 0) params.set('startReg', String(Math.round(r)));
+    }
+  } else {
+    if (g !== null && g > 0) params.set('startGames', String(Math.round(g)));
+    ['atHit', 'czHit', 'bonus', 'stHit'].forEach(id => {
+      const v = getNum(id);
+      if (v !== null && v >= 0) params.set('start_' + id, String(Math.round(v)));
+    });
+    const curG = document.getElementById('atCurGames')?.value;
+    const ceilG = document.getElementById('atCeiling')?.value;
+    const hold = document.getElementById('atCoinHold')?.value;
+    const ty = document.getElementById('atTyOverride')?.value;
+    if (curG !== undefined && curG !== '' && Number(curG) >= 0) params.set('curGames', String(Math.round(Number(curG))));
+    if (ceilG !== undefined && ceilG !== '' && Number(ceilG) >= 50) params.set('ceiling', String(Math.round(Number(ceilG))));
+    if (hold !== undefined && hold !== '' && Number(hold) >= 15) params.set('coinHold', String(Number(hold)));
+    if (ty !== undefined && ty !== '' && Number(ty) >= 50) params.set('tyOverride', String(Math.round(Number(ty))));
+    const cSel = document.getElementById('confirmSelect');
+    if (cSel && cSel.value && cSel.value !== '0') params.set('confirm', cSel.value);
+    const hc = getHintCounts();
+    const hTot = HINT_ITEMS.reduce((sum, it) => sum + (Number(hc[it.id]) || 0), 0);
+    if (hTot > 0) {
+      params.set('hints', HINT_ITEMS.map(it => Math.max(0, Number(hc[it.id]) || 0)).join(','));
+    }
   }
   window.location.href = 'support.html?' + params.toString();
 }

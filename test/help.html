@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>使い方ガイド＆更新履歴 v3.0.0</title>
+<title>使い方ガイド＆更新履歴 v3.1.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -121,7 +121,7 @@ body { line-height: 1.6; }
   <div class="header-top">
     <div class="title-wrap">
       <h1>使い方ガイド＆履歴</h1>
-      <span class="ver-badge">v3.0.0</span>
+      <span class="ver-badge">v3.1.0</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -146,7 +146,7 @@ body { line-height: 1.6; }
   <!-- 1. 簡易マニュアル -->
   <section id="panel-manual" class="panel active">
     <div class="card">
-      <h2>4ツールの基本フロー（v3.0 実戦サポート新設）</h2>
+      <h2>4ツールの基本フロー（v3.1 Aタイプ・AT機両対応）</h2>
       <div class="flow-grid">
         <div class="flow-step">
           <div class="flow-num">STEP 1</div>
@@ -156,17 +156,17 @@ body { line-height: 1.6; }
         <div class="flow-step">
           <div class="flow-num">STEP 2</div>
           <div class="flow-title">設定判別（空き台確認）</div>
-          <div class="flow-desc">空き台チェック・複数台比較・写真判別を実施。Aタイプは「この台で打ち始める →」で現在値を打ち始めベースへ自動セットできます。</div>
+          <div class="flow-desc">空き台チェック・複数台比較・写真判別を実施。Aタイプ・AT機とも「この台で打ち始める →」で現在値を打ち始めベースへ自動セットできます。</div>
         </div>
         <div class="flow-step">
           <div class="flow-num">STEP 3</div>
           <div class="flow-title">実戦サポート（稼働中）</div>
-          <div class="flow-desc">Aタイプ向けに「熟練者タップ計測」と「初心者・当選/区切り逆算」を両立。SPRT逐次検定・自力区間分離・推移グラフで押し引きを支援（AT機はv3.1予定）。</div>
+          <div class="flow-desc">Aタイプ（タップ計測／区切り逆算・SPRT）とAT機（設定狙い／天井・ゾーン狙い・短縮天井・スルー・示唆・ヤメ時管理）の両方に対応します。</div>
         </div>
         <div class="flow-step">
           <div class="flow-num">STEP 4</div>
           <div class="flow-title">収支ログへ一括精算</div>
-          <div class="flow-desc">ヤメ時に自力G・自力BIG/REG・投資/回収枚数・レート・期待割を収支ログへ一括転送し、実戦結果を蓄積します。</div>
+          <div class="flow-desc">ヤメ時に自力G・投資/回収枚数・レート・期待割・着席理由タグ（天井狙い時）を収支ログへ一括転送し、実戦結果を蓄積します。</div>
         </div>
       </div>
     </div>
@@ -435,20 +435,27 @@ body { line-height: 1.6; }
     </details>
 
     <details id="support-v3-guide">
-      <summary>8. 実戦サポート（v3.0・Aタイプ逐次判別）の使い方</summary>
+      <summary>8. 実戦サポート（v3.1・Aタイプ逐次判別＆AT機稼働支援）の使い方</summary>
       <div class="detail-body">
-        <p><strong>実戦サポート（<code>support.html</code>）</strong>は、台に座ってからヤメるまでのリアルタイム稼働に特化した v3 新設画面です。「設定判別」の比較タブとは独立キー（<code>neraidai_support_v3_data</code>・最大3台）で保存されるため、稼働中に隣の空き台をチェックしても自台データを誤上書きしません。</p>
+        <p><strong>実戦サポート</strong>は、台に座ってからヤメるまでのリアルタイム稼働に特化した v3 画面です。「設定判別」の比較タブとは独立して保存（最大3台）されるため、稼働中に隣の空き台をチェックしても自台データを誤上書きしません。</p>
         <ul>
-          <li><strong>着席ベース設定（朝一0G／途中着席）:</strong> 「朝一0Gセット」または途中着席時の <code>打ち始めG・BIG・REG</code> を登録すると、「台全体／前任者区間／自力区間」を分離して評価できます。「設定判別」で空き台確認後に<strong>「この台で打ち始める（実戦サポートへ） →」</strong>を押すと、現在のデータカウンター値が自動で打ち始めベースへ入ります。</li>
-          <li><strong>2つの入力モード（熟練者／初心者両対応）:</strong>
+          <li><strong>着席ベース設定（朝一0G／途中着席・全機種対応）:</strong> 「朝一0Gセット」または途中着席時の打ち始め値を登録すると、「台全体／前任者区間／自力区間」を分離して評価できます。「設定判別」で空き台確認後に<strong>「この台で打ち始める（実戦サポートへ） →」</strong>を押すと、Aタイプ・AT機ともに現在値が自動で打ち始めベースへ入ります。</li>
+          <li><strong>Aタイプ選択時の機能（ジャグラー・ハナハナ・カスタムA）:</strong>
             <ul>
               <li><strong>タップ計測（熟練者向け）:</strong> ブドウ大型パッド・単独REG・チェリー重複REG・総BIG/REGの片手タップ、1手戻す、内訳REG連動、画面消灯防止に対応。実測ブドウを入力している間は常に実測値（重み1.0）を最優先します。</li>
-              <li><strong>当選・区切り記録（初心者・逆算向け）:</strong> ボーナス当選時や500G区切りに「現在総G・出来事・累計投資枚数（<code>+1k/+5k/+10k</code>加算可）・現在持ちメダル」を記録すると、途中稼働台でも<strong>自力区間だけのブドウ確率を自動逆算</strong>します。短区間のクレジット端数ノイズを防ぐため、<strong>自力500G未満は参考表示のみ（計算非反映）</strong>とし、500G〜1,500Gで重みを段階的に引き上げます。</li>
+              <li><strong>当選・区切り記録（初心者・逆算向け）:</strong> ボーナス当選時や500G区切りに「現在総G・出来事・累計投資枚数（<code>+1k/+5k/+10k</code>加算可）・現在持ちメダル」を記録すると、途中稼働台でも<strong>自力区間だけのブドウ確率を自動逆算</strong>します（短区間ノイズ防止のため自力500G未満は参考表示のみ、500G〜1,500Gで重みを段階的に上昇）。</li>
+              <li><strong>SPRT逐次検定:</strong> 途中経過を何度も確認する運用での誤捨て率上昇を抑える Wald SPRT（通常日 α=10%／特定日 α=5%・期待割ボーダー超え保留ガード付き）で「続行優位／様子見／早期撤退」を判定し、期待機械割の推移グラフを描画します。</li>
             </ul>
           </li>
-          <li><strong>SPRT逐次検定（2,000G未満の誤捨て率対策）:</strong> 稼働中に何度も途中経過を見る運用では固定p値だと高設定の誤捨て率が跳ね上がるため、Wald SPRT（逐次確率比検定：通常日 α=10%／特定日 α=5%）で「続行優位／様子見（保留）／早期撤退」の3ゾーンを判定します。さらに期待機械割が換金ボーダー以上の場合は早期撤退を抑止する安全ガードを併用しています。</li>
-          <li><strong>ヤメ時の一括精算（収支ログ連携）:</strong> 下部の「収支ログへ送る →」で、店舗・機種・台番・自力G・自力BIG/REG（途中稼働分も自動算出）・投資/回収枚数・レート・期待割をまとめて <code>log.html</code> へ引き継ぎます。</li>
-          <li><strong>AT機について:</strong> AT機向けの「現在G・天井切替（通常／リセ短縮）・スルー回数・示唆/確定・ヤメ時管理」は次期 v3.1 で実装予定です（AT機選択時は「設定判別で開く →」のショートカットを表示）。</li>
+          <li><strong>AT機選択時の機能（スマスロ・6.5号機・カスタムAT）:</strong>
+            <ul>
+              <li><strong>稼働スタイル2択（設定狙い／天井・ゾーン狙い）:</strong> 「設定狙い」はベイズ推定の推測分布から、「天井・ゾーン狙い」は<strong>最低設定固定</strong>（設定1、非搭載機は設定2）で現実的な天井到達率・最大投資・次当たりヤメ期待値を算出します。</li>
+              <li><strong>通常／短縮リセ天井切替・スルー回数・ヤメ時管理:</strong> 通常天井と短縮・リセット天井（手動入力・タブ記憶）を1タップ切替でき、現在ハマりG・スルー回数・ヤメ時ステータス（天井続行／引き戻し確認中／即ヤメ可）とヤメ時メモを常時管理できます。</li>
+              <li><strong>当選・スルー記録＆通常総G自動加算:</strong> 当選・スルー記録時に現在ハマり増分を通常総Gへ自動加算します（途中着席時のG数重複を自動除外／G数加算機種でズレた場合は通常総Gの直接修正や自動加算OFFも可）。履歴と<strong>自力差枚推移グラフ</strong>、および残Gモンテカルロ試算を確認できます。</li>
+              <li><strong>確定・示唆＆機種別詳細パッド:</strong> 確定演出フィルタ、終了画面・示唆カウンター（ベイズ計算と独立集計）、および対応機種の小役・CZ詳細カウント（1手戻す・画面消灯防止対応）を利用できます。</li>
+            </ul>
+          </li>
+          <li><strong>ヤメ時の一括精算（収支ログ連携）:</strong> 下部の「収支ログへ送る →」で、店舗・機種・台番・自力G・自力BIG/REG（Aタイプ）・投資/回収枚数・レート・期待割を一括転送します。AT機で「天井・ゾーン狙い」モード使用時は、着席理由タグ <code>ゾーン・天井狙い</code> も自動でONになります。</li>
         </ul>
       </div>
     </details>
@@ -458,6 +465,18 @@ body { line-height: 1.6; }
   <section id="panel-changelog" class="panel">
     <div class="card">
       <h2>バージョン履歴（主な変更点）</h2>
+
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag tool-est">v3.1.0 実戦サポート AT機本実装</span>
+          <span class="ver-tag">AT天井/MC共通化・店舗横断同期・全画面/PWA/ガイド v3.1.0</span>
+        </div>
+        <ul class="ver-list">
+          <li><strong>[実戦サポート v3.1.0・AT機稼働支援を本実装]</strong> AT機選択時の準備中画面を本実装へ刷新しました。<strong>稼働スタイル2択</strong>（「設定狙い：推測分布連動」／「天井・ゾーン狙い：最低設定固定・設定1非搭載機は設定2固定」）、通常／短縮・リセ天井1タップ切替、天井到達率・最大投資・次当たりヤメ期待・持ちメダル/現金別打ち始め目安、スルー回数管理、ヤメ時ステータス＆メモ、当選時ハマりG増分の通常総G自動加算（途中着席重複防止・直接修正可）、確定演出・示唆カウンター・機種別詳細パッド、自力差枚推移SVGグラフ、および残Gモンテカルロ試算に対応しています。</li>
+          <li><strong>[共通ベイズコア＆設定判別 v3.1.0・AT天井/MC計算の共通化＆双方向連携]</strong> AT機の天井期待値計算・打ち始めボーダー逆算・モンテカルロ試算を共通ベイズコアへ集約し、設定判別と実戦サポートの計算一致を保証しました。また、設定判別の「この台で打ち始める（実戦サポートへ） →」および実戦サポートからの戻り遷移をAT機（初当り・現在ハマり・天井・確定・示唆・詳細小役）へも拡張しています。</li>
+          <li><strong>[収支ログ・横断データ修正・PWA v3.1.0]</strong> 収支ログの引き継ぎ処理へ着席理由タグ受け口を追加し、AT機の「天井・ゾーン狙い」稼働から収支ログへ送った際に <code>ゾーン・天井狙い</code> タグを自動選択するようにしました。あわせて店舗名の横断修正・重複統合機能へ「実戦サポート 稼働タブ」の店舗名同期を追加し、全画面・ガイド・PWAキャッシュ世代を v3.1.0 へ統一しています。</li>
+        </ul>
+      </div>
 
       <div class="ver-group">
         <div class="ver-head">
@@ -1305,7 +1324,7 @@ body { line-height: 1.6; }
 </div>
 
 <footer>
-  <div>使い方ガイド＆更新履歴 v3.0.0</div>
+  <div>使い方ガイド＆更新履歴 v3.1.0</div>
   <div>パチスロ分析ツール群（データはすべて端末内に自動保存）</div>
 </footer>
 

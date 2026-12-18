@@ -1,4 +1,4 @@
-/* data-fix.js v2.28.1 - 店舗名・機種名・カスタムタグ名の全ツール横断修正＆重複統合（整合性保護・差枚未入力対応・両ツールUndo退避対応） */
+/* data-fix.js v3.1.0 - 店舗名・機種名・カスタムタグ名の全ツール横断修正＆重複統合（実戦サポートv3店舗同期・整合性保護・差枚未入力対応・両ツールUndo退避対応） */
 (function (global) {
   'use strict';
 
@@ -75,6 +75,7 @@
       log: p + 'neraidai_personal_log_v1_data',
       logUndo: p + 'neraidai_personal_log_undo_v1',
       est: p + 'neraidai_estimator_draft_v1',
+      sup: p + 'neraidai_support_v3_data',
       custom: p + 'neraidai_estimator_custom_machines_v1',
       fav: p + 'neraidai_fav_machines_v1'
     };
@@ -102,6 +103,7 @@
       ? deepClone(ctx.getLogState())
       : readStorageJson(keys.log);
     let est = readStorageJson(keys.est);
+    let sup = readStorageJson(keys.sup);
     let custom = (ctx && ctx.host === 'estimator' && typeof ctx.getCustomMachines === 'function')
       ? deepClone(ctx.getCustomMachines())
       : readStorageJson(keys.custom);
@@ -110,10 +112,11 @@
     if (!pred || !Array.isArray(pred.stores) || !Array.isArray(pred.records)) pred = null;
     if (!log || !Array.isArray(log.logs)) log = null;
     if (!est || !Array.isArray(est.workTabs)) est = null;
+    if (!sup || !Array.isArray(sup.sessions)) sup = null;
     if (!custom || typeof custom !== 'object' || Array.isArray(custom)) custom = null;
     if (!Array.isArray(fav)) fav = [];
 
-    return { keys: keys, pred: pred, log: log, est: est, custom: custom, fav: fav };
+    return { keys: keys, pred: pred, log: log, est: est, sup: sup, custom: custom, fav: fav };
   }
 
   function savePredUndo(keys, predData, reason) {
@@ -239,6 +242,7 @@
           logCount: 0,
           bankEntry: null,
           estTabCount: 0,
+          supTabCount: 0,
           order: map.size
         });
       }
@@ -280,6 +284,14 @@
         if (!t || !t.store) return;
         const entry = ensure(t.store);
         if (entry) entry.estTabCount++;
+      });
+    }
+
+    if (domains.sup) {
+      domains.sup.sessions.forEach(function (s) {
+        if (!s || !s.store) return;
+        const entry = ensure(s.store);
+        if (entry) entry.supTabCount++;
       });
     }
 
@@ -331,7 +343,8 @@
       '      <div class="df-scope-title">同時更新する範囲（他ツール検出時は初期ON・貯メダル残高はズレません）</div>',
       '      <label class="df-chk-row" id="dfRenRowPred"><input type="checkbox" id="dfRenChkPred"><div><strong>狙い台予測</strong><span class="df-chk-sub" id="dfRenSubPred">-</span></div></label>',
       '      <label class="df-chk-row" id="dfRenRowLog"><input type="checkbox" id="dfRenChkLog"><div><strong>収支ログ＆貯メダル台帳</strong><span class="df-chk-sub" id="dfRenSubLog">-</span></div></label>',
-      '      <label class="df-chk-row" id="dfRenRowEst"><input type="checkbox" id="dfRenChkEst"><div><strong>実戦判別 保持タブ</strong><span class="df-chk-sub" id="dfRenSubEst">-</span></div></label>',
+      '      <label class="df-chk-row" id="dfRenRowEst"><input type="checkbox" id="dfRenChkEst"><div><strong>設定判別 保持タブ</strong><span class="df-chk-sub" id="dfRenSubEst">-</span></div></label>',
+      '      <label class="df-chk-row" id="dfRenRowSup"><input type="checkbox" id="dfRenChkSup"><div><strong>実戦サポート 稼働タブ</strong><span class="df-chk-sub" id="dfRenSubSup">-</span></div></label>',
       '    </div>',
       '    <div id="dfRenWarnBox" class="df-warn-box"></div>',
       '    <div id="dfRenErrBox" class="df-err-box" role="alert"></div>',
@@ -363,7 +376,8 @@
       '      <div class="df-scope-title">統合を実行するツール（検出時は初期ON）</div>',
       '      <label class="df-chk-row" id="dfMrgRowPred"><input type="checkbox" id="dfMrgChkPred"><div><strong>狙い台予測</strong><span class="df-chk-sub" id="dfMrgSubPred">-</span></div></label>',
       '      <label class="df-chk-row" id="dfMrgRowLog"><input type="checkbox" id="dfMrgChkLog"><div><strong>収支ログ＆貯メダル台帳</strong><span class="df-chk-sub" id="dfMrgSubLog">-</span></div></label>',
-      '      <label class="df-chk-row" id="dfMrgRowEst"><input type="checkbox" id="dfMrgChkEst"><div><strong>実戦判別 保持タブ</strong><span class="df-chk-sub" id="dfMrgSubEst">-</span></div></label>',
+      '      <label class="df-chk-row" id="dfMrgRowEst"><input type="checkbox" id="dfMrgChkEst"><div><strong>設定判別 保持タブ</strong><span class="df-chk-sub" id="dfMrgSubEst">-</span></div></label>',
+      '      <label class="df-chk-row" id="dfMrgRowSup"><input type="checkbox" id="dfMrgChkSup"><div><strong>実戦サポート 稼働タブ</strong><span class="df-chk-sub" id="dfMrgSubSup">-</span></div></label>',
       '    </div>',
       '    <div id="dfMrgSummaryGrid" class="df-summary-grid"></div>',
       '    <div id="dfMrgPredConflictBox" class="df-rule-box" style="display:none;">',
@@ -408,7 +422,7 @@
         if (!document.getElementById('dfRenExecBtn').disabled) executeRename();
       }
     });
-    ['dfRenChkPred', 'dfRenChkLog', 'dfRenChkEst'].forEach(function (id) {
+    ['dfRenChkPred', 'dfRenChkLog', 'dfRenChkEst', 'dfRenChkSup'].forEach(function (id) {
       document.getElementById(id).addEventListener('change', updateRenamePreview);
     });
     document.getElementById('dfRenExecBtn').addEventListener('click', executeRename);
@@ -416,7 +430,7 @@
 
     document.getElementById('dfMrgSrcSelect').addEventListener('change', onMergeSelectChanged);
     document.getElementById('dfMrgDstSelect').addEventListener('change', onMergeSelectChanged);
-    ['dfMrgChkPred', 'dfMrgChkLog', 'dfMrgChkEst'].forEach(function (id) {
+    ['dfMrgChkPred', 'dfMrgChkLog', 'dfMrgChkEst', 'dfMrgChkSup'].forEach(function (id) {
       document.getElementById(id).addEventListener('change', updateMergePreview);
     });
     div.querySelectorAll('input[name="dfMrgPredPolicy"], input[name="dfMrgBankPolicy"]').forEach(function (r) {
@@ -501,7 +515,9 @@
       bankBalance: 0,
       bankAmbiguous: false,
       estTabCount: 0,
-      estTargetNames: []
+      estTargetNames: [],
+      supTabCount: 0,
+      supTargetNames: []
     };
 
     if (domains.pred) {
@@ -571,6 +587,21 @@
       }
     }
 
+    if (domains.sup) {
+      const exactSup = domains.sup.sessions.filter(function (s) { return s && s.store === srcName; });
+      const normSup = domains.sup.sessions.filter(function (s) { return s && s.store && norm(s.store) === srcNorm; });
+      if (exactSup.length > 0) {
+        out.supTargetNames = [srcName];
+        out.supTabCount = exactSup.length;
+      } else if (normSup.length > 0) {
+        const uniqSup = Array.from(new Set(normSup.map(function (s) { return s.store; })));
+        if (uniqSup.length === 1) {
+          out.supTargetNames = uniqSup;
+          out.supTabCount = normSup.length;
+        }
+      }
+    }
+
     return out;
   }
 
@@ -597,6 +628,7 @@
       setChk('dfRenRowPred', 'dfRenChkPred', 'dfRenSubPred', false, '対象データなし');
       setChk('dfRenRowLog', 'dfRenChkLog', 'dfRenSubLog', false, '対象データなし');
       setChk('dfRenRowEst', 'dfRenChkEst', 'dfRenSubEst', false, '対象データなし');
+      setChk('dfRenRowSup', 'dfRenChkSup', 'dfRenSubSup', false, '対象データなし');
     } else {
       const predAvail = tgt.predStoreIds.length > 0;
       const predAlias = (predAvail && tgt.predStoreNames[0] !== entry.name) ? '（表記ゆれ一致: ' + tgt.predStoreNames[0] + '）' : '';
@@ -618,6 +650,10 @@
       const estAvail = tgt.estTabCount > 0;
       setChk('dfRenRowEst', 'dfRenChkEst', 'dfRenSubEst', estAvail,
         estAvail ? ('保持中タブ ' + tgt.estTabCount + '件の連携店舗名を更新') : '連携中タブなし');
+
+      const supAvail = tgt.supTabCount > 0;
+      setChk('dfRenRowSup', 'dfRenChkSup', 'dfRenSubSup', supAvail,
+        supAvail ? ('稼働中タブ ' + tgt.supTabCount + '件の連携店舗名を更新') : '連携中タブなし');
     }
 
     updateRenamePreview();
@@ -654,6 +690,7 @@
     const doPred = document.getElementById('dfRenChkPred').checked && !document.getElementById('dfRenChkPred').disabled;
     const doLog = document.getElementById('dfRenChkLog').checked && !document.getElementById('dfRenChkLog').disabled;
     const doEst = document.getElementById('dfRenChkEst').checked && !document.getElementById('dfRenChkEst').disabled;
+    const doSup = document.getElementById('dfRenChkSup').checked && !document.getElementById('dfRenChkSup').disabled;
 
     const newName = (inp.value || '').trim();
     if (!newName) {
@@ -678,7 +715,7 @@
       execBtn.disabled = true;
       return;
     }
-    if (!doPred && !doLog && !doEst) {
+    if (!doPred && !doLog && !doEst && !doSup) {
       errBox.textContent = '更新対象のツールを1つ以上チェックしてください。';
       errBox.classList.add('show');
       execBtn.disabled = true;
@@ -757,6 +794,7 @@
     const doPred = document.getElementById('dfRenChkPred').checked && !document.getElementById('dfRenChkPred').disabled;
     const doLog = document.getElementById('dfRenChkLog').checked && !document.getElementById('dfRenChkLog').disabled;
     const doEst = document.getElementById('dfRenChkEst').checked && !document.getElementById('dfRenChkEst').disabled;
+    const doSup = document.getElementById('dfRenChkSup').checked && !document.getElementById('dfRenChkSup').disabled;
 
     const domains = readAllDomains();
     const tgt = resolveRenameTargets(domains, entry.name);
@@ -768,14 +806,17 @@
       summaryLines.push('・収支ログ: ログ ' + tgt.logExactCount + '件' + (tgt.bankTargetKeys.length > 0 ? ' ＋ 貯メダル台帳(残高維持)' : ''));
     }
     if (doEst && domains.est && tgt.estTabCount > 0) {
-      summaryLines.push('・実戦判別: 保持中タブ ' + tgt.estTabCount + '件');
+      summaryLines.push('・設定判別: 保持中タブ ' + tgt.estTabCount + '件');
+    }
+    if (doSup && domains.sup && tgt.supTabCount > 0) {
+      summaryLines.push('・実戦サポート: 稼働中タブ ' + tgt.supTabCount + '件');
     }
 
     if (!confirm('店舗名を「' + entry.name + '」→「' + newName + '」へ変更しますか？\n' + summaryLines.join('\n'))) return;
 
     if (typeof ctx.cancelEditIfEditing === 'function') ctx.cancelEditIfEditing();
 
-    let touchedPred = false, touchedLog = false, touchedEst = false;
+    let touchedPred = false, touchedLog = false, touchedEst = false, touchedSup = false;
 
     if (doPred && domains.pred && tgt.predStoreIds.length > 0) {
       savePredUndo(domains.keys, domains.pred, '店舗名変更(' + entry.name + '→' + newName + ')');
@@ -820,6 +861,14 @@
       try { localStorage.setItem(domains.keys.est, JSON.stringify(domains.est)); touchedEst = true; } catch (e) {}
     }
 
+    if (doSup && domains.sup && tgt.supTabCount > 0) {
+      const supNameSet = new Set(tgt.supTargetNames);
+      domains.sup.sessions.forEach(function (s) {
+        if (s && supNameSet.has(s.store)) s.store = newName;
+      });
+      try { localStorage.setItem(domains.keys.sup, JSON.stringify(domains.sup)); touchedSup = true; } catch (e) {}
+    }
+
     closeStoreFixModal();
     if (typeof ctx.onAfterDataFix === 'function') {
       ctx.onAfterDataFix({
@@ -829,7 +878,8 @@
         newName: newName,
         touchedPred: touchedPred,
         touchedLog: touchedLog,
-        touchedEst: touchedEst
+        touchedEst: touchedEst,
+        touchedSup: touchedSup
       });
     }
     toast('店舗名を「' + newName + '」へ変更しました');
@@ -862,7 +912,9 @@
       bankBoth: false,
       bankAfterBal: null,
       estAvail: false,
-      estCount: 0
+      estCount: 0,
+      supAvail: false,
+      supCount: 0
     };
 
     if (domains.pred) {
@@ -930,6 +982,11 @@
       plan.estAvail = plan.estCount > 0;
     }
 
+    if (domains.sup) {
+      plan.supCount = domains.sup.sessions.filter(function (s) { return s && s.store === srcName; }).length;
+      plan.supAvail = plan.supCount > 0;
+    }
+
     return plan;
   }
 
@@ -954,6 +1011,7 @@
       setChk('dfMrgRowPred', 'dfMrgChkPred', 'dfMrgSubPred', false, '-');
       setChk('dfMrgRowLog', 'dfMrgChkLog', 'dfMrgSubLog', false, '-');
       setChk('dfMrgRowEst', 'dfMrgChkEst', 'dfMrgSubEst', false, '-');
+      setChk('dfMrgRowSup', 'dfMrgChkSup', 'dfMrgSubSup', false, '-');
     } else {
       const p = analyzeMergePlan(domains, srcE.name, dstE.name);
       const predTxt = !p.predAvail
@@ -974,6 +1032,9 @@
 
       setChk('dfMrgRowEst', 'dfMrgChkEst', 'dfMrgSubEst', p.estAvail,
         p.estAvail ? ('保持中タブ ' + p.estCount + '件の連携店舗を統一') : '統合元の連携タブなし');
+
+      setChk('dfMrgRowSup', 'dfMrgChkSup', 'dfMrgSubSup', p.supAvail,
+        p.supAvail ? ('稼働中タブ ' + p.supCount + '件の連携店舗を統一') : '統合元の連携タブなし');
     }
 
     updateMergePreview();
@@ -1014,8 +1075,9 @@
     const doPred = document.getElementById('dfMrgChkPred').checked && !document.getElementById('dfMrgChkPred').disabled;
     const doLog = document.getElementById('dfMrgChkLog').checked && !document.getElementById('dfMrgChkLog').disabled;
     const doEst = document.getElementById('dfMrgChkEst').checked && !document.getElementById('dfMrgChkEst').disabled;
+    const doSup = document.getElementById('dfMrgChkSup').checked && !document.getElementById('dfMrgChkSup').disabled;
 
-    if (!doPred && !doLog && !doEst) {
+    if (!doPred && !doLog && !doEst && !doSup) {
       gridEl.innerHTML = '';
       errBox.textContent = '統合対象のツールを1つ以上チェックしてください。';
       errBox.classList.add('show');
@@ -1065,6 +1127,7 @@
     const doPred = document.getElementById('dfMrgChkPred').checked && !document.getElementById('dfMrgChkPred').disabled;
     const doLog = document.getElementById('dfMrgChkLog').checked && !document.getElementById('dfMrgChkLog').disabled;
     const doEst = document.getElementById('dfMrgChkEst').checked && !document.getElementById('dfMrgChkEst').disabled;
+    const doSup = document.getElementById('dfMrgChkSup').checked && !document.getElementById('dfMrgChkSup').disabled;
 
     const domains = readAllDomains();
     const p = analyzeMergePlan(domains, srcE.name, dstE.name);
@@ -1083,14 +1146,17 @@
       lines.push('・収支ログ: ログ ' + p.logCount + '件統合' + bTxt);
     }
     if (doEst && p.estAvail) {
-      lines.push('・実戦判別: 保持タブ ' + p.estCount + '件の店舗名統一');
+      lines.push('・設定判別: 保持タブ ' + p.estCount + '件の店舗名統一');
+    }
+    if (doSup && p.supAvail) {
+      lines.push('・実戦サポート: 稼働タブ ' + p.supCount + '件の店舗名統一');
     }
 
     if (!confirm('「' + srcE.name + '」を「' + dstE.name + '」へ統合しますか？\n' + lines.join('\n'))) return;
 
     if (typeof ctx.cancelEditIfEditing === 'function') ctx.cancelEditIfEditing();
 
-    let touchedPred = false, touchedLog = false, touchedEst = false;
+    let touchedPred = false, touchedLog = false, touchedEst = false, touchedSup = false;
     let resolvedDstPredId = p.predDstId;
 
     if (doPred && domains.pred && p.predAvail) {
@@ -1226,6 +1292,13 @@
       try { localStorage.setItem(domains.keys.est, JSON.stringify(domains.est)); touchedEst = true; } catch (e) {}
     }
 
+    if (doSup && domains.sup && p.supAvail) {
+      domains.sup.sessions.forEach(function (s) {
+        if (s && s.store === srcE.name) s.store = dstE.name;
+      });
+      try { localStorage.setItem(domains.keys.sup, JSON.stringify(domains.sup)); touchedSup = true; } catch (e) {}
+    }
+
     closeStoreFixModal();
     if (typeof ctx.onAfterDataFix === 'function') {
       ctx.onAfterDataFix({
@@ -1236,7 +1309,8 @@
         dstPredStoreId: resolvedDstPredId,
         touchedPred: touchedPred,
         touchedLog: touchedLog,
-        touchedEst: touchedEst
+        touchedEst: touchedEst,
+        touchedSup: touchedSup
       });
     }
     toast('「' + srcE.name + '」を「' + dstE.name + '」へ統合しました');

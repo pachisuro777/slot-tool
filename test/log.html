@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>収支ログ管理・分析ツール v3.0.0</title>
+<title>収支ログ管理・分析ツール v3.1.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -535,7 +535,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>収支ログ分析</h1>
-      <span class="ver-badge">v3.0.0</span>
+      <span class="ver-badge">v3.1.0</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -1278,7 +1278,7 @@
 </div>
 
 <footer>
-  <div>収支ログ管理・分析ツール v3.0.0</div>
+  <div>収支ログ管理・分析ツール v3.1.0</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -5453,6 +5453,7 @@ function checkHandoffParams() {
   const outMedals = parseIntRange(params.get('outMedals'), 0, 30000);
   const fromSrc = params.get('from');
   const isTotalGames = params.get('isTotalGames');
+  const tagParam = (params.get('tag') || '').trim();
 
   if (!store && !machine && !expPayout) return;
 
@@ -5468,6 +5469,17 @@ function checkHandoffParams() {
   if (p4plus !== null) document.getElementById('inP4Plus').value = p4plus;
   if (myBig !== null) document.getElementById('inMyBig').value = myBig;
   if (myReg !== null) document.getElementById('inMyReg').value = myReg;
+  const appliedTags = [];
+  if (tagParam) {
+    const allowedTags = new Set([...REASON_TAGS, ...getCustomTags()]);
+    tagParam.split(',').map(x => x.trim()).filter(Boolean).forEach(t => {
+      if (allowedTags.has(t)) {
+        selectedTags.add(t);
+        appliedTags.push(t);
+      }
+    });
+    if (appliedTags.length > 0) renderTagChips();
+  }
   updateLivePreview();
 
   const srcTitle = fromSrc === 'support' ? '実戦サポート' : '設定判別';
@@ -5475,12 +5487,13 @@ function checkHandoffParams() {
   const unitTxt = (unit !== null && unit !== '' && !isNaN(Number(unit))) ? ` #${Math.abs(Math.round(Number(unit)))}` : '';
   const brTxt = (myBig !== null && myBig !== '') || (myReg !== null && myReg !== '') ? (fromSrc === 'support' ? ' / 自力B・R反映済' : ' / 朝一自力B・R反映済') : '';
   const medalTxt = (inMedals !== null || outMedals !== null) ? ` / 投資${inMedals || 0}・回収${outMedals || 0}枚` : '';
+  const tagTxt = appliedTags.length > 0 ? ` / タグ: ${escapeHtml(appliedTags.join('・'))}` : '';
   const warnMsg = isTotalGames === '1'
     ? '（※自力回転数が未入力だったため総回転数を仮セットしています。前任者分がある場合は自分の稼働ゲーム数に修正してください）'
     : '';
   document.getElementById('handoffBanner').innerHTML = `
     <div class="alert good alert-dismissible">
-      <div class="alert-body"><strong>${srcTitle}から数値を引き継ぎました:</strong> ${storeTxt}${escapeHtml(machine || '')}${unitTxt} / 期待機械割 ${escapeHtml(expPayout || '-')}%${brTxt}${medalTxt} ${warnMsg}</div>
+      <div class="alert-body"><strong>${srcTitle}から数値を引き継ぎました:</strong> ${storeTxt}${escapeHtml(machine || '')}${unitTxt} / 期待機械割 ${escapeHtml(expPayout || '-')}%${brTxt}${medalTxt}${tagTxt} ${warnMsg}</div>
       <button type="button" class="alert-close" title="閉じる" onclick="clearHandoffBanner()">×</button>
     </div>
   `;
@@ -5763,7 +5776,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '3.0.0',
+    version: '3.1.0',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {

@@ -1,8 +1,8 @@
-/* bayes-core.js v3.0.0 - SLOT ANALYTICS 共通ベイズ推定・SPRT逐次検定・逆算ブドウ計算コア */
+/* bayes-core.js v3.1.0 - SLOT ANALYTICS 共通ベイズ推定・SPRT逐次検定・逆算ブドウ・AT天井/MC計算コア */
 (function (global) {
   'use strict';
 
-  const VERSION = '3.0.0';
+  const VERSION = '3.1.0';
 
   function getNumFrom(obj, id) {
     const v = obj ? obj[id] : undefined;
@@ -564,6 +564,189 @@
     return 3001;
   }
 
+  function getAtPrimaryDenoms(m) {
+    if (!m || !Array.isArray(m.primary) || !Array.isArray(m.settings)) {
+      return [330, 330, 330, 330, 330, 330];
+    }
+    const f = m.primary.find(function (x) {
+      return x && Array.isArray(x.denom) && x.denom.length === m.settings.length;
+    });
+    return f ? f.denom : m.settings.map(function () { return 330; });
+  }
+
+  function computeAtCeilingEval(m, probs, params) {
+    const p = params || {};
+    const curG = Math.max(0, Math.min(5000, Math.round(Number(p.curGames) || 0)));
+    const ceilG = Math.max(50, Math.min(5000, Math.round(Number(p.ceiling) || 1000)));
+    const coinHold = Math.max(15, Math.min(80, Number(p.coinHold) || 33.0));
+    const tyNum = (p.tyOverride !== '' && p.tyOverride !== null && p.tyOverride !== undefined) ? Number(p.tyOverride) : NaN;
+    const tyManual = (isFinite(tyNum) && tyNum > 0) ? Math.max(50, Math.min(10000, tyNum)) : null;
+    const lend = (isFinite(Number(p.lend)) && Number(p.lend) > 0) ? Number(p.lend) : 46;
+    const exch = (isFinite(Number(p.exch)) && Number(p.exch) > 0) ? Number(p.exch) : 52;
+
+    const remToCeil = Math.max(0, ceilG - curG);
+    const medalsPerG = 50 / coinHold;
+    const denoms = getAtPrimaryDenoms(m);
+
+    let ceilProb = 0;
+    let expGames = 0;
+    let autoTy = 0;
+
+    m.settings.forEach(function (s, i) {
+      const w = Number(probs[i]) || 0;
+      if (w <= 0) return;
+      const prob = 1 / denoms[i];
+      const cp = remToCeil === 0 ? 1 : Math.pow(1 - prob, remToCeil);
+      const eg = remToCeil === 0 ? 0 : (1 - cp) / prob;
+      const eg0 = (1 - Math.pow(1 - prob, ceilG)) / prob;
+      ceilProb += w * cp;
+      expGames += w * eg;
+      const cycTy = eg0 * (medalsPerG + 3 * (m.payout[i] - 100) / 100);
+      autoTy += w * Math.max(50, cycTy);
+    });
+
+    const usedTy = tyManual !== null ? tyManual : autoTy;
+    const avgInvMedals = Math.round(expGames * medalsPerG);
+    const maxInvMedals = Math.round(remToCeil * medalsPerG);
+    const avgInvYen = Math.round((avgInvMedals / lend) * 1000);
+    const maxInvYen = Math.round((maxInvMedals / lend) * 1000);
+    const expDiffNext = Math.round(usedTy - avgInvMedals);
+    const expDiffNextYen = Math.round((expDiffNext / exch) * 1000);
+
+    function expInvAtStart(startG) {
+      const rem = Math.max(0, ceilG - startG);
+      if (rem === 0) return 0;
+      let eg = 0;
+      m.settings.forEach(function (s, i) {
+        const w = Number(probs[i]) || 0;
+        if (w <= 0) return;
+        const prob = 1 / denoms[i];
+        eg += w * ((1 - Math.pow(1 - prob, rem)) / prob);
+      });
+      return eg * medalsPerG;
+    }
+
+    let carryBorderG = null;
+    let cashBorderG = null;
+    const cashMaxInv = (lend > 0 && exch > 0) ? usedTy * (lend / exch) : usedTy;
+    for (let sg = 0; sg <= ceilG; sg += 10) {
+      const inv = expInvAtStart(sg);
+      if (carryBorderG === null && inv <= usedTy) carryBorderG = sg;
+      if (cashBorderG === null && inv <= cashMaxInv) cashBorderG = sg;
+      if (carryBorderG !== null && cashBorderG !== null) break;
+    }
+
+    return {
+      curG: curG,
+      ceilG: ceilG,
+      coinHold: coinHold,
+      remToCeil: remToCeil,
+      medalsPerG: medalsPerG,
+      ceilProb: ceilProb,
+      expGames: expGames,
+      autoTy: autoTy,
+      usedTy: usedTy,
+      tyManual: tyManual,
+      avgInvMedals: avgInvMedals,
+      maxInvMedals: maxInvMedals,
+      avgInvYen: avgInvYen,
+      maxInvYen: maxInvYen,
+      expDiffNext: expDiffNext,
+      expDiffNextYen: expDiffNextYen,
+      carryBorderG: carryBorderG,
+      cashBorderG: cashBorderG,
+      curOverCeiling: curG > ceilG,
+      lend: lend,
+      exch: exch
+    };
+  }
+
+  function randNormStd() {
+    let u = 0, v = 0;
+    while (u === 0) u = Math.random();
+    while (v === 0) v = Math.random();
+    return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+  }
+
+  function runAtMonteCarloEval(m, probs, params) {
+    const p = params || {};
+    const curG = Math.max(0, Math.min(5000, Math.round(Number(p.curGames) || 0)));
+    const ceilG = Math.max(50, Math.min(5000, Math.round(Number(p.ceiling) || 1000)));
+    const coinHold = Math.max(15, Math.min(80, Number(p.coinHold) || 33.0));
+    const tyNum = (p.tyOverride !== '' && p.tyOverride !== null && p.tyOverride !== undefined) ? Number(p.tyOverride) : NaN;
+    const tyManual = (isFinite(tyNum) && tyNum > 0) ? Math.max(50, Math.min(10000, tyNum)) : null;
+    const remG = Math.max(200, Math.min(9000, Math.round(Number(p.remGames) || 2000)));
+    const sigma = (isFinite(Number(p.sigma)) && Number(p.sigma) > 0) ? Number(p.sigma) : 0.90;
+    const trials = Math.max(200, Math.min(5000, Math.round(Number(p.trials) || 2000)));
+    const halfSig2 = 0.5 * sigma * sigma;
+
+    const medalsPerG = 50 / coinHold;
+    const denoms = getAtPrimaryDenoms(m);
+
+    const cdf = [];
+    let acc = 0;
+    probs.forEach(function (w) {
+      acc += Math.max(0, Number(w) || 0);
+      cdf.push(acc);
+    });
+    if (acc <= 0) return null;
+
+    let sumDiff = 0, wins = 0, plus2k = 0, minus2k = 0;
+    for (let t = 0; t < trials; t++) {
+      const r = Math.random() * acc;
+      let sIdx = cdf.findIndex(function (c) { return r <= c; });
+      if (sIdx < 0) sIdx = cdf.length - 1;
+
+      const hitP = 1 / denoms[sIdx];
+      const log1mp = Math.log(Math.max(1e-9, 1 - hitP));
+      const eg0 = (1 - Math.pow(1 - hitP, ceilG)) / hitP;
+      const settingTy = tyManual !== null
+        ? tyManual
+        : Math.max(50, eg0 * (medalsPerG + 3 * (m.payout[sIdx] - 100) / 100));
+
+      let leftG = remG;
+      let diff = 0;
+      let firstCycle = true;
+
+      while (leftG > 0) {
+        const capG = firstCycle ? Math.max(1, ceilG - curG) : ceilG;
+        firstCycle = false;
+
+        let u = Math.random();
+        if (u <= 1e-12) u = 1e-12;
+        let hitG = Math.floor(Math.log(u) / log1mp) + 1;
+        if (hitG > capG) hitG = capG;
+
+        if (hitG > leftG) {
+          diff -= leftG * medalsPerG;
+          leftG = 0;
+          break;
+        }
+
+        diff -= hitG * medalsPerG;
+        leftG -= hitG;
+
+        const gain = settingTy * Math.exp(sigma * randNormStd() - halfSig2);
+        diff += gain;
+      }
+
+      sumDiff += diff;
+      if (diff > 0) wins++;
+      if (diff >= 2000) plus2k++;
+      if (diff <= -2000) minus2k++;
+    }
+
+    return {
+      trials: trials,
+      remG: remG,
+      sigma: sigma,
+      avgDiff: Math.round(sumDiff / trials),
+      winRate: (wins / trials) * 100,
+      plus2kRate: (plus2k / trials) * 100,
+      minus2kRate: (minus2k / trials) * 100
+    };
+  }
+
   global.SlotBayesCore = {
     version: VERSION,
     getNumFrom: getNumFrom,
@@ -579,6 +762,9 @@
     computePosteriorFor: computePosteriorFor,
     computeFactorContributions: computeFactorContributions,
     computeATypeSPRT: computeATypeSPRT,
-    calcATypeRetreatGames: calcATypeRetreatGames
+    calcATypeRetreatGames: calcATypeRetreatGames,
+    getAtPrimaryDenoms: getAtPrimaryDenoms,
+    computeAtCeilingEval: computeAtCeilingEval,
+    runAtMonteCarloEval: runAtMonteCarloEval
   };
 })(window);

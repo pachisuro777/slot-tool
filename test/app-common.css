@@ -1,4 +1,4 @@
-/* app-common.css v3.0.0 - SLOT ANALYTICS 共通CSS基盤（テーマ変数・ヘッダー・4タブナビ・共通モーダル・ピッカー・OCR・トースト・タブ固定） */
+/* app-common.css v3.1.0 - SLOT ANALYTICS 共通CSS基盤（テーマ変数・ヘッダー・4タブナビ・共通モーダル・ピッカー・OCR・トースト・タブ固定） */
 @view-transition { navigation: auto; }
 :root {
   --bg: #0b111e;
