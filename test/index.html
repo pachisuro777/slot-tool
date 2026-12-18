@@ -6967,7 +6967,8 @@ function switchStoreFromHandoff(storeId) {
 
 function checkIncomingHandoff() {
   const params = new URLSearchParams(window.location.search);
-  if (params.get('from') !== 'estimator') return;
+  const fromSrc = params.get('from');
+  if (fromSrc !== 'estimator' && fromSrc !== 'support') return;
 
   const machName = (params.get('machine') || '').trim().slice(0, 40);
   const storeName = (params.get('store') || '').trim().slice(0, 40);
@@ -7019,9 +7020,10 @@ function checkIncomingHandoff() {
     }
   }
 
+  const srcName = fromSrc === 'support' ? '実戦支援' : '設定判別';
   document.getElementById('handoffBanner').innerHTML = `
     <div class="alert good alert-dismissible">
-      <div class="alert-body"><strong>設定判別からデータを仮セットしました:</strong> 対象店舗（現在: <strong>${escapeHtml(getCurrentStore().name)}</strong>）と稼働日を確認してから「この台を登録 / 更新」を押してください。${restoredMachNote}${storeSwitchHtml}</div>
+      <div class="alert-body"><strong>${srcName}からデータを仮セットしました:</strong> 対象店舗（現在: <strong>${escapeHtml(getCurrentStore().name)}</strong>）と稼働日を確認してから「この台を登録 / 更新」を押してください。${restoredMachNote}${storeSwitchHtml}</div>
       <button type="button" class="alert-close" title="閉じる" onclick="clearHandoffBanner()">×</button>
     </div>
   `;

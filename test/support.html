@@ -108,7 +108,53 @@
     border: 1px solid var(--border);
   }
   .mp-tag.custom { background: rgba(56, 189, 248, 0.14); color: var(--accent); border-color: rgba(56, 189, 248, 0.45); }
-  .mp-tag.at-wip { background: rgba(245, 158, 11, 0.14); color: #fde68a; border-color: rgba(245, 158, 11, 0.45); }
+  .mp-tag.pred-hit { background: rgba(245, 158, 11, 0.14); color: #fbbf24; border-color: rgba(245, 158, 11, 0.45); }
+  .mp-tag.slot-hit { background: var(--green-bg); color: #4ade80; border-color: rgba(34, 197, 94, 0.5); }
+
+  .quick-chip-row {
+    display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-top: 6px;
+  }
+  #recentMachineChips::before {
+    content: "直近機種:"; font-size: 10px; color: var(--muted); font-weight: 700; margin-right: 2px;
+  }
+  #recentStoreChips::before {
+    content: "直近店舗:"; font-size: 10px; color: var(--muted); font-weight: 700; margin-right: 2px;
+  }
+  .quick-chip {
+    padding: 4px 9px; font-size: 11px; font-weight: 600;
+    background: var(--bg); color: var(--muted);
+    border: 1px solid var(--border); border-radius: 999px;
+    max-width: 165px; overflow: hidden; text-overflow: ellipsis;
+  }
+  .quick-chip:active, .quick-chip.active {
+    background: rgba(56, 189, 248, 0.16); color: var(--accent); border-color: var(--accent);
+  }
+  .label-tag-row { display: flex; align-items: stretch; gap: 5px; }
+  .label-tag-row input { flex: 1; min-width: 0; }
+  .tag-toggle-btn { padding: 0 8px; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+  .tag-toggle-btn.open { background: rgba(56, 189, 248, 0.16); border-color: var(--accent); color: var(--accent); }
+  .quick-tags-collapse { display: none; align-items: center; gap: 5px; flex-wrap: wrap; margin-top: 6px; }
+  .quick-tags-collapse.open { display: flex; }
+
+  .custom-rate-row {
+    display: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+    background: var(--card); border: 1px solid rgba(56, 189, 248, 0.4);
+    border-radius: 7px; padding: 8px; margin-bottom: 8px;
+  }
+  .custom-rate-row.open { display: grid; }
+  .custom-rate-row input { padding: 5px 7px; font-size: 13px; }
+  .rate-err-box {
+    display: none; font-size: 11px; color: #fecaca;
+    background: var(--red-bg); border: 1px solid rgba(239, 68, 68, 0.5);
+    border-radius: 6px; padding: 6px 8px; margin-bottom: 8px; line-height: 1.4;
+  }
+  .rate-err-box.show { display: block; }
+  .bank-rate-bar {
+    display: none; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    background: rgba(56, 189, 248, 0.09); border: 1px solid rgba(56, 189, 248, 0.38);
+    border-radius: 7px; padding: 6px 9px; margin-bottom: 8px; font-size: 11px; color: #bae6fd;
+  }
+  .bank-rate-bar.show { display: flex; }
 
   .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .form-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -484,6 +530,7 @@
 <div class="container">
   <div id="pwaUpdateBanner"></div>
   <div id="syncAlertBanner"></div>
+  <div id="storageWarnBanner"></div>
   <div id="handoffBanner"></div>
 
   <div class="v3-indep-note">
@@ -515,6 +562,7 @@
         </span>
         <span class="picker-trigger-arrow">検索・切替 ▼</span>
       </button>
+      <div class="quick-chip-row" id="recentMachineChips" style="display:none;"></div>
     </div>
 
     <div class="form-grid" style="margin-top:8px;">
@@ -525,8 +573,19 @@
       </div>
       <div class="field">
         <label>台番・メモ（任意）</label>
-        <input type="text" id="supLabelInput" maxlength="30" placeholder="例: 101番台" oninput="onMetaInput()">
+        <div class="label-tag-row">
+          <input type="text" id="supLabelInput" maxlength="30" placeholder="例: 101番台" oninput="onMetaInput()">
+          <button type="button" class="small tag-toggle-btn" id="supQuickTagsToggleBtn" onclick="toggleSupQuickTags()">タグ▾</button>
+        </div>
       </div>
+    </div>
+    <div class="quick-chip-row" id="recentStoreChips" style="display:none;"></div>
+    <div class="quick-tags-collapse" id="supQuickTags">
+      <button type="button" class="quick-chip" onclick="appendSupTag('角台')">+ 角台</button>
+      <button type="button" class="quick-chip" onclick="appendSupTag('角2')">+ 角2</button>
+      <button type="button" class="quick-chip" onclick="appendSupTag('上げ狙い')">+ 上げ狙い</button>
+      <button type="button" class="quick-chip" onclick="appendSupTag('据え置き')">+ 据え置き</button>
+      <button type="button" class="quick-chip" onclick="appendSupTag('不発リベンジ')">+ 不発リベンジ</button>
     </div>
 
     <!-- Aタイプ専用：配分モデル＆着席ベース -->
@@ -748,9 +807,12 @@
 
     <!-- 3. 分析・履歴折りたたみ＆ツール間連携 -->
     <div class="card">
-      <h2><span>設定推測・履歴＆精算</span></h2>
+      <h2>
+        <span>設定推測・履歴＆精算</span>
+        <button type="button" class="small" id="atFoldToggleAllBtn" onclick="toggleAllSupFolds('at')">すべて開く ▼</button>
+      </h2>
 
-      <details class="fold-panel" id="foldAtBayes">
+      <details class="fold-panel" id="foldAtBayes" ontoggle="onSupFoldToggle('atBayes', this.open)">
         <summary>
           <div class="fold-sum-main">
             <span class="fold-sum-title">設定別 事後確率（ベイズ推定）＆区間分離・寄与度</span>
@@ -775,7 +837,7 @@
         </div>
       </details>
 
-      <details class="fold-panel" id="foldAtTimeline">
+      <details class="fold-panel" id="foldAtTimeline" ontoggle="onSupFoldToggle('atTimeline', this.open)">
         <summary>
           <div class="fold-sum-main">
             <span class="fold-sum-title" style="color:#4ade80;">実戦履歴＆自力差枚推移グラフ</span>
@@ -788,7 +850,7 @@
         </div>
       </details>
 
-      <details class="fold-panel" id="foldAtParams" ontoggle="if(this.open) ensureAtSupportMcFresh(true)">
+      <details class="fold-panel" id="foldAtParams" ontoggle="onSupFoldToggle('atParams', this.open)">
         <summary>
           <div class="fold-sum-main">
             <span class="fold-sum-title" style="color:var(--amber);">換金レート・天井パラメータ調整＆残Gモンテカルロ試算</span>
@@ -796,6 +858,7 @@
           </div>
         </summary>
         <div class="fold-body">
+          <div id="atBankRateBar" class="bank-rate-bar"></div>
           <div class="form-grid" style="margin-bottom:8px;">
             <div class="field">
               <label>交換レート（+1k換算＆現金ボーダー連動）</label>
@@ -807,6 +870,7 @@
                 <option value="46_56">46貸 / 56換</option>
                 <option value="200_200">5スロ等価 (200/200)</option>
                 <option value="184_200">5スロ非等価 (184/200)</option>
+                <option value="custom">任意入力 (カスタム)</option>
               </select>
             </div>
             <div class="field">
@@ -814,6 +878,17 @@
               <input type="number" step="0.1" id="atCoinHoldIn" inputmode="decimal" min="15" max="80" placeholder="33.0" oninput="onAtRateOrParamChange()">
             </div>
           </div>
+          <div class="custom-rate-row" id="atCustomRateRow">
+            <div class="field">
+              <label>貸出 (枚/千円・10〜1000)</label>
+              <input type="number" step="0.1" id="atCustomLendIn" inputmode="decimal" min="10" max="1000" value="46" oninput="onAtCustomRateInput()">
+            </div>
+            <div class="field">
+              <label>交換 (枚/千円・10〜1000)</label>
+              <input type="number" step="0.1" id="atCustomExchIn" inputmode="decimal" min="10" max="1000" value="52" oninput="onAtCustomRateInput()">
+            </div>
+          </div>
+          <div class="rate-err-box" id="atRateErrBox" role="alert"></div>
           <div class="form-grid" style="margin-bottom:8px;">
             <div class="field">
               <label><span>平均獲得枚数 (TY)<button type="button" class="q-btn" onclick="openGlossary('ty')">?</button></span><span style="font-size:10px;color:var(--muted);">空欄=自動</span></label>
@@ -843,8 +918,8 @@
       <div class="result-actions">
         <button type="button" class="success" onclick="sendToLog()">収支ログへ送る →</button>
         <button type="button" class="primary-soft" onclick="sendToEstimator()">設定判別で詳しく見る →</button>
+        <button type="button" class="primary-soft" onclick="sendToPredictor()">狙い台予測へ →</button>
         <button type="button" onclick="copySupportSummary()">テキストコピー</button>
-        <button type="button" onclick="openGlossary('at_support')">AT支援解説</button>
       </div>
       <button type="button" class="reset-danger-btn" onclick="resetActiveSession()">この台の稼働データをリセット</button>
       <div id="atSourceNote" style="font-size:11px;color:var(--muted);margin-top:10px;padding-top:8px;border-top:1px solid var(--border);line-height:1.45;"></div>
@@ -1009,10 +1084,13 @@
 
     <!-- 設定別 事後確率＆折りたたみ詳細 -->
     <div class="card">
-      <h2><span>設定別 事後確率（ベイズ推定）</span></h2>
+      <h2>
+        <span>設定別 事後確率（ベイズ推定）</span>
+        <button type="button" class="small" id="aFoldToggleAllBtn" onclick="toggleAllSupFolds('a')">すべて開く ▼</button>
+      </h2>
       <div id="resultBars"></div>
 
-      <details class="fold-panel" id="foldContrib">
+      <details class="fold-panel" id="foldContrib" ontoggle="onSupFoldToggle('aContrib', this.open)">
         <summary>
           <div class="fold-sum-main">
             <span class="fold-sum-title">判定根拠の寄与度分解（騙し台／不発台チェック）</span>
@@ -1025,7 +1103,7 @@
         </div>
       </details>
 
-      <details class="fold-panel" id="foldTimeline">
+      <details class="fold-panel" id="foldTimeline" ontoggle="onSupFoldToggle('aTimeline', this.open)">
         <summary>
           <div class="fold-sum-main">
             <span class="fold-sum-title" style="color:#4ade80;">実戦タイムライン（期待割・設定4+ 推移グラフ）</span>
@@ -1038,7 +1116,7 @@
         </div>
       </details>
 
-      <details class="fold-panel" id="foldPush">
+      <details class="fold-panel" id="foldPush" ontoggle="onSupFoldToggle('aPush', this.open)">
         <summary>
           <div class="fold-sum-main">
             <span class="fold-sum-title" style="color:var(--amber);">換金レート・撤退ライン・目押し精度設定</span>
@@ -1046,6 +1124,7 @@
           </div>
         </summary>
         <div class="fold-body">
+          <div id="supBankRateBar" class="bank-rate-bar"></div>
           <div class="form-grid" style="margin-bottom:8px;">
             <div class="field">
               <label>交換レート（+1k換算＆ボーダー連動）</label>
@@ -1057,6 +1136,7 @@
                 <option value="46_56">46貸 / 56換</option>
                 <option value="200_200">5スロ等価 (200/200)</option>
                 <option value="184_200">5スロ非等価 (184/200)</option>
+                <option value="custom">任意入力 (カスタム)</option>
               </select>
             </div>
             <div class="field" id="supCherryWrap">
@@ -1068,6 +1148,17 @@
               </select>
             </div>
           </div>
+          <div class="custom-rate-row" id="supCustomRateRow">
+            <div class="field">
+              <label>貸出 (枚/千円・10〜1000)</label>
+              <input type="number" step="0.1" id="supCustomLendIn" inputmode="decimal" min="10" max="1000" value="46" oninput="onSupCustomRateInput()">
+            </div>
+            <div class="field">
+              <label>交換 (枚/千円・10〜1000)</label>
+              <input type="number" step="0.1" id="supCustomExchIn" inputmode="decimal" min="10" max="1000" value="52" oninput="onSupCustomRateInput()">
+            </div>
+          </div>
+          <div class="rate-err-box" id="supRateErrBox" role="alert"></div>
           <div id="retreatInfoBox" style="background:var(--card);border:1px solid var(--border);border-radius:7px;padding:8px 10px;font-size:12px;"></div>
         </div>
       </details>
@@ -1075,8 +1166,8 @@
       <div class="result-actions">
         <button type="button" class="success" onclick="sendToLog()">収支ログへ送る →</button>
         <button type="button" class="primary-soft" onclick="sendToEstimator()">設定判別で詳しく見る →</button>
+        <button type="button" class="primary-soft" onclick="sendToPredictor()">狙い台予測へ →</button>
         <button type="button" onclick="copySupportSummary()">テキストコピー</button>
-        <button type="button" onclick="openGlossary('sprt')">SPRT解説を見る</button>
       </div>
       <button type="button" class="reset-danger-btn" onclick="resetActiveSession()">この台の稼働データをリセット</button>
       <div id="sourceNote" style="font-size:11px;color:var(--muted);margin-top:10px;padding-top:8px;border-top:1px solid var(--border);line-height:1.45;"></div>
@@ -1115,6 +1206,22 @@
   <div class="modal" style="max-width:420px;">
     <h2><span id="glossTitle" style="font-size:14px;">解説</span><button type="button" class="small" onclick="closeGlossary()">閉じる</button></h2>
     <p id="glossBody" style="margin:0;font-size:13px;line-height:1.65;color:var(--text);"></p>
+  </div>
+</div>
+
+<!-- 機種切替確認モーダル（今の台を残して新タブ追加 / 書換え） -->
+<div id="machineSwitchModal" class="modal-backdrop" onclick="if(event.target===this)closeMachineSwitchModal()">
+  <div class="modal" style="max-width:420px;">
+    <h2>
+      <span>現在の稼働データが残っています</span>
+      <button type="button" class="small" onclick="closeMachineSwitchModal()">閉じる</button>
+    </h2>
+    <p id="msModalDesc" style="margin:0 0 12px 0;font-size:13px;line-height:1.55;color:var(--text);"></p>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <button type="button" class="success" id="msNewTabBtn" style="padding:10px;" onclick="execMachineSwitch('newtab')">新しいタブで開く（今の台は残す）</button>
+      <button type="button" class="danger" style="padding:10px;" onclick="execMachineSwitch('replace')">このタブを書き換える（入力をクリア）</button>
+      <button type="button" style="padding:9px;" onclick="closeMachineSwitchModal()">キャンセル</button>
+    </div>
   </div>
 </div>
 
@@ -1164,6 +1271,10 @@ let customMachines = {};
 let favMachineNorms = new Set();
 let mpCategory = 'all';
 let renderedPickerKeys = [];
+let renderedRecentMachineKeys = [];
+let recentStoreList = [];
+let pendingMachineSwitchKey = null;
+let supQuickTagsOpen = false;
 let tapHistory = [];
 let atDetailHistory = [];
 let minusMode = false;
@@ -1174,10 +1285,105 @@ let lastEvalState = null;
 let lastAtMcSig = '';
 let atMcDebounceTimer = null;
 
+const SUP_FOLD_GROUPS = {
+  at: [
+    { key: 'atBayes', id: 'foldAtBayes' },
+    { key: 'atTimeline', id: 'foldAtTimeline' },
+    { key: 'atParams', id: 'foldAtParams' }
+  ],
+  a: [
+    { key: 'aContrib', id: 'foldContrib' },
+    { key: 'aTimeline', id: 'foldTimeline' },
+    { key: 'aPush', id: 'foldPush' }
+  ]
+};
+
+function makeDefaultFolds() {
+  return { atBayes: false, atTimeline: false, atParams: false, aContrib: false, aTimeline: false, aPush: false };
+}
+
+function sanitizeFolds(raw) {
+  const def = makeDefaultFolds();
+  if (raw && typeof raw === 'object') {
+    Object.keys(def).forEach(k => { def[k] = !!raw[k]; });
+  }
+  return def;
+}
+
+function updateSupFoldToggleAllBtns() {
+  const syncBtn = (group, btnId) => {
+    const btn = document.getElementById(btnId);
+    if (!btn) return;
+    const anyClosed = SUP_FOLD_GROUPS[group].some(it => {
+      const el = document.getElementById(it.id);
+      return el && !el.open;
+    });
+    btn.textContent = anyClosed ? 'すべて開く ▼' : 'すべて閉じる ▲';
+  };
+  syncBtn('at', 'atFoldToggleAllBtn');
+  syncBtn('a', 'aFoldToggleAllBtn');
+}
+
+function applySupFoldsToDom() {
+  if (!store.folds || typeof store.folds !== 'object') store.folds = makeDefaultFolds();
+  ['at', 'a'].forEach(group => {
+    SUP_FOLD_GROUPS[group].forEach(it => {
+      const el = document.getElementById(it.id);
+      if (el) el.open = !!store.folds[it.key];
+    });
+  });
+  updateSupFoldToggleAllBtns();
+}
+
+function onSupFoldToggle(key, isOpen) {
+  if (!store.folds || typeof store.folds !== 'object') store.folds = makeDefaultFolds();
+  const next = !!isOpen;
+  if (key === 'atParams') {
+    if (next) {
+      ensureAtSupportMcFresh(true);
+    } else if (atMcDebounceTimer) {
+      clearTimeout(atMcDebounceTimer);
+      atMcDebounceTimer = null;
+    }
+  }
+  if (store.folds[key] !== next) {
+    store.folds[key] = next;
+    saveStore();
+  }
+  updateSupFoldToggleAllBtns();
+}
+
+function toggleAllSupFolds(group) {
+  const items = SUP_FOLD_GROUPS[group];
+  if (!items) return;
+  if (!store.folds || typeof store.folds !== 'object') store.folds = makeDefaultFolds();
+  const anyClosed = items.some(it => {
+    const el = document.getElementById(it.id);
+    return el && !el.open;
+  });
+  const targetOpen = anyClosed;
+  items.forEach(it => {
+    store.folds[it.key] = targetOpen;
+    const el = document.getElementById(it.id);
+    if (el) el.open = targetOpen;
+  });
+  updateSupFoldToggleAllBtns();
+  saveStore();
+  if (group === 'at') {
+    if (targetOpen) {
+      ensureAtSupportMcFresh(true);
+    } else if (atMcDebounceTimer) {
+      clearTimeout(atMcDebounceTimer);
+      atMcDebounceTimer = null;
+    }
+  }
+}
+
 function clearVolatileHistories() {
   tapHistory = [];
   atDetailHistory = [];
   lastAtMcSig = '';
+  if (atMcDebounceTimer) { clearTimeout(atMcDebounceTimer); atMcDebounceTimer = null; }
   const mcGrid = document.getElementById('atMcGrid');
   if (mcGrid) mcGrid.innerHTML = '';
 }
@@ -1185,6 +1391,8 @@ function clearVolatileHistories() {
 let store = {
   version: '3.1.0',
   activeId: '',
+  folds: makeDefaultFolds(),
+  recentMachines: [],
   sessions: []
 };
 let activeIdx = 0;
@@ -1273,6 +1481,149 @@ function populateStoreDatalist() {
   if (dl) dl.innerHTML = [...set].map(s => `<option value="${esc(s)}">`).join('');
 }
 
+function recordRecentMachine(key) {
+  if (!key || (!MACHINES[key] && !customMachines[key])) return;
+  if (MACHINES[key] && MACHINES[key].archived) return;
+  if (!Array.isArray(store.recentMachines)) store.recentMachines = [];
+  store.recentMachines = [
+    key,
+    ...store.recentMachines.filter(k => k !== key && ((MACHINES[k] && !MACHINES[k].archived) || customMachines[k]))
+  ].slice(0, 2);
+}
+
+function renderRecentMachineChips() {
+  const wrap = document.getElementById('recentMachineChips');
+  if (!wrap) return;
+  const valid = (store.recentMachines || [])
+    .filter(k => (MACHINES[k] && !MACHINES[k].archived) || customMachines[k])
+    .slice(0, 2);
+  renderedRecentMachineKeys = valid;
+  if (valid.length <= 1) {
+    wrap.style.display = 'none';
+    return;
+  }
+  wrap.style.display = 'flex';
+  wrap.innerHTML = valid.map((k, idx) =>
+    `<button type="button" class="quick-chip" onclick="selectRecentMachineByIdx(${idx})">${esc(getMachine(k).name)}</button>`
+  ).join('');
+}
+
+function selectRecentMachineByIdx(idx) {
+  const key = renderedRecentMachineKeys[idx];
+  if (!key) return;
+  requestMachineSwitch(key);
+}
+
+function renderRecentStoreChips() {
+  const wrap = document.getElementById('recentStoreChips');
+  if (!wrap) return;
+  const seen = new Set();
+  const list = [];
+  const pushStore = (raw) => {
+    const clean = String(raw || '').trim();
+    const n = norm(clean);
+    if (!clean || clean === '未設定ホール' || !n || seen.has(n) || list.length >= 4) return;
+    seen.add(n);
+    list.push(clean);
+  };
+
+  (store.sessions || []).forEach(s => { if (s && s.store) pushStore(s.store); });
+  const logD = readJson(LOG_STORAGE_KEY);
+  if (logD && Array.isArray(logD.logs)) {
+    const sorted = [...logD.logs].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.id || '').localeCompare(String(a.id || '')));
+    sorted.forEach(l => { if (l && l.store) pushStore(l.store); });
+  }
+  if (logD && logD.medalBank && typeof logD.medalBank === 'object') {
+    Object.keys(logD.medalBank).forEach(pushStore);
+  }
+  const pred = readJson(SHARED_STORAGE_KEY);
+  if (pred && Array.isArray(pred.stores)) {
+    pred.stores.forEach(st => { if (st && !st.archived && st.name) pushStore(st.name); });
+  }
+
+  recentStoreList = list;
+  if (list.length === 0) {
+    wrap.style.display = 'none';
+    return;
+  }
+  const curNorm = norm(getActive().store || '');
+  wrap.style.display = 'flex';
+  wrap.innerHTML = list.map((name, idx) =>
+    `<button type="button" class="quick-chip ${curNorm && norm(name) === curNorm ? 'active' : ''}" onclick="selectRecentStore(${idx})">${esc(name)}</button>`
+  ).join('');
+}
+
+function selectRecentStore(idx) {
+  const name = recentStoreList[idx];
+  if (!name) return;
+  const s = getActive();
+  s.store = name.slice(0, 40);
+  const el = document.getElementById('supStoreInput');
+  if (el) el.value = s.store;
+  touchActive();
+  renderAll();
+}
+
+function toggleSupQuickTags() {
+  supQuickTagsOpen = !supQuickTagsOpen;
+  const row = document.getElementById('supQuickTags');
+  const btn = document.getElementById('supQuickTagsToggleBtn');
+  if (row) row.classList.toggle('open', supQuickTagsOpen);
+  if (btn) {
+    btn.classList.toggle('open', supQuickTagsOpen);
+    btn.textContent = supQuickTagsOpen ? 'タグ▴' : 'タグ▾';
+  }
+}
+
+function appendSupTag(tag) {
+  if (!tag) return;
+  const s = getActive();
+  const cur = String(s.label || '').trim();
+  const tokens = cur ? cur.split(/\s+/) : [];
+  if (tokens.includes(tag)) {
+    showToast(`「${tag}」は既に入力されています`);
+    return;
+  }
+  const nextVal = tokens.length > 0 ? `${tokens.join(' ')} ${tag}` : tag;
+  if (nextVal.length > 30) {
+    showToast('台番・メモは30文字以内のためタグを追加できません');
+    return;
+  }
+  s.label = nextVal;
+  const el = document.getElementById('supLabelInput');
+  if (el) el.value = nextVal;
+  touchActive();
+  renderSessionTabs();
+  saveStore();
+}
+
+function renderStorageQuotaBanner(forceQuotaErr) {
+  const el = document.getElementById('storageWarnBanner');
+  if (!el || !window.SlotAppCore || !window.SlotAppCore.calcTotalAppStorageUsage) return;
+  const { pct } = window.SlotAppCore.calcTotalAppStorageUsage(IS_TEST_ENV);
+  if (forceQuotaErr || pct >= 70) {
+    el.innerHTML = `<div class="alert danger"><strong>端末保存容量の警告 (${pct.toFixed(0)}%):</strong> ブラウザ保存上限（目安5MB）に近づいています。狙い台予測の「データ管理 → 古いデータの整理」で退避削除を推奨します。</div>`;
+  } else {
+    el.innerHTML = '';
+  }
+}
+
+function findBankEntryForStore(storeName) {
+  const target = norm(storeName || '');
+  if (!target) return null;
+  const logD = readJson(LOG_STORAGE_KEY);
+  if (!logD || !logD.medalBank || typeof logD.medalBank !== 'object') return null;
+  const hitKey = Object.keys(logD.medalBank).find(k => norm(k) === target);
+  if (!hitKey) return null;
+  const b = logD.medalBank[hitKey];
+  if (!b || typeof b !== 'object') return null;
+  const exch = Number(b.exchangeRate !== undefined ? b.exchangeRate : b.exch);
+  const lend = Number(b.lendRate !== undefined ? b.lendRate : b.lend);
+  const cleanExch = (isFinite(exch) && exch >= 10 && exch <= 1000) ? Math.round(exch * 10) / 10 : 52;
+  const cleanLend = (isFinite(lend) && lend >= 10 && lend <= 1000) ? Math.round(lend * 10) / 10 : (cleanExch >= 150 ? 200 : 46);
+  return { store: hitKey, lend: cleanLend, exch: cleanExch };
+}
+
 function makeDefaultAtState(m) {
   const def = (m && m.atSpec) || { ceiling: 1000, coinHold: 33.0, vol: 'standard' };
   return {
@@ -1312,6 +1663,8 @@ function makeSession(machineKey) {
     inputMode: 'tap',
     updatedDate: '',
     rate: '46_52',
+    customLend: '46',
+    customExch: '52',
     cherryAcc: '1.0',
     regLink: true,
     base: { games: 0, big: 0, reg: 0 },
@@ -1331,7 +1684,9 @@ function sanitizeSession(raw) {
   s.preset = ['strict', 'event', 'flat'].includes(raw.preset) ? raw.preset : 'strict';
   s.inputMode = raw.inputMode === 'event' ? 'event' : 'tap';
   s.updatedDate = typeof raw.updatedDate === 'string' ? raw.updatedDate.slice(0, 10) : '';
-  s.rate = typeof raw.rate === 'string' && /^\d+(\.\d+)?_\d+(\.\d+)?$/.test(raw.rate) ? raw.rate : '46_52';
+  s.rate = (raw.rate === 'custom' || (typeof raw.rate === 'string' && /^\d+(\.\d+)?_\d+(\.\d+)?$/.test(raw.rate))) ? raw.rate : '46_52';
+  s.customLend = (raw.customLend !== undefined && raw.customLend !== null) ? String(raw.customLend).slice(0, 10) : '46';
+  s.customExch = (raw.customExch !== undefined && raw.customExch !== null) ? String(raw.customExch).slice(0, 10) : '52';
   s.cherryAcc = ['1.0', '0.7', '0.35'].includes(String(raw.cherryAcc)) ? String(raw.cherryAcc) : '1.0';
   s.regLink = raw.regLink !== false;
   const b = raw.base && typeof raw.base === 'object' ? raw.base : {};
@@ -1456,13 +1811,22 @@ function loadStore() {
     const clean = parsed.sessions.map(sanitizeSession).filter(Boolean).slice(0, MAX_SESSIONS);
     store.sessions = clean.length > 0 ? clean : [makeSession(getDefaultATypeKey())];
     store.activeId = parsed.activeId || store.sessions[0].id;
+    store.folds = sanitizeFolds(parsed.folds);
+    const rawRec = Array.isArray(parsed.recentMachines) ? parsed.recentMachines : [];
+    const cleanedRec = rawRec.filter(k => (MACHINES[k] && !MACHINES[k].archived) || customMachines[k]);
+    store.recentMachines = cleanedRec.length > 0 ? [...new Set(cleanedRec)].slice(0, 2) : [];
     const hit = store.sessions.findIndex(x => x.id === store.activeId);
     activeIdx = hit >= 0 ? hit : 0;
   } else {
     store.sessions = [makeSession(getDefaultATypeKey())];
     store.activeId = store.sessions[0].id;
+    store.folds = makeDefaultFolds();
+    store.recentMachines = [];
     activeIdx = 0;
   }
+  store.sessions.forEach(s => recordRecentMachine(s.machineKey));
+  recordRecentMachine(getActive().machineKey);
+  applySupFoldsToDom();
 }
 
 function saveStore() {
@@ -1470,23 +1834,129 @@ function saveStore() {
     store.activeId = getActive().id;
     localStorage.setItem(SUPPORT_STORAGE_KEY, JSON.stringify(store));
   } catch (e) {
+    renderStorageQuotaBanner(true);
     showToast('保存エラー: 端末容量を確認してください');
   }
 }
 
-function parseRate(rateStr) {
+const PRESET_RATES = ['46_46', '50_50', '46_51.2', '46_52', '46_56', '200_200', '184_200'];
+
+function parseSessionRate(s) {
+  const rateStr = s ? s.rate : '46_52';
+  if (rateStr === 'custom' && s) {
+    const lRaw = String(s.customLend ?? '').trim();
+    const eRaw = String(s.customExch ?? '').trim();
+    const lNum = Number(lRaw);
+    const eNum = Number(eRaw);
+    const lOk = lRaw !== '' && isFinite(lNum) && lNum >= 10 && lNum <= 1000;
+    const eOk = eRaw !== '' && isFinite(eNum) && eNum >= 10 && eNum <= 1000;
+    if (lOk && eOk) {
+      const lend = Math.round(lNum * 10) / 10;
+      const exch = Math.round(eNum * 10) / 10;
+      return { lend, exch, isCustom: true, invalid: false, lOk: true, eOk: true, inverted: lend > exch };
+    }
+    return { lend: 46, exch: 52, isCustom: true, invalid: true, lOk, eOk, inverted: false };
+  }
   const parts = String(rateStr || '46_52').split('_').map(Number);
-  if (parts.length === 2 && parts[0] > 0 && parts[1] > 0) return { lend: parts[0], exch: parts[1] };
-  return { lend: 46, exch: 52 };
+  if (parts.length === 2 && parts[0] > 0 && parts[1] > 0) {
+    return { lend: parts[0], exch: parts[1], isCustom: false, invalid: false, lOk: true, eOk: true, inverted: parts[0] > parts[1] };
+  }
+  return { lend: 46, exch: 52, isCustom: false, invalid: false, lOk: true, eOk: true, inverted: false };
 }
 
-function calcBorderPayout(rateStr) {
-  const { lend, exch } = parseRate(rateStr);
+function parseRate(rateOrSession) {
+  if (rateOrSession && typeof rateOrSession === 'object') return parseSessionRate(rateOrSession);
+  return parseSessionRate(getActive());
+}
+
+function calcBorderPayout(s) {
+  const { lend, exch } = parseSessionRate(s);
   if (lend >= exch) return 100.0;
   const cashK = lend > 100 ? 2.5 : 10;
   const gapLossYen = Math.max(0, Math.round((lend * cashK / lend - lend * cashK / exch) * 1000));
   const simG = 3000;
   return 100 + (((gapLossYen / 1000) * exch) / (simG * 3)) * 100;
+}
+
+function syncRateUiFor(s, prefix) {
+  const rInfo = parseSessionRate(s);
+  const sel = document.getElementById(prefix + 'RateSelect');
+  const row = document.getElementById(prefix + 'CustomRateRow');
+  const lIn = document.getElementById(prefix + 'CustomLendIn');
+  const eIn = document.getElementById(prefix + 'CustomExchIn');
+  const errEl = document.getElementById(prefix + 'RateErrBox');
+  const bankBar = document.getElementById(prefix + 'BankRateBar');
+
+  if (sel) sel.value = (s.rate === 'custom' || PRESET_RATES.includes(s.rate)) ? s.rate : '46_52';
+  if (row) row.classList.toggle('open', s.rate === 'custom');
+  if (lIn) {
+    if (document.activeElement !== lIn) lIn.value = s.customLend ?? '46';
+    lIn.classList.toggle('input-err', s.rate === 'custom' && !rInfo.lOk);
+  }
+  if (eIn) {
+    if (document.activeElement !== eIn) eIn.value = s.customExch ?? '52';
+    eIn.classList.toggle('input-err', s.rate === 'custom' && !rInfo.eOk);
+  }
+  if (errEl) {
+    if (rInfo.invalid) {
+      errEl.textContent = '任意レートは貸出・交換とも 10〜1,000（枚/千円）で入力してください（現在は標準 46/52 で仮計算中）。';
+      errEl.classList.add('show');
+    } else if (rInfo.inverted) {
+      errEl.textContent = `注意: 貸出 (${rInfo.lend}枚) が交換 (${rInfo.exch}枚) を上回っています（等価超え・ギャップ0円扱い）。`;
+      errEl.classList.add('show');
+    } else {
+      errEl.textContent = '';
+      errEl.classList.remove('show');
+    }
+  }
+  if (bankBar) {
+    const bk = findBankEntryForStore(s.store);
+    if (bk && (Math.abs(rInfo.lend - bk.lend) > 0.01 || Math.abs(rInfo.exch - bk.exch) > 0.01 || rInfo.invalid)) {
+      bankBar.classList.add('show');
+      bankBar.innerHTML = `<span>貯メダル台帳「${esc(bk.store)}」のレート: <strong>${bk.lend}貸 / ${bk.exch}換</strong></span><button type="button" class="small primary-soft" onclick="applyBankStoreRate()">台帳レートを適用</button>`;
+    } else {
+      bankBar.classList.remove('show');
+      bankBar.innerHTML = '';
+    }
+  }
+  return rInfo;
+}
+
+function applyBankStoreRate() {
+  const s = getActive();
+  const bk = findBankEntryForStore(s.store);
+  if (!bk) return;
+  const presetHit = PRESET_RATES.find(pr => {
+    const [pl, pe] = pr.split('_').map(Number);
+    return Math.abs(pl - bk.lend) < 0.01 && Math.abs(pe - bk.exch) < 0.01;
+  });
+  if (presetHit) {
+    s.rate = presetHit;
+  } else {
+    s.rate = 'custom';
+    s.customLend = String(bk.lend);
+    s.customExch = String(bk.exch);
+  }
+  touchActive();
+  renderAll();
+  showToast(`台帳レート (${bk.lend}/${bk.exch}) を適用しました`);
+}
+
+function onSupCustomRateInput() {
+  const s = getActive();
+  s.customLend = document.getElementById('supCustomLendIn')?.value ?? '';
+  s.customExch = document.getElementById('supCustomExchIn')?.value ?? '';
+  touchActive();
+  renderAll();
+}
+
+function onAtCustomRateInput() {
+  const s = getActive();
+  s.customLend = document.getElementById('atCustomLendIn')?.value ?? '';
+  s.customExch = document.getElementById('atCustomExchIn')?.value ?? '';
+  touchActive();
+  renderAll();
+  ensureAtSupportMcFresh(false, 250);
 }
 
 // 入力オブジェクトおよび自力区間逆算ブドウの構築
@@ -1587,6 +2057,8 @@ function renderAll() {
   const isA = isATypeMachine(m);
 
   renderSessionTabs();
+  renderRecentMachineChips();
+  renderRecentStoreChips();
   document.getElementById('machineTypeTag').textContent = m.category || '';
   document.getElementById('machineTriggerName').textContent = (isFavMachine(m.name) ? '★ ' : '') + m.name;
 
@@ -1624,8 +2096,7 @@ function renderAll() {
   if (brIn && document.activeElement !== brIn) brIn.value = s.base.reg || '';
 
   // レート・目押し精度
-  const rSel = document.getElementById('supRateSelect');
-  if (rSel) rSel.value = s.rate;
+  syncRateUiFor(s, 'sup');
   const cWrap = document.getElementById('supCherryWrap');
   if (cWrap) cWrap.style.display = m.mode === 'juggler' ? 'flex' : 'none';
   const cSel = document.getElementById('supCherryAcc');
@@ -1675,7 +2146,7 @@ function renderAll() {
   }
 
   const priorArr = m.priors[s.preset] || m.priors.strict;
-  const borderPayout = calcBorderPayout(s.rate);
+  const borderPayout = calcBorderPayout(s);
   const calcOpts = {
     estGrapeWeight: TUNING_EST.estGrapeWeight,
     selfReverseGrape: payload.selfRevForCalc
@@ -1838,7 +2309,7 @@ function renderTapPane(s, m, payload) {
     noteEl.style.display = 'none';
   }
 
-  const { lend } = parseRate(s.rate);
+  const { lend } = parseSessionRate(s);
   const tInv = document.getElementById('tapInvestIn');
   const tOut = document.getElementById('tapOutIn');
   if (tInv && document.activeElement !== tInv) tInv.value = s.cur.investMedals || '';
@@ -1935,7 +2406,7 @@ function updateEventPreview() {
   const box = document.getElementById('evRevPreview');
   if (!box || !isATypeMachine(m)) return;
 
-  const { lend } = parseRate(s.rate);
+  const { lend } = parseSessionRate(s);
   const gVal = Math.max(0, Math.round(Number(document.getElementById('evTotalGamesIn')?.value) || 0));
   const invM = Math.max(0, Math.round(Number(document.getElementById('evInvestIn')?.value) || 0));
   const outM = Math.max(0, Math.round(Number(document.getElementById('evOutIn')?.value) || 0));
@@ -2101,7 +2572,7 @@ function renderBarsAndFolds(s, m, payload, priorArr, calcOpts, post, factors, bo
   renderTimelineChart(s, borderPayout);
 
   // 3. 換金レート＆撤退ライン
-  const { lend, exch } = parseRate(s.rate);
+  const { lend, exch } = parseSessionRate(s);
   const rateLbl = lend === exch ? `等価(${lend})` : `${lend}/${exch}`;
   const retG = window.SlotBayesCore.calcATypeRetreatGames(m, priorArr, m.settings, payload.srcInputs, payload.cherryAcc, borderPayout, calcOpts);
   let retTxt = '総G入力後に算出', retCls = '';
@@ -2218,10 +2689,13 @@ function clearAllSessions(staleOnly) {
 
 function onMetaInput() {
   const s = getActive();
+  const m = getMachine(s.machineKey);
   s.store = (document.getElementById('supStoreInput').value || '').trim().slice(0, 40);
   s.label = (document.getElementById('supLabelInput').value || '').trim().slice(0, 30);
   touchActive();
   renderSessionTabs();
+  renderRecentStoreChips();
+  syncRateUiFor(s, isATypeMachine(m) ? 'sup' : 'at');
   saveStore();
 }
 
@@ -2295,7 +2769,7 @@ function onTapMedalsInput() {
 
 function addTapInvestK(k) {
   const s = getActive();
-  const { lend } = parseRate(s.rate);
+  const { lend } = parseSessionRate(s);
   s.cur.investMedals = Math.min(30000, (s.cur.investMedals || 0) + Math.round(k * lend));
   const el = document.getElementById('tapInvestIn');
   if (el) el.value = s.cur.investMedals;
@@ -2416,7 +2890,7 @@ function addEvGames(delta) {
 
 function addEvInvestK(k) {
   const s = getActive();
-  const { lend } = parseRate(s.rate);
+  const { lend } = parseSessionRate(s);
   const el = document.getElementById('evInvestIn');
   const cur = Math.max(0, Math.round(Number(el.value) || 0));
   el.value = String(Math.min(30000, cur + Math.round(k * lend)));
@@ -2476,7 +2950,7 @@ function commitEventRecord() {
   }
 
   const priorArr = m.priors[s.preset] || m.priors.strict;
-  const borderPayout = calcBorderPayout(s.rate);
+  const borderPayout = calcBorderPayout(s);
   const calcOpts = { estGrapeWeight: TUNING_EST.estGrapeWeight, selfReverseGrape: payload.selfRevForCalc };
   const post = window.SlotBayesCore.computePosteriorFor(m, priorArr, m.settings, 0, payload.srcInputs, payload.cherryAcc, false, null, calcOpts);
   const sprt = window.SlotBayesCore.computeATypeSPRT(m, payload.srcInputs, {
@@ -2525,7 +2999,13 @@ function rollbackLastEvent() {
 
 function onRateOrAccChange() {
   const s = getActive();
-  s.rate = document.getElementById('supRateSelect').value;
+  const nextRate = document.getElementById('supRateSelect').value;
+  if (nextRate === 'custom' && s.rate !== 'custom') {
+    const prev = parseSessionRate(s);
+    if (!s.customLend) s.customLend = String(prev.lend);
+    if (!s.customExch) s.customExch = String(prev.exch);
+  }
+  s.rate = nextRate;
   s.cherryAcc = document.getElementById('supCherryAcc').value;
   renderAll();
 }
@@ -2538,6 +3018,8 @@ function resetActiveSession() {
   fresh.id = s.id;
   fresh.preset = s.preset;
   fresh.rate = s.rate;
+  fresh.customLend = s.customLend;
+  fresh.customExch = s.customExch;
   fresh.inputMode = s.inputMode;
   store.sessions[activeIdx] = fresh;
   clearVolatileHistories();
@@ -2620,23 +3102,47 @@ function renderMachinePickerList() {
 
   list.sort((a, b) => (b.fav - a.fav) || (a.idx - b.idx));
   document.getElementById('mpCountInfo').textContent = `表示中: ${list.length}機種`;
+  const activeCountByKey = {};
+  ensureSessions().forEach(ses => {
+    if (ses && !isSessionEmpty(ses)) {
+      activeCountByKey[ses.machineKey] = (activeCountByKey[ses.machineKey] || 0) + 1;
+    }
+  });
+  const predCountByNorm = {};
+  const pred = readJson(SHARED_STORAGE_KEY);
+  if (pred && Array.isArray(pred.machines) && Array.isArray(pred.records)) {
+    const idToNorm = {};
+    pred.machines.forEach(pm => { if (pm && pm.id && pm.name) idToNorm[pm.id] = norm(pm.name); });
+    pred.records.forEach(r => {
+      const nm = r ? idToNorm[r.machineId] : '';
+      if (nm) predCountByNorm[nm] = (predCountByNorm[nm] || 0) + 1;
+    });
+  }
+
   renderedPickerKeys = list.map(x => x.key);
   const el = document.getElementById('mpList');
   if (list.length === 0) {
     el.innerHTML = '<div style="text-align:center;color:var(--muted);padding:16px;font-size:12px;">該当する機種がありません。</div>';
     return;
   }
-  el.innerHTML = list.map((x, idx) => `
+  el.innerHTML = list.map((x, idx) => {
+    const actCnt = activeCountByKey[x.key] || 0;
+    const predCnt = predCountByNorm[norm(x.m.name)] || 0;
+    const actBadge = actCnt > 0 ? `<span class="mp-tag slot-hit">稼働中(${actCnt}台)</span>` : '';
+    const predBadge = predCnt > 0 ? `<span class="mp-tag pred-hit">予測データ(${predCnt}件)</span>` : '';
+    return `
     <div class="mp-item ${x.key === curKey ? 'active' : ''}" onclick="selectPickerMachine(${idx})">
       <div class="mp-item-main">
         <div class="mp-item-name">${esc(x.m.name)}</div>
         <div class="mp-item-meta">
+          ${actBadge}
+          ${predBadge}
           <span class="mp-tag ${x.isCustom ? 'custom' : ''}">${esc(x.m.category || (x.isA ? 'Aタイプ' : 'AT機'))}</span>
         </div>
       </div>
       <button type="button" class="mp-fav-btn ${x.fav ? 'on' : ''}" onclick="toggleFavByIdx(${idx}, event)">${x.fav ? '★' : '☆'}</button>
-    </div>
-  `).join('');
+    </div>`;
+  }).join('');
 }
 function toggleFavByIdx(idx, e) {
   if (e) e.stopPropagation();
@@ -2653,20 +3159,83 @@ function selectPickerMachine(idx) {
   const key = renderedPickerKeys[idx];
   closeMachinePicker();
   if (!key) return;
+  requestMachineSwitch(key);
+}
+function requestMachineSwitch(key) {
+  if (!key || (!MACHINES[key] && !customMachines[key])) return;
   const s = getActive();
   if (s.machineKey === key) return;
   if (!isSessionEmpty(s)) {
-    if (!confirm(`現在の稼働データをクリアして「${getMachine(key).name}」へ切り替えますか？\n（今の台を残す場合は「＋ 追加」から別タブを開いてください）`)) return;
+    openMachineSwitchModal(key);
+    return;
   }
+  applyMachineToCurrentTab(key);
+}
+function applyMachineToCurrentTab(key) {
+  const s = getActive();
   const fresh = makeSession(key);
   fresh.id = s.id;
   fresh.store = s.store;
   fresh.rate = s.rate;
+  fresh.customLend = s.customLend;
+  fresh.customExch = s.customExch;
   fresh.inputMode = s.inputMode;
   store.sessions[activeIdx] = fresh;
+  recordRecentMachine(key);
   clearVolatileHistories();
   document.getElementById('evTotalGamesIn').value = '';
   renderAll();
+}
+function openMachineSwitchModal(targetKey) {
+  const s = getActive();
+  const curM = getMachine(s.machineKey);
+  const dstM = getMachine(targetKey);
+  const list = ensureSessions();
+  const canAdd = list.length < MAX_SESSIONS;
+  const curDisp = s.label.trim() ? `${shortMachName(curM.name)} ${s.label.trim()}` : shortMachName(curM.name);
+  pendingMachineSwitchKey = targetKey;
+  document.getElementById('msModalDesc').textContent =
+    `現在のタブ（${curDisp}）に稼働データが入っています。「${dstM.name}」をどのように開きますか？` +
+    (canAdd ? '' : `（※現在上限の${MAX_SESSIONS}台が開いているため、新しいタブは追加できません）`);
+  const newBtn = document.getElementById('msNewTabBtn');
+  if (newBtn) {
+    newBtn.style.display = canAdd ? 'inline-flex' : 'none';
+    newBtn.textContent = `新しいタブで開く（今の${shortMachName(curM.name).slice(0, 10)}は残す）`;
+  }
+  document.getElementById('machineSwitchModal').classList.add('open');
+}
+function closeMachineSwitchModal() {
+  pendingMachineSwitchKey = null;
+  document.getElementById('machineSwitchModal').classList.remove('open');
+}
+function execMachineSwitch(action) {
+  const key = pendingMachineSwitchKey;
+  closeMachineSwitchModal();
+  if (!key) return;
+  const s = getActive();
+  if (action === 'newtab') {
+    const list = ensureSessions();
+    if (list.length >= MAX_SESSIONS) {
+      showToast(`最大${MAX_SESSIONS}台まで保持できます。不要なタブを×で閉じてください`);
+      return;
+    }
+    const ns = makeSession(key);
+    ns.store = s.store;
+    ns.rate = s.rate;
+    ns.customLend = s.customLend;
+    ns.customExch = s.customExch;
+    ns.inputMode = s.inputMode;
+    list.push(ns);
+    activeIdx = list.length - 1;
+    recordRecentMachine(key);
+    clearVolatileHistories();
+    document.getElementById('evTotalGamesIn').value = '';
+    renderAll();
+    showToast(`「${getMachine(key).name}」を新しいタブで開きました`);
+  } else if (action === 'replace') {
+    applyMachineToCurrentTab(key);
+    showToast(`このタブを「${getMachine(key).name}」へ切り替えました`);
+  }
 }
 
 function openMachineInfo() {
@@ -2847,7 +3416,7 @@ function renderAtAll(s, m) {
   const outIn = document.getElementById('atOutIn');
   if (outIn && document.activeElement !== outIn) outIn.value = s.cur.outMedals || '';
 
-  const { lend, exch } = parseRate(s.rate);
+  const { lend, exch } = syncRateUiFor(s, 'at');
   document.getElementById('atInvHint').textContent = s.cur.investMedals > 0 ? `約${Math.round((s.cur.investMedals / lend) * 1000).toLocaleString()}円` : '';
   const selfDiff = s.cur.outMedals - s.cur.investMedals;
   const dHint = document.getElementById('atDiffHint');
@@ -2879,8 +3448,7 @@ function renderAtAll(s, m) {
   const rcIn = document.getElementById('atResetCeilIn');
   if (rcIn && document.activeElement !== rcIn) rcIn.value = at.resetCeiling || '';
 
-  const rSel = document.getElementById('atRateSelect');
-  if (rSel) rSel.value = s.rate;
+  // atRateSelect already synced via syncRateUiFor
   const chIn = document.getElementById('atCoinHoldIn');
   if (chIn && document.activeElement !== chIn) chIn.value = at.coinHold;
   const tyIn = document.getElementById('atTyOverrideIn');
@@ -3021,7 +3589,7 @@ function renderAtAll(s, m) {
   // Fold 3 summary
   const rateShort = lend === exch ? `等価(${lend})` : `${lend}/${exch}`;
   document.getElementById('foldAtParamsSummary').textContent = `${rateShort} ／ ${at.coinHold}G/50枚 ／ 平均獲得(TY) ${Math.round(ceilEv.usedTy)}枚`;
-  ensureAtSupportMcFresh(false);
+  ensureAtSupportMcFresh(false, 650);
 }
 
 function renderAtActionControls(s, m, hitFields) {
@@ -3284,13 +3852,14 @@ function getAtMcSignature(s, m) {
   ].join('|');
 }
 
-function ensureAtSupportMcFresh(immediate) {
+function ensureAtSupportMcFresh(immediate, delayMs) {
   if (!lastEvalState || !lastEvalState.isAt) return;
   const { s, m } = lastEvalState;
   const sig = getAtMcSignature(s, m);
   if (sig === lastAtMcSig && document.getElementById('atMcGrid')?.innerHTML.trim() !== '') return;
   const foldEl = document.getElementById('foldAtParams');
   if (!foldEl || !foldEl.open) {
+    if (atMcDebounceTimer) { clearTimeout(atMcDebounceTimer); atMcDebounceTimer = null; }
     lastAtMcSig = '';
     const g = document.getElementById('atMcGrid');
     if (g) g.innerHTML = '';
@@ -3300,7 +3869,12 @@ function ensureAtSupportMcFresh(immediate) {
   if (immediate) {
     runAtSupportMc(false);
   } else {
-    atMcDebounceTimer = setTimeout(() => { runAtSupportMc(false); }, 180);
+    const wait = (typeof delayMs === 'number' && delayMs >= 0) ? delayMs : 650;
+    atMcDebounceTimer = setTimeout(() => {
+      atMcDebounceTimer = null;
+      const f = document.getElementById('foldAtParams');
+      if (f && f.open) runAtSupportMc(false);
+    }, wait);
   }
 }
 
@@ -3505,7 +4079,7 @@ function onAtMedalsInput() {
 }
 function addAtInvestK(k) {
   const s = getActive();
-  const { lend } = parseRate(s.rate);
+  const { lend } = parseSessionRate(s);
   s.cur.investMedals = Math.min(30000, (s.cur.investMedals || 0) + Math.round(k * lend));
   document.getElementById('atInvestIn').value = s.cur.investMedals;
   touchActive();
@@ -3579,7 +4153,13 @@ function undoLastAtDetail() {
 }
 function onAtRateOrParamChange() {
   const s = getActive();
-  s.rate = document.getElementById('atRateSelect').value;
+  const nextRate = document.getElementById('atRateSelect').value;
+  if (nextRate === 'custom' && s.rate !== 'custom') {
+    const prev = parseSessionRate(s);
+    if (!s.customLend) s.customLend = String(prev.lend);
+    if (!s.customExch) s.customExch = String(prev.exch);
+  }
+  s.rate = nextRate;
   const hold = Number(document.getElementById('atCoinHoldIn').value);
   if (isFinite(hold) && hold >= 15 && hold <= 80) s.at.coinHold = Math.round(hold * 10) / 10;
   s.at.tyOverride = document.getElementById('atTyOverrideIn').value.trim();
@@ -3589,6 +4169,7 @@ function onAtRateOrParamChange() {
   if (isFinite(rem) && rem >= 200 && rem <= 9000) s.at.mcRemGames = Math.round(rem);
   touchActive();
   renderAll();
+  ensureAtSupportMcFresh(false, 250);
 }
 
 function commitAtEvent(evType) {
@@ -3691,7 +4272,7 @@ function rollbackLastAtEvent() {
 function sendToLog() {
   if (!lastEvalState) { showToast('入力エラーを修正してから送信してください'); return; }
   const { s, m, payload, post } = lastEvalState;
-  const { lend, exch } = parseRate(s.rate);
+  const { lend, exch } = parseSessionRate(s);
   const p = new URLSearchParams();
   p.set('from', 'support');
   p.set('machine', m.name);
@@ -3767,6 +4348,38 @@ function sendToEstimator() {
     }
   }
   window.location.href = 'estimator.html?' + p.toString();
+}
+
+function sendToPredictor() {
+  if (!lastEvalState) { showToast('入力エラーを修正してから送信してください'); return; }
+  const { s, m, payload } = lastEvalState;
+  const p = new URLSearchParams();
+  p.set('from', 'support');
+  p.set('machine', m.name);
+  if (s.store) p.set('store', s.store);
+  const u = extractStrictUnitNumber(s.label);
+  if (u !== null) p.set('unit', String(u));
+  if (s.cur.games > 0) p.set('games', String(s.cur.games));
+
+  if (lastEvalState.isAt) {
+    const at = s.at;
+    if (m.mode === 'kabaneri') {
+      if (at.curHits.bonus !== undefined) p.set('big', String(Math.round(Number(at.curHits.bonus) || 0)));
+      if (at.curHits.stHit !== undefined) p.set('reg', String(Math.round(Number(at.curHits.stHit) || 0)));
+    } else {
+      if (at.curHits.atHit !== undefined) p.set('big', String(Math.round(Number(at.curHits.atHit) || 0)));
+    }
+    if (s.base.games === 0 && (s.cur.investMedals > 0 || s.cur.outMedals > 0)) {
+      p.set('diff', String(payload.selfDiff));
+    }
+  } else {
+    p.set('big', String(s.cur.big));
+    p.set('reg', String(s.cur.reg));
+    if (s.base.games === 0 && (s.cur.investMedals > 0 || s.cur.outMedals > 0)) {
+      p.set('diff', String(payload.selfDiff));
+    }
+  }
+  window.location.href = 'index.html?' + p.toString();
 }
 
 function copySupportSummary() {
@@ -3893,6 +4506,7 @@ function checkIncomingHandoff() {
     ns.updatedDate = todayStr();
     list[targetIdx] = ns;
     activeIdx = targetIdx;
+    recordRecentMachine(ns.machineKey);
     const srcLbl = from === 'board' ? '朝一候補リスト' : '設定判別';
     document.getElementById('handoffBanner').innerHTML = `<div class="alert good alert-dismissible">
       <div class="alert-body"><strong>${srcLbl}から引き継ぎました:</strong> ${esc(m.name)}${ns.label ? ' ' + esc(ns.label) : ''} ${baseNote}</div>
@@ -3918,11 +4532,13 @@ loadCustomMachines();
 populateStoreDatalist();
 loadStore();
 checkIncomingHandoff();
+renderStorageQuotaBanner(false);
 renderAll();
 
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   if (document.getElementById('machinePickerModal').classList.contains('open')) closeMachinePicker();
+  else if (document.getElementById('machineSwitchModal').classList.contains('open')) closeMachineSwitchModal();
   else if (document.getElementById('glossaryModal').classList.contains('open')) closeGlossary();
 });
 
