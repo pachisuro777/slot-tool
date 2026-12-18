@@ -277,15 +277,7 @@ body.simple-mode .adv-only { display: none !important; }
     border: 1px solid rgba(34, 197, 94, 0.45); margin-left: 4px;
   }
 
-  .diff-helper-btn {
-    padding: 3px 8px; font-size: 11px; font-weight: 700;
-    border-radius: 6px; background: rgba(56, 189, 248, 0.14);
-    border: 1px solid rgba(56, 189, 248, 0.55); color: var(--accent);
-  }
-  .diff-helper-btn.open {
-    background: var(--accent-dark);
-    border-color: var(--accent); color: #fff;
-  }
+
   .inline-act-btn {
     padding: 3px 8px; font-size: 11px; font-weight: 700;
     border-radius: 6px; background: rgba(56, 189, 248, 0.14);
@@ -294,22 +286,7 @@ body.simple-mode .adv-only { display: none !important; }
   .inline-act-btn.green {
     background: var(--green-bg); border-color: rgba(34, 197, 94, 0.5); color: #4ade80;
   }
-  .diff-helper-box {
-    display: none; grid-column: 1 / -1;
-    background: var(--bg); border: 1px solid rgba(56, 189, 248, 0.4);
-    border-radius: 8px; padding: 10px; margin-top: 2px;
-  }
-  .diff-helper-box.open { display: block; }
-  .diff-helper-grid {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px;
-  }
-  .diff-helper-cell { display: flex; flex-direction: column; gap: 3px; }
-  .diff-helper-cell span { font-size: 10px; color: var(--muted); }
-  .diff-helper-cell input { padding: 6px 7px; font-size: 13px; }
-  .diff-helper-foot {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    margin-top: 8px; flex-wrap: wrap;
-  }
+
   .start-g-box {
     background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
     padding: 8px 10px; margin-bottom: 10px;
@@ -343,22 +320,14 @@ body.simple-mode .adv-only { display: none !important; }
   @media (max-width: 420px) {
     .field[data-field-id="diff"] label { font-size: 11px; }
     .field[data-field-id="diff"] .prob-hint { font-size: 10px; }
-    .field[data-field-id="diff"] .diff-helper-btn { padding: 3px 7px; font-size: 11px; }
-  }
+    }
 
   .counter-row { display: flex; gap: 5px; align-items: center; }
   .counter-row input { flex: 1; min-width: 60px; }
   .step-btn { padding: 8px 9px; font-size: 13px; font-weight: 700; min-width: 38px; }
   .step-btn.minus { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
 
-  .counter-launch-bar {
-    display: none; margin-top: 10px;
-  }
-  .counter-launch-btn {
-    width: 100%; padding: 9px 12px; font-size: 13px; font-weight: 700;
-    background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.50);
-    color: #7dd3fc; border-radius: 8px;
-  }
+
 
   .hint-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
   .hint-row {
@@ -627,77 +596,7 @@ body.simple-mode .adv-only { display: none !important; }
   .spec-cell span { font-size: 10px; color: var(--muted); }
   .spec-cell input { padding: 6px 7px; font-size: 13px; }
 
-  .oc-target-bar {
-    font-size: 15px; font-weight: 800; color: var(--accent);
-    margin: -2px 0 9px 0; line-height: 1.35;
-  }
-  .oc-summary {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
-    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
-    padding: 8px; margin-bottom: 10px; text-align: center;
-  }
-  .oc-mode-bar {
-    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
-    margin-bottom: 10px;
-  }
-  .oc-toggle-group { display: flex; gap: 5px; flex-wrap: wrap; margin-left: auto; }
-  .oc-undo-btn {
-    padding: 6px 8px; font-size: 11px; font-weight: 700; border-radius: 8px;
-    background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.55); color: #fde68a;
-    max-width: 148px; overflow: hidden; text-overflow: ellipsis;
-  }
-  .oc-minus-toggle, .oc-link-toggle, .oc-wake-toggle {
-    padding: 6px 8px; font-size: 11px; font-weight: 700; border-radius: 8px;
-    background: var(--bg); border: 1px solid var(--border); color: var(--muted);
-  }
-  .oc-minus-toggle.active {
-    background: var(--red-bg); border-color: var(--red); color: #fecaca;
-  }
-  .oc-link-toggle.active {
-    background: var(--green-bg); border-color: rgba(34, 197, 94, 0.55); color: #4ade80;
-  }
-  .oc-wake-toggle.active {
-    background: rgba(56, 189, 248, 0.2); border-color: var(--accent); color: #bae6fd;
-  }
-  .oc-games-panel {
-    display: flex; flex-direction: column; gap: 6px;
-    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
-    padding: 8px; margin-bottom: 10px;
-  }
-  .oc-games-row {
-    display: flex; gap: 6px; align-items: center;
-  }
-  .oc-games-row span { font-size: 11px; color: var(--muted); flex: 1; white-space: nowrap; }
-  .oc-games-row input { width: 92px; padding: 6px 8px; font-size: 14px; font-weight: 700; text-align: right; }
-  .oc-sync-row {
-    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
-    padding-top: 6px; border-top: 1px dashed var(--border);
-  }
-  .oc-start-wrap {
-    display: inline-flex; align-items: center; gap: 5px;
-    font-size: 11px; color: var(--muted); white-space: nowrap;
-  }
-  .oc-start-wrap input {
-    width: 74px; padding: 4px 6px; font-size: 14px; font-weight: 700; text-align: right;
-  }
-  .oc-sync-btns {
-    display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-left: auto;
-  }
-  .oc-pad-grid {
-    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
-  }
-  .oc-pad {
-    background: var(--bg); border: 1px solid rgba(56, 189, 248, 0.45);
-    border-radius: 10px; padding: 12px 8px; min-height: 82px;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 2px; cursor: pointer; user-select: none; touch-action: manipulation;
-  }
-  .oc-pad:active { transform: scale(0.97); background: rgba(56, 189, 248, 0.18); }
-  .oc-pad.bonus-pad { border-color: rgba(245, 158, 11, 0.55); background: rgba(245, 158, 11, 0.08); }
-  .oc-pad.minus-mode { border-color: rgba(239, 68, 68, 0.65); background: rgba(239, 68, 68, 0.08); }
-  .oc-pad-lbl { font-size: 11px; color: var(--muted); font-weight: 700; text-align: center; line-height: 1.25; }
-  .oc-pad-cnt { font-size: 24px; font-weight: 900; color: var(--text); line-height: 1.15; }
-  .oc-pad-prob { font-size: 11px; color: var(--accent); font-weight: 700; }
+
 
   .share-bulletin-box {
     background: var(--bg); border: 1px solid rgba(34, 197, 94, 0.45); border-radius: 8px;
@@ -854,9 +753,7 @@ body.simple-mode .adv-only { display: none !important; }
       <div class="compare-box" id="slotCompareBox" style="display:none;"></div>
     </div>
 
-    <div class="counter-launch-bar adv-only" id="counterLaunchBar">
-      <button type="button" class="counter-launch-btn" onclick="openOneHandCounter()">片手小役カウンターを開く（稼働中タップ用）</button>
-    </div>
+
   </div>
 
   <div class="card">
@@ -930,7 +827,7 @@ body.simple-mode .adv-only { display: none !important; }
     <details class="fold-panel adv-only" id="foldEarly" data-fold-key="early" style="display:none;" ontoggle="onFoldPanelToggle('early', this.open)">
       <summary>
         <div class="fold-sum-main">
-          <span class="fold-sum-title amber" id="foldEarlyTitle">2,000G未満の序盤分析</span>
+          <span class="fold-sum-title amber" id="foldEarlyTitle">2,000G未満の序盤分析（単発時点評価）</span>
           <span class="fold-sum-line" id="foldEarlySummary">-</span>
         </div>
       </summary>
@@ -1212,53 +1109,6 @@ body.simple-mode .adv-only { display: none !important; }
   </div>
 </div>
 
-<div id="oneHandModal" class="modal-backdrop" onclick="if(event.target===this)closeOneHandCounter()">
-  <div class="modal">
-    <h2>
-      <span id="ocTitle">片手小役カウンター</span>
-      <button type="button" class="small" onclick="closeOneHandCounter()">閉じる</button>
-    </h2>
-    <div id="ocTargetInfo" class="oc-target-bar"></div>
-    <div class="oc-summary">
-      <div class="sum-item"><div class="s-lbl">設定4以上</div><div class="s-val" id="ocHigh4" style="font-size:15px;">-</div></div>
-      <div class="sum-item"><div class="s-lbl">設定5・6</div><div class="s-val" id="ocHigh56" style="font-size:15px;">-</div></div>
-      <div class="sum-item"><div class="s-lbl">期待機械割</div><div class="s-val" id="ocPayout" style="font-size:15px;">-</div></div>
-    </div>
-    <div class="oc-mode-bar">
-      <button type="button" class="oc-undo-btn" id="ocUndoBtn" onclick="undoOcTap()" disabled>1手戻す</button>
-      <div class="oc-toggle-group">
-        <button type="button" class="oc-wake-toggle" id="ocWakeToggle" style="display:none;" onclick="toggleOcWakeLock()">画面消灯防止: OFF</button>
-        <button type="button" class="oc-link-toggle active" id="ocRegLinkToggle" style="display:none;" onclick="toggleOcRegLinkMode()">内訳REG連動: ON</button>
-        <button type="button" class="oc-minus-toggle" id="ocMinusToggle" onclick="toggleOcMinusMode()">修正(-1): OFF</button>
-      </div>
-    </div>
-    <div class="oc-games-panel">
-      <div class="oc-games-row">
-        <span>総回転数 (G)</span>
-        <input type="number" id="ocTotalGamesInput" inputmode="numeric" min="0" max="15000" placeholder="0" oninput="onOcTotalGamesInput(this.value)">
-        <button type="button" class="small" onclick="addOcTotalGames(100)">+100</button>
-        <button type="button" class="small" onclick="addOcTotalGames(500)">+500</button>
-      </div>
-      <div class="oc-games-row" id="ocGamesRow" style="display:none;">
-        <span>自力G数</span>
-        <input type="number" id="ocMyGamesInput" inputmode="numeric" min="0" max="15000" placeholder="0" oninput="onOcMyGamesInput(this.value)">
-        <button type="button" class="small" onclick="addOcMyGames(100)">+100</button>
-        <button type="button" class="small" onclick="addOcMyGames(500)">+500</button>
-      </div>
-      <div class="oc-sync-row" id="ocSyncRow" style="display:none;">
-        <label class="oc-start-wrap" for="ocStartGamesInput">
-          <span>打ち始めG</span>
-          <input type="number" id="ocStartGamesInput" inputmode="numeric" min="0" max="15000" placeholder="0" oninput="onOcStartGamesInput(this.value)">
-        </label>
-        <div class="oc-sync-btns">
-          <button type="button" class="inline-act-btn" onclick="applyMorningZeroSync()">朝一0G同期</button>
-          <button type="button" class="inline-act-btn green" id="ocApplyStartDiffBtn" style="display:none;" onclick="applyStartGamesDiff()"></button>
-        </div>
-      </div>
-    </div>
-    <div class="oc-pad-grid" id="ocPadGrid"></div>
-  </div>
-</div>
 
 <div id="customModal" class="modal-backdrop" onclick="if(event.target===this)closeCustomModal()">
   <div class="modal">
@@ -1565,12 +1415,7 @@ const GLOSSARY = {
 
 let currentUiMode = 'detail';
 let customMachines = {};
-let ocMinusMode = false;
-let ocTapHistory = [];
-let ocRegLinkMode = true;
-let ocWakeLock = null;
-let ocWakeDesired = false;
-let diffHelperOpen = false;
+
 let lastPostCache = null;
 let renderedRecentKeys = [];
 let mcDebounceTimer = null;
@@ -1954,6 +1799,7 @@ function makeWorkTab(machineKey) {
     confirm: '0',
     hints: { def: 0, odd: 0, even: 0, highW: 0, highS: 0 },
     cherryAcc: '1.0',
+    fromSupport: false,
     atSim: {}
   };
 }
@@ -1975,6 +1821,7 @@ function sanitizeWorkTab(raw) {
     confirm: raw.confirm !== undefined ? String(raw.confirm) : '0',
     hints: { def: 0, odd: 0, even: 0, highW: 0, highS: 0, ...(raw.hints && typeof raw.hints === 'object' ? raw.hints : {}) },
     cherryAcc: ['1.0', '0.7', '0.35'].includes(String(raw.cherryAcc)) ? String(raw.cherryAcc) : '1.0',
+    fromSupport: !!raw.fromSupport,
     atSim: (raw.atSim && typeof raw.atSim === 'object') ? { ...raw.atSim } : {}
   };
 }
@@ -2381,12 +2228,10 @@ function selectMachineFromPicker(key) {
 }
 
 function applyCurrentTabToUI(shouldRunMc) {
-  ocTapHistory = [];
   syncGlobalsFromActiveTab();
   lastAtBorderSummary = '';
   lastAtMcSummary = '';
   recordRecentMachine(currentMachineKey);
-  diffHelperOpen = false;
   updateMachineTriggerUI();
   renderMachineUI();
   syncAtSimInputsFromState();
@@ -2791,6 +2636,7 @@ function checkIncomingHandoff() {
           if (atHold !== null && atHold !== '' && isFinite(Number(atHold))) sl.atSim.coinHold = Math.max(15, Math.min(80, Number(atHold)));
           if (atTy !== null && atTy !== '' && isFinite(Number(atTy))) sl.atSim.tyOverride = String(Math.max(50, Math.min(10000, Math.round(Number(atTy)))));
         }
+        sl.fromSupport = true;
         sl.updatedDate = todayStr();
         forceDetailModeForHandoffIfNeeded(true);
         syncGlobalsFromActiveTab();
@@ -3186,18 +3032,6 @@ function renderSlotTabsAndCompare() {
 function onStartGamesInput(val) {
   const slot = getActiveSlot();
   slot.startGames = val;
-  const ocSEl = document.getElementById('ocStartGamesInput');
-  if (ocSEl && document.activeElement !== ocSEl) ocSEl.value = val;
-  markActiveSlotTouched();
-  updateStartGamesHelper();
-  saveDraft();
-}
-
-function onOcStartGamesInput(val) {
-  const slot = getActiveSlot();
-  slot.startGames = val;
-  const sEl = document.getElementById('in_startGames');
-  if (sEl && document.activeElement !== sEl) sEl.value = val;
   markActiveSlotTouched();
   updateStartGamesHelper();
   saveDraft();
@@ -3213,16 +3047,12 @@ function applyMorningZeroSync() {
   slot.startGames = '0';
   const sEl = document.getElementById('in_startGames');
   if (sEl) sEl.value = '0';
-  const ocSEl = document.getElementById('ocStartGamesInput');
-  if (ocSEl) ocSEl.value = '0';
 
   if (hasValidPosTotG) {
     const syncVal = String(rawTotG);
     inputs.myGames = syncVal;
     const mEl = document.getElementById('in_myGames');
     if (mEl) mEl.value = syncVal;
-    const ocMyEl = document.getElementById('ocMyGamesInput');
-    if (ocMyEl) ocMyEl.value = syncVal;
     markActiveSlotTouched();
     recalc(false);
     showToast(`朝一0G：自力G数を ${rawTotG.toLocaleString()}G に同期しました`);
@@ -3241,8 +3071,7 @@ function applyMorningZeroSync() {
 function getStartGamesDiffInfo() {
   const slot = getActiveSlot();
   const sEl = document.getElementById('in_startGames');
-  const ocSEl = document.getElementById('ocStartGamesInput');
-  const badDom = !!((sEl && sEl.validity && sEl.validity.badInput) || (ocSEl && ocSEl.validity && ocSEl.validity.badInput));
+  const badDom = !!(sEl && sEl.validity && sEl.validity.badInput);
   if (badDom) {
     return { valid: false, bad: true, startG: null, diff: 0, same: false };
   }
@@ -3271,12 +3100,10 @@ function updateStartGamesHelper() {
   const info = getStartGamesDiffInfo();
   const btn = document.getElementById('applyStartDiffBtn');
   const sEl = document.getElementById('in_startGames');
-  const ocSEl = document.getElementById('ocStartGamesInput');
   const totG = getNum('games') || 0;
   const startExceeds = !info.bad && info.startG !== null && totG > 0 && info.startG > totG;
   const hasErr = info.bad || startExceeds;
   if (sEl) sEl.classList.toggle('input-err', hasErr);
-  if (ocSEl) ocSEl.classList.toggle('input-err', hasErr);
   if (btn) {
     if (info.valid) {
       btn.style.display = 'inline-flex';
@@ -3298,28 +3125,6 @@ function updateStartGamesHelper() {
       btn.disabled = false;
     }
   }
-  const ocBtn = document.getElementById('ocApplyStartDiffBtn');
-  if (ocBtn) {
-    if (info.valid) {
-      ocBtn.style.display = 'inline-flex';
-      ocBtn.disabled = false;
-      ocBtn.textContent = info.same ? `差分一致済 (${info.diff.toLocaleString()}G)` : `差分 ${info.diff.toLocaleString()}G 反映`;
-      ocBtn.className = info.same ? 'inline-act-btn' : 'inline-act-btn green';
-    } else if (info.bad) {
-      ocBtn.style.display = 'inline-flex';
-      ocBtn.disabled = true;
-      ocBtn.textContent = '0〜15,000整数';
-      ocBtn.className = 'inline-act-btn';
-    } else if (startExceeds) {
-      ocBtn.style.display = 'inline-flex';
-      ocBtn.disabled = true;
-      ocBtn.textContent = '打ち始め > 総G';
-      ocBtn.className = 'inline-act-btn';
-    } else {
-      ocBtn.style.display = 'none';
-      ocBtn.disabled = false;
-    }
-  }
 }
 
 function applyStartGamesDiff() {
@@ -3329,29 +3134,8 @@ function applyStartGamesDiff() {
   markActiveSlotTouched();
   const el = document.getElementById('in_myGames');
   if (el) el.value = info.diff;
-  const ocMyEl = document.getElementById('ocMyGamesInput');
-  if (ocMyEl) ocMyEl.value = info.diff;
   recalc(false);
   showToast(`自力G数を ${info.diff.toLocaleString()}G に反映しました`);
-}
-
-function syncDiffHelperUI() {
-  const box = document.getElementById('diffHelperBox');
-  if (box) box.classList.toggle('open', diffHelperOpen);
-  const btn = document.getElementById('diffHelperToggleBtn');
-  if (btn) {
-    btn.classList.toggle('open', diffHelperOpen);
-    btn.textContent = diffHelperOpen ? '計算補助▴' : '計算補助▾';
-  }
-}
-
-function toggleDiffHelper() {
-  diffHelperOpen = !diffHelperOpen;
-  syncDiffHelperUI();
-  if (diffHelperOpen) {
-    syncDiffHelperLendLabel();
-    updateDiffHelperPreview();
-  }
 }
 
 function syncGapCustomUI() {
@@ -3483,68 +3267,6 @@ function onGapCustomInput() {
 
 function getCurrentLendRate() {
   return getEffectiveGapParams().lend;
-}
-
-function syncDiffHelperLendLabel() {
-  const el = document.getElementById('dhLendSpan');
-  if (el) el.textContent = `投資(千円・${getCurrentLendRate()}枚換算)`;
-}
-
-function onDiffHelperCashInput() {
-  const kStr = document.getElementById('dhCashK')?.value;
-  if (kStr === '' || kStr === undefined) {
-    updateDiffHelperPreview();
-    return;
-  }
-  const k = Number(kStr);
-  if (!isNaN(k) && k >= 0) {
-    const lend = getCurrentLendRate();
-    const el = document.getElementById('dhInMedals');
-    if (el) el.value = Math.round(k * lend);
-  }
-  updateDiffHelperPreview();
-}
-
-function updateDiffHelperPreview() {
-  const inM = Number(document.getElementById('dhInMedals')?.value) || 0;
-  const outM = Number(document.getElementById('dhOutMedals')?.value) || 0;
-  const diff = outM - inM;
-  const el = document.getElementById('dhCalcResult');
-  if (el) {
-    el.textContent = `計算結果: ${diff > 0 ? '+' : ''}${diff.toLocaleString()}枚`;
-    el.className = diff >= 0 ? 'num-pos' : 'num-neg';
-  }
-}
-
-function applyDiffHelper() {
-  const inEl = document.getElementById('dhInMedals');
-  const outEl = document.getElementById('dhOutMedals');
-  const kEl = document.getElementById('dhCashK');
-  if ((inEl && inEl.validity && inEl.validity.badInput) || (outEl && outEl.validity && outEl.validity.badInput) || (kEl && kEl.validity && kEl.validity.badInput)) {
-    showToast('差枚補助に不正な文字が含まれています');
-    return;
-  }
-  const inRaw = (inEl?.value || '').trim();
-  const outRaw = (outEl?.value || '').trim();
-  const inM = inRaw === '' ? 0 : Number(inRaw);
-  const outM = outRaw === '' ? 0 : Number(outRaw);
-  if (!Number.isInteger(inM) || inM < 0 || inM > 30000 || !Number.isInteger(outM) || outM < 0 || outM > 30000) {
-    showToast('投資・持ちメダルは 0〜30,000 の整数で入力してください');
-    return;
-  }
-  const diff = outM - inM;
-  if (diff < -25000 || diff > 25000) {
-    showToast('計算結果の差枚数が -25,000〜+25,000枚 の範囲外です');
-    return;
-  }
-  inputs.diff = String(diff);
-  markActiveSlotTouched();
-  const diffEl = document.getElementById('in_diff');
-  if (diffEl) diffEl.value = diff;
-  diffHelperOpen = false;
-  syncDiffHelperUI();
-  recalc(false);
-  showToast(`差枚数 ${diff > 0 ? '+' : ''}${diff.toLocaleString()}枚 を反映しました`);
 }
 
 function getHintCounts() {
@@ -3740,7 +3462,6 @@ function clearPrimaryInputs() {
   const m = getMachine(currentMachineKey);
   const isSimple = currentUiMode === 'simple';
   const targetFields = m.primary.filter(f => !isSimple || REQUIRED_PRIMARY_IDS.includes(f.id));
-  const dhIds = (!isSimple && m.mode === 'juggler') ? ['dhCashK', 'dhInMedals', 'dhOutMedals'] : [];
 
   const hasPrimary = targetFields.some(f => {
     const el = document.getElementById('in_' + f.id);
@@ -3749,27 +3470,17 @@ function clearPrimaryInputs() {
     const hasDom = !!(el && (el.value !== '' || (el.validity && el.validity.badInput)));
     return hasVal || hasDom;
   });
-  const hasDh = dhIds.some(id => {
-    const el = document.getElementById(id);
-    return !!(el && (el.value !== '' || (el.validity && el.validity.badInput)));
-  });
 
-  if (!hasPrimary && !hasDh) {
+  if (!hasPrimary) {
     showToast('入力はすでに空です');
     return;
   }
 
-  ocTapHistory = [];
   targetFields.forEach(f => {
     delete inputs[f.id];
     const el = document.getElementById('in_' + f.id);
     if (el) el.value = '';
   });
-  dhIds.forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.value = '';
-  });
-  if (dhIds.length > 0) updateDiffHelperPreview();
 
   recalc(currentUiMode === 'detail');
   const firstEl = document.getElementById('in_games');
@@ -3798,9 +3509,7 @@ function resetInputs() {
   fresh.id = tab.id;
   fresh.preset = tab.preset;
   draftStore.workTabs[currentTabIdx] = fresh;
-  ocTapHistory = [];
   syncGlobalsFromActiveTab();
-  diffHelperOpen = false;
   renderMachineUI();
   syncAtSimInputsFromState();
   recalc(currentUiMode === 'detail');
@@ -3870,9 +3579,7 @@ function renderMachineUI() {
   document.getElementById('machineTypeTag').textContent = m.category;
   renderSimpleSpecHint(m);
 
-  const isAType = (m.mode === 'juggler' || m.mode === 'custom_a');
-  const hasCountable = isAType || (m.details || []).some(f => !f.isTrial);
-  document.getElementById('counterLaunchBar').style.display = hasCountable ? 'block' : 'none';
+
 
   const chWrap = document.getElementById('cherryAccWrap');
   if (m.mode === 'juggler') {
@@ -3888,46 +3595,15 @@ function renderMachineUI() {
     const isReq = REQUIRED_PRIMARY_IDS.includes(f.id);
     const advCls = isReq ? '' : ' adv-only';
     const reqBadge = isReq ? '<span class="req-badge simple-only">必須</span>' : '';
-    const extraBtn = (f.id === 'diff' && m.mode === 'juggler')
-      ? `<button type="button" id="diffHelperToggleBtn" class="diff-helper-btn adv-only ${diffHelperOpen ? 'open' : ''}" onclick="toggleDiffHelper()">${diffHelperOpen ? '計算補助▴' : '計算補助▾'}</button>`
-      : '';
     const maxAttr = f.id === 'games' ? 15000 : ((m.mode === 'juggler' || m.mode === 'custom_a') ? 200 : 300);
     const inputHtml = (f.id === 'diff')
       ? `<div class="sign-input-row"><button type="button" class="sign-toggle-btn" title="プラス・マイナス反転" onclick="toggleDiffSign()">±</button><input type="number" id="in_${f.id}" inputmode="numeric" min="-25000" max="25000" placeholder="${f.placeholder || '0'}" value="${inputs[f.id] ?? ''}" oninput="onInput('${f.id}', this.value)"></div>`
       : `<input type="number" id="in_${f.id}" inputmode="numeric" min="0" max="${maxAttr}" placeholder="${f.placeholder || '0'}" value="${inputs[f.id] ?? ''}" oninput="onInput('${f.id}', this.value)">`;
     return `<div class="field${advCls}" data-field-id="${f.id}">
-      <label><span class="field-lbl-txt">${escapeHtml(f.label)}${reqBadge}</span><span class="field-lbl-meta"><span class="prob-hint" id="hint_${f.id}"></span>${extraBtn}</span></label>
+      <label><span class="field-lbl-txt">${escapeHtml(f.label)}${reqBadge}</span><span class="field-lbl-meta"><span class="prob-hint" id="hint_${f.id}"></span></span></label>
       ${inputHtml}
     </div>`;
   }).join('');
-
-  if (m.mode === 'juggler') {
-    const lend = getCurrentLendRate();
-    pHtml += `
-      <div class="diff-helper-box adv-only ${diffHelperOpen ? 'open' : ''}" id="diffHelperBox">
-        <div style="font-size:11px;font-weight:700;color:var(--accent);">差枚計算補助（朝一0Gからの自力稼働専用）</div>
-        <div class="diff-helper-grid">
-          <div class="diff-helper-cell">
-            <span id="dhLendSpan">投資(千円・${lend}枚換算)</span>
-            <input type="number" step="0.5" id="dhCashK" inputmode="decimal" min="0" max="5000" placeholder="例: 10" oninput="onDiffHelperCashInput()">
-          </div>
-          <div class="diff-helper-cell">
-            <span>総投資(枚)</span>
-            <input type="number" id="dhInMedals" inputmode="numeric" min="0" max="30000" placeholder="例: 460" oninput="updateDiffHelperPreview()">
-          </div>
-          <div class="diff-helper-cell">
-            <span>現在持ちメダル(枚)</span>
-            <input type="number" id="dhOutMedals" inputmode="numeric" min="0" max="30000" placeholder="例: 1200" oninput="updateDiffHelperPreview()">
-          </div>
-        </div>
-        <div class="diff-helper-foot">
-          <strong id="dhCalcResult" class="num-pos" style="font-size:12px;">計算結果: 0枚</strong>
-          <button type="button" class="small primary" onclick="applyDiffHelper()">差枚へ反映</button>
-        </div>
-        <div class="gap-note">※前任者の稼働がある台で自分の投資・持玉を入れるとブドウ逆算が歪みます。空き台の場合はデータカウンターの差枚グラフから入力してください。</div>
-      </div>
-    `;
-  }
   pHtml += `</div>`;
   pArea.innerHTML = pHtml;
   syncPrimaryGridLayout(m);
@@ -4003,7 +3679,6 @@ function toggleDiffSign() {
 
 function onInput(id, val) {
   clearHandoffBanner(true);
-  ocTapHistory = [];
   inputs[id] = val;
   markActiveSlotTouched();
   recalc(false);
@@ -4011,7 +3686,6 @@ function onInput(id, val) {
 
 function stepInput(id, delta) {
   clearHandoffBanner(true);
-  ocTapHistory = [];
   const cur = Number(inputs[id]) || 0;
   const next = Math.max(0, Math.min(15000, cur + delta));
   inputs[id] = String(next);
@@ -4369,7 +4043,7 @@ function renderEarlyAnalysisBox(m, effPreset, expPayout, borderPayout, games, ea
   }
 
   // Aタイプ（ジャグラー・汎用A・カスタムA）
-  if (titleEl) titleEl.innerHTML = `2,000G未満の序盤分析＆早期撤退ライン（Aタイプ専用）<button type="button" class="q-btn" onclick="openGlossary('early')">?</button>`;
+  if (titleEl) titleEl.innerHTML = `2,000G未満の序盤分析＆早期撤退ライン（単発時点評価・Aタイプ専用）<button type="button" class="q-btn" onclick="openGlossary('early')">?</button>`;
   let html = '';
 
   // 1. 残り検証コスト＆高設定下側確率（500G以上）
@@ -4465,14 +4139,14 @@ function renderEarlyAnalysisBox(m, effPreset, expPayout, borderPayout, games, ea
 
       html += `
         <div class="early-tradeoff-note">
-          <strong>トレードオフに関する注意:</strong> 1,000G・1,500Gでの早期撤退は低設定の負債を抑えられる反面、上記の確率で本物の高設定を序盤の下振れで手放すリスクと引き換えになります。特定日や強い根拠がある場合は基準を緩め、ブドウ等の小役と併せて判断してください。
+          <strong>トレードオフ＆前提に関する注意:</strong> 本パネルは空き台確認等の「単発時点」を固定p値で評価する指標です（稼働中に何度も途中チェックを行う場合は、誤捨て率上昇を抑える「実戦支援」の SPRT 逐次検定をご利用ください）。1,000G・1,500Gでの早期撤退は低設定の負債を抑えられる反面、上記の確率で本物の高設定を序盤の下振れで手放すリスクと引き換えになります。
         </div>
       `;
     }
   }
 
   bodyEl.innerHTML = html;
-  if (foldTitleEl) foldTitleEl.textContent = '2,000G未満の序盤分析';
+  if (foldTitleEl) foldTitleEl.textContent = '2,000G未満の序盤分析（単発時点評価）';
   if (foldSumEl) {
     const sumParts = [];
     if (earlyEval) {
@@ -4554,7 +4228,6 @@ function renderVerdictBox(m, games, myGames, hasRateInput, contradictions, p4plu
 function renderGapBox(expPayout) {
   const gp = getEffectiveGapParams();
   const { lend, exch, cashK, cashLabel, invertedRate } = gp;
-  syncDiffHelperLendLabel();
 
   const simGames = getGapSimGames();
   const expDiffMedals = simGames * 3 * (expPayout - 100) / 100;
@@ -5104,7 +4777,17 @@ function recalc(shouldRunMc, skipSave = false) {
   const isSimple = currentUiMode === 'simple';
   syncPrimaryGridLayout(m);
   const supBtn = document.getElementById('btnSendToSupport');
-  if (supBtn) supBtn.style.display = 'inline-flex';
+  const activeTabForSup = getActiveSlot();
+  if (supBtn) {
+    supBtn.style.display = 'inline-flex';
+    if (activeTabForSup && activeTabForSup.fromSupport) {
+      supBtn.className = 'primary-soft';
+      supBtn.textContent = '実戦支援へ戻る（稼働中の台を開く） →';
+    } else {
+      supBtn.className = 'primary';
+      supBtn.textContent = 'この台で打ち始める（実戦支援へ） →';
+    }
+  }
   updateHints(m);
   updateStartGamesHelper();
 
@@ -5160,9 +4843,7 @@ function recalc(shouldRunMc, skipSave = false) {
     if (fgSum) fgSum.textContent = '入力エラー解消後に計算';
     updateFoldToggleAllBtn();
     renderSlotTabsAndCompare();
-    if (document.getElementById('oneHandModal').classList.contains('open')) {
-      renderOneHandCounterBody();
-    }
+
     if (!skipSave) saveDraft();
     return;
   }
@@ -5297,323 +4978,8 @@ function recalc(shouldRunMc, skipSave = false) {
 
   renderSlotTabsAndCompare();
 
-  if (document.getElementById('oneHandModal').classList.contains('open')) {
-    renderOneHandCounterBody();
-  }
+
   if (!skipSave) saveDraft();
-}
-
-function updateOcWakeUI() {
-  const btn = document.getElementById('ocWakeToggle');
-  if (!btn) return;
-  if (!('wakeLock' in navigator)) {
-    btn.style.display = 'none';
-    return;
-  }
-  btn.style.display = 'inline-flex';
-  const active = !!ocWakeLock;
-  btn.classList.toggle('active', active);
-  btn.textContent = active ? '画面消灯防止: ON' : '画面消灯防止: OFF';
-}
-
-async function requestOcWakeLock() {
-  if (!('wakeLock' in navigator)) return;
-  try {
-    ocWakeLock = await navigator.wakeLock.request('screen');
-    ocWakeLock.addEventListener('release', () => {
-      ocWakeLock = null;
-      updateOcWakeUI();
-    });
-    updateOcWakeUI();
-  } catch (e) {
-    ocWakeLock = null;
-    ocWakeDesired = false;
-    updateOcWakeUI();
-    showToast('画面消灯防止を有効化できませんでした（省電力設定等を確認）');
-  }
-}
-
-async function releaseOcWakeLock() {
-  if (ocWakeLock) {
-    try { await ocWakeLock.release(); } catch (e) {}
-    ocWakeLock = null;
-  }
-  updateOcWakeUI();
-}
-
-async function toggleOcWakeLock() {
-  if (ocWakeLock) {
-    ocWakeDesired = false;
-    await releaseOcWakeLock();
-    showToast('画面消灯防止をOFFにしました');
-  } else {
-    ocWakeDesired = true;
-    await requestOcWakeLock();
-    if (ocWakeLock) showToast('カウンター表示中の画面消灯を防止します');
-  }
-}
-
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && ocWakeDesired && document.getElementById('oneHandModal').classList.contains('open')) {
-    requestOcWakeLock();
-  }
-});
-
-function openOneHandCounter() {
-  ocMinusMode = false;
-  ocTapHistory = [];
-  updateOcMinusUI();
-  updateOcRegLinkUI();
-  updateOcWakeUI();
-  renderOneHandCounterBody();
-  document.getElementById('oneHandModal').classList.add('open');
-}
-
-function closeOneHandCounter() {
-  ocWakeDesired = false;
-  releaseOcWakeLock();
-  document.getElementById('oneHandModal').classList.remove('open');
-}
-
-function toggleOcMinusMode() {
-  ocMinusMode = !ocMinusMode;
-  updateOcMinusUI();
-  renderOneHandCounterBody();
-}
-
-function toggleOcRegLinkMode() {
-  ocRegLinkMode = !ocRegLinkMode;
-  updateOcRegLinkUI();
-}
-
-function updateOcRegLinkUI() {
-  const btn = document.getElementById('ocRegLinkToggle');
-  if (!btn) return;
-  const m = getMachine(currentMachineKey);
-  if (m.mode === 'juggler') {
-    btn.style.display = 'inline-flex';
-    btn.classList.toggle('active', ocRegLinkMode);
-    btn.textContent = ocRegLinkMode ? '内訳REG連動: ON' : '内訳REG連動: OFF';
-  } else {
-    btn.style.display = 'none';
-  }
-}
-
-function updateOcMinusUI() {
-  const btn = document.getElementById('ocMinusToggle');
-  btn.classList.toggle('active', ocMinusMode);
-  btn.textContent = ocMinusMode ? '修正(-1): ON' : '修正(-1): OFF';
-}
-
-function updateOcUndoUI() {
-  const btn = document.getElementById('ocUndoBtn');
-  if (!btn) return;
-  if (ocTapHistory.length === 0) {
-    btn.disabled = true;
-    btn.textContent = '1手戻す';
-  } else {
-    const last = ocTapHistory[ocTapHistory.length - 1];
-    btn.disabled = false;
-    btn.textContent = `1手戻す(${last.label})`;
-  }
-}
-
-function undoOcTap() {
-  if (ocTapHistory.length === 0) return;
-  const last = ocTapHistory.pop();
-  inputs[last.id] = last.prevVal;
-  const el = document.getElementById('in_' + last.id);
-  if (el) el.value = last.prevVal;
-  if (last.linkedReg) {
-    inputs.reg = last.prevReg;
-    const regEl = document.getElementById('in_reg');
-    if (regEl) regEl.value = last.prevReg;
-  }
-  markActiveSlotTouched();
-  recalc(false);
-  updateOcUndoUI();
-  showToast(`「${last.label}」の${last.delta > 0 ? '+1' : '-1'}を取り消しました`);
-}
-
-function onOcTotalGamesInput(val) {
-  inputs.games = val;
-  markActiveSlotTouched();
-  const mainEl = document.getElementById('in_games');
-  if (mainEl) mainEl.value = val;
-  recalc(false);
-}
-
-function addOcTotalGames(delta) {
-  const cur = Number(inputs.games) || 0;
-  const next = Math.max(0, Math.min(15000, cur + delta));
-  inputs.games = String(next);
-  markActiveSlotTouched();
-  const mainEl = document.getElementById('in_games');
-  if (mainEl) mainEl.value = next;
-  const ocEl = document.getElementById('ocTotalGamesInput');
-  if (ocEl) ocEl.value = next;
-  recalc(false);
-}
-
-function onOcMyGamesInput(val) {
-  inputs.myGames = val;
-  markActiveSlotTouched();
-  const mainEl = document.getElementById('in_myGames');
-  if (mainEl) mainEl.value = val;
-  recalc(false);
-}
-
-function addOcMyGames(delta) {
-  const cur = Number(inputs.myGames) || 0;
-  const next = Math.max(0, Math.min(15000, cur + delta));
-  inputs.myGames = String(next);
-  markActiveSlotTouched();
-  const mainEl = document.getElementById('in_myGames');
-  if (mainEl) mainEl.value = next;
-  const ocEl = document.getElementById('ocMyGamesInput');
-  if (ocEl) ocEl.value = next;
-  recalc(false);
-}
-
-function tapOcPad(id) {
-  const delta = ocMinusMode ? -1 : 1;
-  const prevRaw = inputs[id] !== undefined ? String(inputs[id]) : '';
-  const prevVal = Number(inputs[id]) || 0;
-  if (delta < 0 && prevVal <= 0) return;
-
-  const m = getMachine(currentMachineKey);
-  const shouldLinkReg = (m.mode === 'juggler' && ocRegLinkMode && (id === 'soloReg' || id === 'cherReg'));
-
-  const padCap = (id === 'big' || id === 'reg' || id === 'soloReg' || id === 'cherReg') ? 200 : 15000;
-  const nextVal = Math.max(0, Math.min(padCap, prevVal + delta));
-  const prevRegRaw = inputs.reg !== undefined ? String(inputs.reg) : '';
-  const prevReg = Number(inputs.reg) || 0;
-  const nextReg = shouldLinkReg ? Math.max(0, Math.min(200, prevReg + delta)) : prevReg;
-  if (nextVal === prevVal && (!shouldLinkReg || nextReg === prevReg)) return;
-
-  const lblMap = { big: '総BIG', reg: '総REG' };
-  const detF = (m.details || []).find(f => f.id === id);
-  const padLbl = lblMap[id] || (detF ? detF.label.replace(/\(推定値\)|回数/g, '').trim() : id);
-  ocTapHistory.push({
-    id,
-    prevVal: prevRaw,
-    linkedReg: shouldLinkReg && nextReg !== prevReg,
-    prevReg: prevRegRaw,
-    label: padLbl,
-    delta
-  });
-  if (ocTapHistory.length > 20) ocTapHistory.shift();
-
-  inputs[id] = String(nextVal);
-  const el = document.getElementById('in_' + id);
-  if (el) el.value = nextVal;
-
-  if (shouldLinkReg) {
-    inputs.reg = String(nextReg);
-    const regEl = document.getElementById('in_reg');
-    if (regEl) regEl.value = nextReg;
-  }
-
-  markActiveSlotTouched();
-  recalc(false);
-  if (navigator.vibrate) {
-    try { navigator.vibrate(15); } catch (e) {}
-  }
-}
-
-function renderOneHandCounterBody() {
-  const m = getMachine(currentMachineKey);
-  const s = window._lastSummary;
-  const slotLbl = (getActiveSlot().label || '').trim();
-  const tgtEl = document.getElementById('ocTargetInfo');
-  if (tgtEl) tgtEl.textContent = `対象: ${m.name}${slotLbl ? ` (${slotLbl})` : ''}`;
-  updateOcRegLinkUI();
-  updateOcWakeUI();
-  updateOcUndoUI();
-
-  if (s) {
-    document.getElementById('ocHigh4').textContent = (s.p4plus * 100).toFixed(1) + '%';
-    document.getElementById('ocHigh56').textContent = (s.p56 * 100).toFixed(1) + '%';
-    const pEl = document.getElementById('ocPayout');
-    pEl.textContent = s.expPayout.toFixed(1) + '%';
-    pEl.className = 's-val ' + (s.expPayout >= 100 ? 'pos' : 'neg');
-  } else {
-    document.getElementById('ocHigh4').textContent = '-';
-    document.getElementById('ocHigh56').textContent = '-';
-    const pEl = document.getElementById('ocPayout');
-    pEl.textContent = 'エラー';
-    pEl.className = 's-val neg';
-  }
-
-  const ocTotIn = document.getElementById('ocTotalGamesInput');
-  if (ocTotIn && document.activeElement !== ocTotIn) {
-    ocTotIn.value = inputs.games ?? '';
-  }
-
-  const hasMyGames = (m.details || []).some(f => f.isTrial);
-  const gRow = document.getElementById('ocGamesRow');
-  const syncRow = document.getElementById('ocSyncRow');
-  if (hasMyGames) {
-    gRow.style.display = 'flex';
-    syncRow.style.display = 'flex';
-    const ocIn = document.getElementById('ocMyGamesInput');
-    if (document.activeElement !== ocIn) ocIn.value = inputs.myGames ?? '';
-    const ocStartIn = document.getElementById('ocStartGamesInput');
-    if (ocStartIn && document.activeElement !== ocStartIn) ocStartIn.value = getActiveSlot().startGames ?? '';
-    updateStartGamesHelper();
-  } else {
-    gRow.style.display = 'none';
-    syncRow.style.display = 'none';
-  }
-
-  const totG = getNum('games') || 0;
-  const mg = getNum('myGames') || 0;
-  const padItems = [];
-
-  if (m.mode === 'juggler' || m.mode === 'custom_a') {
-    const bigCnt = getNum('big') || 0;
-    const regCnt = getNum('reg') || 0;
-    padItems.push({
-      id: 'big',
-      label: '総BIG',
-      cnt: bigCnt,
-      probTxt: (totG > 0 && bigCnt > 0) ? `1/${(totG / bigCnt).toFixed(1)}` : '-',
-      isBonus: true
-    });
-    padItems.push({
-      id: 'reg',
-      label: '総REG',
-      cnt: regCnt,
-      probTxt: (totG > 0 && regCnt > 0) ? `1/${(totG / regCnt).toFixed(1)}` : '-',
-      isBonus: true
-    });
-  }
-
-  (m.details || []).filter(f => !f.isTrial).forEach(f => {
-    const cnt = getNum(f.id) || 0;
-    let probTxt = '-';
-    if (f.rateTrialId) {
-      const tr = getNum(f.rateTrialId) || 0;
-      if (tr > 0) probTxt = `${((cnt / tr) * 100).toFixed(1)}%`;
-    } else if (!f.isRateTrial && mg > 0 && cnt > 0) {
-      probTxt = `1/${(mg / cnt).toFixed(1)}`;
-    } else if (f.isRateTrial) {
-      probTxt = '試行回数';
-    }
-    const shortLbl = f.label.replace(/\(推定値\)|回数/g, '').trim();
-    padItems.push({ id: f.id, label: shortLbl, cnt, probTxt, isBonus: false });
-  });
-
-  document.getElementById('ocPadGrid').innerHTML = padItems.map(p => {
-    const extraCls = ocMinusMode ? 'minus-mode' : (p.isBonus ? 'bonus-pad' : '');
-    return `
-      <button type="button" class="oc-pad ${extraCls}" onclick="tapOcPad('${p.id}')">
-        <span class="oc-pad-lbl">${escapeHtml(p.label)}</span>
-        <span class="oc-pad-cnt">${p.cnt}</span>
-        <span class="oc-pad-prob">${p.probTxt}</span>
-      </button>
-    `;
-  }).join('');
 }
 
 function getOcrEstFields(m) {
@@ -6339,6 +5705,10 @@ function copyResult() {
 function sendToSupport() {
   const m = getMachine(currentMachineKey);
   const sl = getActiveSlot();
+  if (sl && sl.fromSupport) {
+    window.location.href = 'support.html';
+    return;
+  }
   const params = new URLSearchParams();
   params.set('from', 'estimator');
   params.set('machine', m.name);
@@ -6974,7 +6344,6 @@ document.addEventListener('keydown', (e) => {
     ['machinePickerModal', closeMachinePicker],
     ['glossaryModal', closeGlossary],
     ['machineSwitchModal', closeMachineSwitchModal],
-    ['oneHandModal', closeOneHandCounter],
     ['customModal', closeCustomModal],
     ['shareStatusModal', closeShareStatusModal]
   ];
@@ -7000,7 +6369,6 @@ function showCrossTabSyncBanner() {
   </div>`;
 }
 function reloadFromCrossTabSync() {
-  ocTapHistory = [];
   loadFavMachines();
   loadCustomMachines();
   loadDraft();

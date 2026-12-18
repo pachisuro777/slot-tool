@@ -46,13 +46,6 @@
     .header-right button, .header-right .help-link { padding: 4px 5px; font-size: 10px; }
   }
 
-  .v3-indep-note {
-    font-size: 11px; color: var(--muted);
-    background: rgba(56, 189, 248, 0.07);
-    border: 1px solid rgba(56, 189, 248, 0.25);
-    border-radius: 8px; padding: 6px 10px; margin-bottom: 10px; line-height: 1.45;
-  }
-
   /* セッションタブ */
   .worktab-wrap {
     margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
@@ -499,6 +492,77 @@
     color: #bbf7d0; border-radius: 8px; padding: 7px 9px; margin-top: 8px; font-size: 11px; line-height: 1.4;
   }
   .at-post-hit-bar.show { display: flex; }
+
+  /* 片手集中カウンター（モーダル・収支直結バー） */
+  .oc-launch-btn {
+    width: 100%; padding: 9px 10px; margin-bottom: 9px;
+    font-size: 12px; font-weight: 800;
+    background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.55);
+    color: #bae6fd; border-radius: 9px;
+  }
+  .oc-target-bar {
+    font-size: 13px; font-weight: 800; color: var(--accent);
+    margin: -2px 0 8px 0; line-height: 1.35;
+  }
+  .oc-summary {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 7px 6px; margin-bottom: 8px; text-align: center;
+  }
+  .oc-summary .s-lbl { font-size: 10px; color: var(--muted); }
+  .oc-summary .s-val { font-size: 14px; font-weight: 900; color: var(--accent); margin-top: 1px; }
+  .oc-summary .s-val.pos { color: #4ade80; }
+  .oc-summary .s-val.neg { color: #f87171; }
+  .oc-summary .s-val.warn { color: #fbbf24; }
+  .oc-cash-panel {
+    margin-top: 10px; padding: 9px 10px;
+    background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.45);
+    border-radius: 9px;
+  }
+  .oc-cash-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+    font-size: 11px; margin-bottom: 6px;
+  }
+  .oc-cash-btns {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 7px;
+  }
+  .oc-cash-btns button { padding: 6px 2px; font-size: 11px; font-weight: 800; }
+  .oc-out-row {
+    display: flex; align-items: center; gap: 6px; margin-bottom: 8px;
+  }
+  .oc-out-row label { font-size: 11px; color: var(--muted); font-weight: 700; white-space: nowrap; }
+  .oc-out-row input { width: 96px; padding: 5px 7px; font-size: 15px; font-weight: 800; text-align: right; }
+  .oc-diff-pill { margin-left: auto; font-size: 12px; font-weight: 800; white-space: nowrap; }
+  .oc-at-quick-row {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 8px;
+  }
+  .oc-at-quick-row button { padding: 7px 4px; font-size: 11px; font-weight: 800; }
+
+  /* 速報・共有モーダル */
+  .share-bulletin-box {
+    background: var(--bg); border: 1px solid rgba(34, 197, 94, 0.45); border-radius: 8px;
+    padding: 10px; margin-bottom: 10px;
+  }
+  .share-tag-row {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin: 6px 0 8px 0;
+  }
+  .share-tag-btn {
+    padding: 6px 4px; font-size: 11px; font-weight: 700; text-align: center;
+    background: var(--card); border: 1px solid var(--border); color: var(--muted); border-radius: 7px;
+  }
+  .share-tag-btn.active {
+    background: var(--green-bg); border-color: var(--green); color: #4ade80;
+  }
+  .share-unit-row {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+  }
+  .share-unit-row span { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .share-unit-row input { padding: 5px 8px; font-size: 13px; flex: 1; }
+  .share-preview-pre {
+    background: #020617; border: 1px solid var(--border); border-radius: 6px;
+    padding: 8px; font-size: 11px; color: #cbd5e1; white-space: pre-wrap; word-break: break-all;
+    margin: 0 0 8px 0; line-height: 1.45; font-family: inherit;
+  }
 </style>
 <script src="app-core.js"></script>
 <script src="machines-data.js"></script>
@@ -532,10 +596,6 @@
   <div id="syncAlertBanner"></div>
   <div id="storageWarnBanner"></div>
   <div id="handoffBanner"></div>
-
-  <div class="v3-indep-note">
-    <strong>実戦支援 (v3):</strong> 「設定判別」の比較データとは独立して保存されます（誤上書き防止）。ヤメ時は下部ボタンから収支ログへ一括転送できます。
-  </div>
 
   <!-- 対象機種・着席ベース -->
   <div class="card">
@@ -713,6 +773,7 @@
     <!-- 2. 実戦データ入力（AT機：稼働記録 vs 確定・示唆＆小役） -->
     <div class="card">
       <h2><span>実戦データ入力</span></h2>
+      <button type="button" class="oc-launch-btn" onclick="openOneHandSupModal()">片手集中カウンターを開く（小役・投資・収支直結）</button>
       <div class="mode-seg">
         <button type="button" class="mode-seg-btn active" id="btnAtTabPlay" onclick="setAtInputTab('play')">稼働・当選記録</button>
         <button type="button" class="mode-seg-btn" id="btnAtTabHint" onclick="setAtInputTab('hint')">確定・示唆＆小役</button>
@@ -919,7 +980,7 @@
         <button type="button" class="success" onclick="sendToLog()">収支ログへ送る →</button>
         <button type="button" class="primary-soft" onclick="sendToEstimator()">設定判別で詳しく見る →</button>
         <button type="button" class="primary-soft" onclick="sendToPredictor()">狙い台予測へ →</button>
-        <button type="button" onclick="copySupportSummary()">テキストコピー</button>
+        <button type="button" class="primary-soft" onclick="openShareSupModal()">速報・共有</button>
       </div>
       <button type="button" class="reset-danger-btn" onclick="resetActiveSession()">この台の稼働データをリセット</button>
       <div id="atSourceNote" style="font-size:11px;color:var(--muted);margin-top:10px;padding-top:8px;border-top:1px solid var(--border);line-height:1.45;"></div>
@@ -964,6 +1025,7 @@
     <!-- 実戦データ入力（タップ計測 vs 当選・区切り逆算） -->
     <div class="card">
       <h2><span>実戦データ入力</span></h2>
+      <button type="button" class="oc-launch-btn" onclick="openOneHandSupModal()">片手集中カウンターを開く（小役・投資・収支直結）</button>
       <div class="mode-seg">
         <button type="button" class="mode-seg-btn active" id="btnModeTap" onclick="setInputMode('tap')">タップ計測（熟練者）</button>
         <button type="button" class="mode-seg-btn" id="btnModeEvent" onclick="setInputMode('event')">当選・区切り記録（初心者・逆算）</button>
@@ -1167,7 +1229,7 @@
         <button type="button" class="success" onclick="sendToLog()">収支ログへ送る →</button>
         <button type="button" class="primary-soft" onclick="sendToEstimator()">設定判別で詳しく見る →</button>
         <button type="button" class="primary-soft" onclick="sendToPredictor()">狙い台予測へ →</button>
-        <button type="button" onclick="copySupportSummary()">テキストコピー</button>
+        <button type="button" class="primary-soft" onclick="openShareSupModal()">速報・共有</button>
       </div>
       <button type="button" class="reset-danger-btn" onclick="resetActiveSession()">この台の稼働データをリセット</button>
       <div id="sourceNote" style="font-size:11px;color:var(--muted);margin-top:10px;padding-top:8px;border-top:1px solid var(--border);line-height:1.45;"></div>
@@ -1225,6 +1287,75 @@
   </div>
 </div>
 
+<!-- 片手集中カウンターモーダル（小役・投資・収支直結） -->
+<div id="oneHandSupModal" class="modal-backdrop" onclick="if(event.target===this)closeOneHandSupModal()">
+  <div class="modal">
+    <h2>
+      <span>片手集中カウンター</span>
+      <button type="button" class="small" onclick="closeOneHandSupModal()">閉じる</button>
+    </h2>
+    <div id="ocSupTargetInfo" class="oc-target-bar"></div>
+    <div class="oc-summary" id="ocSupSummary"></div>
+    <div class="oc-mode-bar">
+      <button type="button" class="oc-undo-btn" id="ocSupUndoBtn" onclick="undoOcSupTap()" disabled>1手戻す</button>
+      <div class="oc-toggle-group">
+        <button type="button" class="oc-toggle" id="ocSupWakeBtn" style="display:none;" onclick="toggleWakeLock()">消灯防止: OFF</button>
+        <button type="button" class="oc-toggle active-green" id="ocSupLinkBtn" style="display:none;" onclick="toggleOcSupLink()">連動: ON</button>
+        <button type="button" class="oc-toggle" id="ocSupMinusBtn" onclick="toggleMinusMode()">修正(-1): OFF</button>
+      </div>
+    </div>
+    <div class="g-bar" id="ocSupGamesBar"></div>
+    <div id="ocSupAtQuickRow" class="oc-at-quick-row" style="display:none;"></div>
+    <div class="pad-grid" id="ocSupPadGrid"></div>
+    <div class="oc-cash-panel">
+      <div class="oc-cash-head">
+        <strong style="color:#4ade80;">収支直結（投資・持ちメダル）</strong>
+        <span id="ocSupInvText" style="color:var(--accent);font-weight:700;">投資 0枚</span>
+      </div>
+      <div class="oc-cash-btns">
+        <button type="button" class="cash-quick-btn" onclick="addSupInvestK(-1)">-1k</button>
+        <button type="button" class="cash-quick-btn" onclick="addSupInvestK(1)">+1k</button>
+        <button type="button" class="cash-quick-btn" onclick="addSupInvestK(5)">+5k</button>
+        <button type="button" class="cash-quick-btn" onclick="addSupInvestK(10)">+10k</button>
+      </div>
+      <div class="oc-out-row">
+        <label for="ocSupOutIn">現在持ちメダル</label>
+        <input type="number" id="ocSupOutIn" inputmode="numeric" min="0" max="30000" placeholder="0" oninput="onOcSupOutInput(this.value)">
+        <span id="ocSupDiffPill" class="oc-diff-pill">差枚 0枚</span>
+      </div>
+      <button type="button" class="success" style="width:100%;padding:9px;font-size:12px;font-weight:800;" onclick="sendToLog()">ヤメて収支ログへ送る →</button>
+    </div>
+  </div>
+</div>
+
+<!-- 速報・共有モーダル（稼働中・まもなくヤメ・空き台発見） -->
+<div id="shareSupModal" class="modal-backdrop" onclick="if(event.target===this)closeShareSupModal()">
+  <div class="modal" style="max-width:440px;">
+    <h2>
+      <span>速報・テキスト共有</span>
+      <button type="button" class="small" onclick="closeShareSupModal()">閉じる</button>
+    </h2>
+    <div class="share-bulletin-box">
+      <div style="font-size:12px;font-weight:800;color:#4ade80;">稼働・良台速報（LINE等へ送信・店舗名非表示）</div>
+      <div class="share-tag-row">
+        <button type="button" class="share-tag-btn active" data-stag="稼働中・報告" onclick="setShareSupTag('稼働中・報告')">稼働中・報告</button>
+        <button type="button" class="share-tag-btn" data-stag="まもなくヤメ" onclick="setShareSupTag('まもなくヤメ')">まもなくヤメ</button>
+        <button type="button" class="share-tag-btn" data-stag="空き台発見" onclick="setShareSupTag('空き台発見')">空き台発見</button>
+      </div>
+      <div class="share-unit-row">
+        <span>台番号 (任意)</span>
+        <input type="number" id="shareSupUnitIn" inputmode="numeric" min="0" max="99999" placeholder="例: 101" oninput="updateShareSupPreview()">
+      </div>
+      <pre class="share-preview-pre" id="shareSupPreview"></pre>
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;">
+        <button type="button" class="primary" onclick="copyShareSupBulletin()">速報をコピー</button>
+        <button type="button" class="success" id="shareSupNativeBtn" onclick="nativeShareSupBulletin()">LINE等で共有</button>
+      </div>
+    </div>
+    <button type="button" style="width:100%;padding:8px;" onclick="copySupportSummary()">要約テキストのみコピー（URLなし）</button>
+  </div>
+</div>
+
 <div id="toast" class="toast"></div>
 <script>
 const IS_TEST_ENV = /\/test(\/|$)/i.test(window.location.pathname);
@@ -1275,6 +1406,7 @@ let renderedRecentMachineKeys = [];
 let recentStoreList = [];
 let pendingMachineSwitchKey = null;
 let supQuickTagsOpen = false;
+let currentShareSupTag = '稼働中・報告';
 let tapHistory = [];
 let atDetailHistory = [];
 let minusMode = false;
@@ -2074,6 +2206,7 @@ function renderAll() {
 
   if (!isA) {
     renderAtAll(s, m);
+    if (document.getElementById('oneHandSupModal')?.classList.contains('open')) renderOneHandSupModal();
     saveStore();
     return;
   }
@@ -2141,6 +2274,7 @@ function renderAll() {
     document.getElementById('foldContribSummary').textContent = '入力エラーあり';
     document.getElementById('retreatInfoBox').textContent = '入力エラー修正後に算出します';
     document.getElementById('foldPushSummary').textContent = '入力エラーあり';
+    if (document.getElementById('oneHandSupModal')?.classList.contains('open')) renderOneHandSupModal();
     saveStore();
     return;
   }
@@ -2211,6 +2345,7 @@ function renderAll() {
 
   renderSplitComparison(s, m, payload, priorArr, calcOpts, post);
   renderBarsAndFolds(s, m, payload, priorArr, calcOpts, post, factors, borderPayout);
+  if (document.getElementById('oneHandSupModal')?.classList.contains('open')) renderOneHandSupModal();
   saveStore();
 }
 
@@ -3030,7 +3165,7 @@ function resetActiveSession() {
 
 // === Wake Lock ===
 function updateWakeUI() {
-  ['wakeToggleBtn', 'atWakeToggleBtn'].forEach(id => {
+  ['wakeToggleBtn', 'atWakeToggleBtn', 'ocSupWakeBtn'].forEach(id => {
     const btn = document.getElementById(id);
     if (!btn) return;
     if (!('wakeLock' in navigator)) { btn.style.display = 'none'; return; }
@@ -4418,6 +4553,337 @@ function fallbackCopy(text) {
   showToast('コピーしました');
 }
 
+// === 片手集中カウンター（小役・投資・収支直結） ===
+function openOneHandSupModal() {
+  renderOneHandSupModal();
+  document.getElementById('oneHandSupModal').classList.add('open');
+}
+
+function closeOneHandSupModal() {
+  document.getElementById('oneHandSupModal').classList.remove('open');
+}
+
+function toggleOcSupLink() {
+  const s = getActive();
+  const m = getMachine(s.machineKey);
+  if (isATypeMachine(m)) toggleRegLink();
+  else toggleAtRateLink();
+}
+
+function undoOcSupTap() {
+  const s = getActive();
+  const m = getMachine(s.machineKey);
+  if (isATypeMachine(m)) undoLastTap();
+  else undoLastAtDetail();
+}
+
+function addSupInvestK(k) {
+  const s = getActive();
+  const { lend } = parseSessionRate(s);
+  const delta = Math.round(k * lend);
+  s.cur.investMedals = Math.max(0, Math.min(30000, (s.cur.investMedals || 0) + delta));
+  touchActive();
+  renderAll();
+  if (navigator.vibrate) { try { navigator.vibrate(15); } catch (e) {} }
+}
+
+function onOcSupOutInput(val) {
+  const s = getActive();
+  s.cur.outMedals = Math.max(0, Math.min(30000, Math.round(Number(val) || 0)));
+  touchActive();
+  renderAll();
+}
+
+function renderOneHandSupModal() {
+  const s = getActive();
+  const m = getMachine(s.machineKey);
+  const isA = isATypeMachine(m);
+  const { lend } = parseSessionRate(s);
+
+  const lbl = s.label ? `（${s.label}）` : '';
+  document.getElementById('ocSupTargetInfo').textContent = `${m.name}${lbl}`;
+
+  const sumEl = document.getElementById('ocSupSummary');
+  if (isA) {
+    const h4 = lastEvalState && !lastEvalState.isAt ? `${(lastEvalState.post.p4plus * 100).toFixed(1)}%` : '-';
+    const pay = lastEvalState && !lastEvalState.isAt ? lastEvalState.post.expPayout : null;
+    const payTxt = pay !== null ? `${pay.toFixed(1)}%` : '-';
+    const payCls = pay !== null ? (pay >= 100 ? 'pos' : 'neg') : '';
+    const spLbl = lastEvalState && !lastEvalState.isAt ? lastEvalState.sprt.label : '入力待ち';
+    const spZone = lastEvalState && !lastEvalState.isAt ? lastEvalState.sprt.zone : 'wait';
+    const spCls = spZone === 'continue' ? 'pos' : (spZone === 'retreat' ? 'neg' : (spZone === 'hold' ? 'warn' : ''));
+    sumEl.innerHTML = `
+      <div><div class="s-lbl">設定4以上</div><div class="s-val">${h4}</div></div>
+      <div><div class="s-lbl">期待機械割</div><div class="s-val ${payCls}">${payTxt}</div></div>
+      <div><div class="s-lbl">SPRT判定</div><div class="s-val ${spCls}" style="font-size:12px;">${esc(spLbl)}</div></div>
+    `;
+  } else {
+    const ceilG = getAtEffectiveCeiling(s, m);
+    const ev = lastEvalState && lastEvalState.isAt ? lastEvalState.ceilEv : null;
+    const nextTxt = ev ? `${ev.expDiffNext > 0 ? '+' : ''}${ev.expDiffNext.toLocaleString()}枚` : '-';
+    const nextCls = ev ? (ev.expDiffNext >= 0 ? 'pos' : 'neg') : '';
+    const thirdLbl = s.at.playStyle === 'ceiling' ? '天井到達率' : '期待機械割';
+    const thirdVal = ev
+      ? (s.at.playStyle === 'ceiling' ? `${(ev.ceilProb * 100).toFixed(1)}%` : `${lastEvalState.post.expPayout.toFixed(1)}%`)
+      : '-';
+    const thirdCls = ev && s.at.playStyle !== 'ceiling' ? (lastEvalState.post.expPayout >= 100 ? 'pos' : 'neg') : '';
+    sumEl.innerHTML = `
+      <div><div class="s-lbl">現在ハマり</div><div class="s-val">${s.at.curGames}/${ceilG}G</div></div>
+      <div><div class="s-lbl">次当たり期待</div><div class="s-val ${nextCls}">${nextTxt}</div></div>
+      <div><div class="s-lbl">${thirdLbl}</div><div class="s-val ${thirdCls}">${thirdVal}</div></div>
+    `;
+  }
+
+  const uBtn = document.getElementById('ocSupUndoBtn');
+  const hist = isA ? tapHistory : atDetailHistory;
+  uBtn.disabled = hist.length === 0;
+  uBtn.textContent = hist.length === 0 ? '1手戻す' : `1手戻す(${hist[hist.length - 1].label})`;
+
+  const lBtn = document.getElementById('ocSupLinkBtn');
+  if (isA && m.mode === 'juggler') {
+    lBtn.style.display = 'inline-flex';
+    lBtn.className = 'oc-toggle' + (s.regLink ? ' active-green' : '');
+    lBtn.textContent = s.regLink ? '内訳REG連動: ON' : '内訳REG連動: OFF';
+  } else if (!isA && (m.details || []).some(f => !!f.rateTrialId)) {
+    lBtn.style.display = 'inline-flex';
+    lBtn.className = 'oc-toggle' + (s.at.rateLink !== false ? ' active-green' : '');
+    lBtn.textContent = s.at.rateLink !== false ? '試行連動: ON' : '試行連動: OFF';
+  } else {
+    lBtn.style.display = 'none';
+  }
+
+  const mBtn = document.getElementById('ocSupMinusBtn');
+  mBtn.className = 'oc-toggle' + (minusMode ? ' active-red' : '');
+  mBtn.textContent = minusMode ? '修正(-1): ON' : '修正(-1): OFF';
+  updateWakeUI();
+
+  const gBar = document.getElementById('ocSupGamesBar');
+  const quickAt = document.getElementById('ocSupAtQuickRow');
+  const padGrid = document.getElementById('ocSupPadGrid');
+  const sg = Math.max(0, s.cur.games - s.base.games);
+
+  if (isA) {
+    quickAt.style.display = 'none';
+    if (!gBar.querySelector('#ocSupTotGIn')) {
+      gBar.innerHTML = `
+        <span class="g-bar-lbl">現在総G</span>
+        <input type="number" id="ocSupTotGIn" inputmode="numeric" min="0" max="15000" placeholder="0" oninput="onTapGamesInput(this.value)">
+        <button type="button" class="small" onclick="addTapGames(50)">+50</button>
+        <button type="button" class="small" onclick="addTapGames(100)">+100</button>
+        <button type="button" class="small" onclick="addTapGames(500)">+500</button>
+        <span class="self-g-pill" id="ocSupSelfG">自力 0G</span>
+      `;
+    }
+    const gIn = document.getElementById('ocSupTotGIn');
+    if (gIn && document.activeElement !== gIn) gIn.value = s.cur.games || '';
+    const sgEl = document.getElementById('ocSupSelfG');
+    if (sgEl) sgEl.textContent = `自力 ${sg.toLocaleString()}G`;
+
+    const totG = s.cur.games;
+    const pads = [];
+    if (m.mode === 'juggler') {
+      const gCnt = s.cur.grape !== null ? s.cur.grape : 0;
+      const gProb = (s.cur.grape !== null && sg > 0 && gCnt > 0) ? `1/${(sg / gCnt).toFixed(2)}` : (s.cur.grape === null ? 'タップ開始' : '-');
+      pads.push({ id: 'grape', lbl: 'ブドウ（自力実測）', cnt: gCnt, prob: gProb, cls: 'grape-pad' });
+    }
+    pads.push({ id: 'big', lbl: '総BIG', cnt: s.cur.big, prob: (totG > 0 && s.cur.big > 0) ? `1/${(totG / s.cur.big).toFixed(1)}` : '-', cls: 'bonus-pad' });
+    pads.push({ id: 'reg', lbl: '総REG', cnt: s.cur.reg, prob: (totG > 0 && s.cur.reg > 0) ? `1/${(totG / s.cur.reg).toFixed(1)}` : '-', cls: 'bonus-pad' });
+    if (m.mode === 'juggler') {
+      const sr = s.cur.soloReg !== null ? s.cur.soloReg : 0;
+      const cr = s.cur.cherReg !== null ? s.cur.cherReg : 0;
+      pads.push({ id: 'soloReg', lbl: '単独REG (自力)', cnt: sr, prob: (sg > 0 && sr > 0) ? `1/${(sg / sr).toFixed(0)}` : '-', cls: '' });
+      pads.push({ id: 'cherReg', lbl: 'チェリーREG (自力)', cnt: cr, prob: (sg > 0 && cr > 0) ? `1/${(sg / cr).toFixed(0)}` : '-', cls: '' });
+    } else if (m.mode === 'custom_a') {
+      const kf = (m.details || []).find(f => f.id === 'koyaku1');
+      if (kf) {
+        const kc = s.cur.koyaku1 !== null ? s.cur.koyaku1 : 0;
+        pads.push({ id: 'koyaku1', lbl: kf.label.replace(/回数$/, ''), cnt: kc, prob: (sg > 0 && kc > 0) ? `1/${(sg / kc).toFixed(1)}` : '-', cls: 'grape-pad' });
+      }
+    }
+    padGrid.innerHTML = pads.map(p => `<button type="button" class="oc-pad ${p.cls}${minusMode ? ' minus-mode' : ''}" onclick="tapPad('${p.id}')">
+      <span class="oc-pad-lbl">${esc(p.lbl)}</span>
+      <span class="oc-pad-cnt">${p.cnt}</span>
+      <span class="oc-pad-prob">${esc(p.prob)}</span>
+    </button>`).join('');
+  } else {
+    if (!gBar.querySelector('#ocSupAtCurGIn')) {
+      gBar.innerHTML = `
+        <span class="g-bar-lbl">現在ハマりG</span>
+        <input type="number" id="ocSupAtCurGIn" inputmode="numeric" min="0" max="5000" placeholder="0" oninput="onAtCurGamesInput(this.value)">
+        <button type="button" class="small" onclick="addAtCurGames(50)">+50</button>
+        <button type="button" class="small" onclick="addAtCurGames(100)">+100</button>
+        <button type="button" class="small" onclick="resetAtCurGames()">0G</button>
+        <span class="self-g-pill" id="ocSupAtTotG">自力 0G</span>
+      `;
+    }
+    const curGIn = document.getElementById('ocSupAtCurGIn');
+    if (curGIn && document.activeElement !== curGIn) curGIn.value = s.at.curGames || '';
+    const sgEl = document.getElementById('ocSupAtTotG');
+    if (sgEl) sgEl.textContent = `自力 ${sg.toLocaleString()}G`;
+
+    quickAt.style.display = 'grid';
+    const hitLbl = m.mode === 'kabaneri' ? 'ST当選 (0G)' : (m.mode === 'tokyoghoul' ? 'CZ経由AT (0G)' : 'AT当選 (0G)');
+    const hitAct = m.mode === 'tokyoghoul' ? 'at_hit_cz' : 'at_hit';
+    quickAt.innerHTML = `
+      <button type="button" class="primary" onclick="commitAtEvent('${hitAct}')">${hitLbl}</button>
+      <button type="button" class="warn" onclick="commitAtEvent('through')">スルー記録 (${s.at.throughCount}回)</button>
+    `;
+
+    const detFields = (m.details || []).filter(f => !f.isTrial);
+    if (detFields.length > 0) {
+      padGrid.innerHTML = detFields.map(f => {
+        const cnt = Number(s.at.details[f.id]) || 0;
+        let prob = '-';
+        if (f.rateTrialId) {
+          const tr = Number(s.at.details[f.rateTrialId]) || 0;
+          if (tr > 0) prob = `${((cnt / tr) * 100).toFixed(1)}%`;
+        } else if (f.isRateTrial) {
+          prob = '試行回数';
+        } else if (sg > 0 && cnt > 0) {
+          prob = `1/${(sg / cnt).toFixed(1)}`;
+        }
+        const shortL = f.label.replace(/（[^）]*）|\([^)]*\)|回数/g, '').trim();
+        return `<button type="button" class="oc-pad${minusMode ? ' minus-mode' : ''}" onclick="tapAtDetailPad('${f.id}')">
+          <span class="oc-pad-lbl">${esc(shortL)}</span>
+          <span class="oc-pad-cnt">${cnt}</span>
+          <span class="oc-pad-prob">${prob}</span>
+        </button>`;
+      }).join('');
+    } else {
+      const delta = minusMode ? -1 : 1;
+      const totHints = HINT_ITEMS.reduce((a, it) => a + (Number(s.at.hints[it.id]) || 0), 0);
+      padGrid.innerHTML = HINT_ITEMS.map(it => {
+        const cnt = Number(s.at.hints[it.id]) || 0;
+        const pct = totHints > 0 ? `${((cnt / totHints) * 100).toFixed(0)}%` : '示唆演出';
+        return `<button type="button" class="oc-pad${minusMode ? ' minus-mode' : ''}" onclick="stepAtHint('${it.id}', ${delta})">
+          <span class="oc-pad-lbl">${esc(it.label)}</span>
+          <span class="oc-pad-cnt">${cnt}</span>
+          <span class="oc-pad-prob">${pct}</span>
+        </button>`;
+      }).join('');
+    }
+  }
+
+  const invM = s.cur.investMedals || 0;
+  const outM = s.cur.outMedals || 0;
+  const invYen = Math.round((invM / lend) * 1000);
+  const diffM = outM - invM;
+  document.getElementById('ocSupInvText').textContent = `累計投資 ${invM.toLocaleString()}枚 (約${invYen.toLocaleString()}円)`;
+  const outEl = document.getElementById('ocSupOutIn');
+  if (outEl && document.activeElement !== outEl) outEl.value = outM || '';
+  const diffEl = document.getElementById('ocSupDiffPill');
+  diffEl.textContent = `自力差枚 ${diffM > 0 ? '+' : ''}${diffM.toLocaleString()}枚`;
+  diffEl.className = 'oc-diff-pill ' + (diffM > 0 ? 'num-pos' : (diffM < 0 ? 'num-neg' : ''));
+}
+
+// === 速報・テキスト共有モーダル ===
+function buildSupShareUrl(unitOverride) {
+  if (!lastEvalState) return '';
+  const { s, m, payload } = lastEvalState;
+  if (!MACHINES[s.machineKey]) return '';
+  const u = new URL('estimator.html', window.location.href);
+  u.search = '';
+  u.hash = '';
+  const p = new URLSearchParams();
+  p.set('share', '1');
+  p.set('m', s.machineKey);
+  p.set('p', s.preset || 'strict');
+  if (unitOverride) p.set('u', String(unitOverride));
+  if (s.cur.games > 0) p.set('g', String(s.cur.games));
+  if (payload.selfGames > 0) p.set('mg', String(payload.selfGames));
+  if (!lastEvalState.isAt) {
+    if (s.cur.big > 0 || s.cur.games > 0) p.set('b', String(s.cur.big));
+    if (s.cur.reg > 0 || s.cur.games > 0) p.set('r', String(s.cur.reg));
+    if (s.base.games === 0 && (s.cur.investMedals > 0 || s.cur.outMedals > 0)) p.set('d', String(payload.selfDiff));
+    if (m.mode === 'juggler' && s.cherryAcc !== '1.0') p.set('ca', s.cherryAcc);
+    if (s.cur.grape !== null) p.set('det_grape', String(s.cur.grape));
+    if (s.cur.soloReg !== null) p.set('det_soloReg', String(s.cur.soloReg));
+    if (s.cur.cherReg !== null) p.set('det_cherReg', String(s.cur.cherReg));
+    if (s.cur.koyaku1 !== null) p.set('det_koyaku1', String(s.cur.koyaku1));
+  } else {
+    const at = s.at;
+    if (at.curHits.atHit > 0) p.set('a', String(at.curHits.atHit));
+    if (at.curHits.czHit > 0) p.set('z', String(at.curHits.czHit));
+    if (at.curHits.bonus > 0) p.set('bn', String(at.curHits.bonus));
+    if (at.curHits.stHit > 0) p.set('st', String(at.curHits.stHit));
+    if (at.confirm && at.confirm !== '0') p.set('c', at.confirm);
+    Object.keys(at.details || {}).forEach(k => {
+      if (at.details[k] !== undefined && at.details[k] !== null && at.details[k] !== '') p.set('det_' + k, String(at.details[k]));
+    });
+  }
+  return u.toString() + '?' + p.toString();
+}
+
+function buildSupBulletinText() {
+  if (!lastEvalState) return '';
+  const { s, m, post } = lastEvalState;
+  const uRaw = (document.getElementById('shareSupUnitIn')?.value || '').trim();
+  const uClean = /^\d{1,5}$/.test(uRaw) ? uRaw : '';
+  const unitTag = uClean ? ` #${uClean}番台` : '';
+  const lines = [`【${currentShareSupTag}】${m.name}${unitTag}`];
+  if (lastEvalState.isAt) {
+    const at = s.at;
+    const ev = lastEvalState.ceilEv;
+    lines.push(`通常総${s.cur.games.toLocaleString()}G (現${at.curGames}G / 天井${ev.ceilG}G)`);
+    lines.push(`設定4以上: ${(post.p4plus * 100).toFixed(1)}% ／ 期待割: ${lastEvalState.evalPayout.toFixed(1)}%`);
+  } else {
+    const { sprt } = lastEvalState;
+    const comb = (s.cur.games > 0 && (s.cur.big + s.cur.reg) > 0) ? `1/${(s.cur.games / (s.cur.big + s.cur.reg)).toFixed(1)}` : '-';
+    lines.push(`総${s.cur.games.toLocaleString()}G / B${s.cur.big} R${s.cur.reg} (合算${comb})`);
+    lines.push(`設定4以上: ${(post.p4plus * 100).toFixed(1)}% ／ 期待割: ${post.expPayout.toFixed(1)}% ／ SPRT: ${sprt.label}`);
+  }
+  const shareUrl = buildSupShareUrl(uClean);
+  if (shareUrl) lines.push(shareUrl);
+  return lines.join('\n');
+}
+
+function openShareSupModal() {
+  if (!lastEvalState) { showToast('共有できる判定結果がありません'); return; }
+  const s = getActive();
+  const uNum = extractStrictUnitNumber(s.label);
+  const uIn = document.getElementById('shareSupUnitIn');
+  if (uIn) uIn.value = uNum !== null ? String(uNum) : '';
+  const nBtn = document.getElementById('shareSupNativeBtn');
+  if (nBtn) nBtn.style.display = (navigator.share ? 'inline-flex' : 'none');
+  setShareSupTag(currentShareSupTag);
+  document.getElementById('shareSupModal').classList.add('open');
+}
+
+function closeShareSupModal() {
+  document.getElementById('shareSupModal').classList.remove('open');
+}
+
+function setShareSupTag(tag) {
+  currentShareSupTag = tag;
+  document.querySelectorAll('#shareSupModal .share-tag-btn').forEach(b => b.classList.toggle('active', b.dataset.stag === tag));
+  updateShareSupPreview();
+}
+
+function updateShareSupPreview() {
+  const pre = document.getElementById('shareSupPreview');
+  if (pre) pre.textContent = buildSupBulletinText();
+}
+
+function copyShareSupBulletin() {
+  const text = buildSupBulletinText();
+  if (!text) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => showToast('速報テキストをコピーしました')).catch(() => fallbackCopy(text));
+  } else fallbackCopy(text);
+}
+
+async function nativeShareSupBulletin() {
+  const text = buildSupBulletinText();
+  if (!text) return;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: `${currentShareSupTag}`, text });
+    } catch (e) {}
+  } else {
+    copyShareSupBulletin();
+  }
+}
+
 function clearHandoffBanner() {
   const el = document.getElementById('handoffBanner');
   if (el) el.innerHTML = '';
@@ -4507,7 +4973,7 @@ function checkIncomingHandoff() {
     list[targetIdx] = ns;
     activeIdx = targetIdx;
     recordRecentMachine(ns.machineKey);
-    const srcLbl = from === 'board' ? '朝一候補リスト' : '設定判別';
+    const srcLbl = from === 'board' ? '朝一候補リスト' : (from === 'predict' ? '狙い台予測' : '設定判別');
     document.getElementById('handoffBanner').innerHTML = `<div class="alert good alert-dismissible">
       <div class="alert-body"><strong>${srcLbl}から引き継ぎました:</strong> ${esc(m.name)}${ns.label ? ' ' + esc(ns.label) : ''} ${baseNote}</div>
       <button type="button" class="alert-close" onclick="clearHandoffBanner()">×</button>
@@ -4539,6 +5005,8 @@ document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   if (document.getElementById('machinePickerModal').classList.contains('open')) closeMachinePicker();
   else if (document.getElementById('machineSwitchModal').classList.contains('open')) closeMachineSwitchModal();
+  else if (document.getElementById('oneHandSupModal').classList.contains('open')) closeOneHandSupModal();
+  else if (document.getElementById('shareSupModal').classList.contains('open')) closeShareSupModal();
   else if (document.getElementById('glossaryModal').classList.contains('open')) closeGlossary();
 });
 
