@@ -1,8 +1,8 @@
-/* bayes-core.js v3.1.0 - SLOT ANALYTICS 共通ベイズ推定・SPRT逐次検定・逆算ブドウ・AT天井/MC計算コア */
+/* bayes-core.js v3.2.0 - SLOT ANALYTICS 共通ベイズ推定・SPRT逐次検定・逆算ブドウ・確信度/Aタイプ残G/What-If・AT天井/MC計算コア */
 (function (global) {
   'use strict';
 
-  const VERSION = '3.1.0';
+  const VERSION = '3.2.0';
 
   function getNumFrom(obj, id) {
     const v = obj ? obj[id] : undefined;
@@ -763,6 +763,125 @@
     };
   }
 
+
+  function computeConfidenceAndSensitivity(m, allowedSettings, probs, expPayout, srcInputs, cherryAcc, simpleOnly, opts) {
+    let variance = 0;
+    m.settings.forEach(function (s, i) {
+      variance += probs[i] * Math.pow(m.payout[i] - expPayout, 2);
+    });
+    const postSd = Math.sqrt(Math.max(0, variance));
+
+    const lowSet = m.settings.slice(0, 2);
+    const lowSurv = m.settings.reduce(function (acc, s, i) {
+      return acc + (lowSet.includes(s) ? probs[i] : 0);
+    }, 0) * 100;
+    const lowLbl = lowSet.length >= 2 ? ('設定' + lowSet[0] + '・' + lowSet[1] + '残存率') : '低設定残存率';
+
+    const resStrict = computePosteriorFor(m, m.priors.strict, allowedSettings, 0, srcInputs, cherryAcc, !!simpleOnly, null, opts);
+    const resEvent = computePosteriorFor(m, m.priors.event, allowedSettings, 0, srcInputs, cherryAcc, !!simpleOnly, null, opts);
+    const diffPay = Math.abs(resEvent.expPayout - resStrict.expPayout);
+    const diffP4 = Math.abs(resEvent.p4plus - resStrict.p4plus) * 100;
+    let depLabel = '小', depCls = 'num-pos';
+    if (diffPay >= 1.5 || diffP4 >= 20) { depLabel = '大'; depCls = 'num-neg'; }
+    else if (diffPay >= 0.7 || diffP4 >= 10) { depLabel = '中'; depCls = 'num-warn'; }
+
+    const depMsg = depLabel === '大'
+      ? 'データ量よりもホール配分（お店の信頼度）に強く左右されている段階です。'
+      : (depLabel === '中' ? 'データとホール配分の双方が影響しています。' : '実戦データの蓄積により配分モデルの差が小さくなっています。');
+
+    return {
+      postSd: postSd,
+      lowSurv: lowSurv,
+      lowLbl: lowLbl,
+      strictPayout: resStrict.expPayout,
+      eventPayout: resEvent.expPayout,
+      diffPay: diffPay,
+      diffP4: diffP4,
+      depLabel: depLabel,
+      depCls: depCls,
+      depMsg: depMsg
+    };
+  }
+
+  function computeATypeRemainingSim(m, probs, remGamesRaw) {
+    if (!m || (m.mode !== 'juggler' && m.mode !== 'custom_a')) return null;
+    const remG = Math.max(100, Math.min(9000, Math.round(Number(remGamesRaw) || 2000)));
+    const gc = m.grapeCalc || { bigMedals: 240, regMedals: 96, grapePay: 8, cherryPay: 2, cherryDenom: 35.0 };
+    const bigMedals = Number(gc.bigMedals) || 240;
+    const regMedals = Number(gc.regMedals) || 96;
+    const grapePay = Number(gc.grapePay) || 8;
+    const cherryPay = Number(gc.cherryPay) || 2;
+    const pCh = (Number(gc.cherryDenom) > 0) ? (1 / Number(gc.cherryDenom)) : (1 / 35.0);
+    const bigField = m.primary.find(function (f) { return f.id === 'big'; });
+    const regField = m.primary.find(function (f) { return f.id === 'reg'; });
+    if (!bigField || !regField) return null;
+    const bigDenoms = bigField.denom;
+    const regDenoms = regField.denom;
+    const grapeField = (m.details || []).find(function (f) { return f.id === 'grape'; });
+
+    let expDiff = 0, winProb = 0, plus1kProb = 0, minus1kProb = 0;
+    m.settings.forEach(function (s, i) {
+      const w = probs[i];
+      if (w <= 0) return;
+      const mu = 3 * remG * (m.payout[i] - 100) / 100;
+      const pB = 1 / bigDenoms[i];
+      const pR = 1 / regDenoms[i];
+      const pG = grapeField ? (1 / grapeField.denom[i]) : (1 / 6.0);
+      const pRep = 1 / 7.298;
+      const meanOut = bigMedals * pB + regMedals * pR + grapePay * pG + 3 * pRep + cherryPay * pCh;
+      const eOut2 = (bigMedals * bigMedals) * pB
+                  + (regMedals * regMedals) * pR
+                  + (grapePay * grapePay) * pG
+                  + 9 * pRep
+                  + (cherryPay * cherryPay) * pCh;
+      const var1G = Math.max(1, eOut2 - meanOut * meanOut);
+      const sd = Math.sqrt(Math.max(1, remG * var1G));
+
+      expDiff += w * mu;
+      winProb += w * (1 - normCdf((0 - mu) / sd));
+      plus1kProb += w * (1 - normCdf((1000 - mu) / sd));
+      minus1kProb += w * normCdf((-1000 - mu) / sd);
+    });
+
+    return {
+      remG: remG,
+      expMedals: Math.round(expDiff),
+      winProb: winProb,
+      plus1kProb: plus1kProb,
+      minus1kProb: minus1kProb
+    };
+  }
+
+  function computeATypeWhatIf(m, priorArr, allowedSettings, srcInputs, cherryAcc, borderPayout, opts) {
+    if (!m || (m.mode !== 'juggler' && m.mode !== 'custom_a')) return [];
+    const games = getNumFrom(srcInputs, 'games') || 0;
+    const bigVal = getNumFrom(srcInputs, 'big');
+    const regVal = getNumFrom(srcInputs, 'reg');
+    if (games <= 0 || bigVal === null || regVal === null) return [];
+
+    const scenarios = [
+      { label: 'ノーボーナス (+0/+0)', addB: 0, addR: 0 },
+      { label: 'BIG先行 (+2/+0)',      addB: 2, addR: 0 },
+      { label: 'REG先行 (+0/+2)',      addB: 0, addR: 2 },
+      { label: 'バランス良 (+2/+2)',   addB: 2, addR: 2 }
+    ];
+    return scenarios.map(function (sc) {
+      const r = computePosteriorFor(m, priorArr, allowedSettings, 500, srcInputs, cherryAcc, false, { addB: sc.addB, addR: sc.addR }, opts);
+      let pillCls = 'bad', pillTxt = '撤退圏';
+      if (r.expPayout >= borderPayout) { pillCls = 'good'; pillTxt = '続行圏'; }
+      else if (r.expPayout >= 100) { pillCls = 'warn'; pillTxt = 'ギャップ注意'; }
+      const pCls = r.expPayout >= borderPayout ? 'num-pos' : (r.expPayout >= 100 ? 'num-warn' : 'num-neg');
+      return {
+        label: sc.label,
+        p4plus: r.p4plus,
+        expPayout: r.expPayout,
+        pillCls: pillCls,
+        pillTxt: pillTxt,
+        pCls: pCls
+      };
+    });
+  }
+
   global.SlotBayesCore = {
     version: VERSION,
     getNumFrom: getNumFrom,
@@ -781,6 +900,9 @@
     calcATypeRetreatGames: calcATypeRetreatGames,
     getAtPrimaryDenoms: getAtPrimaryDenoms,
     computeAtCeilingEval: computeAtCeilingEval,
-    runAtMonteCarloEval: runAtMonteCarloEval
+    runAtMonteCarloEval: runAtMonteCarloEval,
+    computeConfidenceAndSensitivity: computeConfidenceAndSensitivity,
+    computeATypeRemainingSim: computeATypeRemainingSim,
+    computeATypeWhatIf: computeATypeWhatIf
   };
 })(window);

@@ -1,4 +1,4 @@
-/* workflow-helper.js v3.1.0 - デイリーデータ収集チェックリスト＆朝一候補リスト（店舗別独立） */
+/* workflow-helper.js v3.2.0 - デイリーデータ収集チェックリスト＆朝一候補リスト（店舗別独立） */
 (function (global) {
   'use strict';
 
@@ -583,7 +583,7 @@
       </div>`;
     } else {
       if (activeItems.length > 0) {
-        listHtml += `<div class="wf-mb-section-lbl"><span>狙い台 優先候補（上から優先順）</span><span>タップで実戦支援／判別へ</span></div>`;
+        listHtml += `<div class="wf-mb-section-lbl"><span>狙い台 優先候補（上から優先順）</span><span>タップで実戦支援／空き台判別へ</span></div>`;
         listHtml += activeItems.map(function (it, idx) {
           const mName = resolveLatestMachineName(it);
           const isEditingMemo = (openMemoItemId === it.id);
