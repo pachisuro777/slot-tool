@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>実戦支援ツール v3.2.6</title>
+<title>実戦支援ツール v3.2.7</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="app-common.css?v=3.2.6">
+<link rel="stylesheet" href="app-common.css?v=3.2.7">
 <style>
   .container { max-width: 720px; }
   .card h2 {
@@ -759,7 +759,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>実戦支援</h1>
-      <span class="ver-badge">v3.2.6</span>
+      <span class="ver-badge">v3.2.7</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -841,8 +841,8 @@
           <span id="supPriorHint" class="adv-only" style="font-size:11px;color:var(--muted);"></span>
         </label>
         <div class="preset-row">
-          <button type="button" class="preset-btn active" data-preset="strict" onclick="setPreset('strict')">通常日・シビア</button>
-          <button type="button" class="preset-btn" data-preset="event" onclick="setPreset('event')">特定日・還元</button>
+          <button type="button" class="preset-btn active" data-preset="strict" onclick="setPreset('strict')"><span class="adv-only">通常日・シビア</span><span class="simple-only">普段の日</span></button>
+          <button type="button" class="preset-btn" data-preset="event" onclick="setPreset('event')"><span class="adv-only">特定日・還元</span><span class="simple-only">イベント日</span></button>
           <button type="button" class="preset-btn adv-only" data-preset="flat" onclick="setPreset('flat')">フラット(均等)</button>
         </div>
       </div>
@@ -906,8 +906,8 @@
           <span id="supAtPriorHint" class="adv-only" style="font-size:11px;color:var(--muted);"></span>
         </label>
         <div class="preset-row">
-          <button type="button" class="preset-btn active" data-at-preset="strict" onclick="setPreset('strict')">通常日・シビア</button>
-          <button type="button" class="preset-btn" data-at-preset="event" onclick="setPreset('event')">特定日・還元</button>
+          <button type="button" class="preset-btn active" data-at-preset="strict" onclick="setPreset('strict')"><span class="adv-only">通常日・シビア</span><span class="simple-only">普段の日</span></button>
+          <button type="button" class="preset-btn" data-at-preset="event" onclick="setPreset('event')"><span class="adv-only">特定日・還元</span><span class="simple-only">イベント日</span></button>
           <button type="button" class="preset-btn adv-only" data-at-preset="flat" onclick="setPreset('flat')">フラット(均等)</button>
         </div>
       </div>
@@ -1136,7 +1136,7 @@
 
     <!-- シンプルモード用：AT設定狙い時のみ設定1〜6バー表示 -->
     <div class="card simple-only" id="atSimpleBarsCard" style="display:none;">
-      <h2><span>設定別 事後確率（ベイズ推定）</span></h2>
+      <h2><span>設定別 事後確率（ベイズ推定）<button type="button" class="q-btn" onclick="openGlossary('bayes')">?</button></span></h2>
       <div id="simAtResultBars"></div>
     </div>
 
@@ -1172,7 +1172,7 @@
             </div>
           </div>
           <div class="sub-sep">
-            <div style="font-size:11px;font-weight:700;color:var(--accent);margin-bottom:5px;">要素別 寄与度分解</div>
+            <div style="font-size:11px;font-weight:700;color:var(--accent);margin-bottom:5px;">要素別 寄与度分解<button type="button" class="q-btn" onclick="openGlossary('contrib')">?</button></div>
             <div id="atFactorList"></div>
           </div>
           <div id="atConfBox" class="sub-sep" style="display:none;">
@@ -1250,10 +1250,10 @@
             </div>
           </div>
           <div class="field" style="margin-bottom:10px;">
-            <label>残G モンテカルロ試算 (通常時稼働G)</label>
+            <label><span>残G モンテカルロ試算 (通常時稼働G)<button type="button" class="q-btn" onclick="openGlossary('mc')">?</button></span></label>
             <div style="display:flex;gap:5px;">
               <input type="number" id="atMcRemIn" inputmode="numeric" min="200" max="9000" step="100" value="2000" oninput="onAtRateOrParamChange()">
-              <button type="button" class="small primary-soft" onclick="runAtSupportMc(true)">再試算</button>
+              <button type="button" class="small primary-soft" onclick="runAtSupportMc(true)">再シミュレート</button>
             </div>
           </div>
           <div class="ceil-mini-grid" id="atMcGrid"></div>
@@ -1444,7 +1444,7 @@
       <div class="summary-grid">
         <div class="sum-card"><div class="s-lbl">設定4以上</div><div class="s-val" id="sumHigh4">-</div></div>
         <div class="sum-card"><div class="s-lbl">設定5・6</div><div class="s-val" id="sumHigh56">-</div></div>
-        <div class="sum-card"><div class="s-lbl">期待機械割</div><div class="s-val" id="sumPayout">-</div></div>
+        <div class="sum-card"><div class="s-lbl">期待機械割<button type="button" class="q-btn" onclick="openGlossary('payout')">?</button></div><div class="s-val" id="sumPayout">-</div></div>
       </div>
       <div id="simpleAVerdictBox" class="verdict-box info simple-only">
         <div class="verdict-title" id="simpleAVerdictTitle">データ入力待ち</div>
@@ -1494,7 +1494,7 @@
     <!-- 設定別 事後確率＆折りたたみ詳細 -->
     <div class="card">
       <h2>
-        <span>設定別 事後確率（ベイズ推定）</span>
+        <span>設定別 事後確率（ベイズ推定）<button type="button" class="q-btn" onclick="openGlossary('bayes')">?</button></span>
         <button type="button" class="small adv-only" id="aFoldToggleAllBtn" onclick="toggleAllSupFolds('a')">すべて開く ▼</button>
       </h2>
       <div id="resultBars"></div>
@@ -1507,6 +1507,7 @@
           </div>
         </summary>
         <div class="fold-body">
+          <div style="font-size:11px;font-weight:700;color:var(--accent);margin-bottom:5px;">要素別 寄与度分解<button type="button" class="q-btn" onclick="openGlossary('contrib')">?</button></div>
           <div id="factorList"></div>
           <div id="factorNote" style="font-size:10px;color:var(--muted);margin-top:6px;line-height:1.4;"></div>
           <div id="supConfBox" class="sub-sep" style="display:none;">
@@ -1520,7 +1521,7 @@
       <details class="fold-panel adv-only" id="foldASim" ontoggle="onSupFoldToggle('aSim', this.open)">
         <summary>
           <div class="fold-sum-main">
-            <span class="fold-sum-title" style="color:#4ade80;">残りG数・次+500G試算（What-If予測）</span>
+            <span class="fold-sum-title" style="color:#4ade80;">残りG数・次+500G試算｜もしも予測（What-If予測）</span>
             <span class="fold-sum-line" id="foldASimSummary">-</span>
           </div>
         </summary>
@@ -1536,7 +1537,7 @@
           <div class="gap-grid cols-4" id="supSimGrid"></div>
           <div class="gap-note">※現在の設定別事後確率とAタイプ理論分散から算出（持ちメダル基準の目安値）。</div>
           <div class="sub-sep">
-            <div style="font-size:11px;font-weight:700;color:var(--accent);margin-bottom:4px;">次の +500G シナリオ分岐（What-If予測）</div>
+            <div style="font-size:11px;font-weight:700;color:var(--accent);margin-bottom:4px;">次の +500G シナリオ分岐｜もしも予測（What-If予測）</div>
             <div id="supWhatIfBody"></div>
             <div class="gap-note" id="supWhatIfNote"></div>
           </div>
@@ -1626,6 +1627,7 @@
             </select>
           </div>
           <div class="rate-err-box" id="supRateErrBox" role="alert"></div>
+          <div style="font-size:11px;font-weight:700;color:var(--accent);margin-bottom:5px;">換金ギャップ考慮<button type="button" class="q-btn" onclick="openGlossary('gap')">?</button></div>
           <div class="gap-grid" id="supGapGrid" style="margin-bottom:8px;"></div>
           <div id="retreatInfoBox" style="background:var(--card);border:1px solid var(--border);border-radius:7px;padding:8px 10px;font-size:12px;"></div>
         </div>
@@ -1643,7 +1645,7 @@
 </div>
 
 <footer>
-  <div>実戦支援ツール v3.2.6（Aタイプ・AT機両対応）</div>
+  <div>実戦支援ツール v3.2.7（Aタイプ・AT機両対応）</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1671,7 +1673,7 @@
 <!-- 用語解説モーダル -->
 <div id="glossaryModal" class="modal-backdrop" onclick="if(event.target===this)closeGlossary()">
   <div class="modal" style="max-width:420px;">
-    <h2><span id="glossTitle" style="font-size:14px;">解説</span><button type="button" class="small" onclick="closeGlossary()">閉じる</button></h2>
+    <h2><span id="glossTitle" style="font-size:14px;">用語解説</span><button type="button" class="small" onclick="closeGlossary()">閉じる</button></h2>
     <p id="glossBody" style="margin:0;font-size:13px;line-height:1.65;color:var(--text);"></p>
   </div>
 </div>
@@ -1772,7 +1774,7 @@
       </div>
       <pre class="share-preview-pre" id="shareSupPreview"></pre>
       <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;">
-        <button type="button" class="primary" onclick="copyShareSupBulletin()">速報をコピー</button>
+        <button type="button" class="primary" onclick="copyShareSupBulletin()">速報テキストをコピー</button>
         <button type="button" class="success" id="shareSupNativeBtn" onclick="nativeShareSupBulletin()">LINE等で共有</button>
       </div>
     </div>
@@ -1820,9 +1822,33 @@ const HINT_ITEMS = [
 ];
 
 const GLOSSARY = {
+  payout: {
+    title: '期待機械割（％）とは',
+    body: '現在の推測結果をもとに、このまま打ち続けた場合の理論上の出玉率です。100%を超えると理論上プラス、100%未満だとマイナスになります（非等価交換で現金投資する場合は、100%より少し高い数値が必要です）。'
+  },
   prior: {
     title: 'ホール配分モデル（事前確率）とは',
     body: '「お店が普段どれくらい高設定を使っているか」の前提条件です。普段の日は設定1・2が多く、イベント日は高設定が多めという現実を反映させることで、序盤のヒキによる誤判定を防ぎます。'
+  },
+  bayes: {
+    title: 'ベイズ推定（事後確率）とは',
+    body: 'ホール配分（事前確率）と、入力した実戦データ（当たり回数など）を掛け合わせて「今この台が各設定である確率」を統計的に算出する手法です。回転数が増えるほど精度が上がります。'
+  },
+  gap: {
+    title: '換金ギャップ考慮とは',
+    body: '等価交換以外のお店（例：46枚貸し・52枚交換）では、現金投資すると借りる時と換金する時の差額で損が発生します。その差額を差し引いてもプラスになるかを計算する機能です。'
+  },
+  retreat: {
+    title: '撤退ライン（見切りG数）とは',
+    body: '現在の良好なデータから「あと何ゲーム連続で当たりが引けなくなったら期待値マイナスに落ちるか」を逆算したヤメ時の目安です。'
+  },
+  mc: {
+    title: 'モンテカルロ試算とは',
+    body: 'コンピューター上で乱数を使って「残りゲーム数を2,000回シミュレーション」し、プラスで終わる確率や大勝ち・大負けする確率の目安を調べる計算方法です。'
+  },
+  contrib: {
+    title: '要素別 寄与度分解とは',
+    body: 'BIG・REG・ブドウ・初当りなどの各要素が、それぞれ「高設定（4以上）を支持しているか／低設定（下位2設定）を支持しているか」を対数ベイズファクターで分解表示します。BIG先行だけで期待割が高く見えている騙し台の見抜きに役立ちます。'
   },
   sprt: {
     title: 'SPRT（逐次確率比検定）とは',
@@ -1977,7 +2003,7 @@ function clearVolatileHistories() {
 }
 
 let store = {
-  version: '3.2.6',
+  version: '3.2.7',
   activeId: '',
   useBonusInterval: false,
   folds: makeDefaultFolds(),
@@ -3583,7 +3609,7 @@ function renderBarsAndFolds(s, m, payload, priorArr, calcOpts, post, factors, bo
   const gapGrid = document.getElementById('supGapGrid');
   if (gapGrid) {
     gapGrid.innerHTML = `
-      <div class="gap-cell"><div class="gap-lbl">持玉 / 再プレイ (残${gp.simG.toLocaleString()}G)</div><div class="gap-val ${replayYen >= 0 ? 'num-pos' : 'num-neg'}">${fmtY(replayYen)}</div></div>
+      <div class="gap-cell"><div class="gap-lbl">持ちメダル / 再プレイ (残${gp.simG.toLocaleString()}G)</div><div class="gap-val ${replayYen >= 0 ? 'num-pos' : 'num-neg'}">${fmtY(replayYen)}</div></div>
       <div class="gap-cell"><div class="gap-lbl">現金${gp.cashYen.toLocaleString()}円 (ギャップ-${gp.gapLossYen.toLocaleString()}円)</div><div class="gap-val ${cashNetYen >= 0 ? 'num-pos' : 'num-neg'}">${fmtY(cashNetYen)}</div></div>
     `;
   }
@@ -3596,7 +3622,7 @@ function renderBarsAndFolds(s, m, payload, priorArr, calcOpts, post, factors, bo
 
   document.getElementById('retreatInfoBox').innerHTML =
     `<div>実質ボーダー目安: <strong>${borderPayout.toFixed(1)}%</strong>（${rateLbl}・残${gp.simG.toLocaleString()}G・現金${gp.cashYen.toLocaleString()}円基準）</div>` +
-    `<div style="margin-top:4px;">ノーボーナス見切りG数目安: <strong class="${retCls}">${retTxt}</strong></div>`;
+    `<div style="margin-top:4px;">ノーボーナス見切りG数目安<button type="button" class="q-btn" onclick="openGlossary('retreat')">?</button>: <strong class="${retCls}">${retTxt}</strong></div>`;
   document.getElementById('foldPushSummary').innerHTML = `${rateLbl}(残${gp.simG.toLocaleString()}G) ボーダー${borderPayout.toFixed(1)}% ／ 見切り <span class="${retCls}">${retG === 0 ? '即ヤメ圏' : (retG > 3000 ? '3,000G+' : (retG !== null ? '+' + retG + 'G' : '-'))}</span>`;
 }
 
@@ -4756,7 +4782,7 @@ function renderAtAll(s, m) {
   } else {
     document.getElementById('atKpiGrid').innerHTML = `
       <div class="sum-card"><div class="s-lbl">設定4以上</div><div class="s-val">${(post.p4plus * 100).toFixed(1)}%</div></div>
-      <div class="sum-card"><div class="s-lbl">期待機械割</div><div class="s-val ${post.expPayout >= 100 ? 'pos' : 'neg'}">${post.expPayout.toFixed(1)}%</div></div>
+      <div class="sum-card"><div class="s-lbl">期待機械割<button type="button" class="q-btn" onclick="openGlossary('payout')">?</button></div><div class="s-val ${post.expPayout >= 100 ? 'pos' : 'neg'}">${post.expPayout.toFixed(1)}%</div></div>
       <div class="sum-card"><div class="s-lbl">次当たりヤメ期待</div><div class="s-val ${nextCls}">${nextSign}</div></div>
     `;
   }
@@ -6026,7 +6052,9 @@ function renderSupShareCanvas() {
   ctx.font = 'bold 22px -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif';
   ctx.fillText(m.name, 38, 56);
 
-  const presetLbl = s.preset === 'event' ? '特定日・還元' : (s.preset === 'flat' ? 'フラット' : '通常日・シビア');
+  const presetLbl = currentUiMode === 'simple'
+    ? (s.preset === 'event' ? 'イベント日' : '普段の日')
+    : (s.preset === 'event' ? '特定日・還元' : (s.preset === 'flat' ? 'フラット' : '通常日・シビア'));
   const subParts = [`総回転: ${s.cur.games.toLocaleString()}G (自力${payload.selfGames.toLocaleString()}G)`];
   if (!lastEvalState.isAt) {
     subParts.push(`BIG: ${s.cur.big}`, `REG: ${s.cur.reg}`);
@@ -6081,7 +6109,7 @@ function renderSupShareCanvas() {
   });
 
   ctx.fillStyle = '#64748b'; ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v3.2.6 ｜ 実戦支援（稼働中リアルタイム設定判断）', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v3.2.7 ｜ 実戦支援（稼働中リアルタイム設定判断）', 38, H - 28);
 }
 
 function buildSupShareUrl(unitOverride) {
