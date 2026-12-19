@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>使い方ガイド＆更新履歴 v3.2.1</title>
+<title>使い方ガイド＆更新履歴 v3.2.2</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="app-common.css?v=3.2.1">
+<link rel="stylesheet" href="app-common.css?v=3.2.2">
 <style>
 body { line-height: 1.6; }
   .header-right { gap: 6px; }
@@ -121,7 +121,7 @@ body { line-height: 1.6; }
   <div class="header-top">
     <div class="title-wrap">
       <h1>使い方ガイド＆履歴</h1>
-      <span class="ver-badge">v3.2.1</span>
+      <span class="ver-badge">v3.2.2</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -459,6 +459,17 @@ body { line-height: 1.6; }
   <section id="panel-changelog" class="panel">
     <div class="card">
       <h2>バージョン履歴（主な変更点）</h2>
+
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag">v3.2.2 一括取込プレビュー列順連動＆列数超過ガード</span>
+          <span class="ver-tag">atime系5列AT追加・列順即時保存・PWA v3.2.2</span>
+        </div>
+        <ul class="ver-list">
+          <li><strong>[狙い台予測 v3.2.2・解析結果プレビュー表の列順連動]</strong> スマート一括取込の解析結果テーブルについて、選択中の「読取・貼付の列順」（プリセット・カスタム両対応）と同じ並びで見出しとセルを動的に表示するよう改修しました（未指定の項目は右端へ <code>(未指定)</code> として配置）。元データの左から右の並びと1対1で照合できます。</li>
+          <li><strong>[狙い台予測 v3.2.2・atime系5列ATプリセット追加＆列数超過ガード＆列順即時保存]</strong> <code>台番 / BB(0) / RB / ART / 総G</code> の5列データに対応する <code>atime系5列AT</code> プリセットを追加し、元データの列数が設定中の列順より多い場合（切り捨て・列ズレ発生時）は「列超過」バッジと登録前警告を表示するようにしました。あわせて列順の変更を確定登録前でも即時記憶し、0件時の理由メッセージも表示しています。</li>
+        </ul>
+      </div>
 
       <div class="ver-group">
         <div class="ver-head">
@@ -1344,7 +1355,7 @@ body { line-height: 1.6; }
 </div>
 
 <footer>
-  <div>使い方ガイド＆更新履歴 v3.2.1</div>
+  <div>使い方ガイド＆更新履歴 v3.2.2</div>
   <div>パチスロ分析ツール群（データはすべて端末内に自動保存）</div>
 </footer>
 

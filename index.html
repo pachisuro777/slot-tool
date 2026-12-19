@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>狙い台予測分析ツール v3.2.1</title>
+<title>狙い台予測分析ツール v3.2.2</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="app-common.css?v=3.2.1">
+<link rel="stylesheet" href="app-common.css?v=3.2.2">
 <style>
 button, .file-btn {
     font-family: inherit; font-size: 12px; font-weight: 600;
@@ -604,7 +604,7 @@ button, .file-btn {
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析</h1>
-      <span class="ver-badge">v3.2.1</span>
+      <span class="ver-badge">v3.2.2</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -1125,7 +1125,7 @@ button, .file-btn {
 </div>
 
 <footer>
-  <div>狙い台予測分析ツール v3.2.1</div>
+  <div>狙い台予測分析ツール v3.2.2</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1618,7 +1618,8 @@ button, .file-btn {
         <option value="site7">サイトセブン系（台番 / BIG / REG / 総G / 差枚・空欄可）</option>
         <option value="at_simple">AT機簡易（台番 / 総G / 初当り / 差枚・空欄可）</option>
         <option value="atime_at">atime系4列（台番 / 初当り(RB) / ST(ART) / 総G）</option>
-        <option value="atime_a">5列（台番 / BIG / REG / 無視(ART) / 総G）</option>
+        <option value="atime_at5">atime系5列AT（台番 / 無視(BB) / 初当り(RB) / ST(ART) / 総G）</option>
+        <option value="atime_a">5列Aタイプ（台番 / BIG / REG / 無視(ART) / 総G）</option>
         <option value="custom">任意列順（カスタム）</option>
       </select>
     </div>
@@ -1627,6 +1628,7 @@ button, .file-btn {
         <strong style="color:var(--accent);">任意列順の設定（左から順に指定・最大12列）</strong>
         <span style="display:inline-flex;gap:4px;flex-wrap:wrap;">
           <button type="button" class="small" onclick="applyBulkCustomPreset('atime4')">atime4列</button>
+          <button type="button" class="small" onclick="applyBulkCustomPreset('atime5')">atime5列AT</button>
           <button type="button" class="small" onclick="applyBulkCustomPreset('5col_br_g')">5列(B/R/-/G)</button>
           <button type="button" class="small" onclick="applyBulkCustomPreset('8col')">8項目サイト用</button>
           <button type="button" class="small" onclick="applyBulkCustomPreset('a_nodiff')">差枚なしA</button>
@@ -1644,7 +1646,7 @@ button, .file-btn {
         <button type="button" onclick="clearBulkCustomCols()">クリア</button>
       </div>
       <div style="margin-top:6px;">
-        <label class="inline-chk"><input type="checkbox" id="bulkCustomDashZeroChk" checked onchange="previewBulkText()"> 単独の「-」「―」を空列として数える（差枚列は未入力・他列は0扱い）</label>
+        <label class="inline-chk"><input type="checkbox" id="bulkCustomDashZeroChk" checked onchange="onBulkCustomColsMutated()"> 単独の「-」「―」を空列として数える（差枚列は未入力・他列は0扱い）</label>
       </div>
       <div style="font-size:10px;color:var(--muted);margin-top:4px;">
         ※確率表記（1/xxx）は自動で除外されるため列に含めません。差枚未指定時は未入力(-)扱いになります。
@@ -4777,9 +4779,33 @@ function updateBulkOptSummary() {
   fold.classList.toggle('active-opt', mixed);
 }
 
+function persistBulkFormatForContext() {
+  const sid = getCurrentStoreId();
+  const mid = getCurrentMachineId();
+  const fSel = document.getElementById('bulkFormatSelect');
+  if (!sid || !mid || !fSel) return;
+  const key = islandKey(sid, mid);
+  const fmt = fSel.value || 'std';
+  if (!state.bulkFormatByKey) state.bulkFormatByKey = {};
+  state.bulkFormatByKey[key] = fmt;
+  if (fmt === 'custom' && bulkCustomCols.includes('u') && bulkCustomCols.includes('g')) {
+    if (!state.bulkCustomColsByKey) state.bulkCustomColsByKey = {};
+    const dz = document.getElementById('bulkCustomDashZeroChk');
+    state.bulkCustomColsByKey[key] = { cols: [...bulkCustomCols], dashZero: !!(dz && dz.checked) };
+  }
+  saveState(false);
+}
+
+function onBulkCustomColsMutated() {
+  renderBulkCustomColSeq();
+  persistBulkFormatForContext();
+  previewBulkText();
+}
+
 function onBulkFormatChange() {
   syncBulkCustomBoxUI();
   updateBulkOptSummary();
+  persistBulkFormatForContext();
   previewBulkText();
 }
 
@@ -4798,26 +4824,25 @@ function addBulkCustomCol(code) {
     return;
   }
   bulkCustomCols.push(code);
-  renderBulkCustomColSeq();
-  previewBulkText();
+  onBulkCustomColsMutated();
 }
 
 function popBulkCustomCol() {
   if (bulkCustomCols.length === 0) return;
   bulkCustomCols.pop();
-  renderBulkCustomColSeq();
-  previewBulkText();
+  onBulkCustomColsMutated();
 }
 
 function clearBulkCustomCols() {
   bulkCustomCols = [];
-  renderBulkCustomColSeq();
-  previewBulkText();
+  onBulkCustomColsMutated();
 }
 
 function applyBulkCustomPreset(name) {
   if (name === 'atime4') {
     bulkCustomCols = ['u', 'b', 'r', 'g'];
+  } else if (name === 'atime5') {
+    bulkCustomCols = ['u', '-', 'b', 'r', 'g'];
   } else if (name === '5col_br_g') {
     bulkCustomCols = ['u', 'b', 'r', '-', 'g'];
   } else if (name === '8col') {
@@ -4827,8 +4852,7 @@ function applyBulkCustomPreset(name) {
   } else if (name === 'a_nodiff') {
     bulkCustomCols = ['u', 'g', 'b', 'r'];
   }
-  renderBulkCustomColSeq();
-  previewBulkText();
+  onBulkCustomColsMutated();
 }
 
 function syncBulkTargetHeaderUI() {
@@ -5007,7 +5031,8 @@ function copyAiBulkPrompt() {
     site7: 'サイトセブン系',
     at_simple: 'AT機簡易',
     atime_at: 'atime系4列',
-    atime_a: '5列(B/R/-/G)',
+    atime_at5: 'atime系5列AT',
+    atime_a: '5列Aタイプ',
     custom: 'カスタム列順'
   };
   const curFmt = fSel ? fSel.value : 'std';
@@ -5109,13 +5134,31 @@ const BULK_PRESET_COLS = {
   site7:     ['u', 'b', 'r', 'g', 'd'],
   at_simple: ['u', 'g', 'b', 'd'],
   atime_at:  ['u', 'b', 'r', 'g'],
+  atime_at5: ['u', '-', 'b', 'r', 'g'],
   atime_a:   ['u', 'b', 'r', '-', 'g']
 };
+
+function getBulkActiveCols(fmt) {
+  return (fmt === 'custom') ? bulkCustomCols : (BULK_PRESET_COLS[fmt] || BULK_PRESET_COLS.std);
+}
+
+function getBulkPreviewDisplayCols(fmt) {
+  const cols = getBulkActiveCols(fmt);
+  const baseOrder = ['u', 'g', 'b', 'r', 'd'];
+  const out = [];
+  cols.forEach(c => {
+    if (baseOrder.includes(c) && !out.includes(c)) out.push(c);
+  });
+  baseOrder.forEach(c => {
+    if (!out.includes(c)) out.push(c);
+  });
+  return out;
+}
 
 function parseBulkLines(text, fmt, mixedMode) {
   const curMid = getCurrentMachineId();
   const isCustom = (fmt === 'custom');
-  const cols = isCustom ? bulkCustomCols : (BULK_PRESET_COLS[fmt] || BULK_PRESET_COLS.std);
+  const cols = getBulkActiveCols(fmt);
   const uIdx = cols.indexOf('u');
   const gIdx = cols.indexOf('g');
   const bIdx = cols.indexOf('b');
@@ -5156,10 +5199,14 @@ function parseBulkLines(text, fmt, mixedMode) {
     const big = bIdx >= 0 ? valNum(useTokens, bIdx, 0) : 0;
     const reg = rIdx >= 0 ? valNum(useTokens, rIdx, 0) : 0;
     const diff = dIdx >= 0 ? valDiff(useTokens, dIdx) : null;
+    const extraCols = Math.max(0, useTokens.length - cols.length);
     const mid = mixedMode ? detectMachineIdFromLine(trimmed, curMid) : curMid;
     const m = state.machines.find(x => x.id === mid) || getCurrentMachine();
     const err = validateRecordValues(unit, games, big, reg, diff, m);
-    rows.push({ checked: true, machineId: mid, unit, games, big, reg, diff, err, uncertain, badFields: {} });
+    rows.push({
+      checked: true, machineId: mid, unit, games, big, reg, diff,
+      err, uncertain, extraCols, srcColCount: useTokens.length, expectedColCount: cols.length, badFields: {}
+    });
   });
   return rows;
 }
@@ -5201,14 +5248,18 @@ function updateBulkPreviewStatuses() {
   const missingUnits = getBulkMissingUnits();
   const hasErr = bulkParsedRows.some(r => r.checked && !!r.err);
   const uncertainCnt = bulkParsedRows.filter(r => r.checked && !r.err && r.uncertain).length;
+  const extraColRows = bulkParsedRows.filter(r => r.checked && !r.err && (r.extraCols || 0) > 0);
   const dupNote = dupKeySet.size > 0 ? `／<strong style="color:#fbbf24;">同一バッチ内重複 ${dupKeySet.size}組あり</strong>` : '';
+  const extraNote = extraColRows.length > 0
+    ? `／<strong style="color:#fbbf24;">列数超過 ${extraColRows.length}件（元${extraColRows[0].srcColCount}列＞設定${extraColRows[0].expectedColCount}列・列順要確認）</strong>`
+    : '';
   const uncNote = uncertainCnt > 0 ? `／<strong style="color:#fbbf24;">要確認(?) ${uncertainCnt}件</strong>` : '';
   const missNote = missingUnits.length > 0
     ? `／<strong style="color:#fbbf24;">欠番注意: ${missingUnits.slice(0, 6).map(u => '#' + u).join('・')}${missingUnits.length > 6 ? ' 他' : ''}</strong>`
     : '';
   const headEl = document.getElementById('bulkPreviewHeader');
   if (headEl) {
-    headEl.innerHTML = `解析結果: ${bulkParsedRows.length}台（直接修正・チェック解除可${hasErr ? '／赤行の矛盾を修正してください' : ''}${dupNote}${uncNote}${missNote}）`;
+    headEl.innerHTML = `解析結果: ${bulkParsedRows.length}台（直接修正・チェック解除可${hasErr ? '／赤行の矛盾を修正してください' : ''}${extraNote}${dupNote}${uncNote}${missNote}）`;
   }
   bulkParsedRows.forEach((r, idx) => {
     const td = document.getElementById('bulkRowStatus_' + idx);
@@ -5216,9 +5267,11 @@ function updateBulkPreviewStatuses() {
     const isDup = r.checked && Number.isInteger(r.unit) && dupKeySet.has(`${r.machineId}_${r.unit}`);
     td.innerHTML = r.err
       ? `<span class="badge low">${escapeHtml(r.err)}</span>`
-      : (isDup
-          ? '<span class="badge unfired">バッチ重複</span>'
-          : (r.uncertain ? '<span class="badge unfired">要確認(?)</span>' : '<span class="badge high">OK</span>'));
+      : ((r.extraCols || 0) > 0
+          ? `<span class="badge unfired">列超過(${r.srcColCount}列)</span>`
+          : (isDup
+              ? '<span class="badge unfired">バッチ重複</span>'
+              : (r.uncertain ? '<span class="badge unfired">要確認(?)</span>' : '<span class="badge high">OK</span>')));
   });
   updateBulkCommitButtonState();
 }
@@ -5292,11 +5345,52 @@ function updateBulkCommitButtonState() {
 function renderBulkPreviewTable() {
   const area = document.getElementById('bulkPreviewArea');
   const mixedMode = document.getElementById('bulkMixedModeChk').checked;
+  const fmt = document.getElementById('bulkFormatSelect')?.value || 'std';
+  const rawText = (document.getElementById('bulkTextarea')?.value || '').trim();
   if (bulkParsedRows.length === 0) {
-    area.innerHTML = '';
+    if (rawText) {
+      const cols = getBulkActiveCols(fmt);
+      const missingReq = (fmt === 'custom' && (!cols.includes('u') || !cols.includes('g')));
+      area.innerHTML = missingReq
+        ? '<div class="alert warn" style="margin-bottom:0;">カスタム列順に「台番」と「総G」を指定すると解析結果が表示されます。</div>'
+        : '<div class="alert warn" style="margin-bottom:0;">有効な台データ行を検出できませんでした。「読取・貼付の列順」の列数と貼り付けデータの列数・改行を確認してください。</div>';
+    } else {
+      area.innerHTML = '';
+    }
     updateBulkCommitButtonState();
     return;
   }
+
+  const mCur = getCurrentMachine();
+  const isAtCur = !mixedMode && mCur && mCur.ruleType === 'diff';
+  const isACur = !mixedMode && mCur && mCur.ruleType === 'comb';
+  const activeColsSet = new Set(getBulkActiveCols(fmt));
+  const dispCols = getBulkPreviewDisplayCols(fmt);
+  const colMeta = {
+    u: { label: '台番', field: 'unit', min: 0, max: 99999, cls: 'preview-input unit-in', ph: '' },
+    g: { label: '総G', field: 'games', min: 1, max: 15000, cls: 'preview-input', ph: '' },
+    b: { label: isAtCur ? '初当' : (isACur ? 'BIG' : 'BIG/初'), field: 'big', min: 0, max: 300, cls: 'preview-input', ph: '' },
+    r: { label: isAtCur ? 'ST' : (isACur ? 'REG' : 'REG/ST'), field: 'reg', min: 0, max: 500, cls: 'preview-input', ph: '' },
+    d: { label: '差枚', field: 'diff', min: -25000, max: 25000, cls: 'preview-input', ph: '-' }
+  };
+
+  const thCells = dispCols.map(c => {
+    const meta = colMeta[c];
+    const optMark = !activeColsSet.has(c) ? '<span style="font-size:9px;opacity:0.65;">(未指定)</span>' : '';
+    return `<th>${meta.label}${optMark}</th>`;
+  }).join('');
+
+  const renderDataCells = (r, idx) => dispCols.map(c => {
+    const meta = colMeta[c];
+    const v = r[meta.field];
+    const valStr = (c === 'd')
+      ? ((v !== null && v !== undefined && isFinite(v)) ? v : '')
+      : (isFinite(v) ? v : '');
+    const phAttr = meta.ph ? ` placeholder="${meta.ph}"` : '';
+    const dimStyle = !activeColsSet.has(c) ? ' style="opacity:0.72;"' : '';
+    return `<td${dimStyle}><input type="number" inputmode="numeric" min="${meta.min}" max="${meta.max}" class="${meta.cls}"${phAttr} value="${valStr}" oninput="setBulkRowField(${idx},'${meta.field}',this.value,this)" onchange="setBulkRowField(${idx},'${meta.field}',this.value,this)"></td>`;
+  }).join('');
+
   area.innerHTML = `
     <div id="bulkPreviewHeader" style="font-size:11px;color:var(--muted);margin-bottom:4px;"></div>
     <div class="table-wrap" style="max-height:220px;overflow-y:auto;">
@@ -5305,18 +5399,15 @@ function renderBulkPreviewTable() {
           <tr>
             <th>取込</th>
             ${mixedMode ? '<th>機種</th>' : ''}
-            <th>台番</th><th>総G</th><th>BIG/初</th><th>REG/ST</th><th>差枚</th><th>状態</th>
+            ${thCells}
+            <th>状態</th>
           </tr>
         </thead>
         <tbody>
           ${bulkParsedRows.map((r, idx) => `<tr>
             <td style="text-align:center;"><input type="checkbox" style="width:15px;height:15px;" ${r.checked ? 'checked' : ''} onchange="setBulkRowField(${idx},'checked',this.checked,this)"></td>
             ${mixedMode ? `<td><select class="reassign-sel" style="max-width:125px;" onchange="setBulkRowField(${idx},'machineId',this.value,this)">${state.machines.map(x => `<option value="${escapeHtml(x.id)}" ${x.id === r.machineId ? 'selected' : ''}>${escapeHtml(x.name)}</option>`).join('')}</select></td>` : ''}
-            <td><input type="number" inputmode="numeric" min="0" max="99999" class="preview-input unit-in" value="${isFinite(r.unit) ? r.unit : ''}" oninput="setBulkRowField(${idx},'unit',this.value,this)" onchange="setBulkRowField(${idx},'unit',this.value,this)"></td>
-            <td><input type="number" inputmode="numeric" min="1" max="15000" class="preview-input" value="${isFinite(r.games) ? r.games : ''}" oninput="setBulkRowField(${idx},'games',this.value,this)" onchange="setBulkRowField(${idx},'games',this.value,this)"></td>
-            <td><input type="number" inputmode="numeric" min="0" max="300" class="preview-input" value="${isFinite(r.big) ? r.big : ''}" oninput="setBulkRowField(${idx},'big',this.value,this)" onchange="setBulkRowField(${idx},'big',this.value,this)"></td>
-            <td><input type="number" inputmode="numeric" min="0" max="500" class="preview-input" value="${isFinite(r.reg) ? r.reg : ''}" oninput="setBulkRowField(${idx},'reg',this.value,this)" onchange="setBulkRowField(${idx},'reg',this.value,this)"></td>
-            <td><input type="number" inputmode="numeric" min="-25000" max="25000" class="preview-input" placeholder="-" value="${(r.diff !== null && r.diff !== undefined && isFinite(r.diff)) ? r.diff : ''}" oninput="setBulkRowField(${idx},'diff',this.value,this)" onchange="setBulkRowField(${idx},'diff',this.value,this)"></td>
+            ${renderDataCells(r, idx)}
             <td id="bulkRowStatus_${idx}"></td>
           </tr>`).join('')}
         </tbody>
@@ -5345,6 +5436,8 @@ function commitBulkRecords(continueNext = false) {
 
   const warns = [];
   if (date > todayStr()) warns.push(`稼働日 (${date}) が未来日です。`);
+  const extraRows = targets.filter(r => (r.extraCols || 0) > 0);
+  if (extraRows.length > 0) warns.push(`元データの列数（${extraRows[0].srcColCount}列）が設定中の列順（${extraRows[0].expectedColCount}列）より多い行が ${extraRows.length}件 あります（余り列が切り捨てられ、総G等がズレている可能性があります）。`);
   const uncRows = targets.filter(r => r.uncertain);
   if (uncRows.length > 0) warns.push(`AIが「要確認(?)」とマークした行が ${uncRows.length}件 あります（プレビューで数値を確認済みですか？）。`);
   const extreme = targets.filter(r => {
@@ -7324,7 +7417,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '3.2.1',
+    version: '3.2.2',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
