@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>実戦支援ツール v3.2.2</title>
+<title>実戦支援ツール v3.2.3</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="app-common.css?v=3.2.2">
+<link rel="stylesheet" href="app-common.css?v=3.2.3">
 <style>
   .container { max-width: 720px; }
   .card h2 {
@@ -707,7 +707,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>実戦支援</h1>
-      <span class="ver-badge">v3.2.2</span>
+      <span class="ver-badge">v3.2.3</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -1574,7 +1574,7 @@
 </div>
 
 <footer>
-  <div>実戦支援ツール v3.2.2（Aタイプ・AT機両対応）</div>
+  <div>実戦支援ツール v3.2.3（Aタイプ・AT機両対応）</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1898,7 +1898,7 @@ function clearVolatileHistories() {
 }
 
 let store = {
-  version: '3.2.2',
+  version: '3.2.3',
   activeId: '',
   folds: makeDefaultFolds(),
   recentMachines: [],
@@ -2414,6 +2414,7 @@ function getActive() {
 }
 
 function touchActive() {
+  clearHandoffBanner(true);
   const s = getActive();
   if (!isSessionEmpty(s)) s.updatedDate = todayStr();
 }
@@ -3497,6 +3498,7 @@ function renderTimelineChart(s, borderPayout) {
 
 // === 操作ハンドラ ===
 function switchSession(idx) {
+  clearHandoffBanner(true);
   const list = ensureSessions();
   if (idx < 0 || idx >= list.length || idx === activeIdx) return;
   clearVolatileHistories();
@@ -3506,6 +3508,7 @@ function switchSession(idx) {
 }
 
 function addSession() {
+  clearHandoffBanner(true);
   const list = ensureSessions();
   if (list.length >= MAX_SESSIONS) return;
   list.push(makeSession(getActive().machineKey));
@@ -3518,6 +3521,7 @@ function addSession() {
 
 function closeSession(idx, e) {
   if (e) e.stopPropagation();
+  clearHandoffBanner(true);
   const list = ensureSessions();
   if (idx < 0 || idx >= list.length) return;
   if (!isSessionEmpty(list[idx]) && !confirm('この稼働タブを閉じますか？')) return;
@@ -3568,6 +3572,7 @@ function onMetaInput() {
 }
 
 function setPreset(p) {
+  clearHandoffBanner(true);
   const s = getActive();
   s.preset = ['strict', 'event', 'flat'].includes(p) ? p : 'strict';
   renderAll();
@@ -3879,6 +3884,7 @@ function onRateOrAccChange() {
 }
 
 function resetActiveSession() {
+  clearHandoffBanner(true);
   const s = getActive();
   if (isSessionEmpty(s)) { showToast('データはすでに空です'); return; }
   if (!confirm('この台の稼働データ（着席ベース・小役・履歴）をリセットしますか？')) return;
@@ -4033,6 +4039,7 @@ function selectPickerMachine(idx) {
   requestMachineSwitch(key);
 }
 function requestMachineSwitch(key) {
+  clearHandoffBanner(true);
   if (!key || (!MACHINES[key] && !customMachines[key])) return;
   const s = getActive();
   if (s.machineKey === key) return;
@@ -5816,7 +5823,7 @@ function renderSupShareCanvas() {
   });
 
   ctx.fillStyle = '#64748b'; ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v3.2.2 ｜ 実戦支援（稼働中リアルタイム設定判断）', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v3.2.3 ｜ 実戦支援（稼働中リアルタイム設定判断）', 38, H - 28);
 }
 
 function buildSupShareUrl(unitOverride) {
@@ -5994,9 +6001,33 @@ function copySupShareUrl() {
   } else fallbackCopy(lastSupShareUrl);
 }
 
-function clearHandoffBanner() {
+let handoffFadeTimer = null;
+let handoffRemoveTimer = null;
+
+function clearHandoffBanner(onlyAuto = false) {
   const el = document.getElementById('handoffBanner');
-  if (el) el.innerHTML = '';
+  if (!el || !el.firstElementChild) return;
+  if (onlyAuto && el.firstElementChild.dataset.autoDismiss !== '1') return;
+  if (handoffFadeTimer) { clearTimeout(handoffFadeTimer); handoffFadeTimer = null; }
+  if (handoffRemoveTimer) { clearTimeout(handoffRemoveTimer); handoffRemoveTimer = null; }
+  el.innerHTML = '';
+}
+
+function setHandoffBanner(type, bodyHtml, autoDismiss = false) {
+  const el = document.getElementById('handoffBanner');
+  if (!el) return;
+  if (handoffFadeTimer) { clearTimeout(handoffFadeTimer); handoffFadeTimer = null; }
+  if (handoffRemoveTimer) { clearTimeout(handoffRemoveTimer); handoffRemoveTimer = null; }
+  el.innerHTML = `<div class="alert ${type} alert-dismissible" data-auto-dismiss="${autoDismiss ? '1' : '0'}"><div class="alert-body">${bodyHtml}</div><button type="button" class="alert-close" title="閉じる" onclick="clearHandoffBanner(false)">×</button></div>`;
+  if (autoDismiss) {
+    handoffFadeTimer = setTimeout(() => {
+      const box = el.firstElementChild;
+      if (box && box.dataset.autoDismiss === '1') {
+        box.classList.add('alert-fading');
+        handoffRemoveTimer = setTimeout(() => { clearHandoffBanner(true); }, 360);
+      }
+    }, 6000);
+  }
 }
 
 function checkIncomingHandoff() {
@@ -6084,10 +6115,7 @@ function checkIncomingHandoff() {
           applyUiMode();
         }
         const detTxt = detailCnt > 0 ? `（詳細小役${detailCnt}項目含む）` : '';
-        document.getElementById('handoffBanner').innerHTML = `<div class="alert good alert-dismissible">
-          <div class="alert-body"><strong>共有速報・QRから復元しました:</strong> ${esc(m.name)} ${esc(ns.label)} ${detTxt}</div>
-          <button type="button" class="alert-close" onclick="clearHandoffBanner()">×</button>
-        </div>`;
+        setHandoffBanner('good', `<strong>共有速報・QRから復元しました:</strong> ${esc(m.name)} ${esc(ns.label)} ${detTxt}`, true);
       }
     }
     if (window.history && window.history.replaceState) {
@@ -6179,10 +6207,7 @@ function checkIncomingHandoff() {
     activeIdx = targetIdx;
     recordRecentMachine(ns.machineKey);
     const srcLbl = from === 'board' ? '朝一候補リスト' : (from === 'predict' ? '狙い台予測' : '空き台判別');
-    document.getElementById('handoffBanner').innerHTML = `<div class="alert good alert-dismissible">
-      <div class="alert-body"><strong>${srcLbl}から引き継ぎました:</strong> ${esc(m.name)}${ns.label ? ' ' + esc(ns.label) : ''} ${baseNote}</div>
-      <button type="button" class="alert-close" onclick="clearHandoffBanner()">×</button>
-    </div>`;
+    setHandoffBanner('good', `<strong>${srcLbl}から引き継ぎました:</strong> ${esc(m.name)}${ns.label ? ' ' + esc(ns.label) : ''} ${baseNote}`, true);
   }
 
   if (window.history && window.history.replaceState) {
