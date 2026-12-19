@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>使い方ガイド＆更新履歴 v3.2.3</title>
+<title>使い方ガイド＆更新履歴 v3.2.4</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="app-common.css?v=3.2.3">
+<link rel="stylesheet" href="app-common.css?v=3.2.4">
 <style>
 body { line-height: 1.6; }
   .header-right { gap: 6px; }
@@ -121,7 +121,7 @@ body { line-height: 1.6; }
   <div class="header-top">
     <div class="title-wrap">
       <h1>使い方ガイド＆履歴</h1>
-      <span class="ver-badge">v3.2.3</span>
+      <span class="ver-badge">v3.2.4</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -426,7 +426,7 @@ body { line-height: 1.6; }
     </details>
 
     <details id="support-v3-guide">
-      <summary>8. 実戦支援（v3.2.1・着席後の設定判断＆稼働支援）の使い方</summary>
+      <summary>8. 実戦支援（v3.2.4・着席後の設定判断＆稼働支援）の使い方</summary>
       <div class="detail-body">
         <p><strong>実戦支援</strong>は、台に座ってからヤメるまでのリアルタイム稼働に特化した v3 画面です。「空き台判別」の比較タブとは独立して保存（最大3台）されるため、稼働中に隣の空き台をチェックしても自台データを誤上書きしません。</p>
         <ul>
@@ -436,7 +436,7 @@ body { line-height: 1.6; }
           <li><strong>Aタイプ選択時の機能（ジャグラー・ハナハナ・カスタムA）:</strong>
             <ul>
               <li><strong>タップ計測（熟練者向け）:</strong> ブドウ大型パッド・単独REG・チェリー重複REG・総BIG/REGの片手タップ、1手戻す、内訳REG連動、画面消灯防止に対応。実測ブドウを入力している間は常に実測値（重み1.0）を最優先します。</li>
-              <li><strong>当選・区切り記録（初心者・逆算向け）:</strong> ボーナス当選時や500G区切りに「現在総G・出来事・累計投資枚数（<code>+1k/+5k/+10k</code>加算可）・現在持ちメダル」を記録すると、途中稼働台でも<strong>自力区間だけのブドウ確率を自動逆算</strong>します（短区間ノイズ防止のため自力500G未満は参考表示のみ、500G〜1,500Gで重みを段階的に上昇）。</li>
+              <li><strong>当選・区切り記録（初心者・逆算向け）＆ボーナス間G数オプション:</strong> ボーナス当選時や500G区切りに「現在総G・出来事・累計投資枚数（<code>+1k/+5k/+10k</code>加算可）・現在持ちメダル」を記録すると、途中稼働台でも<strong>自力区間だけのブドウ確率を自動逆算</strong>します（短区間ノイズ防止のため自力500G未満は参考表示のみ、500G〜1,500Gで重みを段階的に上昇）。また、1の桁まで入力しやすいよう全ゲーム数入力欄へフォーカス全選択＋1タップ <code>×</code> クリアを搭載し、下部の「ボーナス間G数も記録する」をONにすると途中着席の現在ハマりGに対応した厳密なボーナス間G数の双方向同期・履歴表示を利用できます（初期OFF）。</li>
               <li><strong>SPRT逐次検定:</strong> 途中経過を何度も確認する運用での誤捨て率上昇を抑える Wald SPRT（通常日 α=10%／特定日 α=5%・期待割ボーダー超え保留ガード付き）で「続行優位／様子見／早期撤退」を判定し、期待機械割の推移グラフを描画します。</li>
             </ul>
           </li>
@@ -459,6 +459,18 @@ body { line-height: 1.6; }
   <section id="panel-changelog" class="panel">
     <div class="card">
       <h2>バージョン履歴（主な変更点）</h2>
+
+      <div class="ver-group">
+        <div class="ver-head">
+          <span class="ver-tag tool-est">v3.2.4 実戦支援 入力省力化・ボーナス間Gオプション・上部整理</span>
+          <span class="ver-tag">PWA v3.2.4</span>
+        </div>
+        <ul class="ver-list">
+          <li><strong>[実戦支援 v3.2.4・全ゲーム数入力欄の1タップクリア＆全選択対応]</strong> 1の桁まで正確に上書き入力しやすいよう、Aタイプ・AT機（詳細・シンプル・片手集中カウンター）の全ゲーム数入力欄へフォーカス時全選択およびインライン <code>×</code> クリアボタン（値がある時のみ表示・クリア後に即入力可）を追加しました。</li>
+          <li><strong>[実戦支援 v3.2.4・Aタイプ「ボーナス間G数カウント」オプション（厳密仕様・初期OFF）]</strong> 普段の画面を圧迫しないよう、Aタイプ「当選・区切り記録」タブ下端へ1行チェック（初期OFF・端末記憶）を新設しました。ONにすると途中着席設定へ「着席時の現在ハマりG」が追加され、「現在総G」と「ボーナス間G」が双方向で自動連動し、履歴へ <code>〇〇G当選</code> を記録できます（取消時の復元・タップ計測との整合にも対応）。</li>
+          <li><strong>[実戦支援 v3.2.4・店舗入力欄＆タグ廃止＋狙い台予測店舗の自動連動]</strong> 画面上部の視認性を高め台番号抽出エラーを防ぐため、重複していた店舗名手入力欄・直近店舗チップ・<code>タグ▾</code> を廃止し、空き台判別と同じ「台番・メモ＋<code>店舗: ○○ ×</code> ピル」1行構成へ整理しました。新規タブ作成時は狙い台予測で選択中の店舗を自動で初期セットします（不要時は <code>×</code> で解除可／他者の共有URL復元時は自動付与しません）。</li>
+        </ul>
+      </div>
 
       <div class="ver-group">
         <div class="ver-head">
@@ -1365,7 +1377,7 @@ body { line-height: 1.6; }
 </div>
 
 <footer>
-  <div>使い方ガイド＆更新履歴 v3.2.3</div>
+  <div>使い方ガイド＆更新履歴 v3.2.4</div>
   <div>パチスロ分析ツール群（データはすべて端末内に自動保存）</div>
 </footer>
 

@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>実戦支援ツール v3.2.3</title>
+<title>実戦支援ツール v3.2.4</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="app-common.css?v=3.2.3">
+<link rel="stylesheet" href="app-common.css?v=3.2.4">
 <style>
   .container { max-width: 720px; }
   .card h2 {
@@ -110,9 +110,6 @@
   #recentMachineChips::before {
     content: "直近機種:"; font-size: 10px; color: var(--muted); font-weight: 700; margin-right: 2px;
   }
-  #recentStoreChips::before {
-    content: "直近店舗:"; font-size: 10px; color: var(--muted); font-weight: 700; margin-right: 2px;
-  }
   .quick-chip {
     padding: 4px 9px; font-size: 11px; font-weight: 600;
     background: var(--bg); color: var(--muted);
@@ -122,12 +119,56 @@
   .quick-chip:active, .quick-chip.active {
     background: rgba(56, 189, 248, 0.16); color: var(--accent); border-color: var(--accent);
   }
-  .label-tag-row { display: flex; align-items: stretch; gap: 5px; }
-  .label-tag-row input { flex: 1; min-width: 0; }
-  .tag-toggle-btn { padding: 0 8px; font-size: 11px; font-weight: 700; flex-shrink: 0; }
-  .tag-toggle-btn.open { background: rgba(56, 189, 248, 0.16); border-color: var(--accent); color: var(--accent); }
-  .quick-tags-collapse { display: none; align-items: center; gap: 5px; flex-wrap: wrap; margin-top: 6px; }
-  .quick-tags-collapse.open { display: flex; }
+  .memo-section {
+    margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border);
+  }
+  .slot-label-row {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  }
+  .slot-label-row input {
+    padding: 6px 8px; font-size: 12px; flex: 1; min-width: 140px;
+  }
+  .slot-store-pill {
+    display: none; align-items: center; gap: 5px;
+    padding: 4px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.45);
+    color: var(--accent); max-width: 100%;
+  }
+  .slot-store-pill.show { display: inline-flex; }
+  .slot-store-clear {
+    background: transparent; border: none; color: #fca5a5;
+    padding: 0 2px; font-size: 12px; font-weight: 800; cursor: pointer;
+  }
+  /* ゲーム数入力：インライン×クリアボタン付きラッパー */
+  .g-input-wrap {
+    position: relative; display: inline-flex; align-items: center; flex-shrink: 0;
+  }
+  .g-input-wrap input {
+    width: 96px !important; padding: 5px 24px 5px 6px !important;
+    font-size: 15px; font-weight: 800; text-align: right;
+  }
+  .g-input-wrap.compact input {
+    width: 88px !important; padding: 4px 22px 4px 5px !important;
+    font-size: 14px; font-weight: 700;
+  }
+  .g-clr-btn {
+    position: absolute; right: 3px; top: 50%; transform: translateY(-50%);
+    width: 18px; height: 18px; padding: 0; border-radius: 50%;
+    background: rgba(148, 163, 184, 0.24); border: none; color: #e2e8f0;
+    font-size: 12px; font-weight: 800; line-height: 1;
+    display: none; align-items: center; justify-content: center;
+  }
+  .g-clr-btn:active { background: rgba(239, 68, 68, 0.45); color: #fff; }
+  .g-input-wrap.has-val .g-clr-btn { display: inline-flex; }
+  .ev-interval-bar {
+    display: none; align-items: center; gap: 5px; flex-wrap: wrap;
+    background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.42);
+    border-radius: 8px; padding: 7px 9px; margin-bottom: 8px;
+  }
+  .ev-interval-bar.open { display: flex; }
+  .ev-interval-hint {
+    margin-left: auto; font-size: 10px; font-weight: 700; color: #fde68a; white-space: nowrap;
+  }
 
   .custom-rate-row {
     display: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
@@ -689,9 +730,10 @@
     border: 1px solid rgba(56, 189, 248, 0.4); flex-shrink: 0; white-space: nowrap;
   }
   @media (max-width: 420px) {
-    .g-bar { gap: 4px; padding: 6px 7px; }
-    .g-bar input { width: 70px; padding: 5px 5px; font-size: 14px; }
-    .g-bar button.small { padding: 4px 6px; font-size: 10px; }
+    .g-bar, .ev-interval-bar { gap: 4px; padding: 6px 7px; }
+    .g-input-wrap input { width: 80px !important; padding: 5px 21px 5px 4px !important; font-size: 14px; }
+    .g-input-wrap.compact input { width: 76px !important; padding: 4px 20px 4px 4px !important; font-size: 13px; }
+    .g-bar button.small, .ev-interval-bar button.small { padding: 4px 6px; font-size: 10px; }
   }
 </style>
 <script src="app-core.js"></script>
@@ -707,7 +749,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>実戦支援</h1>
-      <span class="ver-badge">v3.2.3</span>
+      <span class="ver-badge">v3.2.4</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -763,27 +805,14 @@
       <div class="quick-chip-row" id="recentMachineChips" style="display:none;"></div>
     </div>
 
-    <div class="form-grid adv-only" style="margin-top:8px;">
-      <div class="field">
-        <label>店舗名（収支連携用・任意）</label>
-        <input type="text" id="supStoreInput" list="supStoreList" maxlength="40" placeholder="例: マイホール1" oninput="onMetaInput()">
-        <datalist id="supStoreList"></datalist>
+    <div class="memo-section adv-only">
+      <div class="slot-label-row">
+        <input type="text" id="supLabelInput" maxlength="30" placeholder="台番・メモ（任意・例: 101番台）" oninput="onMetaInput()">
+        <span class="slot-store-pill" id="supStorePill">
+          <span id="supStoreText"></span>
+          <button type="button" class="slot-store-clear" title="連携店舗を解除" onclick="clearActiveSupStore()">×</button>
+        </span>
       </div>
-      <div class="field">
-        <label>台番・メモ（任意）</label>
-        <div class="label-tag-row">
-          <input type="text" id="supLabelInput" maxlength="30" placeholder="例: 101番台" oninput="onMetaInput()">
-          <button type="button" class="small tag-toggle-btn" id="supQuickTagsToggleBtn" onclick="toggleSupQuickTags()">タグ▾</button>
-        </div>
-      </div>
-    </div>
-    <div class="quick-chip-row adv-only" id="recentStoreChips" style="display:none;"></div>
-    <div class="quick-tags-collapse adv-only" id="supQuickTags">
-      <button type="button" class="quick-chip" onclick="appendSupTag('角台')">+ 角台</button>
-      <button type="button" class="quick-chip" onclick="appendSupTag('角2')">+ 角2</button>
-      <button type="button" class="quick-chip" onclick="appendSupTag('上げ狙い')">+ 上げ狙い</button>
-      <button type="button" class="quick-chip" onclick="appendSupTag('据え置き')">+ 据え置き</button>
-      <button type="button" class="quick-chip" onclick="appendSupTag('不発リベンジ')">+ 不発リベンジ</button>
     </div>
 
     <!-- Aタイプ専用：配分モデル＆着席ベース -->
@@ -822,16 +851,20 @@
         <div class="form-grid-3">
           <div class="field">
             <label>打ち始め G数</label>
-            <input type="number" id="baseGamesIn" inputmode="numeric" min="0" max="15000" placeholder="0" oninput="onBaseInput()">
+            <input type="number" id="baseGamesIn" inputmode="numeric" min="0" max="15000" placeholder="0" onfocus="selectAllOnFocus(this)" oninput="onBaseInput()">
           </div>
           <div class="field">
             <label>打ち始め BIG</label>
-            <input type="number" id="baseBigIn" inputmode="numeric" min="0" max="200" placeholder="0" oninput="onBaseInput()">
+            <input type="number" id="baseBigIn" inputmode="numeric" min="0" max="200" placeholder="0" onfocus="selectAllOnFocus(this)" oninput="onBaseInput()">
           </div>
           <div class="field">
             <label>打ち始め REG</label>
-            <input type="number" id="baseRegIn" inputmode="numeric" min="0" max="200" placeholder="0" oninput="onBaseInput()">
+            <input type="number" id="baseRegIn" inputmode="numeric" min="0" max="200" placeholder="0" onfocus="selectAllOnFocus(this)" oninput="onBaseInput()">
           </div>
+        </div>
+        <div class="field" id="baseCurGamesWrap" style="display:none;margin-top:6px;">
+          <label><span>着席時の現在ハマりG（ボーナス間Gオプション用）</span></label>
+          <input type="number" id="baseCurGamesIn" inputmode="numeric" min="0" max="5000" placeholder="0" onfocus="selectAllOnFocus(this)" oninput="onBaseInput()">
         </div>
       </div>
     </div>
@@ -898,7 +931,7 @@
       </h2>
       <div class="g-bar">
         <span class="g-bar-lbl">現在ハマりG</span>
-        <input type="number" id="simAtCurGamesIn" inputmode="numeric" min="0" max="5000" placeholder="0" oninput="onAtCurGamesInput(this.value)">
+        <span class="g-input-wrap"><input type="number" id="simAtCurGamesIn" inputmode="numeric" min="0" max="5000" placeholder="0" onfocus="selectAllOnFocus(this)" oninput="onAtCurGamesInput(this.value)"><button type="button" class="g-clr-btn" title="クリア" onclick="clearGameInput('simAtCurGamesIn')">×</button></span>
         <button type="button" class="small" onclick="addAtCurGames(50)">+50</button>
         <button type="button" class="small" onclick="addAtCurGames(100)">+100</button>
         <button type="button" class="small" onclick="addAtCurGames(200)">+200</button>
@@ -948,7 +981,7 @@
       <div id="atPanePlay">
         <div class="g-bar">
           <span class="g-bar-lbl">現在ハマりG</span>
-          <input type="number" id="atCurGamesIn" inputmode="numeric" min="0" max="5000" placeholder="0" oninput="onAtCurGamesInput(this.value)">
+          <span class="g-input-wrap"><input type="number" id="atCurGamesIn" inputmode="numeric" min="0" max="5000" placeholder="0" onfocus="selectAllOnFocus(this)" oninput="onAtCurGamesInput(this.value)"><button type="button" class="g-clr-btn" title="クリア" onclick="clearGameInput('atCurGamesIn')">×</button></span>
           <button type="button" class="small" onclick="addAtCurGames(50)">+50</button>
           <button type="button" class="small" onclick="addAtCurGames(100)">+100</button>
           <button type="button" class="small" onclick="addAtCurGames(200)">+200</button>
@@ -970,7 +1003,7 @@
           </div>
           <div style="display:flex;align-items:center;gap:5px;margin-left:auto;">
             <span class="g-bar-lbl">通常総G</span>
-            <input type="number" id="atTotalGamesIn" inputmode="numeric" min="0" max="15000" placeholder="0" style="width:82px;padding:4px 6px;font-size:14px;font-weight:700;text-align:right;" oninput="onAtTotalGamesInput(this.value)">
+            <span class="g-input-wrap compact"><input type="number" id="atTotalGamesIn" inputmode="numeric" min="0" max="15000" placeholder="0" onfocus="selectAllOnFocus(this)" oninput="onAtTotalGamesInput(this.value)"><button type="button" class="g-clr-btn" title="クリア" onclick="clearGameInput('atTotalGamesIn')">×</button></span>
             <span class="self-g-pill" id="atSelfGPill">自力 0G</span>
           </div>
         </div>
@@ -1231,7 +1264,7 @@
       </h2>
       <div class="g-bar">
         <span class="g-bar-lbl">現在総G</span>
-        <input type="number" id="simTapGamesIn" inputmode="numeric" min="0" max="15000" placeholder="0" oninput="onTapGamesInput(this.value)">
+        <span class="g-input-wrap"><input type="number" id="simTapGamesIn" inputmode="numeric" min="0" max="15000" placeholder="0" onfocus="selectAllOnFocus(this)" oninput="onTapGamesInput(this.value)"><button type="button" class="g-clr-btn" title="クリア" onclick="clearGameInput('simTapGamesIn')">×</button></span>
         <button type="button" class="small" onclick="addTapGames(50)">+50</button>
         <button type="button" class="small" onclick="addTapGames(100)">+100</button>
         <button type="button" class="small" onclick="addTapGames(500)">+500</button>
@@ -1284,7 +1317,7 @@
         </div>
         <div class="g-bar">
           <span class="g-bar-lbl">現在総G</span>
-          <input type="number" id="tapTotalGamesIn" inputmode="numeric" min="0" max="15000" placeholder="0" oninput="onTapGamesInput(this.value)">
+          <span class="g-input-wrap"><input type="number" id="tapTotalGamesIn" inputmode="numeric" min="0" max="15000" placeholder="0" onfocus="selectAllOnFocus(this)" oninput="onTapGamesInput(this.value)"><button type="button" class="g-clr-btn" title="クリア" onclick="clearGameInput('tapTotalGamesIn')">×</button></span>
           <button type="button" class="small" onclick="addTapGames(50)">+50</button>
           <button type="button" class="small" onclick="addTapGames(100)">+100</button>
           <button type="button" class="small" onclick="addTapGames(500)">+500</button>
@@ -1327,11 +1360,18 @@
       <div id="paneEvent" style="display:none;">
         <div class="g-bar" style="margin-bottom:8px;">
           <span class="g-bar-lbl">現在総G</span>
-          <input type="number" id="evTotalGamesIn" inputmode="numeric" min="0" max="15000" placeholder="例: 500" oninput="updateEventPreview()">
+          <span class="g-input-wrap"><input type="number" id="evTotalGamesIn" inputmode="numeric" min="0" max="15000" placeholder="例: 500" onfocus="selectAllOnFocus(this)" oninput="onEvTotalGamesInput(this.value)"><button type="button" class="g-clr-btn" title="クリア" onclick="clearGameInput('evTotalGamesIn')">×</button></span>
           <button type="button" class="small" onclick="addEvGames(50)">+50</button>
           <button type="button" class="small" onclick="addEvGames(100)">+100</button>
           <button type="button" class="small" onclick="addEvGames(300)">+300</button>
           <button type="button" class="small" onclick="addEvGames(500)">+500</button>
+        </div>
+        <div class="ev-interval-bar" id="evIntervalBar">
+          <span class="g-bar-lbl" style="color:#fde68a;">ボーナス間G</span>
+          <span class="g-input-wrap"><input type="number" id="evIntervalGamesIn" inputmode="numeric" min="0" max="5000" placeholder="当選G" onfocus="selectAllOnFocus(this)" oninput="onEvIntervalGamesInput(this.value)"><button type="button" class="g-clr-btn" title="クリア" onclick="clearGameInput('evIntervalGamesIn')">×</button></span>
+          <button type="button" class="small" onclick="addEvIntervalGames(50)">+50</button>
+          <button type="button" class="small" onclick="addEvIntervalGames(100)">+100</button>
+          <span class="ev-interval-hint" id="evIntervalHint"></span>
         </div>
 
         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:11px;color:var(--muted);font-weight:600;">
@@ -1361,6 +1401,11 @@
         <div style="display:flex;gap:8px;margin-top:9px;">
           <button type="button" class="primary" style="flex:1;padding:10px;font-size:13px;" onclick="commitEventRecord()">この内容で記録して更新</button>
         </div>
+
+        <label class="auto-add-chk" style="margin:8px 0 0 0;">
+          <input type="checkbox" id="useBonusIntervalChk" onchange="toggleUseBonusInterval(this.checked)">
+          <span>ボーナス間G数も記録する（オプション・途中着席の現在ハマりG対応）</span>
+        </label>
 
         <div class="ev-list" id="evHistoryWrap" style="display:none;"></div>
       </div>
@@ -1574,7 +1619,7 @@
 </div>
 
 <footer>
-  <div>実戦支援ツール v3.2.3（Aタイプ・AT機両対応）</div>
+  <div>実戦支援ツール v3.2.4（Aタイプ・AT機両対応）</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1779,9 +1824,7 @@ let favMachineNorms = new Set();
 let mpCategory = 'all';
 let renderedPickerKeys = [];
 let renderedRecentMachineKeys = [];
-let recentStoreList = [];
 let pendingMachineSwitchKey = null;
-let supQuickTagsOpen = false;
 let currentShareSupTag = '稼働中・報告';
 let tapHistory = [];
 let atDetailHistory = [];
@@ -1888,6 +1931,13 @@ function toggleAllSupFolds(group) {
   }
 }
 
+function clearEvInputsDom() {
+  const gEl = document.getElementById('evTotalGamesIn');
+  if (gEl) gEl.value = '';
+  const ivEl = document.getElementById('evIntervalGamesIn');
+  if (ivEl) ivEl.value = '';
+}
+
 function clearVolatileHistories() {
   tapHistory = [];
   atDetailHistory = [];
@@ -1898,8 +1948,9 @@ function clearVolatileHistories() {
 }
 
 let store = {
-  version: '3.2.3',
+  version: '3.2.4',
   activeId: '',
+  useBonusInterval: false,
   folds: makeDefaultFolds(),
   recentMachines: [],
   sessions: []
@@ -2071,17 +2122,63 @@ function saveFavMachines() {
 
 function isFavMachine(name) { return favMachineNorms.has(norm(name)); }
 
-function populateStoreDatalist() {
-  const set = new Set();
+function getPredictorCurrentStoreName() {
   const pred = readJson(SHARED_STORAGE_KEY);
-  if (pred && Array.isArray(pred.stores)) {
-    pred.stores.forEach(s => { if (s && !s.archived && s.name) set.add(s.name); });
+  if (!pred || !Array.isArray(pred.stores) || pred.stores.length === 0) return '';
+  const active = pred.stores.filter(s => s && !s.archived && s.name);
+  if (active.length === 0) return '';
+  const hit = pred.lastStoreId ? active.find(s => s.id === pred.lastStoreId) : null;
+  return String((hit || active[0]).name || '').trim().slice(0, 40);
+}
+
+function clearActiveSupStore() {
+  const s = getActive();
+  s.store = '';
+  saveStore();
+  renderAll();
+  showToast('このタブの連携店舗名を解除しました');
+}
+
+function selectAllOnFocus(el) {
+  if (!el) return;
+  try { el.select(); } catch (e) {}
+  setTimeout(() => {
+    try { if (document.activeElement === el) el.select(); } catch (e) {}
+  }, 0);
+}
+
+const GAME_CLEAR_IDS = [
+  'simTapGamesIn', 'tapTotalGamesIn', 'evTotalGamesIn', 'evIntervalGamesIn',
+  'ocSupTotGIn', 'simAtCurGamesIn', 'atCurGamesIn', 'atTotalGamesIn', 'ocSupAtCurGIn'
+];
+
+function syncGameClearBtn(el) {
+  if (!el) return;
+  const wrap = el.closest('.g-input-wrap');
+  if (wrap) wrap.classList.toggle('has-val', String(el.value || '').trim() !== '');
+}
+
+function syncAllGameClearBtns() {
+  GAME_CLEAR_IDS.forEach(id => syncGameClearBtn(document.getElementById(id)));
+}
+
+function clearGameInput(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.value = '';
+  try { el.focus({ preventScroll: true }); } catch (e) { try { el.focus(); } catch (e2) {} }
+  if (id === 'tapTotalGamesIn' || id === 'simTapGamesIn' || id === 'ocSupTotGIn') {
+    onTapGamesInput('');
+  } else if (id === 'evTotalGamesIn') {
+    onEvTotalGamesInput('');
+  } else if (id === 'evIntervalGamesIn') {
+    onEvIntervalGamesInput('');
+  } else if (id === 'atCurGamesIn' || id === 'simAtCurGamesIn' || id === 'ocSupAtCurGIn') {
+    onAtCurGamesInput('');
+  } else if (id === 'atTotalGamesIn') {
+    onAtTotalGamesInput('');
   }
-  const logD = readJson(LOG_STORAGE_KEY);
-  if (logD && logD.medalBank) Object.keys(logD.medalBank).forEach(k => { if (k) set.add(k); });
-  if (logD && Array.isArray(logD.logs)) logD.logs.forEach(l => { if (l && l.store && l.store !== '未設定ホール') set.add(l.store); });
-  const dl = document.getElementById('supStoreList');
-  if (dl) dl.innerHTML = [...set].map(s => `<option value="${esc(s)}">`).join('');
+  syncGameClearBtn(el);
 }
 
 function recordRecentMachine(key) {
@@ -2116,89 +2213,6 @@ function selectRecentMachineByIdx(idx) {
   const key = renderedRecentMachineKeys[idx];
   if (!key) return;
   requestMachineSwitch(key);
-}
-
-function renderRecentStoreChips() {
-  const wrap = document.getElementById('recentStoreChips');
-  if (!wrap) return;
-  const seen = new Set();
-  const list = [];
-  const pushStore = (raw) => {
-    const clean = String(raw || '').trim();
-    const n = norm(clean);
-    if (!clean || clean === '未設定ホール' || !n || seen.has(n) || list.length >= 4) return;
-    seen.add(n);
-    list.push(clean);
-  };
-
-  (store.sessions || []).forEach(s => { if (s && s.store) pushStore(s.store); });
-  const logD = readJson(LOG_STORAGE_KEY);
-  if (logD && Array.isArray(logD.logs)) {
-    const sorted = [...logD.logs].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.id || '').localeCompare(String(a.id || '')));
-    sorted.forEach(l => { if (l && l.store) pushStore(l.store); });
-  }
-  if (logD && logD.medalBank && typeof logD.medalBank === 'object') {
-    Object.keys(logD.medalBank).forEach(pushStore);
-  }
-  const pred = readJson(SHARED_STORAGE_KEY);
-  if (pred && Array.isArray(pred.stores)) {
-    pred.stores.forEach(st => { if (st && !st.archived && st.name) pushStore(st.name); });
-  }
-
-  recentStoreList = list;
-  if (list.length === 0) {
-    wrap.style.display = 'none';
-    return;
-  }
-  const curNorm = norm(getActive().store || '');
-  wrap.style.display = 'flex';
-  wrap.innerHTML = list.map((name, idx) =>
-    `<button type="button" class="quick-chip ${curNorm && norm(name) === curNorm ? 'active' : ''}" onclick="selectRecentStore(${idx})">${esc(name)}</button>`
-  ).join('');
-}
-
-function selectRecentStore(idx) {
-  const name = recentStoreList[idx];
-  if (!name) return;
-  const s = getActive();
-  s.store = name.slice(0, 40);
-  const el = document.getElementById('supStoreInput');
-  if (el) el.value = s.store;
-  touchActive();
-  renderAll();
-}
-
-function toggleSupQuickTags() {
-  supQuickTagsOpen = !supQuickTagsOpen;
-  const row = document.getElementById('supQuickTags');
-  const btn = document.getElementById('supQuickTagsToggleBtn');
-  if (row) row.classList.toggle('open', supQuickTagsOpen);
-  if (btn) {
-    btn.classList.toggle('open', supQuickTagsOpen);
-    btn.textContent = supQuickTagsOpen ? 'タグ▴' : 'タグ▾';
-  }
-}
-
-function appendSupTag(tag) {
-  if (!tag) return;
-  const s = getActive();
-  const cur = String(s.label || '').trim();
-  const tokens = cur ? cur.split(/\s+/) : [];
-  if (tokens.includes(tag)) {
-    showToast(`「${tag}」は既に入力されています`);
-    return;
-  }
-  const nextVal = tokens.length > 0 ? `${tokens.join(' ')} ${tag}` : tag;
-  if (nextVal.length > 30) {
-    showToast('台番・メモは30文字以内のためタグを追加できません');
-    return;
-  }
-  s.label = nextVal;
-  const el = document.getElementById('supLabelInput');
-  if (el) el.value = nextVal;
-  touchActive();
-  renderSessionTabs();
-  saveStore();
 }
 
 function renderStorageQuotaBanner(forceQuotaErr) {
@@ -2255,13 +2269,17 @@ function makeDefaultAtState(m) {
   };
 }
 
-function makeSession(machineKey) {
+function makeSession(machineKey, opts) {
+  const o = opts || {};
   const mk = (machineKey && (MACHINES[machineKey] || customMachines[machineKey])) ? machineKey : getDefaultATypeKey();
   const m = getMachine(mk);
+  const initStore = o.skipDefaultStore
+    ? ''
+    : (o.store !== undefined ? String(o.store || '').slice(0, 40) : getPredictorCurrentStoreName());
   return {
     id: 'sup_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
     machineKey: mk,
-    store: '',
+    store: initStore,
     label: '',
     preset: 'strict',
     inputMode: 'tap',
@@ -2275,8 +2293,8 @@ function makeSession(machineKey) {
     simRemGames: 2000,
     cherryAcc: '1.0',
     regLink: true,
-    base: { games: 0, big: 0, reg: 0 },
-    cur: { games: 0, big: 0, reg: 0, grape: null, soloReg: null, cherReg: null, koyaku1: null, investMedals: 0, outMedals: 0 },
+    base: { games: 0, big: 0, reg: 0, curGames: 0 },
+    cur: { games: 0, big: 0, reg: 0, hamariGames: 0, grape: null, soloReg: null, cherReg: null, koyaku1: null, investMedals: 0, outMedals: 0 },
     at: makeDefaultAtState(m),
     events: []
   };
@@ -2284,7 +2302,7 @@ function makeSession(machineKey) {
 
 function sanitizeSession(raw) {
   if (!raw || typeof raw !== 'object') return null;
-  const s = makeSession(raw.machineKey);
+  const s = makeSession(raw.machineKey, { skipDefaultStore: true });
   const m = getMachine(s.machineKey);
   s.id = raw.id ? String(raw.id).slice(0, 64) : s.id;
   s.store = String(raw.store || '').slice(0, 40);
@@ -2306,7 +2324,8 @@ function sanitizeSession(raw) {
   s.base = {
     games: Math.max(0, Math.min(15000, Math.round(Number(b.games) || 0))),
     big: Math.max(0, Math.min(200, Math.round(Number(b.big) || 0))),
-    reg: Math.max(0, Math.min(200, Math.round(Number(b.reg) || 0)))
+    reg: Math.max(0, Math.min(200, Math.round(Number(b.reg) || 0))),
+    curGames: Math.max(0, Math.min(5000, Math.round(Number(b.curGames) || 0)))
   };
   const c = raw.cur && typeof raw.cur === 'object' ? raw.cur : {};
   const optInt = (v, mx) => (v === null || v === undefined || v === '') ? null : Math.max(0, Math.min(mx, Math.round(Number(v) || 0)));
@@ -2314,6 +2333,7 @@ function sanitizeSession(raw) {
     games: Math.max(0, Math.min(15000, Math.round(Number(c.games) || 0))),
     big: Math.max(0, Math.min(200, Math.round(Number(c.big) || 0))),
     reg: Math.max(0, Math.min(200, Math.round(Number(c.reg) || 0))),
+    hamariGames: Math.max(0, Math.min(5000, Math.round(Number(c.hamariGames) || 0))),
     grape: optInt(c.grape, 15000),
     soloReg: optInt(c.soloReg, 200),
     cherReg: optInt(c.cherReg, 200),
@@ -2425,6 +2445,7 @@ function loadStore() {
     const clean = parsed.sessions.map(sanitizeSession).filter(Boolean).slice(0, MAX_SESSIONS);
     store.sessions = clean.length > 0 ? clean : [makeSession(getDefaultATypeKey())];
     store.activeId = parsed.activeId || store.sessions[0].id;
+    store.useBonusInterval = !!parsed.useBonusInterval;
     store.folds = sanitizeFolds(parsed.folds);
     const rawRec = Array.isArray(parsed.recentMachines) ? parsed.recentMachines : [];
     const cleanedRec = rawRec.filter(k => (MACHINES[k] && !MACHINES[k].archived) || customMachines[k]);
@@ -2434,6 +2455,7 @@ function loadStore() {
   } else {
     store.sessions = [makeSession(getDefaultATypeKey())];
     store.activeId = store.sessions[0].id;
+    store.useBonusInterval = false;
     store.folds = makeDefaultFolds();
     store.recentMachines = [];
     activeIdx = 0;
@@ -2671,6 +2693,9 @@ function validateSession(s, m, payload) {
   if (s.base.games > s.cur.games) {
     errs.push(`打ち始めG数 (${s.base.games}G) が現在総G数 (${s.cur.games}G) を超えています。`);
   }
+  if (!isSimple && store.useBonusInterval && (s.base.curGames || 0) > s.base.games) {
+    errs.push(`着席時の現在ハマりG (${s.base.curGames}G) が打ち始めG数 (${s.base.games}G) を超えています。`);
+  }
   if (!isSimple && s.base.big > s.cur.big) {
     errs.push(`打ち始めBIG (${s.base.big}) が現在総BIG (${s.cur.big}) を超えています。`);
   }
@@ -2736,14 +2761,22 @@ function renderAll() {
 
   renderSessionTabs();
   renderRecentMachineChips();
-  renderRecentStoreChips();
   document.getElementById('machineTypeTag').textContent = m.category || '';
   document.getElementById('machineTriggerName').textContent = (isFavMachine(m.name) ? '★ ' : '') + m.name;
 
-  const stIn = document.getElementById('supStoreInput');
-  if (stIn && document.activeElement !== stIn) stIn.value = s.store || '';
   const lbIn = document.getElementById('supLabelInput');
   if (lbIn && document.activeElement !== lbIn) lbIn.value = s.label || '';
+  const stPill = document.getElementById('supStorePill');
+  const stTxt = document.getElementById('supStoreText');
+  if (stPill && stTxt) {
+    const stClean = String(s.store || '').trim();
+    if (stClean) {
+      stTxt.textContent = `店舗: ${stClean}`;
+      stPill.classList.add('show');
+    } else {
+      stPill.classList.remove('show');
+    }
+  }
 
   document.getElementById('aTypeMetaArea').style.display = isA ? 'block' : 'none';
   document.getElementById('aTypeMainArea').style.display = isA ? 'block' : 'none';
@@ -2753,6 +2786,7 @@ function renderAll() {
   if (!isA) {
     renderAtAll(s, m);
     if (document.getElementById('oneHandSupModal')?.classList.contains('open')) renderOneHandSupModal();
+    syncAllGameClearBtns();
     saveStore();
     return;
   }
@@ -2765,19 +2799,25 @@ function renderAll() {
   const simBaseIn = document.getElementById('simBaseGamesIn');
   if (simBaseIn && document.activeElement !== simBaseIn) simBaseIn.value = s.base.games || '';
   const pill = document.getElementById('seatSummaryPill');
-  if (s.base.games === 0 && s.base.big === 0 && s.base.reg === 0) {
+  const baseCurG = Number(s.base.curGames) || 0;
+  if (s.base.games === 0 && s.base.big === 0 && s.base.reg === 0 && baseCurG === 0) {
     pill.textContent = '朝一 0G 開始';
     pill.className = 'seat-pill morning';
   } else {
-    pill.textContent = `途中着席: ${s.base.games.toLocaleString()}G / B${s.base.big} R${s.base.reg}`;
+    const hamPart = (store.useBonusInterval && baseCurG > 0) ? ` (現${baseCurG}G)` : '';
+    pill.textContent = `途中着席: ${s.base.games.toLocaleString()}G / B${s.base.big} R${s.base.reg}${hamPart}`;
     pill.className = 'seat-pill';
   }
   const bgIn = document.getElementById('baseGamesIn');
   const bbIn = document.getElementById('baseBigIn');
   const brIn = document.getElementById('baseRegIn');
+  const bcWrap = document.getElementById('baseCurGamesWrap');
+  const bcIn = document.getElementById('baseCurGamesIn');
   if (bgIn && document.activeElement !== bgIn) bgIn.value = s.base.games || '';
   if (bbIn && document.activeElement !== bbIn) bbIn.value = s.base.big || '';
   if (brIn && document.activeElement !== brIn) brIn.value = s.base.reg || '';
+  if (bcWrap) bcWrap.style.display = store.useBonusInterval ? 'flex' : 'none';
+  if (bcIn && document.activeElement !== bcIn) bcIn.value = baseCurG || '';
 
   // レート・目押し精度
   const supRateInfo = syncRateUiFor(s, 'sup');
@@ -2836,6 +2876,7 @@ function renderAll() {
     }
     setMiniStatusBar('aMiniStatusBar', 'aMiniStatusText', 'danger', '<span class="msb-pill danger">入力エラー</span><span>上のアラートを確認してください</span>');
     if (document.getElementById('oneHandSupModal')?.classList.contains('open')) renderOneHandSupModal();
+    syncAllGameClearBtns();
     saveStore();
     return;
   }
@@ -2956,6 +2997,7 @@ function renderAll() {
   }
   renderBarsAndFolds(s, m, payload, priorArr, calcOpts, post, factors, borderPayout);
   if (!isSimple && document.getElementById('oneHandSupModal')?.classList.contains('open')) renderOneHandSupModal();
+  syncAllGameClearBtns();
   saveStore();
 }
 
@@ -3126,6 +3168,21 @@ function renderTapPane(s, m, payload) {
 function renderEventPane(s, m, payload) {
   const gIn = document.getElementById('evTotalGamesIn');
   if (gIn && document.activeElement !== gIn && gIn.value === '') gIn.value = s.cur.games || '';
+  const ivBar = document.getElementById('evIntervalBar');
+  const ivChk = document.getElementById('useBonusIntervalChk');
+  const ivIn = document.getElementById('evIntervalGamesIn');
+  const ivHint = document.getElementById('evIntervalHint');
+  if (ivChk) ivChk.checked = !!store.useBonusInterval;
+  if (ivBar) ivBar.classList.toggle('open', !!store.useBonusInterval);
+  if (store.useBonusInterval) {
+    const curHam = Number(s.cur.hamariGames) || 0;
+    if (ivHint) ivHint.textContent = curHam > 0 ? `前回ハマり ${curHam}G〜` : '0G〜';
+    if (ivIn && document.activeElement !== ivIn && document.activeElement !== gIn) {
+      const gCur = Math.max(0, Math.round(Number(gIn?.value) || 0));
+      const calcIv = gCur > 0 ? (curHam + (gCur - s.cur.games)) : curHam;
+      ivIn.value = (calcIv > 0) ? String(calcIv) : '';
+    }
+  }
   const invIn = document.getElementById('evInvestIn');
   if (invIn && document.activeElement !== invIn) invIn.value = s.cur.investMedals || '';
   const outIn = document.getElementById('evOutIn');
@@ -3174,6 +3231,7 @@ function renderEventPane(s, m, payload) {
       <div class="ev-row">
         <div>
           <span class="ev-tag ${clsMap[ev.type] || 'chk'}">${lblMap[ev.type] || '記録'}</span>
+          ${(ev.intervalG !== null && ev.intervalG !== undefined) ? `<strong style="margin-left:5px;color:#fde68a;">${Number(ev.intervalG).toLocaleString()}G当選</strong>` : (ev.type === 'check' && Number(ev.curHamari) > 0 ? `<strong style="margin-left:5px;color:var(--accent);">現${Number(ev.curHamari).toLocaleString()}G</strong>` : '')}
           <strong style="margin-left:5px;">総${Number(ev.totalGames).toLocaleString()}G</strong>
           <span style="color:var(--muted);margin-left:4px;">(自力${Number(ev.selfGames).toLocaleString()}G)</span>
           ${ev.investMedals || ev.outMedals ? `<span style="color:var(--muted);margin-left:5px;">投${ev.investMedals}/持${ev.outMedals}</span>` : ''}
@@ -3208,7 +3266,16 @@ function updateEventPreview() {
   const nextSelfR = Math.max(0, nextR - s.base.reg);
   const selfDiff = outM - invM;
 
-  let lines = [`登録後: 総 <strong>${gVal.toLocaleString()}G</strong>（自力 <strong>${nextSelfG.toLocaleString()}G</strong>）／ 自力 B${nextSelfB} R${nextSelfR}`];
+  let ivPart = '';
+  if (store.useBonusInterval) {
+    const curHam = Number(s.cur.hamariGames) || 0;
+    const estIv = curHam + (gVal - s.cur.games);
+    if (gVal >= s.cur.games && estIv >= 0) {
+      const isBon = ['big', 'reg', 'soloReg', 'cherReg'].includes(selectedEvType);
+      ivPart = isBon ? ` ／ <strong style="color:#fde68a;">${estIv.toLocaleString()}G当選</strong>` : ` ／ 現ハマり <strong>${estIv.toLocaleString()}G</strong>`;
+    }
+  }
+  let lines = [`登録後: 総 <strong>${gVal.toLocaleString()}G</strong>（自力 <strong>${nextSelfG.toLocaleString()}G</strong>）${ivPart} ／ 自力 B${nextSelfB} R${nextSelfR}`];
   if (m.mode !== 'juggler' && (invM > 0 || outM > 0)) {
     const diffStr = `${selfDiff > 0 ? '+' : ''}${selfDiff.toLocaleString()}枚`;
     lines.push(`自力差枚: <strong class="${selfDiff >= 0 ? 'num-pos' : 'num-neg'}">${diffStr}</strong>（収支ログへ引き継ぎ可能）`);
@@ -3233,6 +3300,8 @@ function updateEventPreview() {
     }
   }
   box.innerHTML = lines.join('<br>');
+  syncGameClearBtn(document.getElementById('evTotalGamesIn'));
+  syncGameClearBtn(document.getElementById('evIntervalGamesIn'));
 }
 
 function renderSplitComparison(s, m, payload, priorArr, calcOpts, totalPost) {
@@ -3503,7 +3572,7 @@ function switchSession(idx) {
   if (idx < 0 || idx >= list.length || idx === activeIdx) return;
   clearVolatileHistories();
   activeIdx = idx;
-  document.getElementById('evTotalGamesIn').value = '';
+  clearEvInputsDom();
   renderAll();
 }
 
@@ -3514,7 +3583,7 @@ function addSession() {
   list.push(makeSession(getActive().machineKey));
   activeIdx = list.length - 1;
   clearVolatileHistories();
-  document.getElementById('evTotalGamesIn').value = '';
+  clearEvInputsDom();
   renderAll();
   showToast(`稼働タブ（${list.length}/${MAX_SESSIONS}台）を追加しました`);
 }
@@ -3534,7 +3603,7 @@ function closeSession(idx, e) {
     else if (activeIdx >= list.length) activeIdx = list.length - 1;
   }
   clearVolatileHistories();
-  document.getElementById('evTotalGamesIn').value = '';
+  clearEvInputsDom();
   renderAll();
 }
 
@@ -3545,7 +3614,7 @@ function clearAllSessions(staleOnly) {
     store.sessions = kept.length > 0 ? kept : [makeSession(getDefaultATypeKey())];
     activeIdx = 0;
     clearVolatileHistories();
-    document.getElementById('evTotalGamesIn').value = '';
+    clearEvInputsDom();
     renderAll();
     showToast('過去日の稼働データをクリアしました');
   } else {
@@ -3553,7 +3622,7 @@ function clearAllSessions(staleOnly) {
     store.sessions = [makeSession(getActive().machineKey)];
     activeIdx = 0;
     clearVolatileHistories();
-    document.getElementById('evTotalGamesIn').value = '';
+    clearEvInputsDom();
     renderAll();
     showToast('すべての稼働タブをクリアしました');
   }
@@ -3561,13 +3630,9 @@ function clearAllSessions(staleOnly) {
 
 function onMetaInput() {
   const s = getActive();
-  const m = getMachine(s.machineKey);
-  s.store = (document.getElementById('supStoreInput').value || '').trim().slice(0, 40);
   s.label = (document.getElementById('supLabelInput').value || '').trim().slice(0, 30);
   touchActive();
   renderSessionTabs();
-  renderRecentStoreChips();
-  syncRateUiFor(s, isATypeMachine(m) ? 'sup' : 'at');
   saveStore();
 }
 
@@ -3588,16 +3653,18 @@ function toggleSeatEdit() {
 
 function setMorningZeroBase() {
   const s = getActive();
-  const hasBase = (s.base.games > 0 || s.base.big > 0 || s.base.reg > 0);
+  const hasBase = (s.base.games > 0 || s.base.big > 0 || s.base.reg > 0 || (s.base.curGames || 0) > 0);
   const noSelfYet = (s.cur.games === s.base.games && s.cur.big === s.base.big && s.cur.reg === s.base.reg && s.events.length === 0 && s.cur.grape === null && s.cur.soloReg === null && s.cur.cherReg === null && s.cur.koyaku1 === null);
   if (hasBase && !noSelfYet) {
     if (!confirm(`現在入力中の総G数 (${s.cur.games.toLocaleString()}G) はそのまま残し、打ち始めベースのみ朝一0Gへ変更しますか？（前任者区間も自力区間へ合算されます）`)) return;
   }
-  s.base = { games: 0, big: 0, reg: 0 };
+  s.base = { games: 0, big: 0, reg: 0, curGames: 0 };
   if (noSelfYet) {
-    s.cur.games = 0; s.cur.big = 0; s.cur.reg = 0;
+    s.cur.games = 0; s.cur.big = 0; s.cur.reg = 0; s.cur.hamariGames = 0;
     const evG = document.getElementById('evTotalGamesIn');
     if (evG) evG.value = '';
+    const ivG = document.getElementById('evIntervalGamesIn');
+    if (ivG) ivG.value = '';
   }
   document.getElementById('seatEditBox').classList.remove('open');
   document.getElementById('seatEditToggleBtn').textContent = '途中着席を設定 ▾';
@@ -3611,12 +3678,19 @@ function onBaseInput() {
   const bg = Math.max(0, Math.min(15000, Math.round(Number(document.getElementById('baseGamesIn').value) || 0)));
   const bb = Math.max(0, Math.min(200, Math.round(Number(document.getElementById('baseBigIn').value) || 0)));
   const br = Math.max(0, Math.min(200, Math.round(Number(document.getElementById('baseRegIn').value) || 0)));
-  const wasZeroCur = (s.cur.games === s.base.games && s.cur.big === s.base.big && s.cur.reg === s.base.reg);
-  s.base = { games: bg, big: bb, reg: br };
+  const bcgEl = document.getElementById('baseCurGamesIn');
+  const bcg = bcgEl ? Math.max(0, Math.min(5000, Math.round(Number(bcgEl.value) || 0))) : (Number(s.base.curGames) || 0);
+  const prevBaseCur = Number(s.base.curGames) || 0;
+  const wasZeroCur = (s.cur.games === s.base.games && s.cur.big === s.base.big && s.cur.reg === s.base.reg && s.events.length === 0);
+  s.base = { games: bg, big: bb, reg: br, curGames: bcg };
   if (wasZeroCur) {
-    s.cur.games = bg; s.cur.big = bb; s.cur.reg = br;
+    s.cur.games = bg; s.cur.big = bb; s.cur.reg = br; s.cur.hamariGames = bcg;
     const evG = document.getElementById('evTotalGamesIn');
     if (evG) evG.value = bg || '';
+    const ivG = document.getElementById('evIntervalGamesIn');
+    if (ivG) ivG.value = bcg || '';
+  } else if (s.events.length === 0 && (s.cur.hamariGames || 0) === prevBaseCur) {
+    s.cur.hamariGames = bcg;
   }
   touchActive();
   renderAll();
@@ -3652,14 +3726,20 @@ function addTapInvestK(k) {
 
 function onTapGamesInput(val) {
   const s = getActive();
-  s.cur.games = Math.max(0, Math.min(15000, Math.round(Number(val) || 0)));
+  const prevG = s.cur.games || 0;
+  const nextG = Math.max(0, Math.min(15000, Math.round(Number(val) || 0)));
+  s.cur.games = nextG;
+  s.cur.hamariGames = Math.max(0, Math.min(5000, (s.cur.hamariGames || 0) + (nextG - prevG)));
   touchActive();
   renderAll();
 }
 
 function addTapGames(delta) {
   const s = getActive();
-  s.cur.games = Math.max(0, Math.min(15000, (s.cur.games || 0) + delta));
+  const prevG = s.cur.games || 0;
+  const nextG = Math.max(0, Math.min(15000, prevG + delta));
+  s.cur.games = nextG;
+  s.cur.hamariGames = Math.max(0, Math.min(5000, (s.cur.hamariGames || 0) + (nextG - prevG)));
   document.getElementById('tapTotalGamesIn').value = s.cur.games;
   touchActive();
   renderAll();
@@ -3690,12 +3770,15 @@ function tapPad(id) {
   const prevReg = s.cur.reg;
   const nextReg = linkReg ? Math.max(0, Math.min(200, prevReg + delta)) : prevReg;
 
+  const prevHamari = s.cur.hamariGames || 0;
+  const isBonusTap = (id === 'big' || id === 'reg' || linkReg);
   const lbls = { grape: 'ブドウ', big: '総BIG', reg: '総REG', soloReg: '単独REG', cherReg: 'チェリーR', koyaku1: '小役' };
-  tapHistory.push({ id, prevVal, linkReg, prevReg, label: lbls[id] || id, delta });
+  tapHistory.push({ id, prevVal, linkReg, prevReg, prevHamari, label: lbls[id] || id, delta });
   if (tapHistory.length > 20) tapHistory.shift();
 
   s.cur[id] = nextVal;
   if (linkReg) s.cur.reg = nextReg;
+  if (isBonusTap && delta > 0) s.cur.hamariGames = 0;
   touchActive();
   renderAll();
   if (navigator.vibrate) { try { navigator.vibrate(15); } catch (e) {} }
@@ -3707,6 +3790,7 @@ function undoLastTap() {
   const last = tapHistory.pop();
   s.cur[last.id] = last.prevVal;
   if (last.linkReg) s.cur.reg = last.prevReg;
+  if (last.prevHamari !== undefined) s.cur.hamariGames = last.prevHamari;
   renderAll();
   showToast(`「${last.label}」の${last.delta > 0 ? '+1' : '-1'}を取り消しました`);
 }
@@ -3754,11 +3838,67 @@ function setSelectedEvType(t) {
   renderEventPane(getActive(), getMachine(getActive().machineKey), buildEvalPayload(getActive(), getMachine(getActive().machineKey)));
 }
 
+function toggleUseBonusInterval(checked) {
+  store.useBonusInterval = !!checked;
+  const s = getActive();
+  const ivIn = document.getElementById('evIntervalGamesIn');
+  if (store.useBonusInterval && ivIn) {
+    const gVal = Math.max(0, Math.round(Number(document.getElementById('evTotalGamesIn')?.value) || s.cur.games || 0));
+    const curHam = Number(s.cur.hamariGames) || 0;
+    const estIv = curHam + (gVal - s.cur.games);
+    ivIn.value = estIv > 0 ? String(estIv) : '';
+  }
+  renderAll();
+  showToast(store.useBonusInterval ? 'ボーナス間G数記録をONにしました（途中着席欄に現在ハマりG追加）' : 'ボーナス間G数記録をOFFにしました');
+}
+
+function onEvTotalGamesInput(val) {
+  const s = getActive();
+  if (store.useBonusInterval) {
+    const ivIn = document.getElementById('evIntervalGamesIn');
+    if (ivIn) {
+      const trimmed = String(val ?? '').trim();
+      if (trimmed === '') {
+        ivIn.value = '';
+      } else {
+        const gNum = Math.max(0, Math.min(15000, Math.round(Number(trimmed) || 0)));
+        const curHam = Number(s.cur.hamariGames) || 0;
+        const calcIv = curHam + (gNum - s.cur.games);
+        ivIn.value = calcIv >= 0 ? String(calcIv) : '';
+      }
+    }
+  }
+  updateEventPreview();
+}
+
+function onEvIntervalGamesInput(val) {
+  const s = getActive();
+  const trimmed = String(val ?? '').trim();
+  const gIn = document.getElementById('evTotalGamesIn');
+  if (trimmed !== '' && gIn) {
+    const iv = Math.max(0, Math.min(5000, Math.round(Number(trimmed) || 0)));
+    const curHam = Number(s.cur.hamariGames) || 0;
+    const nextTot = Math.max(0, Math.min(15000, s.cur.games + (iv - curHam)));
+    gIn.value = String(nextTot);
+  }
+  updateEventPreview();
+}
+
+function addEvIntervalGames(delta) {
+  const el = document.getElementById('evIntervalGamesIn');
+  if (!el) return;
+  const s = getActive();
+  const baseCur = el.value.trim() !== '' ? Math.round(Number(el.value) || 0) : (Number(s.cur.hamariGames) || 0);
+  const nextIv = Math.max(0, Math.min(5000, baseCur + delta));
+  el.value = String(nextIv);
+  onEvIntervalGamesInput(el.value);
+}
+
 function addEvGames(delta) {
   const el = document.getElementById('evTotalGamesIn');
   const cur = Math.max(0, Math.round(Number(el.value) || 0));
   el.value = String(Math.min(15000, cur + delta));
-  updateEventPreview();
+  onEvTotalGamesInput(el.value);
 }
 
 function addEvInvestK(k) {
@@ -3799,8 +3939,25 @@ function commitEventRecord() {
     return;
   }
 
+  let recordedInterval = null;
+  const isBonusEv = ['big', 'reg', 'soloReg', 'cherReg'].includes(selectedEvType);
+  if (store.useBonusInterval) {
+    const ivEl = document.getElementById('evIntervalGamesIn');
+    if (ivEl && ivEl.validity && ivEl.validity.badInput) {
+      window.SlotAppCore.showFormError('evFormErr', 'ボーナス間Gに不正な文字が含まれています', 'evIntervalGamesIn');
+      return;
+    }
+    const curHam = Number(s.cur.hamariGames) || 0;
+    if (gVal < s.cur.games) {
+      window.SlotAppCore.showFormError('evFormErr', `現在総回転数 (${gVal}G) が前回記録 (${s.cur.games}G) を下回っています（やり直す場合は「直前の記録を取消」を使用してください）`, 'evTotalGamesIn');
+      return;
+    }
+    recordedInterval = Math.min(5000, curHam + (gVal - s.cur.games));
+  }
+
   // 事前スナップショット保存（取消用）
   const prevCur = { ...s.cur };
+  const prevGamesForHam = s.cur.games || 0;
   s.cur.games = gVal;
   if (selectedEvType === 'big') s.cur.big = Math.min(200, s.cur.big + 1);
   else if (selectedEvType === 'reg') s.cur.reg = Math.min(200, s.cur.reg + 1);
@@ -3810,6 +3967,11 @@ function commitEventRecord() {
   } else if (selectedEvType === 'cherReg') {
     s.cur.cherReg = Math.min(200, (s.cur.cherReg || 0) + 1);
     s.cur.reg = Math.min(200, s.cur.reg + 1);
+  }
+  if (isBonusEv) {
+    s.cur.hamariGames = 0;
+  } else {
+    s.cur.hamariGames = Math.max(0, Math.min(5000, (s.cur.hamariGames || 0) + Math.max(0, gVal - prevGamesForHam)));
   }
   s.cur.investMedals = invVal;
   s.cur.outMedals = outVal;
@@ -3838,6 +4000,8 @@ function commitEventRecord() {
     prevCur: prevCur,
     totalGames: s.cur.games,
     selfGames: payload.selfGames,
+    intervalG: (store.useBonusInterval && isBonusEv) ? recordedInterval : null,
+    curHamari: (store.useBonusInterval && !isBonusEv) ? recordedInterval : null,
     big: s.cur.big,
     reg: s.cur.reg,
     soloReg: s.cur.soloReg,
@@ -3850,11 +4014,14 @@ function commitEventRecord() {
     sprtZone: sprt.zone
   });
   if (s.events.length > MAX_EVENTS) s.events = s.events.slice(-MAX_EVENTS);
+  const ivElAfter = document.getElementById('evIntervalGamesIn');
+  if (ivElAfter) ivElAfter.value = isBonusEv ? '' : (s.cur.hamariGames ? String(s.cur.hamariGames) : '');
   tapHistory = [];
   touchActive();
   renderAll();
   const tLbl = { big: 'BIG', reg: 'REG', soloReg: '単独REG', cherReg: 'チェリーREG', check: '区切り確認' }[selectedEvType] || '記録';
-  showToast(`${tLbl}（総${s.cur.games.toLocaleString()}G）を記録しました`);
+  const ivMsg = (store.useBonusInterval && isBonusEv && recordedInterval !== null) ? `${recordedInterval}G当選 / ` : '';
+  showToast(`${tLbl}（${ivMsg}総${s.cur.games.toLocaleString()}G）を記録しました`);
 }
 
 function rollbackLastEvent() {
@@ -3864,6 +4031,8 @@ function rollbackLastEvent() {
   if (last && last.prevCur) {
     s.cur = { ...s.cur, ...last.prevCur };
     document.getElementById('evTotalGamesIn').value = s.cur.games || '';
+    const ivEl = document.getElementById('evIntervalGamesIn');
+    if (ivEl) ivEl.value = s.cur.hamariGames ? String(s.cur.hamariGames) : '';
   }
   tapHistory = [];
   renderAll();
@@ -3888,7 +4057,7 @@ function resetActiveSession() {
   const s = getActive();
   if (isSessionEmpty(s)) { showToast('データはすでに空です'); return; }
   if (!confirm('この台の稼働データ（着席ベース・小役・履歴）をリセットしますか？')) return;
-  const fresh = makeSession(s.machineKey);
+  const fresh = makeSession(s.machineKey, { store: s.store });
   fresh.id = s.id;
   fresh.preset = s.preset;
   fresh.rate = s.rate;
@@ -3897,7 +4066,7 @@ function resetActiveSession() {
   fresh.inputMode = s.inputMode;
   store.sessions[activeIdx] = fresh;
   clearVolatileHistories();
-  document.getElementById('evTotalGamesIn').value = '';
+  clearEvInputsDom();
   renderAll();
   showToast('この台の稼働データをリセットしました');
 }
@@ -4061,7 +4230,7 @@ function applyMachineToCurrentTab(key) {
   store.sessions[activeIdx] = fresh;
   recordRecentMachine(key);
   clearVolatileHistories();
-  document.getElementById('evTotalGamesIn').value = '';
+  clearEvInputsDom();
   renderAll();
 }
 function openMachineSwitchModal(targetKey) {
@@ -4107,7 +4276,7 @@ function execMachineSwitch(action) {
     activeIdx = list.length - 1;
     recordRecentMachine(key);
     clearVolatileHistories();
-    document.getElementById('evTotalGamesIn').value = '';
+    clearEvInputsDom();
     renderAll();
     showToast(`「${getMachine(key).name}」を新しいタブで開きました`);
   } else if (action === 'replace') {
@@ -5490,7 +5659,7 @@ function renderOneHandSupModal() {
     if (!gBar.querySelector('#ocSupTotGIn')) {
       gBar.innerHTML = `
         <span class="g-bar-lbl">現在総G</span>
-        <input type="number" id="ocSupTotGIn" inputmode="numeric" min="0" max="15000" placeholder="0" oninput="onTapGamesInput(this.value)">
+        <span class="g-input-wrap"><input type="number" id="ocSupTotGIn" inputmode="numeric" min="0" max="15000" placeholder="0" onfocus="selectAllOnFocus(this)" oninput="onTapGamesInput(this.value)"><button type="button" class="g-clr-btn" title="クリア" onclick="clearGameInput('ocSupTotGIn')">×</button></span>
         <button type="button" class="small" onclick="addTapGames(50)">+50</button>
         <button type="button" class="small" onclick="addTapGames(100)">+100</button>
         <button type="button" class="small" onclick="addTapGames(500)">+500</button>
@@ -5532,7 +5701,7 @@ function renderOneHandSupModal() {
     if (!gBar.querySelector('#ocSupAtCurGIn')) {
       gBar.innerHTML = `
         <span class="g-bar-lbl">現在ハマりG</span>
-        <input type="number" id="ocSupAtCurGIn" inputmode="numeric" min="0" max="5000" placeholder="0" oninput="onAtCurGamesInput(this.value)">
+        <span class="g-input-wrap"><input type="number" id="ocSupAtCurGIn" inputmode="numeric" min="0" max="5000" placeholder="0" onfocus="selectAllOnFocus(this)" oninput="onAtCurGamesInput(this.value)"><button type="button" class="g-clr-btn" title="クリア" onclick="clearGameInput('ocSupAtCurGIn')">×</button></span>
         <button type="button" class="small" onclick="addAtCurGames(50)">+50</button>
         <button type="button" class="small" onclick="addAtCurGames(100)">+100</button>
         <button type="button" class="small" onclick="resetAtCurGames()">0G</button>
@@ -5597,6 +5766,7 @@ function renderOneHandSupModal() {
   const diffEl = document.getElementById('ocSupDiffPill');
   diffEl.textContent = `自力差枚 ${diffM > 0 ? '+' : ''}${diffM.toLocaleString()}枚`;
   diffEl.className = 'oc-diff-pill ' + (diffM > 0 ? 'num-pos' : (diffM < 0 ? 'num-neg' : ''));
+  syncAllGameClearBtns();
 }
 
 
@@ -5823,7 +5993,7 @@ function renderSupShareCanvas() {
   });
 
   ctx.fillStyle = '#64748b'; ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v3.2.3 ｜ 実戦支援（稼働中リアルタイム設定判断）', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v3.2.4 ｜ 実戦支援（稼働中リアルタイム設定判断）', 38, H - 28);
 }
 
 function buildSupShareUrl(unitOverride) {
@@ -6049,7 +6219,7 @@ function checkIncomingHandoff() {
         }
       }
       if (targetIdx >= 0) {
-        const ns = makeSession(mKey);
+        const ns = makeSession(mKey, { skipDefaultStore: true });
         const pr = params.get('p');
         if (['strict', 'event', 'flat'].includes(pr)) ns.preset = pr;
         const uRaw = params.get('u');
@@ -6148,7 +6318,7 @@ function checkIncomingHandoff() {
   if (targetIdx >= 0) {
     const ns = makeSession(key || getDefaultATypeKey());
     const m = getMachine(ns.machineKey);
-    ns.store = storeName;
+    if (storeName) ns.store = storeName;
     ns.label = labelParam || (unitParam ? `${unitParam}番台` : '');
     const pr = params.get('preset');
     if (['strict', 'event', 'flat'].includes(pr)) ns.preset = pr;
@@ -6226,7 +6396,6 @@ if (window.SlotTuningConfig && window.SlotTuningConfig.initAdminEntry) {
 loadUiMode();
 loadFavMachines();
 loadCustomMachines();
-populateStoreDatalist();
 loadStore();
 checkIncomingHandoff();
 window.SlotAppCore.bindFormErrorAutoClear('directCountModal', 'directCountErr');
