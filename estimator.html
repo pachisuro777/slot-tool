@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>設定判別ツール v3.1.0</title>
+<title>空き台判別ツール v3.2.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="app-common.css?v=3.1.0-r4">
+<link rel="stylesheet" href="app-common.css?v=3.2.0">
 <style>
 body.simple-mode .adv-only { display: none !important; }
   body:not(.simple-mode) .simple-only { display: none !important; }
@@ -659,8 +659,8 @@ body.simple-mode .adv-only { display: none !important; }
 <header>
   <div class="header-top">
     <div class="title-wrap">
-      <h1>設定判別</h1>
-      <span class="ver-badge">v3.1.0</span>
+      <h1>空き台判別</h1>
+      <span class="ver-badge">v3.2.0</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -671,7 +671,7 @@ body.simple-mode .adv-only { display: none !important; }
   </div>
   <nav class="global-nav">
     <a class="gnav-item" href="index.html">狙い台予測</a>
-    <a class="gnav-item active" href="estimator.html">設定判別</a>
+    <a class="gnav-item active" href="estimator.html">空き台判別</a>
     <a class="gnav-item" href="support.html">実戦支援</a>
     <a class="gnav-item" href="log.html">収支ログ</a>
   </nav>
@@ -772,24 +772,12 @@ body.simple-mode .adv-only { display: none !important; }
     </div>
   </div>
 
-  <details id="detailSection" class="adv-only">
-    <summary>2. 自力カウント・詳細要素（タップで開閉）</summary>
-    <div style="margin-top:10px;" id="detailFields"></div>
-  </details>
-
   <div class="card" id="confirmCard" style="display:none;">
-    <h2><span><span class="adv-only">3. </span><span class="simple-only">2. </span>確定演出フィルタ（トロフィー・終了画面等）</span></h2>
+    <h2><span>2. 確定演出フィルタ（目撃時・任意）</span></h2>
     <div class="field">
-      <label>確認できた最も強い確定・否定演出</label>
+      <label>確認できた確定・否定演出（トロフィー・終了画面等）</label>
       <select id="confirmSelect" onchange="onConfirmChange()"></select>
     </div>
-
-    <details id="hintCounterDetails" class="adv-only" style="margin-top:12px; margin-bottom:0; background:var(--bg); padding:10px 12px;">
-      <summary style="font-size:13px;">終了画面・示唆演出カウンター（偶奇・高低の参考集計）</summary>
-      <div class="hint-summary" id="hintSummary"></div>
-      <div class="hint-list" id="hintList"></div>
-      <div class="gap-note">※正確な振分が非公表の機種が多いため、ベイズ推定の確率計算には混ぜず独立した参考指標として集計します。</div>
-    </details>
   </div>
 
   <div id="alertArea"></div>
@@ -872,7 +860,7 @@ body.simple-mode .adv-only { display: none !important; }
     <details class="fold-panel adv-only" id="foldGap" data-fold-key="gap" ontoggle="onFoldPanelToggle('gap', this.open)">
       <summary>
         <div class="fold-sum-main">
-          <span class="fold-sum-title" id="foldGapTitle">換金ギャップ・撤退ライン</span>
+          <span class="fold-sum-title" id="foldGapTitle">換金ギャップ考慮</span>
           <span class="fold-sum-line" id="foldGapSummary">-</span>
         </div>
       </summary>
@@ -931,56 +919,13 @@ body.simple-mode .adv-only { display: none !important; }
           <div class="gap-grid" id="gapGrid"></div>
           <div class="gap-note" id="gapNote"></div>
         </div>
-        <div class="fold-sub-section fold-sub-sep" id="retreatBox" style="display:none;">
-          <div class="gap-head" style="margin-bottom:6px;">
-            <span style="font-size:12px;font-weight:700;color:var(--amber);">撤退ライン（見切りG数目安・Aタイプ限定）<button type="button" class="q-btn" onclick="openGlossary('retreat')">?</button></span>
-          </div>
-          <div class="retreat-row">
-            <div>
-              <div style="font-size:11px;color:var(--muted);">ノーボーナス継続で実質ボーダー割れまで</div>
-              <div style="font-size:10px;color:var(--muted);" id="retreatSub"></div>
-            </div>
-            <div class="retreat-val" id="retreatVal">-</div>
-          </div>
-          <div class="gap-note">※現在の換金ギャップ実質ボーダー（等価時は100.0%）を基準に、現在の小役評価を維持したままBIG・REGなしが続いた場合の到達G数を逆算しています。</div>
-        </div>
-      </div>
-    </details>
-
-    <details class="fold-panel adv-only" id="foldSimA" data-fold-key="simA" style="display:none;" ontoggle="onFoldPanelToggle('simA', this.open)">
-      <summary>
-        <div class="fold-sum-main">
-          <span class="fold-sum-title green">残りG数・次+500G試算（Aタイプ）</span>
-          <span class="fold-sum-line" id="foldSimASummary">-</span>
-        </div>
-      </summary>
-      <div class="fold-body">
-        <div class="fold-sub-section" id="simBox">
-          <div class="gap-head">
-            <span style="font-size:12px;font-weight:700;color:#4ade80;">残りG数シミュレーター（Aタイプ限定）</span>
-            <div style="display:flex;align-items:center;gap:4px;">
-              <span style="font-size:11px;color:var(--muted);">残り</span>
-              <input type="number" id="simRemGames" inputmode="numeric" value="2000" min="100" max="9000" step="100" style="width:78px;text-align:right;" oninput="recalc(false)">
-              <span style="font-size:11px;color:var(--muted);">G</span>
-            </div>
-          </div>
-          <div class="gap-grid cols-4" id="simGrid"></div>
-          <div class="gap-note" id="simNote">※現在の設定別事後確率とAタイプ理論分散（完全確率・混合正規近似）から算出。持ちメダル基準の目安値です。</div>
-        </div>
-        <div class="fold-sub-section fold-sub-sep" id="whatIfBox">
-          <div class="gap-head" style="margin-bottom:4px;">
-            <span style="font-size:12px;font-weight:700;color:var(--accent);">次の +500G シナリオ分岐（Aタイプ）｜What-If予測（もしも予測）</span>
-          </div>
-          <div id="whatIfBody"></div>
-          <div class="gap-note" id="whatIfNote"></div>
-        </div>
       </div>
     </details>
 
     <details class="fold-panel adv-only" id="foldSimAt" data-fold-key="simAt" style="display:none;" ontoggle="onFoldPanelToggle('simAt', this.open)">
       <summary>
         <div class="fold-sum-main">
-          <span class="fold-sum-title amber">AT天井・次当たり＆モンテカルロ試算</span>
+          <span class="fold-sum-title amber">AT天井・次当たり＆打ち始め目安</span>
           <span class="fold-sum-line" id="foldSimAtSummary">-</span>
         </div>
       </summary>
@@ -1012,37 +957,13 @@ body.simple-mode .adv-only { display: none !important; }
           <div class="gap-note" id="atCeilingNote"></div>
         </div>
 
-        <div class="fold-sub-section fold-sub-sep" id="atMcBox">
-          <div class="gap-head">
-            <span style="font-size:12px;font-weight:700;color:#4ade80;">残りG数 モンテカルロ試算（2,000回・AT機）<button type="button" class="q-btn" onclick="openGlossary('mc')">?</button></span>
-            <button type="button" class="small primary-soft" onclick="runAtMonteCarlo()">再シミュレート</button>
-          </div>
-          <div class="at-param-grid" style="grid-template-columns: repeat(2, 1fr);">
-            <div class="at-param-cell">
-              <span>残り通常時稼働 (G)</span>
-              <input type="number" id="atMcRemGames" inputmode="numeric" min="200" max="9000" step="100" value="2000" oninput="onAtMcRemGamesInput()">
-            </div>
-            <div class="at-param-cell">
-              <span>荒波度プリセット (獲得枚数分布)</span>
-              <select id="atMcVol" onchange="onAtMcParamChange(); runAtMonteCarlo();">
-                <option value="mild">マイルド (σ=0.65)</option>
-                <option value="standard" selected>標準 (σ=0.90)</option>
-                <option value="wild">荒波 (σ=1.25)</option>
-              </select>
-            </div>
-          </div>
-          <div class="gap-grid cols-4" id="atMcGrid"></div>
-          <div class="gap-note" id="atMcNote">※現在の設定別事後確率・天井打ち切り・対数正規獲得分布から通常時ベースで2,000回擬似試行。ゾーン偏りや有利区間優遇/冷遇は非考慮の目安値です。</div>
-        </div>
       </div>
     </details>
 
     <div class="result-actions">
-      <button type="button" class="primary" id="btnSendToSupport" style="grid-column:1/-1;display:none;" onclick="sendToSupport()">この台で打ち始める（実戦支援へ） →</button>
+      <button type="button" class="primary" id="btnSendToSupport" style="grid-column:1/-1;" onclick="sendToSupport()">この台で打ち始める（実戦支援へ） →</button>
       <button type="button" class="primary-soft" onclick="copyResult()">テキストコピー</button>
       <button type="button" class="primary-soft" onclick="openShareStatusModal()">速報・画像・QR共有</button>
-      <button type="button" class="success adv-only" onclick="sendToLog()">収支ログへ →</button>
-      <button type="button" class="primary-soft adv-only" onclick="sendToPredictor()">狙い台予測へ →</button>
     </div>
     <div class="reset-action-row">
       <button type="button" class="reset-danger-btn" onclick="resetInputs()">この台の入力をリセット</button>
@@ -1052,7 +973,7 @@ body.simple-mode .adv-only { display: none !important; }
 </div>
 
 <footer>
-  <div>設定判別ツール v3.1.0</div>
+  <div>空き台判別ツール v3.2.0</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1292,16 +1213,16 @@ body.simple-mode .adv-only { display: none !important; }
 <div id="shareStatusModal" class="modal-backdrop" onclick="if(event.target===this)closeShareStatusModal()">
   <div class="modal">
     <h2>
-      <span>良台速報・画像・QR共有</span>
+      <span>空き台速報・画像・QR共有</span>
       <button type="button" class="small" onclick="closeShareStatusModal()">閉じる</button>
     </h2>
 
     <div class="share-bulletin-box">
-      <div style="font-size:12px;font-weight:800;color:#4ade80;">良台・空き台速報（LINE等へ1タップ送信・店舗名非表示）</div>
+      <div style="font-size:12px;font-weight:800;color:#4ade80;">空き台・良台速報（LINE等へ1タップ送信・店舗名非表示）</div>
       <div class="share-tag-row">
         <button type="button" class="share-tag-btn active" data-stag="空き台発見" onclick="setShareTag('空き台発見')">空き台発見</button>
-        <button type="button" class="share-tag-btn" data-stag="まもなくヤメ" onclick="setShareTag('まもなくヤメ')">まもなくヤメ</button>
-        <button type="button" class="share-tag-btn" data-stag="稼働中・報告" onclick="setShareTag('稼働中・報告')">稼働中・報告</button>
+        <button type="button" class="share-tag-btn" data-stag="狙い台候補" onclick="setShareTag('狙い台候補')">狙い台候補</button>
+        <button type="button" class="share-tag-btn" data-stag="データ共有" onclick="setShareTag('データ共有')">データ共有</button>
       </div>
       <div class="share-unit-row">
         <span>台番号 (任意)</span>
@@ -1432,18 +1353,10 @@ let ocrEstTempInputs = {};
 let ocrEstRoiCtrl = null;
 
 let lastShareUrl = '';
-let foldState = { early: false, evidence: false, gap: false, simA: false, simAt: false };
+let foldState = { early: false, evidence: false, gap: false, simAt: false };
 let lastAtBorderSummary = '';
-let lastAtMcSummary = '';
 let currentShareTag = '空き台発見';
-
-const HINT_ITEMS = [
-  { id: 'def', label: 'デフォルト' },
-  { id: 'odd', label: '奇数示唆' },
-  { id: 'even', label: '偶数示唆' },
-  { id: 'highW', label: '高設定示唆 (弱)' },
-  { id: 'highS', label: '高設定示唆 (強)' }
-];
+const PUBLIC_INPUT_KEYS = ['games', 'big', 'reg', 'diff', 'atHit', 'czHit', 'bonus', 'stHit'];
 
 let currentMachineKey = 'myjuggler6';
 let currentTabIdx = 0;
@@ -1459,8 +1372,7 @@ let draftStore = {
   gapCustomExch: '52',
   gapCashMode: 'auto',
   gapCustomCashK: '10',
-  gapGames: 3000,
-  simRemGames: 2000
+  gapGames: 3000
 };
 
 function loadUiMode() {
@@ -1516,12 +1428,11 @@ const FOLD_PANEL_IDS = {
   early: 'foldEarly',
   evidence: 'foldEvidence',
   gap: 'foldGap',
-  simA: 'foldSimA',
   simAt: 'foldSimAt'
 };
 
 function loadFoldStates() {
-  const def = { early: false, evidence: false, gap: false, simA: false, simAt: false };
+  const def = { early: false, evidence: false, gap: false, simAt: false };
   try {
     const raw = localStorage.getItem(EST_FOLDS_KEY);
     if (raw) {
@@ -1594,10 +1505,7 @@ function toggleAllFoldPanels() {
 function updateAtSimFoldSummary() {
   const el = document.getElementById('foldSimAtSummary');
   if (!el) return;
-  const parts = [];
-  if (lastAtBorderSummary) parts.push(lastAtBorderSummary);
-  if (lastAtMcSummary) parts.push(lastAtMcSummary);
-  el.innerHTML = parts.length > 0 ? parts.join(' ／ ') : '天井・期待値・勝率を試算';
+  el.innerHTML = lastAtBorderSummary || '天井・次当たり期待値・打ち始め目安を試算';
 }
 
 function openGlossary(key) {
@@ -1779,6 +1687,15 @@ function findMachineKeyByName(name) {
   return hit || null;
 }
 
+function filterPublicInputs(rawObj) {
+  const out = {};
+  if (!rawObj || typeof rawObj !== 'object') return out;
+  PUBLIC_INPUT_KEYS.forEach(k => {
+    if (rawObj[k] !== undefined && rawObj[k] !== null && rawObj[k] !== '') out[k] = String(rawObj[k]);
+  });
+  return out;
+}
+
 function makeWorkTab(machineKey) {
   const mk = (machineKey && (MACHINES[machineKey] || customMachines[machineKey]))
     ? machineKey
@@ -1789,13 +1706,10 @@ function makeWorkTab(machineKey) {
     preset: 'strict',
     label: '',
     store: '',
-    startGames: '',
     updatedDate: '',
     inputs: {},
     confirm: '0',
-    hints: { def: 0, odd: 0, even: 0, highW: 0, highS: 0 },
     cherryAcc: '1.0',
-    fromSupport: false,
     atSim: {}
   };
 }
@@ -1811,13 +1725,10 @@ function sanitizeWorkTab(raw) {
     preset: ['strict', 'event', 'flat'].includes(raw.preset) ? raw.preset : 'strict',
     label: raw.label !== undefined ? String(raw.label).slice(0, 30) : '',
     store: raw.store !== undefined ? String(raw.store).slice(0, 40) : '',
-    startGames: raw.startGames !== undefined ? String(raw.startGames) : '',
     updatedDate: raw.updatedDate !== undefined ? String(raw.updatedDate) : '',
-    inputs: (raw.inputs && typeof raw.inputs === 'object') ? { ...raw.inputs } : {},
+    inputs: filterPublicInputs(raw.inputs),
     confirm: raw.confirm !== undefined ? String(raw.confirm) : '0',
-    hints: { def: 0, odd: 0, even: 0, highW: 0, highS: 0, ...(raw.hints && typeof raw.hints === 'object' ? raw.hints : {}) },
     cherryAcc: ['1.0', '0.7', '0.35'].includes(String(raw.cherryAcc)) ? String(raw.cherryAcc) : '1.0',
-    fromSupport: !!raw.fromSupport,
     atSim: (raw.atSim && typeof raw.atSim === 'object') ? { ...raw.atSim } : {}
   };
 }
@@ -1860,20 +1771,14 @@ function slotDisplayName(idx, tabObj) {
 }
 
 function hasSlotData(m, tabObj, simpleOnly) {
-  const targetM = m || (tabObj ? getMachine(tabObj.machineKey) : getMachine(currentMachineKey));
   const inp = (tabObj && tabObj.inputs) || {};
   const g = Number(inp.games) || 0;
-  if (g > 0) return true;
-  if (simpleOnly) return false;
-  const mg = Number(inp.myGames) || 0;
-  if (mg > 0) return true;
-  return (targetM.details || []).some(f => f.rateTrialId && (Number(inp[f.rateTrialId]) || 0) > 0 && inp[f.id] !== undefined && inp[f.id] !== '');
+  return g > 0;
 }
 
 function isSlotEmpty(m, tabObj) {
   const lbl = (tabObj && tabObj.label || '').trim();
-  const sg = (tabObj && tabObj.startGames !== undefined && tabObj.startGames !== null) ? String(tabObj.startGames).trim() : '';
-  return !lbl && !sg && !hasSlotData(m, tabObj, false);
+  return !lbl && !hasSlotData(m, tabObj, false);
 }
 
 function isSlotStale(m, tabObj) {
@@ -2226,7 +2131,6 @@ function selectMachineFromPicker(key) {
 function applyCurrentTabToUI(shouldRunMc) {
   syncGlobalsFromActiveTab();
   lastAtBorderSummary = '';
-  lastAtMcSummary = '';
   recordRecentMachine(currentMachineKey);
   updateMachineTriggerUI();
   renderMachineUI();
@@ -2317,8 +2221,7 @@ function loadDraft() {
           gapCustomExch: parsed.gapCustomExch !== undefined ? String(parsed.gapCustomExch) : '52',
           gapCashMode: ['auto', '5', '10', '20', '30', 'custom'].includes(parsed.gapCashMode) ? parsed.gapCashMode : 'auto',
           gapCustomCashK: parsed.gapCustomCashK !== undefined ? String(parsed.gapCustomCashK) : '10',
-          gapGames: parsed.gapGames || 3000,
-          simRemGames: parsed.simRemGames || 2000
+          gapGames: parsed.gapGames || 3000
         };
       }
     }
@@ -2348,8 +2251,6 @@ function loadDraft() {
   syncGapCustomUI();
   const ggSel = document.getElementById('gapGamesSelect');
   if (ggSel && draftStore.gapGames) ggSel.value = String(draftStore.gapGames);
-  const sRem = document.getElementById('simRemGames');
-  if (sRem && draftStore.simRemGames) sRem.value = draftStore.simRemGames;
 }
 
 function saveDraft() {
@@ -2380,8 +2281,6 @@ function saveDraft() {
     if (gcCash) draftStore.gapCustomCashK = gcCash.value;
     const ggSel = document.getElementById('gapGamesSelect');
     if (ggSel) draftStore.gapGames = Number(ggSel.value) || 3000;
-    const sRem = document.getElementById('simRemGames');
-    if (sRem) draftStore.simRemGames = Number(sRem.value) || 2000;
     const serialized = JSON.stringify(draftStore);
     if (localStorage.getItem(EST_STORAGE_KEY) !== serialized) {
       localStorage.setItem(EST_STORAGE_KEY, serialized);
@@ -2446,6 +2345,10 @@ function checkIncomingHandoff() {
   const tabs = ensureWorkTabs();
 
   if (params.get('share') === '1') {
+    if (params.get('mg') || params.get('k')) {
+      window.location.replace('support.html' + window.location.search);
+      return;
+    }
     const mKey = params.get('m');
     if (mKey && MACHINES[mKey]) {
       const m = getMachine(mKey);
@@ -2483,7 +2386,7 @@ function checkIncomingHandoff() {
         sl.inputs = {};
         const mapKeys = [
           ['g', 'games'], ['b', 'big'], ['r', 'reg'], ['d', 'diff'],
-          ['a', 'atHit'], ['z', 'czHit'], ['bn', 'bonus'], ['st', 'stHit'], ['mg', 'myGames']
+          ['a', 'atHit'], ['z', 'czHit'], ['bn', 'bonus'], ['st', 'stHit']
         ];
         let hasAdvParam = (pr === 'flat');
         mapKeys.forEach(([q, id]) => {
@@ -2501,21 +2404,6 @@ function checkIncomingHandoff() {
           }
         });
 
-        let restoredDetailCount = 0;
-        const kRaw = params.get('k');
-        if (kRaw) {
-          const detailFields = (m.details || []).filter(f => !f.isTrial);
-          kRaw.split(',').forEach(pair => {
-            const [idxStr, valStr] = pair.split(':');
-            const idx = Number(idxStr);
-            const val = Number(valStr);
-            if (Number.isInteger(idx) && idx >= 0 && idx < detailFields.length && valStr !== '' && isFinite(val) && val >= 0 && val <= 15000) {
-              sl.inputs[detailFields[idx].id] = String(Math.round(val));
-              restoredDetailCount++;
-            }
-          });
-        }
-
         const ca = params.get('ca');
         sl.cherryAcc = (ca && ['1.0', '0.7', '0.35'].includes(ca)) ? ca : '1.0';
         const cf = params.get('c');
@@ -2532,16 +2420,15 @@ function checkIncomingHandoff() {
         sl.label = unitNum !== null ? `${unitNum}番台` : '共有データ';
         sl.updatedDate = todayStr();
 
-        const needsDetail = hasAdvParam || restoredDetailCount > 0 || sl.cherryAcc !== '1.0';
+        const needsDetail = hasAdvParam || sl.cherryAcc !== '1.0';
         const switchedDetail = forceDetailModeForHandoffIfNeeded(needsDetail);
         syncGlobalsFromActiveTab();
         recordRecentMachine(currentMachineKey);
 
         const unitTxt = unitNum !== null ? `（${unitNum}番台）` : '';
         const modeNote = switchedDetail ? '（詳細要素を含むため詳細モードへ自動切替しました）' : '';
-        const detailNote = restoredDetailCount > 0 ? `・詳細小役${restoredDetailCount}項目含む` : '';
         const tabCntNote = currentUiMode === 'simple' ? '' : `（${tabs.length}/${MAX_WORK_TABS}台保持中）`;
-        setHandoffBanner('good', `<strong>共有速報・QRから復元しました:</strong> ${escapeHtml(m.name)}${unitTxt}をセットしました${detailNote}${tabCntNote}${modeNote}。`, true);
+        setHandoffBanner('good', `<strong>空き台速報・QRから復元しました:</strong> ${escapeHtml(m.name)}${unitTxt}をセットしました${tabCntNote}${modeNote}。`, true);
       } else {
         setHandoffBanner('warn', currentUiMode === 'simple'
           ? `<strong>読み込みキャンセル:</strong> 現在の入力データを保護しました。`
@@ -2556,96 +2443,6 @@ function checkIncomingHandoff() {
     return;
   }
 
-  if (params.get('from') === 'support') {
-    const machParam = (params.get('machine') || '').trim();
-    const mKey = machParam ? findMachineKeyByName(machParam) : currentMachineKey;
-    if (mKey && getMachine(mKey)) {
-      const m = getMachine(mKey);
-      let targetIdx = -1;
-      const emptyIdx = tabs.findIndex(t => isSlotEmpty(getMachine(t.machineKey), t));
-      if (emptyIdx >= 0) {
-        tabs[emptyIdx] = makeWorkTab(mKey);
-        targetIdx = emptyIdx;
-      } else if (tabs.length < MAX_WORK_TABS) {
-        tabs.push(makeWorkTab(mKey));
-        targetIdx = tabs.length - 1;
-      } else {
-        const staleIdx = tabs.findIndex(t => isSlotStale(getMachine(t.machineKey), t));
-        if (staleIdx >= 0) {
-          tabs[staleIdx] = makeWorkTab(mKey);
-          targetIdx = staleIdx;
-        } else if (confirm(`タブが上限（${MAX_WORK_TABS}台）です。現在のタブへ実戦支援の数値を上書き読み込みしますか？`)) {
-          tabs[currentTabIdx] = makeWorkTab(mKey);
-          targetIdx = currentTabIdx;
-        }
-      }
-      if (targetIdx >= 0) {
-        currentTabIdx = targetIdx;
-        const sl = tabs[targetIdx];
-        const pr = params.get('preset');
-        sl.preset = ['strict', 'event', 'flat'].includes(pr) ? pr : 'strict';
-        const ca = params.get('cherryAcc');
-        sl.cherryAcc = ['1.0', '0.7', '0.35'].includes(ca) ? ca : '1.0';
-        sl.store = (params.get('store') || '').trim().slice(0, 40);
-        sl.label = (params.get('label') || '').trim().slice(0, 30);
-        sl.inputs = {};
-        const validFieldIds = new Set([
-          'games', 'big', 'reg', 'diff', 'atHit', 'czHit', 'bonus', 'stHit', 'myGames', 'grape', 'soloReg', 'cherReg', 'koyaku1',
-          ...(m.primary || []).map(f => f.id),
-          ...(m.details || []).map(f => f.id)
-        ]);
-        validFieldIds.forEach(k => {
-          const v = params.get(k);
-          if (v !== null && v !== '') {
-            const num = Number(v);
-            if (isFinite(num)) {
-              const r = Math.round(num);
-              const ok = (k === 'diff') ? (r >= -25000 && r <= 25000) : (r >= 0 && r <= 15000);
-              if (ok) sl.inputs[k] = String(r);
-            }
-          }
-        });
-        const sgRaw = params.get('startGames');
-        if (sgRaw !== null && sgRaw !== '') {
-          const sgN = Number(sgRaw);
-          if (isFinite(sgN) && sgN >= 0 && sgN <= 15000) sl.startGames = String(Math.round(sgN));
-        }
-        const cfRaw = params.get('confirm');
-        if (cfRaw !== null && cfRaw !== '' && m.confirms && Number.isInteger(Number(cfRaw)) && Number(cfRaw) >= 0 && Number(cfRaw) < m.confirms.length) {
-          sl.confirm = String(Number(cfRaw));
-        }
-        const hintsRaw = params.get('hints');
-        if (hintsRaw) {
-          const parts = hintsRaw.split(',').map(x => Math.max(0, Math.min(999, Math.round(Number(x) || 0))));
-          if (parts.length === HINT_ITEMS.length) {
-            sl.hints = { def: parts[0], odd: parts[1], even: parts[2], highW: parts[3], highS: parts[4] };
-          }
-        }
-        const atCur = params.get('atCurGames');
-        const atCeil = params.get('atCeiling');
-        const atHold = params.get('atCoinHold');
-        const atTy = params.get('atTyOverride');
-        if (atCur !== null || atCeil !== null || atHold !== null || atTy !== null) {
-          sl.atSim = sl.atSim || {};
-          if (atCur !== null && atCur !== '' && isFinite(Number(atCur))) sl.atSim.curGames = String(Math.max(0, Math.min(5000, Math.round(Number(atCur)))));
-          if (atCeil !== null && atCeil !== '' && isFinite(Number(atCeil))) sl.atSim.ceiling = Math.max(50, Math.min(5000, Math.round(Number(atCeil))));
-          if (atHold !== null && atHold !== '' && isFinite(Number(atHold))) sl.atSim.coinHold = Math.max(15, Math.min(80, Number(atHold)));
-          if (atTy !== null && atTy !== '' && isFinite(Number(atTy))) sl.atSim.tyOverride = String(Math.max(50, Math.min(10000, Math.round(Number(atTy)))));
-        }
-        sl.fromSupport = true;
-        sl.updatedDate = todayStr();
-        forceDetailModeForHandoffIfNeeded(true);
-        syncGlobalsFromActiveTab();
-        recordRecentMachine(currentMachineKey);
-        setHandoffBanner('good', `<strong>実戦支援から数値を引き継ぎました:</strong> ${escapeHtml(m.name)}${sl.label ? ' ' + escapeHtml(sl.label) : ''}（詳細モードで静的検証できます）。`, true);
-      }
-    }
-    if (window.history && window.history.replaceState) {
-      window.history.replaceState({}, document.title, window.location.pathname);
-    }
-    return;
-  }
-
   const machName = params.get('machine');
   const unitParam = params.get('unit');
   const storeParam = (params.get('store') || '').trim();
@@ -2653,7 +2450,7 @@ function checkIncomingHandoff() {
 
   let targetKey = machName ? findMachineKeyByName(machName) : currentMachineKey;
   if (!targetKey) {
-    setHandoffBanner('warn', `<strong>機種未一致:</strong> 狙い台予測から渡された機種「${escapeHtml(machName)}」が設定判別プリセットに見つかりませんでした。手動で選択するか「＋機種管理」から登録してください。`, false);
+    setHandoffBanner('warn', `<strong>機種未一致:</strong> 狙い台予測から渡された機種「${escapeHtml(machName)}」が空き台判別プリセットに見つかりませんでした。手動で選択するか「＋機種管理」から登録してください。`, false);
   } else {
     const m = getMachine(targetKey);
     const cleanUnit = unitParam !== null && unitParam !== '' ? String(unitParam).trim() : '';
@@ -2923,9 +2720,6 @@ function renderSlotTabsAndCompare() {
     const lowSettings = tm.settings.slice(0, 2);
     const lowSurv = hasError ? 0 : tm.settings.reduce((acc, st, i) => acc + (lowSettings.includes(st) ? res.probs[i] : 0), 0);
     const borderDiff = res.expPayout - borderPayout;
-    const retreatG = (!hasError && isAType && activeData)
-      ? calcATypeRetreatGames(tm, priorArr, allowed, t.inputs, chAcc, borderPayout)
-      : null;
     return {
       idx,
       tab: t,
@@ -2942,7 +2736,6 @@ function renderSlotTabsAndCompare() {
       p56: res.p56,
       lowSurv,
       borderDiff,
-      retreatG,
       expPayout: res.expPayout
     };
   });
@@ -2981,10 +2774,9 @@ function renderSlotTabsAndCompare() {
     cmpBox.style.display = 'block';
     const sorted = [...filled].sort((a, b) => b.expPayout - a.expPayout);
     const bestPayout = sorted[0].expPayout;
-    const anyAType = sorted.some(sm => sm.isAType);
     cmpBox.innerHTML = `
       <div class="compare-title">
-        <span>判別中 ${filled.length}台の比較（期待割順・行タップで切替／ボーダー ${borderPayout.toFixed(1)}%）</span>
+        <span>候補 ${filled.length}台の比較（期待割順・行タップで切替／ボーダー ${borderPayout.toFixed(1)}%）</span>
       </div>
       <table class="compare-table">
         <thead>
@@ -2993,7 +2785,6 @@ function renderSlotTabsAndCompare() {
             <th>回転数</th>
             <th>4+ / 低残存</th>
             <th>期待割 (差)</th>
-            ${anyAType ? '<th>見切り余裕</th>' : ''}
           </tr>
         </thead>
         <tbody>
@@ -3003,19 +2794,11 @@ function renderSlotTabsAndCompare() {
             const diffSign = `${sm.borderDiff >= 0 ? '+' : ''}${sm.borderDiff.toFixed(1)}pt`;
             const dTag = sm.stale ? `<span class="slot-date-tag">${sm.shortDate}</span>` : '';
             const lblSub = sm.label ? `<span class="cmp-sub">${escapeHtml(sm.label)}</span>` : '';
-            let retCell = '';
-            if (anyAType) {
-              if (!sm.isAType || sm.retreatG === null) retCell = '<td>-</td>';
-              else if (sm.retreatG === 0) retCell = '<td class="num-neg">即ヤメ圏</td>';
-              else if (sm.retreatG > 3000) retCell = '<td class="num-pos">3,000G+</td>';
-              else retCell = `<td class="${sm.retreatG <= 300 ? 'num-warn' : 'num-pos'}">+${sm.retreatG.toLocaleString()}G</td>`;
-            }
             return `<tr class="cmp-row ${sm.idx === currentTabIdx ? 'is-active' : ''}" onclick="switchSlot(${sm.idx})">
               <td><strong>${escapeHtml(sm.shortName)}</strong>${dTag}${isBest ? '<span class="best-pill">最有力</span>' : ''}${lblSub}</td>
               <td>${sm.games.toLocaleString()}G</td>
               <td>${(sm.p4plus * 100).toFixed(0)}%<span class="cmp-sub">低${(sm.lowSurv * 100).toFixed(0)}%</span></td>
               <td><strong class="${payCls}">${sm.expPayout.toFixed(1)}%</strong><span class="cmp-sub">${diffSign}</span></td>
-              ${retCell}
             </tr>`;
           }).join('')}
         </tbody>
@@ -3025,115 +2808,6 @@ function renderSlotTabsAndCompare() {
     cmpBox.style.display = 'none';
   }
 }
-function onStartGamesInput(val) {
-  const slot = getActiveSlot();
-  slot.startGames = val;
-  markActiveSlotTouched();
-  updateStartGamesHelper();
-  saveDraft();
-}
-
-function applyMorningZeroSync() {
-  const gEl = document.getElementById('in_games');
-  const gBad = !!(gEl && gEl.validity && gEl.validity.badInput);
-  const rawTotG = gBad ? null : getNum('games');
-  const hasValidPosTotG = rawTotG !== null && Number.isInteger(rawTotG) && rawTotG > 0 && rawTotG <= 15000;
-
-  const slot = getActiveSlot();
-  slot.startGames = '0';
-  const sEl = document.getElementById('in_startGames');
-  if (sEl) sEl.value = '0';
-
-  if (hasValidPosTotG) {
-    const syncVal = String(rawTotG);
-    inputs.myGames = syncVal;
-    const mEl = document.getElementById('in_myGames');
-    if (mEl) mEl.value = syncVal;
-    markActiveSlotTouched();
-    recalc(false);
-    showToast(`朝一0G：自力G数を ${rawTotG.toLocaleString()}G に同期しました`);
-    return;
-  }
-
-  markActiveSlotTouched();
-  recalc(false);
-  if (gBad || (rawTotG !== null && rawTotG !== 0)) {
-    showToast('打ち始めGを 0G に設定しました（総回転数の入力値を確認してください）');
-  } else {
-    showToast('打ち始めGを 0G に設定しました（総回転数を入力すると自力Gへ反映できます）');
-  }
-}
-
-function getStartGamesDiffInfo() {
-  const slot = getActiveSlot();
-  const sEl = document.getElementById('in_startGames');
-  const badDom = !!(sEl && sEl.validity && sEl.validity.badInput);
-  if (badDom) {
-    return { valid: false, bad: true, startG: null, diff: 0, same: false };
-  }
-  const sVal = slot.startGames;
-  const totG = getNum('games') || 0;
-  if (sVal === '' || sVal === null || sVal === undefined) {
-    return { valid: false, bad: false, startG: null, diff: 0, same: false };
-  }
-  const num = Number(sVal);
-  if (!isFinite(num) || !Number.isInteger(num) || num < 0 || num > 15000) {
-    return { valid: false, bad: true, startG: null, diff: 0, same: false };
-  }
-  const startG = num;
-  const diff = Math.round(totG) - startG;
-  const curMy = getNum('myGames');
-  return {
-    valid: totG > 0 && diff > 0,
-    bad: false,
-    startG,
-    diff,
-    same: curMy === diff
-  };
-}
-
-function updateStartGamesHelper() {
-  const info = getStartGamesDiffInfo();
-  const btn = document.getElementById('applyStartDiffBtn');
-  const sEl = document.getElementById('in_startGames');
-  const totG = getNum('games') || 0;
-  const startExceeds = !info.bad && info.startG !== null && totG > 0 && info.startG > totG;
-  const hasErr = info.bad || startExceeds;
-  if (sEl) sEl.classList.toggle('input-err', hasErr);
-  if (btn) {
-    if (info.valid) {
-      btn.style.display = 'inline-flex';
-      btn.disabled = false;
-      btn.textContent = info.same ? `自力G一致済 (${info.diff.toLocaleString()}G)` : `差分 ${info.diff.toLocaleString()}G を自力Gへ反映`;
-      btn.className = info.same ? 'inline-act-btn' : 'inline-act-btn green';
-    } else if (info.bad) {
-      btn.style.display = 'inline-flex';
-      btn.disabled = true;
-      btn.textContent = '0〜15,000の整数で入力';
-      btn.className = 'inline-act-btn';
-    } else if (startExceeds) {
-      btn.style.display = 'inline-flex';
-      btn.disabled = true;
-      btn.textContent = `打ち始め(${info.startG.toLocaleString()}G) > 総G(${totG.toLocaleString()}G)`;
-      btn.className = 'inline-act-btn';
-    } else {
-      btn.style.display = 'none';
-      btn.disabled = false;
-    }
-  }
-}
-
-function applyStartGamesDiff() {
-  const info = getStartGamesDiffInfo();
-  if (!info.valid) return;
-  inputs.myGames = String(info.diff);
-  markActiveSlotTouched();
-  const el = document.getElementById('in_myGames');
-  if (el) el.value = info.diff;
-  recalc(false);
-  showToast(`自力G数を ${info.diff.toLocaleString()}G に反映しました`);
-}
-
 function syncGapCustomUI() {
   const gSel = document.getElementById('gapRateSelect');
   const rateRow = document.getElementById('gapCustomRateRow');
@@ -3265,73 +2939,6 @@ function getCurrentLendRate() {
   return getEffectiveGapParams().lend;
 }
 
-function getHintCounts() {
-  const slot = getActiveSlot();
-  if (!slot.hints) slot.hints = { def: 0, odd: 0, even: 0, highW: 0, highS: 0 };
-  return slot.hints;
-}
-
-function stepHint(id, delta) {
-  const hc = getHintCounts();
-  hc[id] = Math.max(0, (Number(hc[id]) || 0) + delta);
-  markActiveSlotTouched();
-  saveDraft();
-  renderHintCounter();
-}
-
-function renderHintCounter() {
-  const sumEl = document.getElementById('hintSummary');
-  const listEl = document.getElementById('hintList');
-  if (!sumEl || !listEl) return;
-
-  const hc = getHintCounts();
-  const total = HINT_ITEMS.reduce((s, it) => s + (Number(hc[it.id]) || 0), 0);
-  const oeTotal = (Number(hc.odd) || 0) + (Number(hc.even) || 0);
-  const highTotal = (Number(hc.highW) || 0) + (Number(hc.highS) || 0);
-
-  let oeText = '-';
-  let oeCls = '';
-  if (oeTotal > 0) {
-    const evenPct = Math.round((hc.even / oeTotal) * 100);
-    if (evenPct >= 60) { oeText = `偶数寄り (${evenPct}%)`; oeCls = 'num-pos'; }
-    else if (evenPct <= 40) { oeText = `奇数寄り (${100 - evenPct}%)`; oeCls = 'num-warn'; }
-    else { oeText = `拮抗 (偶${evenPct}%)`; }
-  }
-
-  const highPctTxt = total > 0 ? `${((highTotal / total) * 100).toFixed(1)}%` : '-';
-  const highCls = total > 0 && (highTotal / total) >= 0.25 ? 'num-pos' : '';
-
-  sumEl.innerHTML = `
-    <div class="hint-sum-cell">
-      <div class="hint-sum-lbl">示唆総回数</div>
-      <div class="hint-sum-val">${total}回</div>
-    </div>
-    <div class="hint-sum-cell">
-      <div class="hint-sum-lbl">偶奇バランス</div>
-      <div class="hint-sum-val ${oeCls}">${oeText}</div>
-    </div>
-    <div class="hint-sum-cell">
-      <div class="hint-sum-lbl">高設定示唆率</div>
-      <div class="hint-sum-val ${highCls}">${highPctTxt}</div>
-    </div>
-  `;
-
-  listEl.innerHTML = HINT_ITEMS.map(it => {
-    const v = Number(hc[it.id]) || 0;
-    const pct = total > 0 ? `(${((v / total) * 100).toFixed(0)}%)` : '';
-    return `
-      <div class="hint-row">
-        <div><span class="hint-lbl">${it.label}</span><span class="hint-pct">${pct}</span></div>
-        <div class="hint-ctrls">
-          <button type="button" class="step-btn minus" style="padding:4px 8px;min-width:32px;" onclick="stepHint('${it.id}', -1)">-1</button>
-          <span class="hint-val">${v}</span>
-          <button type="button" class="step-btn" style="padding:4px 8px;min-width:32px;" onclick="stepHint('${it.id}', 1)">+1</button>
-        </div>
-      </div>
-    `;
-  }).join('');
-}
-
 function getAtSimConfig(m) {
   const slot = getActiveSlot();
   const saved = slot.atSim || {};
@@ -3340,9 +2947,7 @@ function getAtSimConfig(m) {
     curGames: saved.curGames !== undefined ? saved.curGames : '',
     ceiling: saved.ceiling !== undefined ? saved.ceiling : (def.ceiling || 1000),
     coinHold: saved.coinHold !== undefined ? saved.coinHold : (def.coinHold || 33.0),
-    tyOverride: saved.tyOverride !== undefined ? saved.tyOverride : '',
-    mcRemGames: saved.mcRemGames !== undefined ? saved.mcRemGames : 2000,
-    mcVol: saved.mcVol || def.vol || 'standard'
+    tyOverride: saved.tyOverride !== undefined ? saved.tyOverride : ''
   };
 }
 
@@ -3354,8 +2959,6 @@ function syncAtSimInputsFromState() {
   document.getElementById('atCeiling').value = cfg.ceiling;
   document.getElementById('atCoinHold').value = cfg.coinHold;
   document.getElementById('atTyOverride').value = cfg.tyOverride;
-  document.getElementById('atMcRemGames').value = cfg.mcRemGames;
-  document.getElementById('atMcVol').value = cfg.mcVol;
 }
 
 function readAndStoreAtSimInputs() {
@@ -3366,15 +2969,11 @@ function readAndStoreAtSimInputs() {
   const holdVal = Math.max(15, Math.min(80, Number(document.getElementById('atCoinHold').value) || 33.0));
   const tyRaw = document.getElementById('atTyOverride').value;
   const tyVal = tyRaw === '' ? '' : String(Math.max(50, Math.min(10000, Math.round(Number(tyRaw) || 0))));
-  const remVal = Math.max(200, Math.min(9000, Math.round(Number(document.getElementById('atMcRemGames').value) || 2000)));
-  const volVal = document.getElementById('atMcVol').value || 'standard';
   slot.atSim = {
     curGames: curVal,
     ceiling: ceilVal,
     coinHold: holdVal,
-    tyOverride: tyVal,
-    mcRemGames: remVal,
-    mcVol: volVal
+    tyOverride: tyVal
   };
   saveDraft();
   return slot.atSim;
@@ -3384,23 +2983,7 @@ function onAtParamChange() {
   readAndStoreAtSimInputs();
   if (lastPostCache) {
     renderAtCeilingSim(lastPostCache.m, lastPostCache.probs, lastPostCache.expPayout);
-    if (mcDebounceTimer) clearTimeout(mcDebounceTimer);
-    mcDebounceTimer = setTimeout(() => {
-      runAtMonteCarlo();
-    }, 250);
   }
-}
-
-function onAtMcParamChange() {
-  readAndStoreAtSimInputs();
-}
-
-function onAtMcRemGamesInput() {
-  readAndStoreAtSimInputs();
-  if (mcDebounceTimer) clearTimeout(mcDebounceTimer);
-  mcDebounceTimer = setTimeout(() => {
-    runAtMonteCarlo();
-  }, 250);
 }
 
 function logGamma(z) { return window.SlotBayesCore.logGamma(z); }
@@ -3604,44 +3187,6 @@ function renderMachineUI() {
   pArea.innerHTML = pHtml;
   syncPrimaryGridLayout(m);
 
-  const dArea = document.getElementById('detailFields');
-  if (!m.details || m.details.length === 0) {
-    dArea.innerHTML = '<div style="font-size:12px;color:var(--muted);">この機種は詳細カウント項目がありません。</div>';
-  } else {
-    const hasMyGamesTrial = m.details.some(f => f.isTrial);
-    let dHtml = '';
-    if (hasMyGamesTrial) {
-      dHtml += `
-        <div class="start-g-box">
-          <div style="font-size:11px;color:var(--muted);">打ち始めG数メモ（自力G計算補助・自動上書きなし）</div>
-          <div class="start-g-row">
-            <input type="number" id="in_startGames" inputmode="numeric" min="0" max="15000" placeholder="例: 2500" value="${slot.startGames ?? ''}" oninput="onStartGamesInput(this.value)">
-            <button type="button" class="inline-act-btn" onclick="applyMorningZeroSync()">朝一0G（総Gを自力へ）</button>
-            <button type="button" class="inline-act-btn green" id="applyStartDiffBtn" style="display:none;" onclick="applyStartGamesDiff()"></button>
-          </div>
-        </div>
-      `;
-    }
-    dHtml += m.details.map(f => {
-      if (f.isTrial) {
-        return `<div class="field" style="margin-bottom:10px;">
-          <label><span>${escapeHtml(f.label)}</span></label>
-          <input type="number" id="in_${f.id}" inputmode="numeric" min="0" max="15000" placeholder="${f.placeholder || '0'}" value="${inputs[f.id] ?? ''}" oninput="onInput('${f.id}', this.value)">
-        </div>`;
-      }
-      const minusBtn = `<button type="button" class="step-btn minus" onclick="stepInput('${f.id}', -1)">-1</button>`;
-      const btns = (f.steps || [1]).map(s => `<button type="button" class="step-btn" onclick="stepInput('${f.id}', ${s})">+${s}</button>`).join('');
-      return `<div class="field" style="margin-bottom:10px;">
-        <label><span>${escapeHtml(f.label)}</span><span class="prob-hint" id="hint_${f.id}"></span></label>
-        <div class="counter-row">
-          <input type="number" id="in_${f.id}" inputmode="numeric" min="0" max="15000" placeholder="0" value="${inputs[f.id] ?? ''}" oninput="onInput('${f.id}', this.value)">
-          ${minusBtn}${btns}
-        </div>
-      </div>`;
-    }).join('');
-    dArea.innerHTML = dHtml;
-  }
-
   const cCard = document.getElementById('confirmCard');
   if (m.confirms && m.confirms.length > 0) {
     cCard.style.display = 'block';
@@ -3649,7 +3194,6 @@ function renderMachineUI() {
     cSel.innerHTML = m.confirms.map((c, idx) => `<option value="${idx}">${escapeHtml(c.label)}</option>`).join('');
     const cIdx = Number(slot.confirm) || 0;
     cSel.value = (cIdx >= 0 && cIdx < m.confirms.length) ? String(cIdx) : '0';
-    renderHintCounter();
   } else {
     cCard.style.display = 'none';
   }
@@ -3677,17 +3221,6 @@ function onInput(id, val) {
   clearHandoffBanner(true);
   inputs[id] = val;
   markActiveSlotTouched();
-  recalc(false);
-}
-
-function stepInput(id, delta) {
-  clearHandoffBanner(true);
-  const cur = Number(inputs[id]) || 0;
-  const next = Math.max(0, Math.min(15000, cur + delta));
-  inputs[id] = String(next);
-  markActiveSlotTouched();
-  const el = document.getElementById('in_' + id);
-  if (el) el.value = next;
   recalc(false);
 }
 
@@ -3735,20 +3268,6 @@ function updateHints(m) {
     }
     const v = getNum(f.id);
     el.textContent = (g > 0 && v !== null && v > 0) ? `1/${(g / v).toFixed(1)}` : '';
-  });
-
-  const mg = getNum('myGames') || 0;
-  (m.details || []).forEach(f => {
-    if (f.isTrial || f.isRateTrial) return;
-    const el = document.getElementById('hint_' + f.id);
-    if (!el) return;
-    const v = getNum(f.id);
-    if (f.rateTrialId) {
-      const tr = getNum(f.rateTrialId) || 0;
-      el.textContent = (tr > 0 && v !== null && v >= 0) ? `${((v / tr) * 100).toFixed(1)}%` : '';
-    } else {
-      el.textContent = (mg > 0 && v !== null && v > 0) ? `1/${(mg / v).toFixed(1)}` : '';
-    }
   });
 }
 
@@ -3906,63 +3425,41 @@ function renderGrapeSensitivityBox(m, priorArr, allowedSettings, borderPayout) {
   return { hasData: true, warn, lowPay, highPay };
 }
 
-function renderConfidenceAndSensitivityBox(m, allowedSettings, probs, expPayout, games, myGames, hasRateInput) {
+function renderConfidenceAndSensitivityBox(m, allowedSettings, probs, expPayout, games) {
   const box = document.getElementById('confSensBox');
   const gridEl = document.getElementById('confSensGrid');
   const noteEl = document.getElementById('confSensNote');
-  if (!box || !gridEl || !noteEl) return;
+  if (!box || !gridEl || !noteEl) return { hasData: false };
 
-  if (games <= 0 && myGames <= 0 && !hasRateInput) {
+  if (games <= 0) {
     box.style.display = 'none';
     return { hasData: false };
   }
   box.style.display = 'block';
 
-  // 1. 期待機械割の事後標準偏差（設定不確実性）
-  let variance = 0;
-  m.settings.forEach((s, i) => {
-    variance += probs[i] * Math.pow(m.payout[i] - expPayout, 2);
-  });
-  const postSd = Math.sqrt(Math.max(0, variance));
-
-  // 2. 低設定（下位2設定）残存率
-  const lowSet = m.settings.slice(0, 2);
-  const lowSurv = m.settings.reduce((acc, s, i) => acc + (lowSet.includes(s) ? probs[i] : 0), 0) * 100;
-  const lowLbl = lowSet.length >= 2 ? `設定${lowSet[0]}・${lowSet[1]}残存率` : '低設定残存率';
-
-  // 3. 配分モデル依存度（通常日 strict vs 特定日 event）
-  const chAcc = getCherryAccuracy();
-  const resStrict = computePosteriorFor(m, m.priors.strict, allowedSettings, 0, inputs, chAcc, false);
-  const resEvent = computePosteriorFor(m, m.priors.event, allowedSettings, 0, inputs, chAcc, false);
-  const diffPay = Math.abs(resEvent.expPayout - resStrict.expPayout);
-  const diffP4 = Math.abs(resEvent.p4plus - resStrict.p4plus) * 100;
-  let depLabel = '小', depCls = 'num-pos';
-  if (diffPay >= 1.5 || diffP4 >= 20) { depLabel = '大'; depCls = 'num-neg'; }
-  else if (diffPay >= 0.7 || diffP4 >= 10) { depLabel = '中'; depCls = 'num-warn'; }
-
+  const cs = window.SlotBayesCore.computeConfidenceAndSensitivity(
+    m, allowedSettings, probs, expPayout, inputs, getCherryAccuracy(), false,
+    { estGrapeWeight: TUNING_EST.estGrapeWeight }
+  );
   gridEl.innerHTML = `
     <div class="gap-cell">
       <div class="gap-lbl">期待割ブレ幅(事後SD)</div>
-      <div class="gap-val">±${postSd.toFixed(1)}%</div>
+      <div class="gap-val">±${cs.postSd.toFixed(1)}%</div>
       <div class="gap-sub">設定の不確実性</div>
     </div>
     <div class="gap-cell">
-      <div class="gap-lbl">${lowLbl}</div>
-      <div class="gap-val ${lowSurv >= 50 ? 'num-neg' : (lowSurv >= 25 ? 'num-warn' : 'num-pos')}">${lowSurv.toFixed(1)}%</div>
+      <div class="gap-lbl">${cs.lowLbl}</div>
+      <div class="gap-val ${cs.lowSurv >= 50 ? 'num-neg' : (cs.lowSurv >= 25 ? 'num-warn' : 'num-pos')}">${cs.lowSurv.toFixed(1)}%</div>
       <div class="gap-sub">騙し台リスク目安</div>
     </div>
     <div class="gap-cell">
       <div class="gap-lbl">配分モデル依存度</div>
-      <div class="gap-val ${depCls}">${depLabel}</div>
-      <div class="gap-sub">差 ${diffPay.toFixed(1)}pt / 4+差${diffP4.toFixed(0)}%</div>
+      <div class="gap-val ${cs.depCls}">${cs.depLabel}</div>
+      <div class="gap-sub">差 ${cs.diffPay.toFixed(1)}pt / 4+差${cs.diffP4.toFixed(0)}%</div>
     </div>
   `;
-
-  const depMsg = depLabel === '大'
-    ? 'データ量よりもホール配分（お店の信頼度）に強く左右されている段階です。'
-    : (depLabel === '中' ? 'データとホール配分の双方が影響しています。' : '実戦データの蓄積により配分モデルの差が小さくなっています。');
-  noteEl.textContent = `通常日: ${resStrict.expPayout.toFixed(1)}% ／ 特定日: ${resEvent.expPayout.toFixed(1)}%（${depMsg}）`;
-  return { hasData: true, postSd, lowSurv, depLabel, depCls };
+  noteEl.textContent = `通常日: ${cs.strictPayout.toFixed(1)}% ／ 特定日: ${cs.eventPayout.toFixed(1)}%（${cs.depMsg}）`;
+  return { hasData: true, postSd: cs.postSd, lowSurv: cs.lowSurv, depLabel: cs.depLabel, depCls: cs.depCls };
 }
 
 function computeATypeEarlyEval(m, games, srcInputs, expPayout, borderPayout, isConfirmHigh4, grapeLbf) {
@@ -4266,164 +3763,6 @@ function renderGapBox(expPayout) {
   return { borderPayout, rateShort, replayYen, simGames };
 }
 
-function renderATypeTools(m, priorArr, allowedSettings, probs, expPayout, borderPayout) {
-  const isAType = (m.mode === 'juggler' || m.mode === 'custom_a');
-  const retreatBox = document.getElementById('retreatBox');
-  const foldSimA = document.getElementById('foldSimA');
-  if (!isAType) {
-    retreatBox.style.display = 'none';
-    if (foldSimA) foldSimA.style.display = 'none';
-    return null;
-  }
-
-  retreatBox.style.display = 'block';
-  if (foldSimA) foldSimA.style.display = 'block';
-
-  const games = getNum('games') || 0;
-  const rValEl = document.getElementById('retreatVal');
-  const rSubEl = document.getElementById('retreatSub');
-  rSubEl.textContent = `基準ボーダー: ${borderPayout.toFixed(1)}%`;
-
-  let retreatShort = '未入力', retreatCls = '';
-  if (games <= 0) {
-    rValEl.textContent = '総回転数を入力';
-    rValEl.className = 'retreat-val';
-  } else if (expPayout < borderPayout) {
-    rValEl.textContent = 'すでにボーダー未満（即ヤメ水準）';
-    rValEl.className = 'retreat-val num-neg';
-    retreatShort = '即ヤメ圏';
-    retreatCls = 'num-neg';
-  } else {
-    let found = null;
-    for (let addG = 20; addG <= 3000; addG += 20) {
-      const res = computePosterior(m, priorArr, allowedSettings, addG);
-      if (res.expPayout < borderPayout) {
-        found = addG;
-        break;
-      }
-    }
-    if (found === null) {
-      rValEl.textContent = 'あと 3,000G 以上（強続行）';
-      rValEl.className = 'retreat-val num-pos';
-      retreatShort = '3,000G+';
-      retreatCls = 'num-pos';
-    } else {
-      rValEl.textContent = `あと約 ${found.toLocaleString()} G`;
-      rValEl.className = 'retreat-val ' + (found <= 300 ? 'num-warn' : 'num-pos');
-      retreatShort = `あと+${found.toLocaleString()}G`;
-      retreatCls = found <= 300 ? 'num-warn' : 'num-pos';
-    }
-  }
-
-  const remG = Math.max(100, Math.min(9000, Number(document.getElementById('simRemGames').value) || 2000));
-  const gc = m.grapeCalc || { bigMedals: 240, regMedals: 96, grapePay: 8, cherryPay: 2, cherryDenom: 35.0 };
-  const bigMedals = Number(gc.bigMedals) || 240;
-  const regMedals = Number(gc.regMedals) || 96;
-  const grapePay = Number(gc.grapePay) || 8;
-  const cherryPay = Number(gc.cherryPay) || 2;
-  const pCh = (Number(gc.cherryDenom) > 0) ? (1 / Number(gc.cherryDenom)) : (1 / 35.0);
-  const bigDenoms = m.primary.find(f => f.id === 'big').denom;
-  const regDenoms = m.primary.find(f => f.id === 'reg').denom;
-  const grapeField = (m.details || []).find(f => f.id === 'grape');
-
-  let expDiff = 0, winProb = 0, plus1kProb = 0, minus1kProb = 0;
-
-  m.settings.forEach((s, i) => {
-    const w = probs[i];
-    if (w <= 0) return;
-    const mu = 3 * remG * (m.payout[i] - 100) / 100;
-    const pB = 1 / bigDenoms[i];
-    const pR = 1 / regDenoms[i];
-    const pG = grapeField ? (1 / grapeField.denom[i]) : (1 / 6.0);
-    const pRep = 1 / 7.298;
-    const meanOut = bigMedals * pB + regMedals * pR + grapePay * pG + 3 * pRep + cherryPay * pCh;
-    const eOut2 = (bigMedals * bigMedals) * pB
-                + (regMedals * regMedals) * pR
-                + (grapePay * grapePay) * pG
-                + 9 * pRep
-                + (cherryPay * cherryPay) * pCh;
-    const var1G = Math.max(1, eOut2 - meanOut * meanOut);
-    const sd = Math.sqrt(Math.max(1, remG * var1G));
-
-    expDiff += w * mu;
-    winProb += w * (1 - normCdf((0 - mu) / sd));
-    plus1kProb += w * (1 - normCdf((1000 - mu) / sd));
-    minus1kProb += w * normCdf((-1000 - mu) / sd);
-  });
-
-  const expMedals = Math.round(expDiff);
-  document.getElementById('simGrid').innerHTML = `
-    <div class="gap-cell">
-      <div class="gap-lbl">期待差枚</div>
-      <div class="gap-val ${expMedals >= 0 ? 'num-pos' : 'num-neg'}">${expMedals > 0 ? '+' : ''}${expMedals.toLocaleString()}枚</div>
-    </div>
-    <div class="gap-cell">
-      <div class="gap-lbl">プラス終了率</div>
-      <div class="gap-val ${winProb >= 0.5 ? 'num-pos' : 'num-neg'}">${(winProb * 100).toFixed(1)}%</div>
-    </div>
-    <div class="gap-cell">
-      <div class="gap-lbl">+1,000枚以上</div>
-      <div class="gap-val num-pos">${(plus1kProb * 100).toFixed(1)}%</div>
-    </div>
-    <div class="gap-cell">
-      <div class="gap-lbl">-1,000枚以下</div>
-      <div class="gap-val num-neg">${(minus1kProb * 100).toFixed(1)}%</div>
-    </div>
-  `;
-  const simSumEl = document.getElementById('foldSimASummary');
-  if (simSumEl) {
-    simSumEl.innerHTML = `残${remG.toLocaleString()}G 期待 <span class="${expMedals >= 0 ? 'num-pos' : 'num-neg'}">${expMedals > 0 ? '+' : ''}${expMedals.toLocaleString()}枚</span> ／ 勝率 <span class="${winProb >= 0.5 ? 'num-pos' : 'num-neg'}">${(winProb * 100).toFixed(1)}%</span>`;
-  }
-
-  // 次の +500G シナリオ分岐（What-If 予測・Aタイプ専用）
-  const wfBody = document.getElementById('whatIfBody');
-  const wfNote = document.getElementById('whatIfNote');
-  if (wfBody && wfNote) {
-    const bigVal = getNum('big');
-    const regVal = getNum('reg');
-    if (games <= 0 || bigVal === null || regVal === null) {
-      wfBody.innerHTML = '<div style="font-size:11px;color:var(--muted);padding:4px 0;">総回転数・BIG・REGを入力すると、次の +500G 消化後のシナリオ別判定を表示します。</div>';
-      wfNote.textContent = '';
-    } else {
-      const chAcc = getCherryAccuracy();
-      const scenarios = [
-        { label: 'ノーボーナス (+0/+0)', addB: 0, addR: 0 },
-        { label: 'BIG先行 (+2/+0)',      addB: 2, addR: 0 },
-        { label: 'REG先行 (+0/+2)',      addB: 0, addR: 2 },
-        { label: 'バランス良 (+2/+2)',   addB: 2, addR: 2 }
-      ];
-      const rows = scenarios.map(sc => {
-        const r = computePosteriorFor(m, priorArr, allowedSettings, 500, inputs, chAcc, false, { addB: sc.addB, addR: sc.addR });
-        let pillCls = 'bad', pillTxt = '撤退圏';
-        if (r.expPayout >= borderPayout) { pillCls = 'good'; pillTxt = '続行圏'; }
-        else if (r.expPayout >= 100) { pillCls = 'warn'; pillTxt = 'ギャップ注意'; }
-        const pCls = r.expPayout >= borderPayout ? 'num-pos' : (r.expPayout >= 100 ? 'num-warn' : 'num-neg');
-        return `<tr>
-          <td><strong>${sc.label}</strong></td>
-          <td>${(r.p4plus * 100).toFixed(1)}%</td>
-          <td class="${pCls}"><strong>${r.expPayout.toFixed(1)}%</strong></td>
-          <td><span class="wf-pill ${pillCls}">${pillTxt}</span></td>
-        </tr>`;
-      }).join('');
-      wfBody.innerHTML = `
-        <table class="whatif-table">
-          <thead>
-            <tr>
-              <th>+500G後の展開 (B/R)</th>
-              <th>設定4+</th>
-              <th>期待割</th>
-              <th>判定</th>
-            </tr>
-          </thead>
-          <tbody>${rows}</tbody>
-        </table>
-      `;
-      wfNote.textContent = `※現在の小役（ブドウ等）評価を維持したまま次の+500Gを消化した場合の試算です（基準ボーダー: ${borderPayout.toFixed(1)}%）。`;
-    }
-  }
-  return { retreatShort, retreatCls };
-}
-
 function getAtPrimaryDenoms(m) {
   return window.SlotBayesCore.getAtPrimaryDenoms(m);
 }
@@ -4492,46 +3831,6 @@ function renderAtCeilingSim(m, probs, expPayout) {
   lastAtBorderSummary = lend === exch
     ? `打ち始め ${fmtBorderG(ev.carryBorderG)}`
     : `打ち始め 持玉${fmtBorderG(ev.carryBorderG)} / 現金${fmtBorderG(ev.cashBorderG)}`;
-  updateAtSimFoldSummary();
-}
-
-function runAtMonteCarlo() {
-  if (!lastPostCache) return;
-  const { m, probs } = lastPostCache;
-  if (m.mode === 'juggler' || m.mode === 'custom_a') return;
-
-  const volKey = document.getElementById('atMcVol').value || 'standard';
-  const sigma = volKey === 'mild' ? TUNING_EST.atSigmaMild : (volKey === 'wild' ? TUNING_EST.atSigmaWild : TUNING_EST.atSigmaStandard);
-  const mc = window.SlotBayesCore.runAtMonteCarloEval(m, probs, {
-    curGames: document.getElementById('atCurGames').value,
-    ceiling: document.getElementById('atCeiling').value,
-    coinHold: document.getElementById('atCoinHold').value,
-    tyOverride: document.getElementById('atTyOverride').value,
-    remGames: document.getElementById('atMcRemGames').value,
-    sigma,
-    trials: 2000
-  });
-  if (!mc) return;
-
-  document.getElementById('atMcGrid').innerHTML = `
-    <div class="gap-cell">
-      <div class="gap-lbl">期待差枚</div>
-      <div class="gap-val ${mc.avgDiff >= 0 ? 'num-pos' : 'num-neg'}">${mc.avgDiff > 0 ? '+' : ''}${mc.avgDiff.toLocaleString()}枚</div>
-    </div>
-    <div class="gap-cell">
-      <div class="gap-lbl">プラス終了率</div>
-      <div class="gap-val ${mc.winRate >= 50 ? 'num-pos' : 'num-warn'}">${mc.winRate.toFixed(1)}%</div>
-    </div>
-    <div class="gap-cell">
-      <div class="gap-lbl">+2,000枚以上</div>
-      <div class="gap-val num-pos">${mc.plus2kRate.toFixed(1)}%</div>
-    </div>
-    <div class="gap-cell">
-      <div class="gap-lbl">-2,000枚以下</div>
-      <div class="gap-val num-neg">${mc.minus2kRate.toFixed(1)}%</div>
-    </div>
-  `;
-  lastAtMcSummary = `残${mc.remG.toLocaleString()}G 勝率 <span class="${mc.winRate >= 50 ? 'num-pos' : 'num-warn'}">${mc.winRate.toFixed(1)}%</span>`;
   updateAtSimFoldSummary();
 }
 
@@ -4772,20 +4071,7 @@ function recalc(shouldRunMc, skipSave = false) {
   const m = getMachine(currentMachineKey);
   const isSimple = currentUiMode === 'simple';
   syncPrimaryGridLayout(m);
-  const supBtn = document.getElementById('btnSendToSupport');
-  const activeTabForSup = getActiveSlot();
-  if (supBtn) {
-    supBtn.style.display = 'inline-flex';
-    if (activeTabForSup && activeTabForSup.fromSupport) {
-      supBtn.className = 'primary-soft';
-      supBtn.textContent = '実戦支援へ戻る（稼働中の台を開く） →';
-    } else {
-      supBtn.className = 'primary';
-      supBtn.textContent = 'この台で打ち始める（実戦支援へ） →';
-    }
-  }
   updateHints(m);
-  updateStartGamesHelper();
 
   const curSlot = getActiveSlot();
   curSlot.inputs = { ...inputs };
@@ -4813,8 +4099,8 @@ function recalc(shouldRunMc, skipSave = false) {
     : `低設定比率: ${lowPct}%`;
 
   const games = getNum('games') || 0;
-  const myGames = isSimple ? 0 : (getNum('myGames') || 0);
-  const hasRateInput = !isSimple && (m.details || []).some(f => f.rateTrialId && (getNum(f.rateTrialId) || 0) > 0 && getNum(f.id) !== null);
+  const myGames = 0;
+  const hasRateInput = false;
   const contradictions = validateInputContradictions(m);
 
   if (contradictions.length > 0) {
@@ -4831,7 +4117,7 @@ function recalc(shouldRunMc, skipSave = false) {
     document.getElementById('resultBars').innerHTML =
       '<div style="text-align:center;color:#fca5a5;padding:12px;font-size:12px;">入力エラーを解消すると設定別事後確率を表示します。</div>';
     renderVerdictBox(m, games, myGames, hasRateInput, contradictions, 0, 100, allowedSettings, 100, null);
-    ['foldEarly', 'foldEvidence', 'foldSimA', 'foldSimAt'].forEach(fid => {
+    ['foldEarly', 'foldEvidence', 'foldSimAt'].forEach(fid => {
       const el = document.getElementById(fid);
       if (el) el.style.display = 'none';
     });
@@ -4913,7 +4199,7 @@ function recalc(shouldRunMc, skipSave = false) {
     renderEarlyAnalysisBox(m, effPreset, expPayout, borderPayout, games, earlyEval, factors);
     const facInfo = renderFactorBox(m, factors) || { hasData: false, alertTag: null, alertCls: '' };
     const grapeSensInfo = renderGrapeSensitivityBox(m, priorArr, allowedSettings, borderPayout) || { hasData: false, warn: false };
-    const confInfo = renderConfidenceAndSensitivityBox(m, allowedSettings, probs, expPayout, games, myGames, hasRateInput) || { hasData: false };
+    const confInfo = renderConfidenceAndSensitivityBox(m, allowedSettings, probs, expPayout, games) || { hasData: false };
 
     const foldEvEl = document.getElementById('foldEvidence');
     const foldEvSum = document.getElementById('foldEvidenceSummary');
@@ -4937,28 +4223,17 @@ function recalc(shouldRunMc, skipSave = false) {
     }
 
     const gapInfo = renderGapBox(expPayout);
-    const aInfo = renderATypeTools(m, priorArr, allowedSettings, probs, expPayout, gapInfo.borderPayout);
     const foldGapTitle = document.getElementById('foldGapTitle');
     const foldGapSum = document.getElementById('foldGapSummary');
     const remTag = `残${gapInfo.simGames.toLocaleString()}G`;
-    if (aInfo) {
-      if (foldGapTitle) foldGapTitle.textContent = '換金ギャップ・撤退ライン';
-      if (foldGapSum) {
-        foldGapSum.innerHTML = `${gapInfo.rateShort}(${remTag}) ボーダー${gapInfo.borderPayout.toFixed(1)}% ／ 見切り <span class="${aInfo.retreatCls}">${aInfo.retreatShort}</span>`;
-      }
-    } else {
-      if (foldGapTitle) foldGapTitle.textContent = `換金ギャップ考慮（${remTag}）`;
-      if (foldGapSum) {
-        const rCls = gapInfo.replayYen >= 0 ? 'num-pos' : 'num-neg';
-        const rStr = `${gapInfo.replayYen > 0 ? '+' : ''}${gapInfo.replayYen.toLocaleString()}円`;
-        foldGapSum.innerHTML = `${gapInfo.rateShort} ボーダー${gapInfo.borderPayout.toFixed(1)}% ／ 持玉 <span class="${rCls}">${rStr}</span>`;
-      }
+    if (foldGapTitle) foldGapTitle.textContent = `換金ギャップ考慮（${remTag}）`;
+    if (foldGapSum) {
+      const rCls = gapInfo.replayYen >= 0 ? 'num-pos' : 'num-neg';
+      const rStr = `${gapInfo.replayYen > 0 ? '+' : ''}${gapInfo.replayYen.toLocaleString()}円`;
+      foldGapSum.innerHTML = `${gapInfo.rateShort} ボーダー${gapInfo.borderPayout.toFixed(1)}% ／ 持玉 <span class="${rCls}">${rStr}</span>`;
     }
 
     renderAtCeilingSim(m, probs, expPayout);
-    if (shouldRunMc !== false && m.mode !== 'juggler' && m.mode !== 'custom_a') {
-      runAtMonteCarlo();
-    }
     updateFoldToggleAllBtn();
   }
 
@@ -5357,29 +4632,17 @@ function buildStatusShareUrl(unitOpt) {
     ? [['games', 'g'], ['big', 'b'], ['reg', 'r'], ['atHit', 'a'], ['bonus', 'bn']]
     : [
         ['games', 'g'], ['big', 'b'], ['reg', 'r'], ['diff', 'd'],
-        ['atHit', 'a'], ['czHit', 'z'], ['bonus', 'bn'], ['stHit', 'st'], ['myGames', 'mg']
+        ['atHit', 'a'], ['czHit', 'z'], ['bonus', 'bn'], ['stHit', 'st']
       ];
   mapKeys.forEach(([id, q]) => {
     const v = getNum(id);
     if (v !== null) params.set(q, String(Math.round(v)));
   });
 
-  if (!isSimple) {
-    const detailFields = (m.details || []).filter(f => !f.isTrial);
-    const kPairs = [];
-    detailFields.forEach((f, idx) => {
-      const v = getNum(f.id);
-      if (v !== null) kPairs.push(`${idx}:${Math.round(v)}`);
-    });
-    if (kPairs.length > 0) {
-      params.set('k', kPairs.join(','));
-    }
-
-    if (m.mode === 'juggler') {
-      const chSel = document.getElementById('cherryAccSelect');
-      const ca = chSel ? chSel.value : '1.0';
-      if (ca && ca !== '1.0') params.set('ca', ca);
-    }
+  if (!isSimple && m.mode === 'juggler') {
+    const chSel = document.getElementById('cherryAccSelect');
+    const ca = chSel ? chSel.value : '1.0';
+    if (ca && ca !== '1.0') params.set('ca', ca);
   }
 
   const cSel = document.getElementById('confirmSelect');
@@ -5450,9 +4713,7 @@ function updateShareBulletinPreview() {
     try {
       qrHolder.style.display = 'inline-block';
       window.SlotQR.drawToCanvas(document.getElementById('shareQrCanvas'), lastShareUrl, { size: 240 });
-      qrDesc.textContent = currentUiMode === 'simple'
-        ? 'カメラで読み取ると、相手の端末で同じ機種・数値が自動セットされます。'
-        : 'カメラで読み取ると、相手の端末で同じ機種・数値（台番・詳細小役・目押し精度含む）が自動セットされます。';
+      qrDesc.textContent = 'カメラで読み取ると、相手の端末の空き台判別へ同じ機種・数値が自動セットされます。';
       urlBtn.disabled = false;
     } catch (e) {
       qrHolder.style.display = 'none';
@@ -5471,7 +4732,7 @@ async function sendShareBulletin() {
   if (!text) return;
   if (navigator.share) {
     try {
-      await navigator.share({ title: `【${currentShareTag}】設定判別速報`, text });
+      await navigator.share({ title: `【${currentShareTag}】空き台判別速報`, text });
       return;
     } catch (err) {
       if (err && err.name === 'AbortError') return;
@@ -5611,7 +4872,7 @@ function renderStatusShareCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v3.1.0 ｜ ベイズ推定による設定期待度', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v3.2.0 ｜ 空き台判別（ベイズ推定）', 38, H - 28);
 }
 
 function openShareStatusModal() {
@@ -5653,7 +4914,7 @@ async function shareStatusImage() {
       const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
       const file = new File([blob], `estimate_status_${todayStr()}.png`, { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ title: '設定判別状況', text, files: [file] });
+        await navigator.share({ title: '空き台判別状況', text, files: [file] });
         return;
       }
     } catch (err) {
@@ -5681,14 +4942,7 @@ function copyResult() {
   const s = window._lastSummary;
   const dist = s.settings.map((st, i) => `設定${st}:${(s.probs[i] * 100).toFixed(1)}%`).join(' / ');
   const lblTxt = s.slotLabel ? ` (${s.slotLabel})` : '';
-  let text = `【${s.machine}${lblTxt}】${s.games}G\n設定4以上:${(s.p4plus * 100).toFixed(1)}% / 設定56:${(s.p56 * 100).toFixed(1)}% / 期待割:${s.expPayout.toFixed(1)}%\n${dist}`;
-  if (currentUiMode !== 'simple') {
-    const hc = getHintCounts();
-    const hTot = HINT_ITEMS.reduce((sum, it) => sum + (Number(hc[it.id]) || 0), 0);
-    if (hTot > 0) {
-      text += `\n示唆(${hTot}回): デフォ${hc.def} / 奇${hc.odd} / 偶${hc.even} / 高弱${hc.highW} / 高強${hc.highS}`;
-    }
-  }
+  const text = `【空き台判別】${s.machine}${lblTxt} ${s.games}G\n設定4以上:${(s.p4plus * 100).toFixed(1)}% / 設定56:${(s.p56 * 100).toFixed(1)}% / 期待割:${s.expPayout.toFixed(1)}%\n${dist}`;
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(text).then(() => showToast('判定結果をコピーしました')).catch(() => fallbackCopy(text));
   } else {
@@ -5699,10 +4953,6 @@ function copyResult() {
 function sendToSupport() {
   const m = getMachine(currentMachineKey);
   const sl = getActiveSlot();
-  if (sl && sl.fromSupport) {
-    window.location.href = 'support.html';
-    return;
-  }
   if (!checkBeforeSend(m)) return;
   const params = new URLSearchParams();
   params.set('from', 'estimator');
@@ -5738,81 +4988,8 @@ function sendToSupport() {
     if (ty !== undefined && ty !== '' && Number(ty) >= 50) params.set('tyOverride', String(Math.round(Number(ty))));
     const cSel = document.getElementById('confirmSelect');
     if (cSel && cSel.value && cSel.value !== '0') params.set('confirm', cSel.value);
-    const hc = getHintCounts();
-    const hTot = HINT_ITEMS.reduce((sum, it) => sum + (Number(hc[it.id]) || 0), 0);
-    if (hTot > 0) {
-      params.set('hints', HINT_ITEMS.map(it => Math.max(0, Number(hc[it.id]) || 0)).join(','));
-    }
   }
   window.location.href = 'support.html?' + params.toString();
-}
-
-function sendToLog() {
-  const m = getMachine(currentMachineKey);
-  if (!checkBeforeSend(m)) return;
-  const s = window._lastSummary;
-  if (!s) return;
-
-  const params = new URLSearchParams();
-  params.set('machine', s.machine);
-  if (s.slotStore) params.set('store', s.slotStore);
-
-  const strictUnit = extractStrictUnitNumber(s.slotLabel);
-  if (strictUnit !== null) params.set('unit', String(strictUnit));
-
-  if (s.myGames > 0) {
-    params.set('myGames', String(s.myGames));
-  } else if (s.games > 0) {
-    params.set('myGames', String(s.games));
-    params.set('isTotalGames', '1');
-  }
-  params.set('expPayout', s.expPayout.toFixed(1));
-  params.set('p4plus', (s.p4plus * 100).toFixed(1));
-
-  const isAType = (s.mode === 'juggler' || s.mode === 'custom_a');
-  if (isAType && s.games > 0 && s.myGames > 0 && s.myGames === s.games) {
-    const big = getNum('big');
-    const reg = getNum('reg');
-    if (big !== null) params.set('myBig', String(Math.round(big)));
-    if (reg !== null) params.set('myReg', String(Math.round(reg)));
-  }
-
-  window.location.href = 'log.html?' + params.toString();
-}
-
-function sendToPredictor() {
-  const m = getMachine(currentMachineKey);
-  if (!checkBeforeSend(m)) return;
-  const s = window._lastSummary;
-  if (!s) return;
-
-  const params = new URLSearchParams();
-  params.set('from', 'estimator');
-  params.set('machine', s.machine);
-  if (s.slotStore) params.set('store', s.slotStore);
-
-  const strictUnit = extractStrictUnitNumber(s.slotLabel);
-  if (strictUnit !== null) params.set('unit', String(strictUnit));
-  if (s.games > 0) params.set('games', String(s.games));
-
-  if (s.mode === 'juggler' || s.mode === 'custom_a') {
-    const big = getNum('big');
-    const reg = getNum('reg');
-    const diff = getNum('diff');
-    if (big !== null) params.set('big', String(Math.round(big)));
-    if (reg !== null) params.set('reg', String(Math.round(reg)));
-    if (diff !== null) params.set('diff', String(Math.round(diff)));
-  } else if (s.mode === 'kabaneri') {
-    const bonus = getNum('bonus');
-    const stHit = getNum('stHit');
-    if (bonus !== null) params.set('big', String(Math.round(bonus)));
-    if (stHit !== null) params.set('reg', String(Math.round(stHit)));
-  } else {
-    const atHit = getNum('atHit');
-    if (atHit !== null) params.set('big', String(Math.round(atHit)));
-  }
-
-  window.location.href = 'index.html?' + params.toString();
 }
 
 function fallbackCopy(text) {
@@ -6298,16 +5475,6 @@ applyTestEnvUI();
 if (window.SlotTuningConfig && window.SlotTuningConfig.initAdminEntry) {
   window.SlotTuningConfig.initAdminEntry(IS_TEST_ENV);
 }
-(function syncAtVolLabels() {
-  const sel = document.getElementById('atMcVol');
-  if (!sel) return;
-  const map = {
-    mild: `マイルド (σ=${TUNING_EST.atSigmaMild.toFixed(2)})`,
-    standard: `標準 (σ=${TUNING_EST.atSigmaStandard.toFixed(2)})`,
-    wild: `荒波 (σ=${TUNING_EST.atSigmaWild.toFixed(2)})`
-  };
-  Array.from(sel.options).forEach(opt => { if (map[opt.value]) opt.textContent = map[opt.value]; });
-})();
 loadUiMode();
 loadFoldStates();
 loadFavMachines();

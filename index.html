@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>狙い台予測分析ツール v3.1.0</title>
+<title>狙い台予測分析ツール v3.2.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="app-common.css?v=3.1.0-r4">
+<link rel="stylesheet" href="app-common.css?v=3.2.0">
 <style>
 button, .file-btn {
     font-family: inherit; font-size: 12px; font-weight: 600;
@@ -604,7 +604,7 @@ button, .file-btn {
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析</h1>
-      <span class="ver-badge">v3.1.0</span>
+      <span class="ver-badge">v3.2.0</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -615,7 +615,7 @@ button, .file-btn {
   </div>
   <nav class="global-nav">
     <a class="gnav-item active" href="index.html">狙い台予測</a>
-    <a class="gnav-item" href="estimator.html">設定判別</a>
+    <a class="gnav-item" href="estimator.html">空き台判別</a>
     <a class="gnav-item" href="support.html">実戦支援</a>
     <a class="gnav-item" href="log.html">収支ログ</a>
   </nav>
@@ -1125,7 +1125,7 @@ button, .file-btn {
 </div>
 
 <footer>
-  <div>狙い台予測分析ツール v3.1.0</div>
+  <div>狙い台予測分析ツール v3.2.0</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1341,7 +1341,7 @@ button, .file-btn {
       <div class="quick-chip-row" id="restoreHiddenMachChips"></div>
     </div>
     <div id="machImportBox" class="import-suggest-box">
-      <div style="font-size:11px;font-weight:700;color:var(--accent);">設定判別カスタム機種・収支ログから1タップ取込</div>
+      <div style="font-size:11px;font-weight:700;color:var(--accent);">空き台判別カスタム機種・収支ログから1タップ取込</div>
       <div class="quick-chip-row" id="machImportChips"></div>
     </div>
     <div class="field" style="margin-bottom:8px;">
@@ -1501,7 +1501,7 @@ button, .file-btn {
     <div style="font-size:10px;color:var(--muted);margin-top:6px;">※日付をタップすると「1. データ入力」の該当台へ直接ジャンプします（薄い行は現在の期間・フィルタ対象外）。</div>
     <div class="btn-row">
       <button type="button" class="success" id="uhGoSupBtn" onclick="goToSupportFromUnitModal()">この台で実戦支援へ →</button>
-      <button type="button" class="primary-soft" id="uhGoEstBtn" onclick="goToEstimatorFromUnitModal()">この台を設定判別へ →</button>
+      <button type="button" class="primary-soft" id="uhGoEstBtn" onclick="goToEstimatorFromUnitModal()">この台を空き台判別へ →</button>
     </div>
   </div>
 </div>
@@ -7041,7 +7041,7 @@ function checkIncomingHandoff() {
     }
   }
 
-  const srcName = fromSrc === 'support' ? '実戦支援' : '設定判別';
+  const srcName = fromSrc === 'support' ? '実戦支援' : '空き台判別';
   document.getElementById('handoffBanner').innerHTML = `
     <div class="alert good alert-dismissible">
       <div class="alert-body"><strong>${srcName}からデータを仮セットしました:</strong> 対象店舗（現在: <strong>${escapeHtml(getCurrentStore().name)}</strong>）と稼働日を確認してから「この台を登録 / 更新」を押してください。${restoredMachNote}${storeSwitchHtml}</div>
@@ -7409,7 +7409,7 @@ function handleFullBundleFile(e) {
       };
       setRow('brRowPred', 'brChkPred', 'brLblPred', hasPred, hasPred ? `狙い台予測（${d.predictor.stores.length}店舗 / ${d.predictor.records.length}件）` : '狙い台予測（未含有）');
       setRow('brRowLog', 'brChkLog', 'brLblLog', hasLog, hasLog ? `収支ログ＆貯メダル台帳（${d.personalLog.logs.length}件 / ${bankCnt}店舗）` : '収支ログ＆貯メダル台帳（未含有）');
-      setRow('brRowCustom', 'brChkCustom', 'brLblCustom', hasCust, hasCust ? `設定判別 カスタム機種（${Object.keys(d.customMachines).length}機種）` : '設定判別 カスタム機種（未含有）');
+      setRow('brRowCustom', 'brChkCustom', 'brLblCustom', hasCust, hasCust ? `空き台判別 カスタム機種（${Object.keys(d.customMachines).length}機種）` : '空き台判別 カスタム機種（未含有）');
       setRow('brRowSupport', 'brChkSupport', 'brLblSupport', hasSupport, hasSupport ? `実戦支援 (v3)（${d.supportV3.sessions.length}タブ）` : '実戦支援 (v3)（未含有・旧版バックアップ）');
       setRow('brRowPrefs', 'brChkPrefs', 'brLblPrefs', hasPrefs, hasPrefs ? `共通設定（★お気に入り${favCnt}件・パネル記憶）` : '共通設定（未含有・旧版バックアップ）');
 
@@ -7442,7 +7442,7 @@ function executeFullBundleRestore() {
   const targets = [];
   if (doPred) targets.push('狙い台予測');
   if (doLog) targets.push('収支ログ＆貯メダル台帳');
-  if (doCust) targets.push('設定判別 カスタム機種');
+  if (doCust) targets.push('空き台判別 カスタム機種');
   if (doSupport) targets.push('実戦支援 (v3)');
   if (doPrefs) targets.push('共通設定（★お気に入り・パネル記憶）');
   if (targets.length === 0) { alert('復元する領域を1つ以上選択してください'); return; }
@@ -7679,7 +7679,7 @@ function deleteSampleData() {
 }
 
 function clearAllData() {
-  if (!confirm('狙い台予測の全データを初期化しますか？（収支ログ・設定判別・実戦支援のデータは消えません）')) return;
+  if (!confirm('狙い台予測の全データを初期化しますか？（収支ログ・空き台判別・実戦支援のデータは消えません）')) return;
   saveUndoSnapshot('予測データ全初期化');
   localStorage.removeItem(STORAGE_KEY);
   state = {

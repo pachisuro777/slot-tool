@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>管理者チューニング＆診断 v3.1.0</title>
+<title>管理者チューニング＆診断 v3.2.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="app-common.css?v=3.1.0-r4">
+<link rel="stylesheet" href="app-common.css?v=3.2.0">
 <style>
 .title-wrap { flex-wrap: wrap; }
   .ver-badge { background: rgba(245, 158, 11, 0.2); color: #fde68a; border-color: rgba(245, 158, 11, 0.55); }
@@ -127,7 +127,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>管理者モード</h1>
-      <span class="ver-badge">ADMIN v3.1.0</span>
+      <span class="ver-badge">ADMIN v3.2.0</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -136,7 +136,7 @@
   </div>
   <nav class="global-nav">
     <a class="gnav-item" href="index.html">狙い台予測</a>
-    <a class="gnav-item" href="estimator.html">設定判別</a>
+    <a class="gnav-item" href="estimator.html">空き台判別</a>
     <a class="gnav-item" href="support.html">実戦支援</a>
     <a class="gnav-item" href="log.html">収支ログ</a>
   </nav>
@@ -174,7 +174,7 @@
 
       <div class="card">
         <h2>
-          <span>設定判別（estimator.html）パラメータ</span>
+          <span>空き台判別・実戦支援 共通パラメータ</span>
           <button type="button" class="small" onclick="resetSectionInputs('est')">標準値へ戻す</button>
         </h2>
         <div id="estParamList"></div>
@@ -256,7 +256,7 @@
 </div>
 
 <footer>
-  管理者チューニング＆診断ツール v3.1.0 ｜ テスト適用値はこの端末内のみに保存されます
+  管理者チューニング＆診断ツール v3.2.0 ｜ テスト適用値はこの端末内のみに保存されます
 </footer>
 
 <div id="toast" class="toast"></div>
@@ -486,11 +486,11 @@ function runReadOnlyDiagnostics() {
     { key: PRED_UNDO_KEY, label: '狙い台予測 Undo退避' },
     { key: LOG_KEY, label: '収支ログ＆貯メダル台帳' },
     { key: LOG_UNDO_KEY, label: '収支ログ Undo退避' },
-    { key: EST_KEY, label: '設定判別 下書き・タブ' },
-    { key: CUSTOM_KEY, label: '設定判別 カスタム機種' },
+    { key: EST_KEY, label: '空き台判別 下書き・タブ' },
+    { key: CUSTOM_KEY, label: '空き台判別 カスタム機種' },
     { key: FAV_KEY, label: '共通お気に入り機種' },
     { key: UI_MODE_KEY, label: '表示モード設定' },
-    { key: EST_FOLDS_KEY, label: '設定判別 折りたたみ開閉記憶' },
+    { key: EST_FOLDS_KEY, label: '空き台判別 折りたたみ開閉記憶' },
     { key: LOG_FOLDS_KEY, label: '収支ログ 折りたたみ開閉記憶' },
     { key: STICKY_TABS_KEY, label: '1〜4タブ固定設定（予測・収支共通）' },
     { key: MORNING_BOARD_KEY, label: '朝一候補リスト（店舗別）' },

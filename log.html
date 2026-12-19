@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>収支ログ管理・分析ツール v3.1.0</title>
+<title>収支ログ管理・分析ツール v3.2.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="app-common.css?v=3.1.0-r4">
+<link rel="stylesheet" href="app-common.css?v=3.2.0">
 <style>
 /* メイン3ボタン（縦広・強調デザイン） */
 
@@ -536,7 +536,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>収支ログ分析</h1>
-      <span class="ver-badge">v3.1.0</span>
+      <span class="ver-badge">v3.2.0</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -546,7 +546,7 @@
   </div>
   <nav class="global-nav">
     <a class="gnav-item" href="index.html">狙い台予測</a>
-    <a class="gnav-item" href="estimator.html">設定判別</a>
+    <a class="gnav-item" href="estimator.html">空き台判別</a>
     <a class="gnav-item" href="support.html">実戦支援</a>
     <a class="gnav-item active" href="log.html">収支ログ</a>
   </nav>
@@ -678,7 +678,7 @@
       <!-- 期待値検証＆稼働時間（詳細モード専用） -->
       <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
         <div style="font-size:12px; color:var(--accent); font-weight:700; margin-bottom:6px;">
-          期待値検証＆稼働時間（設定判別・実戦支援連携・任意）<button type="button" class="q-btn" onclick="openGlossary('expected')">?</button>
+          期待値検証＆稼働時間（実戦支援連携・任意）<button type="button" class="q-btn" onclick="openGlossary('expected')">?</button>
         </div>
         <div class="form-grid">
           <div class="field">
@@ -1279,7 +1279,7 @@
 </div>
 
 <footer>
-  <div>収支ログ管理・分析ツール v3.1.0</div>
+  <div>収支ログ管理・分析ツール v3.2.0</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1446,7 +1446,7 @@
         </label>
         <label class="chk-row" id="brRowCustom">
           <input type="checkbox" id="brChkCustom">
-          <span id="brLblCustom">設定判別 カスタム機種</span>
+          <span id="brLblCustom">空き台判別 カスタム機種</span>
         </label>
         <label class="chk-row" id="brRowSupport">
           <input type="checkbox" id="brChkSupport">
@@ -5483,7 +5483,7 @@ function checkHandoffParams() {
   }
   updateLivePreview();
 
-  const srcTitle = fromSrc === 'support' ? '実戦支援' : '設定判別';
+  const srcTitle = fromSrc === 'support' ? '実戦支援' : '空き台判別';
   const storeTxt = store ? `【${escapeHtml(store)}】` : '';
   const unitTxt = (unit !== null && unit !== '' && !isNaN(Number(unit))) ? ` #${Math.abs(Math.round(Number(unit)))}` : '';
   const brTxt = (myBig !== null && myBig !== '') || (myReg !== null && myReg !== '') ? (fromSrc === 'support' ? ' / 自力B・R反映済' : ' / 朝一自力B・R反映済') : '';
@@ -5842,8 +5842,8 @@ function handleFullBundleFile(e) {
         : '収支ログ＆貯メダル台帳（ファイルに未含有）';
       const custCnt = hasCust ? Object.keys(d.customMachines).length : 0;
       const custTxt = hasCust
-        ? `設定判別 カスタム機種（${custCnt}機種）`
-        : '設定判別 カスタム機種（ファイルに未含有）';
+        ? `空き台判別 カスタム機種（${custCnt}機種）`
+        : '空き台判別 カスタム機種（ファイルに未含有）';
 
       setRow('brRowPred', 'brChkPred', 'brLblPred', hasPred, predTxt);
       setRow('brRowLog', 'brChkLog', 'brLblLog', hasLog, logTxt);
@@ -5883,7 +5883,7 @@ function executeFullBundleRestore() {
   const targets = [];
   if (doPred) targets.push('狙い台予測');
   if (doLog) targets.push('収支ログ＆貯メダル台帳');
-  if (doCust) targets.push('設定判別 カスタム機種');
+  if (doCust) targets.push('空き台判別 カスタム機種');
   if (doSupport) targets.push('実戦支援 (v3)');
   if (doPrefs) targets.push('共通設定（★お気に入り・パネル記憶）');
 
