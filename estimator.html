@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>空き台判別ツール v3.2.5</title>
+<title>空き台判別ツール v3.2.6</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="app-common.css?v=3.2.5">
+<link rel="stylesheet" href="app-common.css?v=3.2.6">
 <style>
 body.simple-mode .adv-only { display: none !important; }
   body:not(.simple-mode) .simple-only { display: none !important; }
@@ -660,7 +660,7 @@ body.simple-mode .adv-only { display: none !important; }
   <div class="header-top">
     <div class="title-wrap">
       <h1>空き台判別</h1>
-      <span class="ver-badge">v3.2.5</span>
+      <span class="ver-badge">v3.2.6</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -975,7 +975,7 @@ body.simple-mode .adv-only { display: none !important; }
 </div>
 
 <footer>
-  <div>空き台判別ツール v3.2.5</div>
+  <div>空き台判別ツール v3.2.6</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1582,10 +1582,11 @@ function toggleFavMachine(name, e) {
 function extractStrictUnitNumber(labelStr) {
   if (!labelStr) return null;
   const half = String(labelStr).replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
-  const matches = half.match(/\d+/g);
+  const cleaned = half.replace(/(?:角|末尾)\s*\d+/g, ' ');
+  const matches = cleaned.match(/\d+/g);
   if (!matches || matches.length !== 1) return null;
   const num = Number(matches[0]);
-  return (!isNaN(num) && num >= 0) ? Math.round(num) : null;
+  return (isFinite(num) && num >= 0 && num <= 99999) ? Math.round(num) : null;
 }
 
 function getPredictorRecordCountByMachineName(name) {
@@ -4866,7 +4867,7 @@ function renderStatusShareCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v3.2.5 ｜ 空き台判別（ベイズ推定）', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v3.2.6 ｜ 空き台判別（ベイズ推定）', 38, H - 28);
 }
 
 function openShareStatusModal() {
@@ -4952,9 +4953,12 @@ function sendToSupport() {
   params.set('from', 'estimator');
   params.set('machine', m.name);
   if (sl && sl.store) params.set('store', sl.store);
-  const strictUnit = extractStrictUnitNumber(sl ? sl.label : '');
+  const rawLbl = sl && sl.label ? String(sl.label).trim() : '';
+  const strictUnit = extractStrictUnitNumber(rawLbl);
   if (strictUnit !== null) params.set('unit', String(strictUnit));
-  else if (sl && sl.label) params.set('label', sl.label);
+  if (rawLbl && rawLbl !== (strictUnit !== null ? `${strictUnit}番台` : '')) {
+    params.set('label', rawLbl);
+  }
   params.set('preset', currentPreset || 'strict');
 
   const g = getNum('games');
