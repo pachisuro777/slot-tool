@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>空き台判別ツール v3.2.4</title>
+<title>空き台判別ツール v3.2.5</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="app-common.css?v=3.2.4">
+<link rel="stylesheet" href="app-common.css?v=3.2.5">
 <style>
 body.simple-mode .adv-only { display: none !important; }
   body:not(.simple-mode) .simple-only { display: none !important; }
@@ -660,7 +660,7 @@ body.simple-mode .adv-only { display: none !important; }
   <div class="header-top">
     <div class="title-wrap">
       <h1>空き台判別</h1>
-      <span class="ver-badge">v3.2.4</span>
+      <span class="ver-badge">v3.2.5</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -704,7 +704,7 @@ body.simple-mode .adv-only { display: none !important; }
 
     <div class="field">
       <label>
-        <span>対象機種を選択</span>
+        <span>対象機種</span>
         <span style="display:flex;align-items:center;gap:6px;">
           <span id="machineTypeTag" style="color:var(--accent);font-weight:700;"></span>
           <button type="button" id="machineInfoBtn" class="info-search-btn" onclick="openMachineInfoModal()">台情報・スペック</button>
@@ -717,17 +717,6 @@ body.simple-mode .adv-only { display: none !important; }
         <span class="picker-trigger-arrow">検索・切替 ▼</span>
       </button>
       <div class="quick-chip-row" id="recentMachineChips" style="display:none;"></div>
-    </div>
-    <div class="field" style="margin-top:10px;">
-      <label>
-        <span>ホール配分モデル<button type="button" class="q-btn" onclick="openGlossary('prior')">?</button></span>
-        <span id="priorHint" class="adv-only" style="font-size:11px;color:var(--muted);"></span>
-      </label>
-      <div class="preset-row">
-        <button class="preset-btn active" data-preset="strict" onclick="setPreset('strict')">通常日・シビア</button>
-        <button class="preset-btn" data-preset="event" onclick="setPreset('event')">特定日・還元</button>
-        <button class="preset-btn adv-only" data-preset="flat" onclick="setPreset('flat')">フラット(均等)</button>
-      </div>
     </div>
 
     <div class="memo-section adv-only">
@@ -746,8 +735,21 @@ body.simple-mode .adv-only { display: none !important; }
         <button type="button" class="quick-chip" onclick="appendSlotTag('据え置き')">+ 据え置き</button>
         <button type="button" class="quick-chip" onclick="appendSlotTag('不発リベンジ')">+ 不発リベンジ</button>
       </div>
-      <div class="compare-box" id="slotCompareBox" style="display:none;"></div>
     </div>
+
+    <div class="field" style="margin-top:10px;">
+      <label>
+        <span>ホール配分モデル<button type="button" class="q-btn" onclick="openGlossary('prior')">?</button></span>
+        <span id="priorHint" class="adv-only" style="font-size:11px;color:var(--muted);"></span>
+      </label>
+      <div class="preset-row">
+        <button class="preset-btn active" data-preset="strict" onclick="setPreset('strict')">通常日・シビア</button>
+        <button class="preset-btn" data-preset="event" onclick="setPreset('event')">特定日・還元</button>
+        <button class="preset-btn adv-only" data-preset="flat" onclick="setPreset('flat')">フラット(均等)</button>
+      </div>
+    </div>
+
+    <div class="compare-box adv-only" id="slotCompareBox" style="display:none;"></div>
 
 
   </div>
@@ -973,7 +975,7 @@ body.simple-mode .adv-only { display: none !important; }
 </div>
 
 <footer>
-  <div>空き台判別ツール v3.2.4</div>
+  <div>空き台判別ツール v3.2.5</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -4864,7 +4866,7 @@ function renderStatusShareCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v3.2.4 ｜ 空き台判別（ベイズ推定）', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v3.2.5 ｜ 空き台判別（ベイズ推定）', 38, H - 28);
 }
 
 function openShareStatusModal() {

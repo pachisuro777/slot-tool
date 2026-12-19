@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>実戦支援ツール v3.2.4</title>
+<title>実戦支援ツール v3.2.5</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="app-common.css?v=3.2.4">
+<link rel="stylesheet" href="app-common.css?v=3.2.5">
 <style>
   .container { max-width: 720px; }
   .card h2 {
@@ -120,7 +120,7 @@
     background: rgba(56, 189, 248, 0.16); color: var(--accent); border-color: var(--accent);
   }
   .memo-section {
-    margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border);
+    margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
   }
   .slot-label-row {
     display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
@@ -193,9 +193,9 @@
   .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .form-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-  .field label { font-size: 11px; color: var(--muted); font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+  .field label { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 4px; flex-wrap: wrap; row-gap: 2px; }
 
-  .preset-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+  .preset-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
   .preset-btn {
     padding: 7px 4px; font-size: 11px; text-align: center;
     background: var(--bg); border: 1px solid var(--border); color: var(--muted); border-radius: 8px;
@@ -749,7 +749,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>実戦支援</h1>
-      <span class="ver-badge">v3.2.4</span>
+      <span class="ver-badge">v3.2.5</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -817,8 +817,11 @@
 
     <!-- Aタイプ専用：配分モデル＆着席ベース -->
     <div id="aTypeMetaArea">
-      <div class="field" style="margin-top:8px;">
-        <label><span><span class="adv-only">ホール配分モデル（事前確率・SPRT基準連動）</span><span class="simple-only">ホール配分モデル</span></span></label>
+      <div class="field" style="margin-top:10px;">
+        <label>
+          <span><span class="adv-only">ホール配分モデル（事前確率・SPRT基準連動）</span><span class="simple-only">ホール配分モデル</span><button type="button" class="q-btn" onclick="openGlossary('prior')">?</button></span>
+          <span id="supPriorHint" class="adv-only" style="font-size:11px;color:var(--muted);"></span>
+        </label>
         <div class="preset-row">
           <button type="button" class="preset-btn active" data-preset="strict" onclick="setPreset('strict')">通常日・シビア</button>
           <button type="button" class="preset-btn" data-preset="event" onclick="setPreset('event')">特定日・還元</button>
@@ -871,7 +874,7 @@
 
     <!-- AT機専用：稼働スタイル＆着席ベース -->
     <div id="atMetaArea" style="display:none;">
-      <div class="field" style="margin-top:8px;">
+      <div class="field" style="margin-top:10px;">
         <label><span><span class="adv-only">稼働スタイル（期待値計算の前提）<button type="button" class="q-btn" onclick="openGlossary('at_support')">?</button></span><span class="simple-only">稼働スタイル</span></span></label>
         <div class="mode-seg" style="margin-bottom:0;">
           <button type="button" class="mode-seg-btn active" id="btnAtStyleSetting" onclick="setAtPlayStyle('setting')"><span class="adv-only">設定狙い（推測連動）</span><span class="simple-only">設定狙い</span></button>
@@ -879,8 +882,11 @@
         </div>
       </div>
 
-      <div class="field" id="atPriorWrap" style="margin-top:8px;">
-        <label><span><span class="adv-only">ホール配分モデル（設定狙い時の事前確率）</span><span class="simple-only">ホール配分モデル</span></span></label>
+      <div class="field" id="atPriorWrap" style="margin-top:10px;">
+        <label>
+          <span><span class="adv-only">ホール配分モデル（設定狙い時の事前確率）</span><span class="simple-only">ホール配分モデル</span><button type="button" class="q-btn" onclick="openGlossary('prior')">?</button></span>
+          <span id="supAtPriorHint" class="adv-only" style="font-size:11px;color:var(--muted);"></span>
+        </label>
         <div class="preset-row">
           <button type="button" class="preset-btn active" data-at-preset="strict" onclick="setPreset('strict')">通常日・シビア</button>
           <button type="button" class="preset-btn" data-at-preset="event" onclick="setPreset('event')">特定日・還元</button>
@@ -1619,7 +1625,7 @@
 </div>
 
 <footer>
-  <div>実戦支援ツール v3.2.4（Aタイプ・AT機両対応）</div>
+  <div>実戦支援ツール v3.2.5（Aタイプ・AT機両対応）</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1628,16 +1634,16 @@
   <div class="modal">
     <h2><span>対象機種を選択</span><button type="button" class="small" onclick="closeMachinePicker()">閉じる</button></h2>
     <div class="mp-search-row">
-      <input type="search" id="mpSearchInput" maxlength="60" placeholder="機種名で絞り込み（例: まいじゃぐ / ほくと / ぐーる）" oninput="renderMachinePickerList()">
-      <button type="button" class="small" onclick="document.getElementById('mpSearchInput').value='';renderMachinePickerList();">クリア</button>
+      <input type="search" id="mpSearchInput" maxlength="60" placeholder="機種名で絞り込み（例: ほくと / まいじゃぐ / 6）" oninput="renderMachinePickerList()">
+      <button type="button" class="small" onclick="clearMachinePickerSearch()">クリア</button>
     </div>
     <div class="mp-tabs" id="mpTabs">
       <button type="button" class="mp-tab" data-cat="fav" onclick="setMpCategory('fav')">★お気に入り</button>
       <button type="button" class="mp-tab active" data-cat="all" onclick="setMpCategory('all')">すべて</button>
       <button type="button" class="mp-tab" data-cat="juggler" onclick="setMpCategory('juggler')">ジャグラー</button>
-      <button type="button" class="mp-tab" data-cat="a_other" onclick="setMpCategory('a_other')">Aタイプ(他)</button>
+      <button type="button" class="mp-tab" id="mpTabAOther" data-cat="a_other" onclick="setMpCategory('a_other')" style="display:none;">Aタイプ(その他)</button>
       <button type="button" class="mp-tab" data-cat="at" onclick="setMpCategory('at')">スマスロ・AT</button>
-      <button type="button" class="mp-tab adv-only" data-cat="custom" onclick="setMpCategory('custom')">カスタム</button>
+      <button type="button" class="mp-tab adv-only" id="mpTabCustom" data-cat="custom" onclick="setMpCategory('custom')">カスタム</button>
     </div>
     <div id="mpCountInfo" style="font-size:11px;color:var(--muted);margin-bottom:6px;"></div>
     <div class="mp-list" id="mpList"></div>
@@ -1796,6 +1802,10 @@ const HINT_ITEMS = [
 ];
 
 const GLOSSARY = {
+  prior: {
+    title: 'ホール配分モデル（事前確率）とは',
+    body: '「お店が普段どれくらい高設定を使っているか」の前提条件です。普段の日は設定1・2が多く、イベント日は高設定が多めという現実を反映させることで、序盤のヒキによる誤判定を防ぎます。'
+  },
   sprt: {
     title: 'SPRT（逐次確率比検定）とは',
     body: '稼働中に何度も途中経過を確認する運用（逐次停止）では、通常の固定p値を使うと本物の高設定を誤って捨てる率（誤捨て率）が跳ね上がります。SPRTは「設定5・6（高設定群）」と「設定1・2（低設定群）」の対数尤度比 Λ を上限A（続行）・下限B（早期撤退）で評価することで、何度チェックしても誤捨て率を理論上限（通常日10%／特定日5%目安）以内へ抑える統計手法です。さらに期待機械割が換金ボーダー以上の場合は早期撤退を抑止する安全ガードを併用しています。'
@@ -1948,7 +1958,7 @@ function clearVolatileHistories() {
 }
 
 let store = {
-  version: '3.2.4',
+  version: '3.2.5',
   activeId: '',
   useBonusInterval: false,
   folds: makeDefaultFolds(),
@@ -2740,6 +2750,18 @@ function getSessionWarnings(s, m, payload) {
   return warns;
 }
 
+function updateSupPriorHint(elId, m, presetKey) {
+  const el = document.getElementById(elId);
+  if (!el || !m || !m.priors) return;
+  const priorArr = m.priors[presetKey] || m.priors.strict;
+  if (!Array.isArray(priorArr)) return;
+  const lowSettings = (m.settings || []).slice(0, 2);
+  const lowPct = Math.round((m.settings || []).reduce((acc, st, i) => acc + (lowSettings.includes(st) ? (priorArr[i] || 0) : 0), 0) * 100);
+  el.textContent = lowSettings.length >= 2
+    ? `設定${lowSettings[0]}・${lowSettings[1]}比率: ${lowPct}%`
+    : `低設定比率: ${lowPct}%`;
+}
+
 function scrollToStatusCard(cardId) {
   const el = document.getElementById(cardId);
   if (el) {
@@ -2794,6 +2816,7 @@ function renderAll() {
   // 配分プリセット・着席ベースUI
   const uiPreset = (currentUiMode === 'simple' && s.preset === 'flat') ? 'strict' : s.preset;
   document.querySelectorAll('.preset-btn[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === uiPreset));
+  updateSupPriorHint('supPriorHint', m, uiPreset);
   const simStartSum = document.getElementById('simpleAStartSummary');
   if (simStartSum) simStartSum.textContent = s.base.games > 0 ? `途中着席設定（打ち始めG数: ${s.base.games.toLocaleString()}G）` : '途中着席設定（打ち始めG数: 0G）';
   const simBaseIn = document.getElementById('simBaseGamesIn');
@@ -4110,13 +4133,22 @@ document.addEventListener('visibilitychange', () => {
 function openMachinePicker(catOpt) {
   loadFavMachines();
   document.getElementById('mpSearchInput').value = '';
+  const hasAOther = Object.values(MACHINES).some(m => !m.archived && m.group === 'a_other');
+  const tabAOther = document.getElementById('mpTabAOther');
+  if (tabAOther) tabAOther.style.display = hasAOther ? 'inline-flex' : 'none';
   if (catOpt === 'a') mpCategory = 'juggler';
   if (currentUiMode === 'simple' && mpCategory === 'custom') mpCategory = 'all';
+  if (!hasAOther && mpCategory === 'a_other') mpCategory = 'all';
   document.querySelectorAll('#mpTabs .mp-tab').forEach(b => b.classList.toggle('active', b.dataset.cat === mpCategory));
   renderMachinePickerList();
   document.getElementById('machinePickerModal').classList.add('open');
 }
 function closeMachinePicker() { document.getElementById('machinePickerModal').classList.remove('open'); }
+function clearMachinePickerSearch() {
+  const el = document.getElementById('mpSearchInput');
+  if (el) { el.value = ''; el.focus(); }
+  renderMachinePickerList();
+}
 function setMpCategory(cat) {
   mpCategory = cat;
   document.querySelectorAll('#mpTabs .mp-tab').forEach(b => b.classList.toggle('active', b.dataset.cat === cat));
@@ -4147,7 +4179,9 @@ function renderMachinePickerList() {
   else if (mpCategory === 'custom') list = list.filter(x => x.isCustom);
 
   list.sort((a, b) => (b.fav - a.fav) || (a.idx - b.idx));
-  document.getElementById('mpCountInfo').textContent = `表示中: ${list.length}機種`;
+  document.getElementById('mpCountInfo').textContent = qNorm
+    ? `検索結果: ${list.length}機種（全カテゴリ横断）`
+    : `表示中: ${list.length}機種 / 収録計 ${all.length}機種`;
   const activeCountByKey = {};
   ensureSessions().forEach(ses => {
     if (ses && !isSessionEmpty(ses)) {
@@ -4428,6 +4462,7 @@ function renderAtAll(s, m) {
   ceilStyleBtn.textContent = `天井・ゾーン狙い（設定${minSetting}固定）`;
   document.getElementById('atPriorWrap').style.display = at.playStyle === 'setting' ? 'flex' : 'none';
   document.querySelectorAll('[data-at-preset]').forEach(b => b.classList.toggle('active', b.dataset.atPreset === effAtPreset));
+  updateSupPriorHint('supAtPriorHint', m, effAtPreset);
 
   // Seat base UI
   const hitFields = getAtHitFields(m);
@@ -5993,7 +6028,7 @@ function renderSupShareCanvas() {
   });
 
   ctx.fillStyle = '#64748b'; ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v3.2.4 ｜ 実戦支援（稼働中リアルタイム設定判断）', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v3.2.5 ｜ 実戦支援（稼働中リアルタイム設定判断）', 38, H - 28);
 }
 
 function buildSupShareUrl(unitOverride) {
