@@ -1,8 +1,8 @@
-/* workflow-helper.js v3.2.0 - デイリーデータ収集チェックリスト＆朝一候補リスト（店舗別独立） */
+/* workflow-helper.js v3.2.1 - デイリーデータ収集チェックリスト＆朝一候補リスト（店舗別独立） */
 (function (global) {
   'use strict';
 
-  const VERSION = '3.1.0';
+  const VERSION = '3.2.1';
   const MAX_BOARD_ITEMS = 20;
   let cfg = null;
   let styleInjected = false;
@@ -616,8 +616,8 @@
                 </div>
                 <div class="wf-mb-btn-grp">
                   <button type="button" class="small warn" data-mb-act="mark-taken" data-id="${esc(it.id)}">埋まり</button>
-                  <button type="button" class="small primary-soft" data-mb-act="go-sup" data-id="${esc(it.id)}">実戦支援</button>
-                  <button type="button" class="small success" data-mb-act="go-est" data-id="${esc(it.id)}">確保→判別</button>
+                  <button type="button" class="small success" data-mb-act="go-sup" data-id="${esc(it.id)}">実戦支援</button>
+                  <button type="button" class="small primary-soft" data-mb-act="go-est" data-id="${esc(it.id)}">確保→判別</button>
                 </div>
               </div>
             </div>

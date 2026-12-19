@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>狙い台予測分析ツール v3.2.0</title>
+<title>狙い台予測分析ツール v3.2.1</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="app-common.css?v=3.2.0">
+<link rel="stylesheet" href="app-common.css?v=3.2.1">
 <style>
 button, .file-btn {
     font-family: inherit; font-size: 12px; font-weight: 600;
@@ -604,7 +604,7 @@ button, .file-btn {
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析</h1>
-      <span class="ver-badge">v3.2.0</span>
+      <span class="ver-badge">v3.2.1</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -1125,7 +1125,7 @@ button, .file-btn {
 </div>
 
 <footer>
-  <div>狙い台予測分析ツール v3.2.0</div>
+  <div>狙い台予測分析ツール v3.2.1</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1591,7 +1591,7 @@ button, .file-btn {
     <div class="ai-bridge-box">
       <div class="ai-bridge-head">
         <span>外部AI読取ブリッジ（スクショ→AI→貼付）</span>
-        <span id="aiBridgeTargetHint" style="font-size:10px;color:var(--muted);font-weight:600;"></span>
+        <span id="aiBridgeTargetHint" style="font-size:10px;color:var(--muted);font-weight:600;">全サイト共通・見たまま抽出</span>
       </div>
       <div class="ai-bridge-btns">
         <button type="button" class="success" onclick="copyAiBulkPrompt()">AI読取プロンプトをコピー</button>
@@ -1600,22 +1600,62 @@ button, .file-btn {
       <details class="ai-bridge-guide" id="aiBridgeGuideDetails">
         <summary><span>はじめての使い方（Android・無料版Gemini対応）</span></summary>
         <ol class="ai-bridge-steps">
-          <li>上の枠で<strong>店舗・機種・稼働日</strong>を合わせ、<strong>「AI読取プロンプトをコピー」</strong>を押す（※機種タイプにより形式が異なるため、別機種へ使い回さず毎回コピーしてください）</li>
-          <li>Chromeでデータサイトの<strong>同じ日付タブ（前日分など）</strong>を開き、<strong>右上の「⋮」→「共有」→「ロングスクリーンショット」</strong>で対象台を範囲選択し、確定画面から<strong>「共有」→ Gemini</strong>へ送る</li>
-          <li>Geminiで<strong>新しいチャット</strong>になっていることを確認し、<strong>1.でコピー済の指示文（プロンプト）</strong>を貼り付けて送信</li>
-          <li>回答下の<strong>コピーアイコン（<span class="copy-ico-inline" aria-hidden="true"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="11.5" height="15" rx="1.8"/><path d="M5 7.5V19.7A1.8 1.8 0 0 0 6.8 21.5H16.5"/></svg></span>）</strong>でテキストをコピーし、この画面の<strong>「クリップボードから貼付」</strong>を押して、日付とプレビューを確認後に確定登録</li>
+          <li>上の枠で<strong>店舗・機種・稼働日</strong>を合わせ、下の<strong>「読取・貼付の列順」</strong>を対象サイトの表と同じ並びへ設定する（店舗×機種ごとに自動記憶）</li>
+          <li><strong>「AI読取プロンプトをコピー」</strong>を押す（全サイト・全機種共通の「見たまま抽出」形式のため、Gboardへ1つ固定すれば毎回コピー不要です）</li>
+          <li>Chromeでデータサイトの<strong>同じ日付タブ（前日分など）</strong>を開き、<strong>右上の「⋮」→「共有」→「ロングスクリーンショット」</strong>で対象台を範囲選択し、確定画面から<strong>「共有」→ Gemini</strong>へ送ってプロンプトを貼付送信</li>
+          <li>回答下の<strong>コピーアイコン（<span class="copy-ico-inline" aria-hidden="true"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="11.5" height="15" rx="1.8"/><path d="M5 7.5V19.7A1.8 1.8 0 0 0 6.8 21.5H16.5"/></svg></span>）</strong>でコピーし、この画面の<strong>「クリップボードから貼付」</strong>を押して、日付とプレビューを確認後に確定登録</li>
         </ol>
         <div class="ai-bridge-foot">
-          ※1回の範囲指定に収まりきらない場合は、範囲を分けて「保存」し複数枚まとめて添付してください。差枚「-」・空欄は未入力扱い（AT機は差枚あり画面前提）。対象サイトの規約を確認のうえご利用ください。<br>
+          ※1回の範囲指定に収まりきらない場合は、範囲を分けて「保存」し複数枚まとめて添付してください。差枚列がないサイトや「-」・空欄は差枚未入力（null）扱いになります（AT機の高挙動分析には差枚あり画面を推奨）。対象サイトの規約を確認のうえご利用ください。<br>
           時短のコツ（Gboard固定・辞書登録）は <a href="help.html#ai-bridge-guide">ガイド（項目7）</a> を参照。
         </div>
       </details>
     </div>
+    <div class="field" style="margin-bottom:8px;">
+      <label>読取・貼付の列順（対象サイトの表に合わせる・店舗×機種ごとに自動記憶）</label>
+      <select id="bulkFormatSelect" style="font-size:13px;padding:6px 8px;" onchange="onBulkFormatChange()">
+        <option value="std">標準（台番 / 総G / BIG / REG / 差枚・空欄可）</option>
+        <option value="site7">サイトセブン系（台番 / BIG / REG / 総G / 差枚・空欄可）</option>
+        <option value="at_simple">AT機簡易（台番 / 総G / 初当り / 差枚・空欄可）</option>
+        <option value="atime_at">atime系4列（台番 / 初当り(RB) / ST(ART) / 総G）</option>
+        <option value="atime_a">5列（台番 / BIG / REG / 無視(ART) / 総G）</option>
+        <option value="custom">任意列順（カスタム）</option>
+      </select>
+    </div>
+    <div class="bulk-custom-box" id="bulkCustomColsBox">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:11px;">
+        <strong style="color:var(--accent);">任意列順の設定（左から順に指定・最大12列）</strong>
+        <span style="display:inline-flex;gap:4px;flex-wrap:wrap;">
+          <button type="button" class="small" onclick="applyBulkCustomPreset('atime4')">atime4列</button>
+          <button type="button" class="small" onclick="applyBulkCustomPreset('5col_br_g')">5列(B/R/-/G)</button>
+          <button type="button" class="small" onclick="applyBulkCustomPreset('8col')">8項目サイト用</button>
+          <button type="button" class="small" onclick="applyBulkCustomPreset('a_nodiff')">差枚なしA</button>
+        </span>
+      </div>
+      <div class="bulk-col-seq" id="bulkCustomColSeq"></div>
+      <div class="bulk-col-btns">
+        <button type="button" onclick="addBulkCustomCol('u')">+ 台番</button>
+        <button type="button" onclick="addBulkCustomCol('g')">+ 総G</button>
+        <button type="button" onclick="addBulkCustomCol('b')">+ BIG/初</button>
+        <button type="button" onclick="addBulkCustomCol('r')">+ REG/ST</button>
+        <button type="button" onclick="addBulkCustomCol('d')">+ 差枚</button>
+        <button type="button" onclick="addBulkCustomCol('-')">+ 無視</button>
+        <button type="button" onclick="popBulkCustomCol()">←1列戻す</button>
+        <button type="button" onclick="clearBulkCustomCols()">クリア</button>
+      </div>
+      <div style="margin-top:6px;">
+        <label class="inline-chk"><input type="checkbox" id="bulkCustomDashZeroChk" checked onchange="previewBulkText()"> 単独の「-」「―」を空列として数える（差枚列は未入力・他列は0扱い）</label>
+      </div>
+      <div style="font-size:10px;color:var(--muted);margin-top:4px;">
+        ※確率表記（1/xxx）は自動で除外されるため列に含めません。差枚未指定時は未入力(-)扱いになります。
+      </div>
+      <div class="bulk-custom-err" id="bulkCustomErr" role="alert"></div>
+    </div>
     <div class="field">
-      <label>データ貼り付け（1行1台・空白/タブ/カンマ区切り・差枚空欄は「-」可）</label>
+      <label>データ貼り付け（1行1台・空白/タブ/カンマ区切り・空欄列は「-」可）</label>
       <textarea id="bulkTextarea" rows="5" maxlength="50000" placeholder="例:
 811 3142 11 7 -
-812 3123 11 13 +1200" oninput="previewBulkText()"></textarea>
+521 1 10 2593" oninput="previewBulkText()"></textarea>
     </div>
     <div id="bulkPreviewArea" style="margin-top:8px;"></div>
     <div class="btn-row">
@@ -1624,46 +1664,10 @@ button, .file-btn {
     </div>
     <details class="bulk-opt-fold" id="bulkOptFold">
       <summary>
-        <span>詳細オプション（手動コピペ列順・混在・ブラウザOCR）</span>
-        <span class="bulk-opt-sum" id="bulkOptSummary">列順:標準</span>
+        <span>詳細オプション（混在モード・ブラウザOCR）</span>
+        <span class="bulk-opt-sum" id="bulkOptSummary">混在OFF</span>
       </summary>
       <div class="bulk-opt-body">
-        <div class="field" style="margin-bottom:8px;">
-          <label>列順プリセット（店舗×機種ごとに自動記憶）</label>
-          <select id="bulkFormatSelect" onchange="onBulkFormatChange()">
-            <option value="std">標準（台番 / 総G / BIG / REG / 差枚・空欄可）</option>
-            <option value="site7">サイトセブン系（台番 / BIG / REG / 総G / 差枚・空欄可）</option>
-            <option value="at_simple">AT機簡易（台番 / 総G / 初当り / 差枚・空欄可）</option>
-            <option value="custom">任意列順（カスタム）</option>
-          </select>
-        </div>
-        <div class="bulk-custom-box" id="bulkCustomColsBox">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:11px;">
-            <strong style="color:var(--accent);">任意列順の設定（左から順に指定・最大12列）</strong>
-            <span style="display:inline-flex;gap:4px;flex-wrap:wrap;">
-              <button type="button" class="small" onclick="applyBulkCustomPreset('8col')">8項目サイト用</button>
-              <button type="button" class="small" onclick="applyBulkCustomPreset('a_nodiff')">差枚なしA</button>
-            </span>
-          </div>
-          <div class="bulk-col-seq" id="bulkCustomColSeq"></div>
-          <div class="bulk-col-btns">
-            <button type="button" onclick="addBulkCustomCol('u')">+ 台番</button>
-            <button type="button" onclick="addBulkCustomCol('g')">+ 総G</button>
-            <button type="button" onclick="addBulkCustomCol('b')">+ BIG/初</button>
-            <button type="button" onclick="addBulkCustomCol('r')">+ REG/ST</button>
-            <button type="button" onclick="addBulkCustomCol('d')">+ 差枚</button>
-            <button type="button" onclick="addBulkCustomCol('-')">+ 無視</button>
-            <button type="button" onclick="popBulkCustomCol()">←1列戻す</button>
-            <button type="button" onclick="clearBulkCustomCols()">クリア</button>
-          </div>
-          <div style="margin-top:6px;">
-            <label class="inline-chk"><input type="checkbox" id="bulkCustomDashZeroChk" checked onchange="previewBulkText()"> 単独の「-」「―」を空列として数える（差枚列は未入力・他列は0扱い）</label>
-          </div>
-          <div style="font-size:10px;color:var(--muted);margin-top:4px;">
-            ※確率表記（1/xxx）は自動で除外されるため列に含めません。差枚未指定時は未入力(-)扱いになります。
-          </div>
-          <div class="bulk-custom-err" id="bulkCustomErr" role="alert"></div>
-        </div>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
           <label class="inline-chk"><input type="checkbox" id="bulkMixedModeChk" onchange="onBulkMixedModeChange()"> 混在モード（行単位で機種を自動照合・個別指定）</label>
           <button type="button" class="primary-soft small" onclick="openOcrBulkModal()">画像からテキスト抽出 (β)</button>
@@ -4768,14 +4772,9 @@ function updateBulkOptSummary() {
   const fold = document.getElementById('bulkOptFold');
   const sumEl = document.getElementById('bulkOptSummary');
   if (!fold || !sumEl) return;
-  const fmt = document.getElementById('bulkFormatSelect')?.value || 'std';
-  const fmtNames = { std: '標準', site7: 'サイトセブン', at_simple: 'AT機簡易', custom: 'カスタム' };
   const mixed = !!document.getElementById('bulkMixedModeChk')?.checked;
-  const parts = [`列順:${fmtNames[fmt] || fmt}`];
-  if (mixed) parts.push('混在ON');
-  sumEl.textContent = parts.join('・');
-  const isCustomOrMixed = (fmt === 'custom' || fmt === 'site7' || mixed);
-  fold.classList.toggle('active-opt', isCustomOrMixed);
+  sumEl.textContent = mixed ? '混在ON' : '混在OFF';
+  fold.classList.toggle('active-opt', mixed);
 }
 
 function onBulkFormatChange() {
@@ -4817,7 +4816,11 @@ function clearBulkCustomCols() {
 }
 
 function applyBulkCustomPreset(name) {
-  if (name === '8col') {
+  if (name === 'atime4') {
+    bulkCustomCols = ['u', 'b', 'r', 'g'];
+  } else if (name === '5col_br_g') {
+    bulkCustomCols = ['u', 'b', 'r', '-', 'g'];
+  } else if (name === '8col') {
     bulkCustomCols = ['u', 'b', 'r', '-', 'g', '-', '-'];
     const dz = document.getElementById('bulkCustomDashZeroChk');
     if (dz) dz.checked = true;
@@ -4842,8 +4845,8 @@ function syncBulkTargetHeaderUI() {
     mNameEl.textContent = `${star}${m.name}`;
   }
   const hintEl = document.getElementById('aiBridgeTargetHint');
-  if (hintEl && m) {
-    hintEl.textContent = m.ruleType === 'diff' ? 'AT機用プロンプト' : 'Aタイプ用プロンプト';
+  if (hintEl) {
+    hintEl.textContent = '全サイト共通・見たまま抽出';
   }
 }
 
@@ -4982,55 +4985,34 @@ function closeBulkModal() {
 }
 
 function buildAiBulkPromptText() {
-  const m = getCurrentMachine();
-  const mName = m ? m.name : '対象機種';
-  const isAT = m && m.ruleType === 'diff';
-  if (isAT) {
-    return [
-      `添付したパチスロデータ一覧（${mName}）のスクリーンショットから、各台のデータを抽出してください。`,
-      '',
-      '【出力ルール】',
-      '・1行1台で「台番 累計ゲーム 初当り回数 差枚数」の半角スペース区切りで出力すること（差枚数の記載がない場合は末尾を「-」にすること）',
-      '・説明文や見出しは不要、プレーンテキストのみ出力すること',
-      '・グラフ、サイトロゴ、上部の並び替えボタンや日付タブは無視すること',
-      '・AT/ART総回数に連チャン信号が含まれる表示の場合は、初当り回数として誤用せず「0」または画面記載の初当り回数のみ出力すること',
-      '・台番号の先頭ゼロは省くこと（例：0811 → 811）',
-      '・累計ゲームが0の台、および画面端で見切れて項目を確認できない台は出力しないこと',
-      '・複数枚の画像に同じ台番号が含まれる場合は重複させず1行にまとめること',
-      '・読み取りに自信がない行は末尾に「 ?」を付けること'
-    ].join('\n');
-  }
   return [
-    `添付したパチスロデータ一覧（${mName}）のスクリーンショットから、各台のデータを抽出してください。`,
+    '添付したパチスロデータ一覧のスクリーンショットから、各台のデータ行の数値を表の左から右へ見たままの順番で抽出してください。',
     '',
     '【出力ルール】',
-    '・1行1台で「台番 累計ゲーム BIG REG -」の半角スペース区切りで出力すること（差枚数の記載がある場合は末尾「-」の代わりに符号付き整数で出力）',
-    '・説明文や見出しは不要、プレーンテキストのみ出力すること',
-    '・グラフ、サイトロゴ、上部の並び替えボタンや日付タブ、AT/ART回数は無視すること',
+    '・1行1台で、表の数値を左から右へ半角スペース区切りのみで出力すること',
+    '・説明文、見出し、列名、コードブロックは不要、プレーンテキストのみ出力すること',
+    '・上部の「機種合算」「全台合計」等のサマリー欄、グラフ、サイトロゴ、並び替えボタン、日付タブ、確率表記（1/xxx）は無視すること',
     '・台番号の先頭ゼロは省くこと（例：0811 → 811）',
-    '・累計ゲームが0の台、および画面端で見切れて4項目すべて確認できない台は出力しないこと',
+    '・表の中で空欄や「-」の列は飛ばさず「-」を出力して列位置を保つこと（差枚など画面にない列を勝手に補わないこと）',
+    '・総回転数が0の台、および画面端で見切れて行の項目を確認できない台は出力しないこと',
     '・複数枚の画像に同じ台番号が含まれる場合は重複させず1行にまとめること',
     '・読み取りに自信がない行は末尾に「 ?」を付けること'
   ].join('\n');
 }
 
 function copyAiBulkPrompt() {
-  const m = getCurrentMachine();
-  const isAT = m && m.ruleType === 'diff';
   const fSel = document.getElementById('bulkFormatSelect');
-  if (fSel) {
-    const targetFmt = isAT ? 'at_simple' : 'std';
-    if (fSel.value !== targetFmt) {
-      fSel.value = targetFmt;
-      syncBulkCustomBoxUI();
-      updateBulkOptSummary();
-      previewBulkText();
-    }
-  }
+  const fmtNames = {
+    std: '標準',
+    site7: 'サイトセブン系',
+    at_simple: 'AT機簡易',
+    atime_at: 'atime系4列',
+    atime_a: '5列(B/R/-/G)',
+    custom: 'カスタム列順'
+  };
+  const curFmt = fSel ? fSel.value : 'std';
   const promptText = buildAiBulkPromptText();
-  const okMsg = isAT
-    ? 'AT機用AI読取プロンプトをコピーしました（列順：AT機簡易へ切替）'
-    : 'Aタイプ用AI読取プロンプトをコピーしました（列順：標準へ切替）';
+  const okMsg = `全サイト共通AI読取プロンプトをコピーしました（現在の列順：${fmtNames[curFmt] || curFmt}）`;
   const fallback = () => {
     try {
       const ta = document.createElement('textarea');
@@ -5122,22 +5104,28 @@ function tokenizeBulkLine(line) {
   return { tokens, uncertain };
 }
 
+const BULK_PRESET_COLS = {
+  std:       ['u', 'g', 'b', 'r', 'd'],
+  site7:     ['u', 'b', 'r', 'g', 'd'],
+  at_simple: ['u', 'g', 'b', 'd'],
+  atime_at:  ['u', 'b', 'r', 'g'],
+  atime_a:   ['u', 'b', 'r', '-', 'g']
+};
+
 function parseBulkLines(text, fmt, mixedMode) {
   const curMid = getCurrentMachineId();
   const isCustom = (fmt === 'custom');
-  let uIdx = 0, gIdx = 1, bIdx = 2, rIdx = 3, dIdx = 4;
-  let dashZero = true;
-  if (isCustom) {
-    uIdx = bulkCustomCols.indexOf('u');
-    gIdx = bulkCustomCols.indexOf('g');
-    bIdx = bulkCustomCols.indexOf('b');
-    rIdx = bulkCustomCols.indexOf('r');
-    dIdx = bulkCustomCols.indexOf('d');
-    if (uIdx < 0 || gIdx < 0) return [];
-    const dz = document.getElementById('bulkCustomDashZeroChk');
-    dashZero = !!(dz && dz.checked);
-  }
-  const minReqNums = isCustom ? (Math.max(uIdx, gIdx) + 1) : 3;
+  const cols = isCustom ? bulkCustomCols : (BULK_PRESET_COLS[fmt] || BULK_PRESET_COLS.std);
+  const uIdx = cols.indexOf('u');
+  const gIdx = cols.indexOf('g');
+  const bIdx = cols.indexOf('b');
+  const rIdx = cols.indexOf('r');
+  const dIdx = cols.indexOf('d');
+  if (uIdx < 0 || gIdx < 0) return [];
+
+  const dzEl = document.getElementById('bulkCustomDashZeroChk');
+  const keepDash = isCustom ? !!(dzEl && dzEl.checked) : true;
+  const minReqCols = Math.max(uIdx, gIdx) + 1;
   const lines = String(text || '').split(/\r?\n/);
   const rows = [];
   const valNum = (arr, i, defVal) => {
@@ -5159,36 +5147,15 @@ function parseBulkLines(text, fmt, mixedMode) {
     if (/^```/.test(trimmed) || /^[-=─―\s|｜]+$/.test(trimmed)) return;
     const { tokens: allTokens, uncertain } = tokenizeBulkLine(trimmed);
     const numCount = allTokens.filter(t => !t.isDash).length;
-    if (numCount < 3) return;
-    const useTokens = (isCustom && dashZero) ? allTokens : allTokens.filter(t => !t.isDash);
-    if (useTokens.length < minReqNums) return;
+    if (numCount < 2) return;
+    const useTokens = keepDash ? allTokens : allTokens.filter(t => !t.isDash);
+    if (useTokens.length < minReqCols) return;
 
-    let unit = NaN, games = 0, big = 0, reg = 0, diff = null;
-    if (isCustom) {
-      unit = valNum(useTokens, uIdx, NaN);
-      games = valNum(useTokens, gIdx, 0);
-      big = bIdx >= 0 ? valNum(useTokens, bIdx, 0) : 0;
-      reg = rIdx >= 0 ? valNum(useTokens, rIdx, 0) : 0;
-      diff = dIdx >= 0 ? valDiff(useTokens, dIdx) : null;
-    } else if (fmt === 'site7') {
-      unit = valNum(useTokens, 0, NaN);
-      big = valNum(useTokens, 1, 0);
-      reg = valNum(useTokens, 2, 0);
-      games = valNum(useTokens, 3, 0);
-      diff = valDiff(useTokens, 4);
-    } else if (fmt === 'at_simple') {
-      unit = valNum(useTokens, 0, NaN);
-      games = valNum(useTokens, 1, 0);
-      big = valNum(useTokens, 2, 0);
-      reg = 0;
-      diff = valDiff(useTokens, 3);
-    } else {
-      unit = valNum(useTokens, 0, NaN);
-      games = valNum(useTokens, 1, 0);
-      big = valNum(useTokens, 2, 0);
-      reg = valNum(useTokens, 3, 0);
-      diff = valDiff(useTokens, 4);
-    }
+    const unit = valNum(useTokens, uIdx, NaN);
+    const games = valNum(useTokens, gIdx, 0);
+    const big = bIdx >= 0 ? valNum(useTokens, bIdx, 0) : 0;
+    const reg = rIdx >= 0 ? valNum(useTokens, rIdx, 0) : 0;
+    const diff = dIdx >= 0 ? valDiff(useTokens, dIdx) : null;
     const mid = mixedMode ? detectMachineIdFromLine(trimmed, curMid) : curMid;
     const m = state.machines.find(x => x.id === mid) || getCurrentMachine();
     const err = validateRecordValues(unit, games, big, reg, diff, m);
@@ -7357,7 +7324,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '3.1.0',
+    version: '3.2.1',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {

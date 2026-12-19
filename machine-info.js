@@ -1,4 +1,4 @@
-/* machine-info.js v2.27.2 - 共通「台情報（スペック一覧・時給目安・回数早見・現在値連動・外部検索）」モーダル */
+/* machine-info.js v3.2.1 - 共通「台情報（スペック一覧・時給目安・回数早見・現在値連動・外部検索）」モーダル */
 (function (global) {
   'use strict';
 
@@ -610,7 +610,7 @@
         '<div class="mi-empty-box">'
         + '詳細スペック（設定1〜6の確率表）は未収録です。'
         + ruleHtml
-        + '<div style="margin-top:6px;font-size:11px;">※実戦判別の「＋機種管理」でカスタム機種として登録すると、ここにも設定別スペックが表示されます。</div>'
+        + '<div style="margin-top:6px;font-size:11px;">※空き台判別の「＋機種管理」でカスタム機種として登録すると、ここにも設定別スペックが表示されます。</div>'
         + '</div>'
       );
     }

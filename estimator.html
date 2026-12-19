@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>空き台判別ツール v3.2.0</title>
+<title>空き台判別ツール v3.2.1</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="app-common.css?v=3.2.0">
+<link rel="stylesheet" href="app-common.css?v=3.2.1">
 <style>
 body.simple-mode .adv-only { display: none !important; }
   body:not(.simple-mode) .simple-only { display: none !important; }
@@ -660,7 +660,7 @@ body.simple-mode .adv-only { display: none !important; }
   <div class="header-top">
     <div class="title-wrap">
       <h1>空き台判別</h1>
-      <span class="ver-badge">v3.2.0</span>
+      <span class="ver-badge">v3.2.1</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -973,7 +973,7 @@ body.simple-mode .adv-only { display: none !important; }
 </div>
 
 <footer>
-  <div>空き台判別ツール v3.2.0</div>
+  <div>空き台判別ツール v3.2.1</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1303,14 +1303,6 @@ const GLOSSARY = {
   gap: {
     title: '換金ギャップ考慮とは',
     body: '等価交換以外のお店（例：46枚貸し・52枚交換）では、現金投資すると借りる時と換金する時の差額で損が発生します。その差額を差し引いてもプラスになるかを計算する機能です。'
-  },
-  retreat: {
-    title: '撤退ライン（見切りG数）とは',
-    body: '現在の良好なデータから「あと何ゲーム連続で当たりが引けなくなったら期待値マイナスに落ちるか」を逆算したヤメ時の目安です。'
-  },
-  mc: {
-    title: 'モンテカルロ試算とは',
-    body: 'コンピューター上で乱数を使って「残りゲーム数を2,000回シミュレーション」し、プラスで終わる確率や大勝ち・大負けする確率の目安を調べる計算方法です。'
   },
   contrib: {
     title: '要素別 寄与度分解とは',
@@ -3081,7 +3073,7 @@ function resetInputs() {
     return;
   }
   const msg = disp
-    ? `「${disp}」の入力内容（回転数・小役カウント・メモ等）をすべてリセットしますか？`
+    ? `「${disp}」の入力内容（回転数・当たり回数・確定演出・メモ等）をすべてリセットしますか？`
     : '現在の入力内容をすべてリセットしますか？';
   if (!confirm(msg)) return;
   const fresh = makeWorkTab(tab.machineKey);
@@ -4872,7 +4864,7 @@ function renderStatusShareCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v3.2.0 ｜ 空き台判別（ベイズ推定）', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v3.2.1 ｜ 空き台判別（ベイズ推定）', 38, H - 28);
 }
 
 function openShareStatusModal() {
