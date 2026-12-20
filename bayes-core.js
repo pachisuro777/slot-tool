@@ -1,8 +1,8 @@
-/* bayes-core.js v3.4.6 - SLOT ANALYTICS 共通ベイズ推定・SPRT逐次検定・逆算ブドウ・確信度/Aタイプ残G/What-If・AT天井/MC計算コア */
+/* bayes-core.js v3.4.7 - SLOT ANALYTICS 共通ベイズ推定・SPRT逐次検定・逆算ブドウ・確信度/Aタイプ残G/What-If・AT天井/MC計算コア */
 (function (global) {
   'use strict';
 
-  const VERSION = '3.4.6';
+  const VERSION = '3.4.7';
 
   function getNumFrom(obj, id) {
     const v = obj ? obj[id] : undefined;

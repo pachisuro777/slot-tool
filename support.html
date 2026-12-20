@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>実戦支援ツール v3.4.6</title>
+<title>実戦支援ツール v3.4.7</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="app-common.css?v=3.4.6">
+<link rel="stylesheet" href="app-common.css?v=3.4.7">
 <style>
   .container { max-width: 720px; }
   .card h2 {
@@ -393,6 +393,28 @@
   .oc-pad-cnt { font-size: 25px; font-weight: 900; color: var(--text); line-height: 1.1; }
   .oc-pad-prob { font-size: 11px; color: var(--accent); font-weight: 700; }
   .oc-pad.grape-pad .oc-pad-prob { color: #4ade80; }
+  @keyframes ocPadFlashNormal {
+    0% { transform: scale(0.95); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.9), inset 0 0 18px rgba(56, 189, 248, 0.42); }
+    100% { transform: scale(1); box-shadow: none; }
+  }
+  @keyframes ocPadFlashBonus {
+    0% { transform: scale(0.95); box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.95), inset 0 0 20px rgba(245, 158, 11, 0.48); }
+    100% { transform: scale(1); box-shadow: none; }
+  }
+  @keyframes ocPadFlashMinus {
+    0% { transform: scale(0.95); box-shadow: 0 0 0 2px rgba(248, 113, 113, 0.92), inset 0 0 18px rgba(239, 68, 68, 0.45); }
+    100% { transform: scale(1); box-shadow: none; }
+  }
+  @keyframes ocCntPop {
+    0% { transform: scale(1.22); }
+    100% { transform: scale(1); }
+  }
+  .oc-pad.just-tapped { animation: ocPadFlashNormal 0.24s ease-out; }
+  .oc-pad.just-tapped-bonus { animation: ocPadFlashBonus 0.28s ease-out; }
+  .oc-pad.just-tapped-minus { animation: ocPadFlashMinus 0.24s ease-out; }
+  .oc-pad.just-tapped .oc-pad-cnt,
+  .oc-pad.just-tapped-bonus .oc-pad-cnt,
+  .oc-pad.just-tapped-minus .oc-pad-cnt { animation: ocCntPop 0.22s ease-out; }
 
   .grape-mode-note {
     display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
@@ -606,9 +628,18 @@
     color: #bae6fd; border-radius: 9px;
   }
   .oc-target-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
     font-size: 13px; font-weight: 800; color: var(--accent);
     margin: -2px 0 8px 0; line-height: 1.35;
   }
+  .oc-last-tap {
+    font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px;
+    background: rgba(56, 189, 248, 0.16); border: 1px solid rgba(56, 189, 248, 0.45); color: #bae6fd;
+    white-space: nowrap; transition: opacity 0.25s ease;
+  }
+  .oc-last-tap.is-bonus { background: rgba(245, 158, 11, 0.18); border-color: rgba(251, 191, 36, 0.55); color: #fde68a; }
+  .oc-last-tap.is-minus { background: var(--red-bg); border-color: rgba(248, 113, 113, 0.55); color: #fecaca; }
+  .oc-last-tap.is-stale { opacity: 0.45; }
   .oc-summary {
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
     background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
@@ -813,7 +844,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>実戦支援</h1>
-      <span class="ver-badge">v3.4.6</span>
+      <span class="ver-badge">v3.4.7</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -898,7 +929,7 @@
           <button type="button" class="preset-btn active" data-preset="strict" onclick="setPreset('strict')"><span class="adv-only">通常日・シビア</span><span class="simple-only">普段の日</span></button>
           <button type="button" class="preset-btn" data-preset="event" onclick="setPreset('event')"><span class="adv-only">特定日・還元</span><span class="simple-only">イベント日</span></button>
           <button type="button" class="preset-btn adv-only" data-preset="flat" onclick="setPreset('flat')">フラット(均等)</button>
-          <button type="button" class="preset-btn adv-only" data-preset="store_auto" onclick="setPreset('store_auto')">店舗実測(自動)</button>
+          <button type="button" class="preset-btn adv-only" data-preset="store_auto" onclick="setPreset('store_auto')">予測連動(自動)</button>
         </div>
         <div class="prior-auto-bar adv-only" id="supPriorAutoBar">
           <span id="supPriorAutoText" style="flex:1;min-width:160px;"></span>
@@ -968,7 +999,7 @@
           <button type="button" class="preset-btn active" data-at-preset="strict" onclick="setPreset('strict')"><span class="adv-only">通常日・シビア</span><span class="simple-only">普段の日</span></button>
           <button type="button" class="preset-btn" data-at-preset="event" onclick="setPreset('event')"><span class="adv-only">特定日・還元</span><span class="simple-only">イベント日</span></button>
           <button type="button" class="preset-btn adv-only" data-at-preset="flat" onclick="setPreset('flat')">フラット(均等)</button>
-          <button type="button" class="preset-btn adv-only" data-at-preset="store_auto" onclick="setPreset('store_auto')">店舗実測(自動)</button>
+          <button type="button" class="preset-btn adv-only" data-at-preset="store_auto" onclick="setPreset('store_auto')">予測連動(自動)</button>
         </div>
         <div class="prior-auto-bar adv-only" id="supAtPriorAutoBar">
           <span id="supAtPriorAutoText" style="flex:1;min-width:160px;"></span>
@@ -1157,7 +1188,7 @@
             <div class="oc-toggle-group">
               <button type="button" class="oc-undo-btn" id="atDetailUndoBtn" onclick="undoLastAtDetail()" disabled>1手戻す</button>
               <button type="button" class="oc-toggle active-green" id="atRateLinkToggleBtn" style="display:none;" onclick="toggleAtRateLink()">試行連動: ON</button>
-              <button type="button" class="oc-toggle" id="atSoundToggleBtn" onclick="toggleTapSound()">音: OFF</button>
+              <button type="button" class="oc-toggle" id="atSoundToggleBtn" onclick="toggleTapSound()">反応: OFF</button>
               <button type="button" class="oc-toggle" id="atWakeToggleBtn" style="display:none;" onclick="toggleWakeLock()">消灯防止: OFF</button>
               <button type="button" class="oc-toggle" id="atMinusToggleBtn" onclick="toggleMinusMode()">修正(-1): OFF</button>
             </div>
@@ -1385,7 +1416,7 @@
       <div class="oc-mode-bar">
         <button type="button" class="oc-undo-btn" id="simTapUndoBtn" onclick="undoLastTap()" disabled>1手戻す</button>
         <div class="oc-toggle-group">
-          <button type="button" class="oc-toggle" id="simTapSoundBtn" onclick="toggleTapSound()">音: OFF</button>
+          <button type="button" class="oc-toggle" id="simTapSoundBtn" onclick="toggleTapSound()">反応: OFF</button>
           <button type="button" class="oc-toggle" id="simTapMinusBtn" onclick="toggleMinusMode()">修正(-1): OFF</button>
         </div>
       </div>
@@ -1424,7 +1455,7 @@
         <div class="oc-mode-bar">
           <button type="button" class="oc-undo-btn" id="tapUndoBtn" onclick="undoLastTap()" disabled>1手戻す</button>
           <div class="oc-toggle-group">
-            <button type="button" class="oc-toggle" id="tapSoundToggleBtn" onclick="toggleTapSound()">音: OFF</button>
+            <button type="button" class="oc-toggle" id="tapSoundToggleBtn" onclick="toggleTapSound()">反応: OFF</button>
             <button type="button" class="oc-toggle" id="wakeToggleBtn" style="display:none;" onclick="toggleWakeLock()">消灯防止: OFF</button>
             <button type="button" class="oc-toggle active-green" id="regLinkToggleBtn" onclick="toggleRegLink()">内訳REG連動: ON</button>
             <button type="button" class="oc-toggle" id="minusToggleBtn" onclick="toggleMinusMode()">修正(-1): OFF</button>
@@ -1755,7 +1786,7 @@
 </div>
 
 <footer>
-  <div>実戦支援ツール v3.4.6（Aタイプ・AT機両対応）</div>
+  <div>実戦支援ツール v3.4.7（Aタイプ・AT機両対応）</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1816,7 +1847,7 @@
     <div class="oc-mode-bar">
       <button type="button" class="oc-undo-btn" id="ocSupUndoBtn" onclick="undoOcSupTap()" disabled>1手戻す</button>
       <div class="oc-toggle-group">
-        <button type="button" class="oc-toggle" id="ocSupSoundBtn" onclick="toggleTapSound()">音: OFF</button>
+        <button type="button" class="oc-toggle" id="ocSupSoundBtn" onclick="toggleTapSound()">反応: OFF</button>
         <button type="button" class="oc-toggle" id="ocSupWakeBtn" style="display:none;" onclick="toggleWakeLock()">消灯防止: OFF</button>
         <button type="button" class="oc-toggle active-green" id="ocSupLinkBtn" style="display:none;" onclick="toggleOcSupLink()">連動: ON</button>
         <button type="button" class="oc-toggle" id="ocSupMinusBtn" onclick="toggleMinusMode()">修正(-1): OFF</button>
@@ -1984,7 +2015,7 @@ const GLOSSARY = {
   },
   prior: {
     title: 'ホール配分モデル（事前確率）とは',
-    body: '「お店が普段どれくらい高設定を使っているか」の前提条件です。普段の日は設定1・2が多く、イベント日は高設定が多めという現実を反映させることで、序盤のヒキによる誤判定を防ぎます。'
+    body: '「お店が普段どれくらい高設定を使っているか」の前提条件です。「通常日・シビア」「特定日・還元」「フラット(均等)」の3種は固定モデルで、序盤のヒキによる誤判定を防ぎます。「予測連動(自動)」は狙い台予測に蓄積された対象店舗・機種の実測高挙動率（特定日ルール・取材タグ連動）から事前確率を自動調整するデータ連動モデルです（データ不足時は標準配分へ自動代替。新台導入直後や通常と傾向が異なるイベント日は固定モデルの選択を推奨）。'
   },
   bayes: {
     title: 'ベイズ推定（事後確率）とは',
@@ -2157,6 +2188,7 @@ function clearVolatileHistories() {
   tapHistory = [];
   atDetailHistory = [];
   showAllSupEvents = false;
+  lastTapVisual = null;
   lastAtMcSig = '';
   if (atMcDebounceTimer) { clearTimeout(atMcDebounceTimer); atMcDebounceTimer = null; }
   const mcGrid = document.getElementById('atMcGrid');
@@ -2164,11 +2196,12 @@ function clearVolatileHistories() {
 }
 
 let store = {
-  version: '3.4.6',
+  version: '3.4.7',
   activeId: '',
   useBonusInterval: false,
   useJugglerExtra: false,
   tapSound: false,
+  tapFeedback: 'vibe',
   endTime: '', 
   folds: makeDefaultFolds(),
   recentMachines: [],
@@ -2735,7 +2768,14 @@ function loadStore() {
     store.activeId = parsed.activeId || store.sessions[0].id;
     store.useBonusInterval = !!parsed.useBonusInterval;
     store.useJugglerExtra = !!parsed.useJugglerExtra;
-    store.tapSound = !!parsed.tapSound;
+    if (['vibe', 'vibe_strong', 'sound', 'off'].includes(parsed.tapFeedback)) {
+      store.tapFeedback = parsed.tapFeedback;
+    } else if (parsed.tapSound) {
+      store.tapFeedback = 'sound';
+    } else {
+      store.tapFeedback = supportsVibrate() ? 'vibe' : 'off';
+    }
+    store.tapSound = (store.tapFeedback === 'sound');
     store.endTime = (typeof parsed.endTime === 'string' && /^([01]\d|2[0-3]):([0-5]\d)$/.test(parsed.endTime)) ? parsed.endTime : '';
     store.folds = sanitizeFolds(parsed.folds);
     const rawRec = Array.isArray(parsed.recentMachines) ? parsed.recentMachines : [];
@@ -2748,6 +2788,7 @@ function loadStore() {
     store.activeId = store.sessions[0].id;
     store.useBonusInterval = false;
     store.useJugglerExtra = false;
+    store.tapFeedback = supportsVibrate() ? 'vibe' : 'off';
     store.tapSound = false;
     store.endTime = '';
     store.folds = makeDefaultFolds();
@@ -3597,7 +3638,8 @@ function renderTapPane(s, m, payload) {
 
   document.getElementById('tapPadGrid').innerHTML = pads.map(p => {
     const mCls = minusMode ? ' minus-mode' : '';
-    return `<button type="button" class="oc-pad ${p.cls}${mCls}" onclick="tapPad('${p.id}')">
+    const fCls = getPadFlashClass('a_' + p.id);
+    return `<button type="button" class="oc-pad ${p.cls}${mCls}${fCls}" onclick="tapPad('${p.id}')">
       <span class="oc-pad-lbl">${esc(p.lbl)}</span>
       <span class="oc-pad-cnt">${p.cnt}</span>
       <span class="oc-pad-prob">${esc(p.prob)}</span>
@@ -3658,12 +3700,12 @@ function renderTapPane(s, m, payload) {
     const bigProb = (totG > 0 && s.cur.big > 0) ? `1/${(totG / s.cur.big).toFixed(1)}` : '-';
     const regProb = (totG > 0 && s.cur.reg > 0) ? `1/${(totG / s.cur.reg).toFixed(1)}` : '-';
     simPadGrid.innerHTML = `
-      <button type="button" class="oc-pad bonus-pad${minusMode ? ' minus-mode' : ''}" onclick="tapPad('big')">
+      <button type="button" class="oc-pad bonus-pad${minusMode ? ' minus-mode' : ''}${getPadFlashClass('a_big')}" onclick="tapPad('big')">
         <span class="oc-pad-lbl">総BIG</span>
         <span class="oc-pad-cnt">${s.cur.big}</span>
         <span class="oc-pad-prob">${bigProb}</span>
       </button>
-      <button type="button" class="oc-pad bonus-pad${minusMode ? ' minus-mode' : ''}" onclick="tapPad('reg')">
+      <button type="button" class="oc-pad bonus-pad${minusMode ? ' minus-mode' : ''}${getPadFlashClass('a_reg')}" onclick="tapPad('reg')">
         <span class="oc-pad-lbl">総REG</span>
         <span class="oc-pad-cnt">${s.cur.reg}</span>
         <span class="oc-pad-prob">${regProb}</span>
@@ -4328,6 +4370,7 @@ function addTapGames(delta) {
   s.cur.games = nextG;
   s.cur.hamariGames = Math.max(0, Math.min(5000, (s.cur.hamariGames || 0) + (nextG - prevG)));
   document.getElementById('tapTotalGamesIn').value = s.cur.games;
+  triggerTapFeedback('light', '', `${delta > 0 ? '+' : ''}${delta}G → ${s.cur.games}G`);
   touchActive();
   renderAll();
 }
@@ -4376,10 +4419,9 @@ function tapPad(id) {
     cd[id] = nextVal;
     if (id === 'koyaku1') s.cur.koyaku1 = nextVal;
     if (linkTrialId) cd[linkTrialId] = nextTrial;
+    triggerTapFeedback(delta < 0 ? 'minus' : 'normal', 'a_' + id, `${lbl} ${delta > 0 ? '+1' : '-1'} → ${nextVal}`);
     touchActive();
     renderAll();
-    playTapTone(delta < 0 ? 'minus' : 'normal');
-    if (navigator.vibrate) { try { navigator.vibrate(15); } catch (e) {} }
     return;
   }
 
@@ -4406,10 +4448,9 @@ function tapPad(id) {
   if (linkReg) s.cur.reg = nextReg;
   if (linkBig) s.cur.big = nextBig;
   if (isBonusTap && delta > 0) s.cur.hamariGames = 0;
+  triggerTapFeedback(delta < 0 ? 'minus' : (isBonusTap ? 'bonus' : 'normal'), 'a_' + id, `${lbls[id] || id} ${delta > 0 ? '+1' : '-1'} → ${nextVal}`);
   touchActive();
   renderAll();
-  playTapTone(delta < 0 ? 'minus' : (isBonusTap ? 'bonus' : 'normal'));
-  if (navigator.vibrate) { try { navigator.vibrate(15); } catch (e) {} }
 }
 
 function undoLastTap() {
@@ -4431,8 +4472,8 @@ function undoLastTap() {
     if (last.linkBig) s.cur.big = last.prevBig;
     if (last.prevHamari !== undefined) s.cur.hamariGames = last.prevHamari;
   }
+  triggerTapFeedback('minus', '', `戻す: ${last.label}`);
   renderAll();
-  playTapTone('minus');
   showToast(`「${last.label}」の${last.delta > 0 ? '+1' : '-1'}を取り消しました`);
 }
 
@@ -4892,18 +4933,59 @@ function renderTimerBar(s) {
   if (rstEl) rstEl.disabled = (!tm.running && ms === 0);
 }
 
+let lastTapVisual = null;
+
+function supportsVibrate() {
+  return typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
+}
+
+function getEffectiveTapFeedbackMode() {
+  const mode = ['vibe', 'vibe_strong', 'sound', 'off'].includes(store.tapFeedback)
+    ? store.tapFeedback
+    : (store.tapSound ? 'sound' : (supportsVibrate() ? 'vibe' : 'off'));
+  if ((mode === 'vibe' || mode === 'vibe_strong') && !supportsVibrate()) return 'off';
+  return mode;
+}
+
+function getPadFlashClass(padKey) {
+  if (!lastTapVisual || !padKey || lastTapVisual.padKey !== padKey) return '';
+  if ((Date.now() - lastTapVisual.ts) > 280) return '';
+  if (lastTapVisual.kind === 'bonus') return ' just-tapped-bonus';
+  if (lastTapVisual.kind === 'minus') return ' just-tapped-minus';
+  return ' just-tapped';
+}
+
+function getVibratePattern(mode, kind) {
+  const isStrong = (mode === 'vibe_strong');
+  if (kind === 'bonus') return isStrong ? [70, 40, 70] : [45, 35, 45];
+  if (kind === 'minus') return isStrong ? [40, 35, 40] : [25, 30, 25];
+  if (kind === 'light') return isStrong ? 55 : 30;
+  return isStrong ? 75 : 40;
+}
+
 function updateTapSoundUI() {
-  const on = !!store.tapSound;
+  const mode = getEffectiveTapFeedbackMode();
+  const labelMap = {
+    vibe: 'バイブ: 標準',
+    vibe_strong: 'バイブ: 強',
+    sound: '反応: 音',
+    off: '反応: OFF'
+  };
+  const clsMap = {
+    vibe: ' active-green',
+    vibe_strong: ' active-blue',
+    sound: ' active-blue',
+    off: ''
+  };
   ['tapSoundToggleBtn', 'simTapSoundBtn', 'atSoundToggleBtn', 'ocSupSoundBtn'].forEach(id => {
     const btn = document.getElementById(id);
     if (!btn) return;
-    btn.className = 'oc-toggle' + (on ? ' active-blue' : '');
-    btn.textContent = on ? '音: ON' : '音: OFF';
+    btn.className = 'oc-toggle' + (clsMap[mode] || '');
+    btn.textContent = labelMap[mode] || '反応: OFF';
   });
 }
 
 function playTapTone(kind) {
-  if (!store.tapSound) return;
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
@@ -4914,7 +4996,7 @@ function playTapTone(kind) {
     const now = tapAudioCtx.currentTime;
     const osc = tapAudioCtx.createOscillator();
     const gain = tapAudioCtx.createGain();
-    const freq = kind === 'bonus' ? 1046 : (kind === 'minus' ? 440 : 880);
+    const freq = kind === 'bonus' ? 1046 : (kind === 'minus' ? 440 : (kind === 'light' ? 740 : 880));
     const dur = kind === 'bonus' ? 0.048 : 0.035;
     const peak = kind === 'bonus' ? 0.14 : 0.11;
     osc.type = 'sine';
@@ -4929,15 +5011,47 @@ function playTapTone(kind) {
   } catch (e) {}
 }
 
+function triggerTapFeedback(kind, padKey, logText) {
+  lastTapVisual = {
+    padKey: padKey || '',
+    kind: kind || 'normal',
+    text: logText || '',
+    ts: Date.now()
+  };
+  const mode = getEffectiveTapFeedbackMode();
+  if (mode === 'vibe' || mode === 'vibe_strong') {
+    try {
+      navigator.vibrate(getVibratePattern(mode, kind || 'normal'));
+    } catch (e) {}
+  } else if (mode === 'sound') {
+    playTapTone(kind || 'normal');
+  }
+}
+
 function toggleTapSound() {
-  store.tapSound = !store.tapSound;
+  const canVibe = supportsVibrate();
+  const cur = getEffectiveTapFeedbackMode();
+  const order = canVibe ? ['vibe', 'vibe_strong', 'sound', 'off'] : ['off', 'sound'];
+  const idx = order.indexOf(cur);
+  const next = order[(idx + 1) % order.length];
+  store.tapFeedback = next;
+  store.tapSound = (next === 'sound');
   updateTapSoundUI();
   saveStore();
-  if (store.tapSound) {
+
+  if (next === 'vibe') {
+    let ok = true;
+    try { ok = navigator.vibrate(40) !== false; } catch (e) { ok = false; }
+    showToast(ok ? 'バイブ: 標準（40ms・ボーナス2連）にしました' : 'バイブ: 標準に設定（※端末のバイブ/触覚設定をONにしてください）');
+  } else if (next === 'vibe_strong') {
+    let ok = true;
+    try { ok = navigator.vibrate(75) !== false; } catch (e) { ok = false; }
+    showToast(ok ? 'バイブ: 強（75ms・ボーナス強2連）にしました' : 'バイブ: 強に設定（※端末のバイブ/触覚設定をONにしてください）');
+  } else if (next === 'sound') {
     playTapTone('normal');
-    showToast('タップ音をONにしました（端末内記憶）');
+    showToast('反応を「音」にしました（端末内記憶）');
   } else {
-    showToast('タップ音をOFFにしました');
+    showToast('バイブ・音をOFFにしました（視覚フラッシュのみ動作）');
   }
 }
 
@@ -5770,7 +5884,7 @@ function renderAtHintAndDetails(s, m) {
       prob = `1/${(selfG / cnt).toFixed(1)}`;
     }
     const shortL = f.label.replace(/（[^）]*）|\([^)]*\)|回数/g, '').trim();
-    return `<button type="button" class="oc-pad${minusMode ? ' minus-mode' : ''}" onclick="tapAtDetailPad('${f.id}')">
+    return `<button type="button" class="oc-pad${minusMode ? ' minus-mode' : ''}${getPadFlashClass('at_' + f.id)}" onclick="tapAtDetailPad('${f.id}')">
       <span class="oc-pad-lbl">${esc(shortL)}</span>
       <span class="oc-pad-cnt">${cnt}</span>
       <span class="oc-pad-prob">${prob}</span>
@@ -6139,6 +6253,7 @@ function addAtCurGames(delta) {
   const s = getActive();
   s.at.curGames = Math.max(0, Math.min(5000, (s.at.curGames || 0) + delta));
   document.getElementById('atCurGamesIn').value = s.at.curGames;
+  triggerTapFeedback('light', '', `${delta > 0 ? '+' : ''}${delta}G → ${s.at.curGames}G`);
   touchActive();
   renderAll();
 }
@@ -6147,6 +6262,7 @@ function resetAtCurGames() {
   s.at.curGames = 0;
   s.at.cycleStartGames = 0;
   document.getElementById('atCurGamesIn').value = '';
+  triggerTapFeedback('light', '', '現在G → 0G');
   touchActive();
   renderAll();
 }
@@ -6197,7 +6313,12 @@ function onAtConfirmChange() {
 }
 function stepAtHint(id, delta) {
   const s = getActive();
-  s.at.hints[id] = Math.max(0, Math.min(999, (Number(s.at.hints[id]) || 0) + delta));
+  const prevH = Number(s.at.hints[id]) || 0;
+  if (delta < 0 && prevH <= 0) return;
+  const nextH = Math.max(0, Math.min(999, prevH + delta));
+  s.at.hints[id] = nextH;
+  const hi = HINT_ITEMS.find(x => x.id === id);
+  triggerTapFeedback(delta < 0 ? 'minus' : 'normal', 'hint_' + id, `${hi ? hi.label : id} ${delta > 0 ? '+1' : '-1'} → ${nextH}`);
   touchActive();
   renderAll();
 }
@@ -6231,10 +6352,9 @@ function tapAtDetailPad(id) {
   if (atDetailHistory.length > 20) atDetailHistory.shift();
   s.at.details[id] = next;
   if (linkTrialId) s.at.details[linkTrialId] = nextTrial;
+  triggerTapFeedback(delta < 0 ? 'minus' : 'normal', 'at_' + id, `${lbl} ${delta > 0 ? '+1' : '-1'} → ${next}`);
   touchActive();
   renderAll();
-  playTapTone(delta < 0 ? 'minus' : 'normal');
-  if (navigator.vibrate) { try { navigator.vibrate(15); } catch (e) {} }
 }
 function undoLastAtDetail() {
   if (atDetailHistory.length === 0) return;
@@ -6246,8 +6366,8 @@ function undoLastAtDetail() {
     if (last.prevTrial === undefined || last.prevTrial === null) delete s.at.details[last.linkTrialId];
     else s.at.details[last.linkTrialId] = last.prevTrial;
   }
+  triggerTapFeedback('minus', '', `戻す: ${last.label}`);
   renderAll();
-  playTapTone('minus');
   showToast(`「${last.label}」の${last.delta > 0 ? '+1' : '-1'}を取り消しました`);
 }
 function onAtRateOrParamChange(fromRemInput) {
@@ -6352,9 +6472,11 @@ function commitAtEvent(evType) {
     p4plus: post.p4plus
   });
   if (s.events.length > MAX_EVENTS) s.events = s.events.slice(-MAX_EVENTS);
+  const isAtHitEv = (evType === 'at_hit' || evType === 'at_hit_cz');
+  triggerTapFeedback(isAtHitEv ? 'bonus' : 'normal', '', isAtHitEv ? `${hitAtG}G当選` : (evType === 'through' ? `スルー(${at.throughCount})` : '区切り記録'));
   touchActive();
   renderAll();
-  const lbl = (evType === 'at_hit' || evType === 'at_hit_cz') ? `${hitAtG}G当選を記録（0Gリセット・AT終了後に持ちメダル反映可）` : (evType === 'through' ? `スルー記録（現在${at.throughCount}スルー）` : '区切り記録を追加しました');
+  const lbl = isAtHitEv ? `${hitAtG}G当選を記録（0Gリセット・AT終了後に持ちメダル反映可）` : (evType === 'through' ? `スルー記録（現在${at.throughCount}スルー）` : '区切り記録を追加しました');
   showToast(lbl);
 }
 
@@ -7107,10 +7229,9 @@ function addSupInvestK(k) {
   const { lend } = parseSessionRate(s);
   const delta = Math.round(k * lend);
   s.cur.investMedals = Math.max(0, Math.min(30000, (s.cur.investMedals || 0) + delta));
+  triggerTapFeedback(k < 0 ? 'minus' : 'normal', '', `投資 ${k > 0 ? '+' : ''}${k}k`);
   touchActive();
   renderAll();
-  playTapTone(k < 0 ? 'minus' : 'normal');
-  if (navigator.vibrate) { try { navigator.vibrate(15); } catch (e) {} }
 }
 
 function onOcSupOutInput(val) {
@@ -7127,7 +7248,16 @@ function renderOneHandSupModal() {
   const { lend } = parseSessionRate(s);
 
   const lbl = s.label ? `（${s.label}）` : '';
-  document.getElementById('ocSupTargetInfo').textContent = `${m.name}${lbl}`;
+  const tInfoEl = document.getElementById('ocSupTargetInfo');
+  if (tInfoEl) {
+    let lastPillHtml = '';
+    if (lastTapVisual && lastTapVisual.text && (Date.now() - lastTapVisual.ts) < 12000) {
+      const kCls = lastTapVisual.kind === 'bonus' ? ' is-bonus' : (lastTapVisual.kind === 'minus' ? ' is-minus' : '');
+      const staleCls = (Date.now() - lastTapVisual.ts) > 3500 ? ' is-stale' : '';
+      lastPillHtml = `<span class="oc-last-tap${kCls}${staleCls}">${esc(lastTapVisual.text)}</span>`;
+    }
+    tInfoEl.innerHTML = `<span>${esc(m.name + lbl)}</span>${lastPillHtml}`;
+  }
 
   const sumEl = document.getElementById('ocSupSummary');
   if (isA) {
@@ -7254,7 +7384,7 @@ function renderOneHandSupModal() {
         pads.push({ id: f.id, lbl: f.label.replace(/回数$/, ''), cnt, prob, cls });
       });
     }
-    padGrid.innerHTML = pads.map(p => `<button type="button" class="oc-pad ${p.cls}${minusMode ? ' minus-mode' : ''}" onclick="tapPad('${p.id}')">
+    padGrid.innerHTML = pads.map(p => `<button type="button" class="oc-pad ${p.cls}${minusMode ? ' minus-mode' : ''}${getPadFlashClass('a_' + p.id)}" onclick="tapPad('${p.id}')">
       <span class="oc-pad-lbl">${esc(p.lbl)}</span>
       <span class="oc-pad-cnt">${p.cnt}</span>
       <span class="oc-pad-prob">${esc(p.prob)}</span>
@@ -7297,7 +7427,7 @@ function renderOneHandSupModal() {
           prob = `1/${(sg / cnt).toFixed(1)}`;
         }
         const shortL = f.label.replace(/（[^）]*）|\([^)]*\)|回数/g, '').trim();
-        return `<button type="button" class="oc-pad${minusMode ? ' minus-mode' : ''}" onclick="tapAtDetailPad('${f.id}')">
+        return `<button type="button" class="oc-pad${minusMode ? ' minus-mode' : ''}${getPadFlashClass('at_' + f.id)}" onclick="tapAtDetailPad('${f.id}')">
           <span class="oc-pad-lbl">${esc(shortL)}</span>
           <span class="oc-pad-cnt">${cnt}</span>
           <span class="oc-pad-prob">${prob}</span>
@@ -7309,7 +7439,7 @@ function renderOneHandSupModal() {
       padGrid.innerHTML = HINT_ITEMS.map(it => {
         const cnt = Number(s.at.hints[it.id]) || 0;
         const pct = totHints > 0 ? `${((cnt / totHints) * 100).toFixed(0)}%` : '示唆演出';
-        return `<button type="button" class="oc-pad${minusMode ? ' minus-mode' : ''}" onclick="stepAtHint('${it.id}', ${delta})">
+        return `<button type="button" class="oc-pad${minusMode ? ' minus-mode' : ''}${getPadFlashClass('hint_' + it.id)}" onclick="stepAtHint('${it.id}', ${delta})">
           <span class="oc-pad-lbl">${esc(it.label)}</span>
           <span class="oc-pad-cnt">${cnt}</span>
           <span class="oc-pad-prob">${pct}</span>
@@ -7532,7 +7662,7 @@ function renderSupShareCanvas() {
 
   const presetLbl = currentUiMode === 'simple'
     ? (s.preset === 'event' ? 'イベント日' : '普段の日')
-    : (s.preset === 'event' ? '特定日・還元' : (s.preset === 'flat' ? 'フラット' : (s.preset === 'store_auto' ? '店舗実測(自動)' : '通常日・シビア')));
+    : (s.preset === 'event' ? '特定日・還元' : (s.preset === 'flat' ? 'フラット' : (s.preset === 'store_auto' ? '予測連動(自動)' : '通常日・シビア')));
   const subParts = [`総回転: ${s.cur.games.toLocaleString()}G (自力${payload.selfGames.toLocaleString()}G)`];
   if (!lastEvalState.isAt) {
     subParts.push(`BIG: ${s.cur.big}`, `REG: ${s.cur.reg}`);
@@ -7587,7 +7717,7 @@ function renderSupShareCanvas() {
   });
 
   ctx.fillStyle = '#64748b'; ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v3.4.6 ｜ 実戦支援（稼働中リアルタイム設定判断）', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v3.4.7 ｜ 実戦支援（稼働中リアルタイム設定判断）', 38, H - 28);
 }
 
 function buildSupShareUrl(unitOverride) {
