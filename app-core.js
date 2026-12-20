@@ -1,8 +1,8 @@
-/* app-core.js v3.4.0 - SLOT ANALYTICS 共通コア基盤（ユーティリティ・検証・ストレージ容量・フォームエラー・タブ固定・PWA/オフライン制御） */
+/* app-core.js v3.4.1 - SLOT ANALYTICS 共通コア基盤（ユーティリティ・検証・ストレージ容量・フォームエラー・タブ固定・PWA/オフライン制御） */
 (function (global) {
   'use strict';
 
-  const VERSION = '3.4.0';
+  const VERSION = '3.4.1';
   const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
   const FULL_BUNDLE_TYPE = 'slot_tools_full_backup_v1';
   const FULL_BUNDLE_TYPE_ALT = 'neraidai_slot_tools_full_bundle_v1';

@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>狙い台予測分析ツール v3.4.0</title>
+<title>狙い台予測分析ツール v3.4.1</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="app-common.css?v=3.4.0">
+<link rel="stylesheet" href="app-common.css?v=3.4.1">
 <style>
 button, .file-btn {
     font-family: inherit; font-size: 12px; font-weight: 600;
@@ -335,6 +335,10 @@ button, .file-btn {
   .badge.cross { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.5); }
   .cross-sub-sep { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); }
   .cross-sub-title { font-size: 12px; font-weight: 800; color: var(--accent); margin: 0 0 6px 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+  .pm-tab-row { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+  .pm-tab-btn { padding: 3px 8px; font-size: 10px; font-weight: 700; border-radius: 6px; background: var(--bg); color: var(--muted); border: 1px solid var(--border); }
+  .pm-tab-btn.active { background: var(--accent-dark); color: #fff; border-color: var(--accent); }
+  tr.pm-row-active td { background: rgba(56, 189, 248, 0.10); }
   .ev-tag-row {
     display: flex; align-items: center; gap: 6px; margin-top: 8px;
   }
@@ -622,7 +626,7 @@ button, .file-btn {
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析</h1>
-      <span class="ver-badge">v3.4.0</span>
+      <span class="ver-badge">v3.4.1</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -1225,7 +1229,33 @@ button, .file-btn {
         </div>
       </details>
       <div style="font-size:11px;color:var(--muted);margin-top:6px;">
-        ※予測日の日区分・日付末尾は上部アラート（還元度判定）に使用します。ランキングは上の「過去データの集計範囲」内のデータから算出します。
+        ※予測日の日区分・日付末尾・取材タグは「今日の推し機種ランキング」および上部アラートに連動します。狙い台ランキングは上の「過去データの集計範囲」内のデータから算出します。
+      </div>
+    </div>
+
+    <div class="card" id="predTopMachinesCard" style="display:none;">
+      <h2>
+        <span>今日の推し機種ランキング (TOP5)</span>
+        <div class="pm-tab-row">
+          <button type="button" class="pm-tab-btn active" id="pmModeBtnAuto" onclick="setPredTopMachMode('auto')">条件一致</button>
+          <button type="button" class="pm-tab-btn" id="pmModeBtnDigit" onclick="setPredTopMachMode('digit')">○の日</button>
+          <button type="button" class="pm-tab-btn" id="pmModeBtnAll" onclick="setPredTopMachMode('all')">期間全体</button>
+        </div>
+      </h2>
+      <p id="predTopMachinesDesc" style="font-size:11px;color:var(--muted);margin:0 0 8px 0;"></p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>順位</th>
+              <th>機種名</th>
+              <th>補正高挙動率</th>
+              <th>平均差枚</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="predTopMachinesBody"></tbody>
+        </table>
       </div>
     </div>
 
@@ -1243,7 +1273,7 @@ button, .file-btn {
 </div>
 
 <footer>
-  <div>狙い台予測分析ツール v3.4.0</div>
+  <div>狙い台予測分析ツール v3.4.1</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -7288,6 +7318,195 @@ function goToSupport(unit) {
   window.location.href = 'support.html?' + params.toString();
 }
 
+let predTopMachMode = 'auto';
+
+function setPredTopMachMode(mode) {
+  predTopMachMode = ['auto', 'digit', 'all'].includes(mode) ? mode : 'auto';
+  renderPredictTab();
+}
+
+function selectMachineFromPredTop(mid) {
+  if (!mid || !state.machines.some(x => x.id === mid)) return;
+  selectMachineFromPicker(mid);
+  const vBox = document.getElementById('predictVerdictBox');
+  const target = (vBox && vBox.style.display !== 'none') ? vBox : document.getElementById('predictList');
+  if (target) {
+    try { target.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
+  }
+}
+
+function renderPredTopMachinesCard(sid, curMid, predDate, predDayType, selectedPredTag) {
+  const card = document.getElementById('predTopMachinesCard');
+  const descEl = document.getElementById('predTopMachinesDesc');
+  const tbody = document.getElementById('predTopMachinesBody');
+  const btnAuto = document.getElementById('pmModeBtnAuto');
+  const btnDigit = document.getElementById('pmModeBtnDigit');
+  const btnAll = document.getElementById('pmModeBtnAll');
+  if (!card || !tbody) return;
+
+  const predDigit = Number(predDate.slice(8, 10)) % 10;
+  if (btnDigit) btnDigit.textContent = `${predDigit}の日`;
+
+  // 店舗内の全機種レコード（各機種の配置変更日・期間フィルタ反映、特定日チェックとは独立して予測日条件で絞るため一旦ベース取得）
+  const storeStart = getStoreStartDate(sid);
+  let allStoreRecs = state.records.filter(r => {
+    if (r.storeId !== sid) return false;
+    const mReloc = getRelocationDate(sid, r.machineId);
+    const eff = (mReloc && (!storeStart || mReloc > storeStart)) ? mReloc : storeStart;
+    if (eff && r.date < eff) return false;
+    return true;
+  });
+  if (allStoreRecs.length > 0 && analysisPeriod !== 'all') {
+    const days = Number(analysisPeriod);
+    const latestDate = allStoreRecs.reduce((mx, r) => (r.date > mx ? r.date : mx), allStoreRecs[0].date);
+    const cutoff = addDays(latestDate, -(days - 1));
+    allStoreRecs = allStoreRecs.filter(r => r.date >= cutoff);
+  }
+
+  const totalMachIds = new Set(allStoreRecs.map(r => r.machineId));
+  if (totalMachIds.size < 2) {
+    card.style.display = 'none';
+    return;
+  }
+  card.style.display = 'block';
+
+  if (btnAuto) btnAuto.classList.toggle('active', predTopMachMode === 'auto');
+  if (btnDigit) btnDigit.classList.toggle('active', predTopMachMode === 'digit');
+  if (btnAll) btnAll.classList.toggle('active', predTopMachMode === 'all');
+
+  let targetRecs = [];
+  let condLabel = '';
+  let fellBackToAll = false;
+
+  if (predTopMachMode === 'digit') {
+    targetRecs = allStoreRecs.filter(r => Number(r.date.slice(8, 10)) % 10 === predDigit);
+    condLabel = `${predDigit}のつく日`;
+  } else if (predTopMachMode === 'all') {
+    targetRecs = allStoreRecs;
+    condLabel = analysisPeriod === 'all' ? '全期間' : `直近${analysisPeriod}日`;
+  } else {
+    if (selectedPredTag) {
+      const tagRecs = allStoreRecs.filter(r => getEventTagForStoreDate(sid, r.date) === selectedPredTag);
+      if (tagRecs.length >= 3) {
+        targetRecs = tagRecs;
+        condLabel = `取材「${selectedPredTag}」`;
+      }
+    }
+    if (targetRecs.length === 0) {
+      const dtRecs = allStoreRecs.filter(r => r.dayType === predDayType);
+      if (dtRecs.length >= 3) {
+        targetRecs = dtRecs;
+        condLabel = DAY_TYPE_LABELS[predDayType] || '通常日';
+      } else {
+        targetRecs = allStoreRecs;
+        condLabel = analysisPeriod === 'all' ? '全期間' : `直近${analysisPeriod}日`;
+        fellBackToAll = true;
+      }
+    }
+  }
+
+  if (targetRecs.length === 0) {
+    if (descEl) descEl.textContent = `${condLabel}に該当する過去データがありません（他の切替タブをお試しください）。`;
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:10px;">該当データなし</td></tr>';
+    return;
+  }
+
+  const machMap = {};
+  state.machines.forEach(x => { machMap[x.id] = x; });
+
+  let storeValid = 0, storeHigh = 0;
+  const byMach = {};
+  const byMachDate = {};
+
+  targetRecs.forEach(r => {
+    const mach = machMap[r.machineId];
+    if (!mach) return;
+    const ev = evalRecord(r, mach);
+    const hasD = (r.diff !== null && r.diff !== undefined);
+    if (!byMach[r.machineId]) {
+      byMach[r.machineId] = { mid: r.machineId, name: mach.name, n: 0, valid: 0, high: 0, diffSum: 0, diffCnt: 0, zenDays: 0 };
+    }
+    const bm = byMach[r.machineId];
+    bm.n++;
+    if (hasD) { bm.diffSum += r.diff; bm.diffCnt++; }
+    if (ev.status !== 'short') {
+      bm.valid++;
+      storeValid++;
+      if (ev.status === 'high') { bm.high++; storeHigh++; }
+    }
+    const mdKey = `${r.machineId}__${r.date}`;
+    if (!byMachDate[mdKey]) byMachDate[mdKey] = { mid: r.machineId, valid: 0, high: 0 };
+    if (ev.status !== 'short') {
+      byMachDate[mdKey].valid++;
+      if (ev.status === 'high') byMachDate[mdKey].high++;
+    }
+  });
+
+  Object.values(byMachDate).forEach(d => {
+    if (d.valid >= 3 && d.high * 3 >= d.valid * 2 && byMach[d.mid]) {
+      byMach[d.mid].zenDays++;
+    }
+  });
+
+  const storePrior = storeValid >= 5 ? Math.max(0.10, Math.min(0.35, storeHigh / storeValid)) : 0.20;
+  const rows = Object.values(byMach)
+    .filter(bm => bm.valid >= 1)
+    .map(bm => {
+      const smoothed = calcSmoothedRate(bm.high, bm.valid, storePrior, 3);
+      const avgD = bm.diffCnt > 0 ? Math.round(bm.diffSum / bm.diffCnt) : null;
+      return { ...bm, smoothed, avgD };
+    })
+    .sort((a, b) => (b.smoothed - a.smoothed) || (b.valid - a.valid) || ((b.avgD ?? -99999) - (a.avgD ?? -99999)));
+
+  if (descEl) {
+    const fbTxt = fellBackToAll ? '（※予測日条件の過去データが3台未満のため期間全体を表示）' : '';
+    descEl.textContent = `条件: ${condLabel}（計${rows.length}機種・有効${storeValid}台 / 店舗ベース${storeValid > 0 ? (storeHigh / storeValid * 100).toFixed(1) : '-'}%）${fbTxt}`;
+  }
+
+  if (rows.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:10px;">有効判定データなし（回転不足・未入力のみ）</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = rows.slice(0, 5).map((bm, idx) => {
+    const isCur = bm.mid === curMid;
+    const zenBadge = bm.zenDays > 0 ? ` <span class="badge special">全台×${bm.zenDays}</span>` : '';
+    const actHtml = isCur
+      ? '<span class="badge cross">表示中</span>'
+      : `<button type="button" class="small primary-soft" onclick="selectMachineFromPredTop('${escapeHtml(bm.mid)}')">見る</button>`;
+    return `<tr class="${isCur ? 'pm-row-active' : ''}">
+      <td><strong>${idx + 1}位</strong></td>
+      <td style="white-space:normal;min-width:115px;"><strong>${escapeHtml(bm.name)}</strong>${zenBadge}</td>
+      <td><strong>${(bm.smoothed * 100).toFixed(0)}%</strong> <span style="font-size:10px;color:var(--muted);">(${bm.high}/${bm.valid})</span></td>
+      <td class="${signClass(bm.avgD)}">${fmtSign(bm.avgD, '枚')}</td>
+      <td>${actHtml}</td>
+    </tr>`;
+  }).join('');
+}
+
+// 純粋関数：指定レコード群から狙い台ランキング＆発火ファクターを算出（本番予測＆自動バックテスト共通コア）
+function computePredictRanking(recs, allMachineRecs, m, opts) {
+  const o = opts || {};
+  const predDate = o.predDate || todayStr();
+  const islStr = o.islStr || '';
+  const decayInfo = o.decayInfo || { active: false, halfLife: 90, latestDate: predDate, spanDays: 0 };
+  const weightOfDate = typeof o.weightOfDate === 'function' ? o.weightOfDate : (() => 1);
+  if (!Array.isArray(recs) || recs.length === 0 || !m) {
+    return { ranked: [], basePriorRate: 0.20, tailHighRate: {}, posHighRate: {}, sueRate: 0, ageRate: 0, negRate: 0 };
+  }
+
+  const islStr = state.islands[islandKey(sid, mid)] || '';
+  const allMachineRecs = getFilteredRecords(sid, mid, true);
+  const { ranked } = computePredictRanking(recs, allMachineRecs, m, {
+    predDate,
+    islStr,
+    decayInfo,
+    weightOfDate
+  });
+
+  return { ranked, basePriorRate, tailHighRate, posHighRate, sueRate, ageRate, negRate };
+}
+
 function renderPredictTab() {
   const sid = getCurrentStoreId();
   const mid = getCurrentMachineId();
@@ -7303,11 +7522,12 @@ function renderPredictTab() {
     window.SlotWorkflowHelper.updateBoardTriggerButton();
   }
   const selectedPredTag = syncPredEventTagOptions(false);
+  renderPredTopMachinesCard(sid, mid, predDate, predDayType, selectedPredTag);
   const recs = getFilteredRecords(sid, mid, false);
   updatePredDecayFoldUI(recs);
   if (recs.length === 0) {
     window._lastPredictRanked = [];
-    alertEl.innerHTML = '<div class="alert info">予測に必要なデータが不足しています。「1. データ入力」から過去の稼働データを登録してください。</div>';
+    alertEl.innerHTML = '<div class="alert info">選択中機種の予測に必要なデータが不足しています。「1. データ入力」から過去の稼働データを登録してください。</div>';
     verdictEl.style.display = 'none';
     listEl.innerHTML = '';
     return;
@@ -8272,7 +8492,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '3.4.0',
+    version: '3.4.1',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
