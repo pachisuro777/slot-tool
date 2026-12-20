@@ -344,18 +344,22 @@
   }
   .mode-seg-btn.active { background: var(--accent-dark); color: #fff; }
 
-  /* タップ計測モード */
+  /* タップ計測モード（1行固定でタップ中の2段ズレを防止） */
   .oc-mode-bar {
-    display: flex; align-items: center; justify-content: space-between; gap: 5px; flex-wrap: wrap;
-    margin-bottom: 8px;
+    display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-wrap: nowrap;
+    margin-bottom: 8px; min-width: 0;
   }
-  .oc-toggle-group { display: flex; gap: 4px; flex-wrap: wrap; margin-left: auto; }
+  .oc-toggle-group {
+    display: flex; align-items: center; gap: 3px; flex-wrap: nowrap; flex-shrink: 0; margin-left: auto;
+  }
   .oc-undo-btn {
-    padding: 5px 8px; font-size: 11px; font-weight: 700; border-radius: 7px;
+    flex: 0 1 auto; min-width: 52px; max-width: 100%;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    padding: 5px 7px; font-size: 10.5px; font-weight: 700; border-radius: 7px;
     background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.55); color: #fde68a;
   }
   .oc-toggle {
-    padding: 5px 7px; font-size: 10px; font-weight: 700; border-radius: 7px;
+    padding: 5px 5px; font-size: 10px; font-weight: 700; border-radius: 7px; white-space: nowrap;
     background: var(--bg); border: 1px solid var(--border); color: var(--muted);
   }
   .oc-toggle.active-red { background: var(--red-bg); border-color: var(--red); color: #fecaca; }
@@ -1183,14 +1187,14 @@
         <div style="font-size:10px;color:var(--muted);margin-top:5px;">※振分非公表の機種が多いため、ベイズ確率には混ぜず独立した参考指標として集計します。</div>
 
         <div id="atDetailSection" style="display:none;margin-top:12px;padding-top:10px;border-top:1px dashed var(--border);">
+          <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:5px;">機種別 詳細カウント（自力区間）</div>
           <div class="oc-mode-bar">
-            <span style="font-size:12px;font-weight:700;color:var(--accent);">機種別 詳細カウント（自力区間）</span>
+            <button type="button" class="oc-undo-btn" id="atDetailUndoBtn" onclick="undoLastAtDetail()" disabled>1手戻す</button>
             <div class="oc-toggle-group">
-              <button type="button" class="oc-undo-btn" id="atDetailUndoBtn" onclick="undoLastAtDetail()" disabled>1手戻す</button>
-              <button type="button" class="oc-toggle active-green" id="atRateLinkToggleBtn" style="display:none;" onclick="toggleAtRateLink()">試行連動: ON</button>
-              <button type="button" class="oc-toggle" id="atSoundToggleBtn" onclick="toggleTapSound()">反応: OFF</button>
-              <button type="button" class="oc-toggle" id="atWakeToggleBtn" style="display:none;" onclick="toggleWakeLock()">消灯防止: OFF</button>
-              <button type="button" class="oc-toggle" id="atMinusToggleBtn" onclick="toggleMinusMode()">修正(-1): OFF</button>
+              <button type="button" class="oc-toggle active-green" id="atRateLinkToggleBtn" style="display:none;" onclick="toggleAtRateLink()">連動:ON</button>
+              <button type="button" class="oc-toggle" id="atSoundToggleBtn" onclick="toggleTapSound()">反応:OFF</button>
+              <button type="button" class="oc-toggle" id="atWakeToggleBtn" style="display:none;" onclick="toggleWakeLock()">消灯防止</button>
+              <button type="button" class="oc-toggle" id="atMinusToggleBtn" onclick="toggleMinusMode()">修正-1</button>
             </div>
           </div>
           <div class="pad-grid" id="atDetailPadGrid"></div>
@@ -1416,8 +1420,8 @@
       <div class="oc-mode-bar">
         <button type="button" class="oc-undo-btn" id="simTapUndoBtn" onclick="undoLastTap()" disabled>1手戻す</button>
         <div class="oc-toggle-group">
-          <button type="button" class="oc-toggle" id="simTapSoundBtn" onclick="toggleTapSound()">反応: OFF</button>
-          <button type="button" class="oc-toggle" id="simTapMinusBtn" onclick="toggleMinusMode()">修正(-1): OFF</button>
+          <button type="button" class="oc-toggle" id="simTapSoundBtn" onclick="toggleTapSound()">反応:OFF</button>
+          <button type="button" class="oc-toggle" id="simTapMinusBtn" onclick="toggleMinusMode()">修正-1</button>
         </div>
       </div>
       <div class="pad-grid" id="simTapPadGrid"></div>
@@ -1455,10 +1459,10 @@
         <div class="oc-mode-bar">
           <button type="button" class="oc-undo-btn" id="tapUndoBtn" onclick="undoLastTap()" disabled>1手戻す</button>
           <div class="oc-toggle-group">
-            <button type="button" class="oc-toggle" id="tapSoundToggleBtn" onclick="toggleTapSound()">反応: OFF</button>
-            <button type="button" class="oc-toggle" id="wakeToggleBtn" style="display:none;" onclick="toggleWakeLock()">消灯防止: OFF</button>
-            <button type="button" class="oc-toggle active-green" id="regLinkToggleBtn" onclick="toggleRegLink()">内訳REG連動: ON</button>
-            <button type="button" class="oc-toggle" id="minusToggleBtn" onclick="toggleMinusMode()">修正(-1): OFF</button>
+            <button type="button" class="oc-toggle" id="tapSoundToggleBtn" onclick="toggleTapSound()">反応:OFF</button>
+            <button type="button" class="oc-toggle" id="wakeToggleBtn" style="display:none;" onclick="toggleWakeLock()">消灯防止</button>
+            <button type="button" class="oc-toggle active-green" id="regLinkToggleBtn" onclick="toggleRegLink()">連動:ON</button>
+            <button type="button" class="oc-toggle" id="minusToggleBtn" onclick="toggleMinusMode()">修正-1</button>
           </div>
         </div>
         <div class="g-bar">
@@ -1847,10 +1851,10 @@
     <div class="oc-mode-bar">
       <button type="button" class="oc-undo-btn" id="ocSupUndoBtn" onclick="undoOcSupTap()" disabled>1手戻す</button>
       <div class="oc-toggle-group">
-        <button type="button" class="oc-toggle" id="ocSupSoundBtn" onclick="toggleTapSound()">反応: OFF</button>
-        <button type="button" class="oc-toggle" id="ocSupWakeBtn" style="display:none;" onclick="toggleWakeLock()">消灯防止: OFF</button>
-        <button type="button" class="oc-toggle active-green" id="ocSupLinkBtn" style="display:none;" onclick="toggleOcSupLink()">連動: ON</button>
-        <button type="button" class="oc-toggle" id="ocSupMinusBtn" onclick="toggleMinusMode()">修正(-1): OFF</button>
+        <button type="button" class="oc-toggle" id="ocSupSoundBtn" onclick="toggleTapSound()">反応:OFF</button>
+        <button type="button" class="oc-toggle" id="ocSupWakeBtn" style="display:none;" onclick="toggleWakeLock()">消灯防止</button>
+        <button type="button" class="oc-toggle active-green" id="ocSupLinkBtn" style="display:none;" onclick="toggleOcSupLink()">連動:ON</button>
+        <button type="button" class="oc-toggle" id="ocSupMinusBtn" onclick="toggleMinusMode()">修正-1</button>
       </div>
     </div>
     <div class="g-bar" id="ocSupGamesBar"></div>
@@ -3559,9 +3563,10 @@ function renderTapPane(s, m, payload) {
 
   const uBtn = document.getElementById('tapUndoBtn');
   if (tapHistory.length === 0) {
-    uBtn.disabled = true; uBtn.textContent = '1手戻す';
+    uBtn.disabled = true; uBtn.textContent = '1手戻す'; uBtn.title = '1手戻す';
   } else {
-    uBtn.disabled = false; uBtn.textContent = `1手戻す(${tapHistory[tapHistory.length - 1].label})`;
+    const uTxt = `1手戻す(${tapHistory[tapHistory.length - 1].label})`;
+    uBtn.disabled = false; uBtn.textContent = uTxt; uBtn.title = uTxt;
   }
 
   const regBtn = document.getElementById('regLinkToggleBtn');
@@ -3575,19 +3580,22 @@ function renderTapPane(s, m, payload) {
   if (m.mode === 'juggler') {
     regBtn.style.display = 'inline-flex';
     regBtn.className = 'oc-toggle' + (s.regLink ? ' active-green' : '');
-    const linkLbl = useJEx ? '内訳ボーナス連動' : '内訳REG連動';
-    regBtn.textContent = s.regLink ? `${linkLbl}: ON` : `${linkLbl}: OFF`;
+    const linkFull = useJEx ? '内訳ボーナス連動' : '内訳REG連動';
+    regBtn.textContent = s.regLink ? '連動:ON' : '連動';
+    regBtn.title = `${linkFull}: ${s.regLink ? 'ON' : 'OFF'}`;
   } else if (hasCustomRate) {
     regBtn.style.display = 'inline-flex';
     regBtn.className = 'oc-toggle' + (s.customRateLink !== false ? ' active-green' : '');
-    regBtn.textContent = s.customRateLink !== false ? '試行連動: ON' : '試行連動: OFF';
+    regBtn.textContent = s.customRateLink !== false ? '連動:ON' : '連動';
+    regBtn.title = `試行連動: ${s.customRateLink !== false ? 'ON' : 'OFF'}`;
   } else {
     regBtn.style.display = 'none';
   }
 
   const minBtn = document.getElementById('minusToggleBtn');
   minBtn.className = 'oc-toggle' + (minusMode ? ' active-red' : '');
-  minBtn.textContent = minusMode ? '修正(-1): ON' : '修正(-1): OFF';
+  minBtn.textContent = minusMode ? '修正-1:ON' : '修正-1';
+  minBtn.title = minusMode ? '修正(-1): ON' : '修正(-1): OFF';
   updateWakeUI();
 
   const totG = s.cur.games;
@@ -3688,12 +3696,15 @@ function renderTapPane(s, m, payload) {
   const simUndo = document.getElementById('simTapUndoBtn');
   if (simUndo) {
     simUndo.disabled = tapHistory.length === 0;
-    simUndo.textContent = tapHistory.length === 0 ? '1手戻す' : `1手戻す(${tapHistory[tapHistory.length - 1].label})`;
+    const suTxt = tapHistory.length === 0 ? '1手戻す' : `1手戻す(${tapHistory[tapHistory.length - 1].label})`;
+    simUndo.textContent = suTxt;
+    simUndo.title = suTxt;
   }
   const simMinus = document.getElementById('simTapMinusBtn');
   if (simMinus) {
     simMinus.className = 'oc-toggle' + (minusMode ? ' active-red' : '');
-    simMinus.textContent = minusMode ? '修正(-1): ON' : '修正(-1): OFF';
+    simMinus.textContent = minusMode ? '修正-1:ON' : '修正-1';
+    simMinus.title = minusMode ? '修正(-1): ON' : '修正(-1): OFF';
   }
   const simPadGrid = document.getElementById('simTapPadGrid');
   if (simPadGrid) {
@@ -4966,10 +4977,10 @@ function getVibratePattern(mode, kind) {
 function updateTapSoundUI() {
   const mode = getEffectiveTapFeedbackMode();
   const labelMap = {
-    vibe: 'バイブ: 標準',
-    vibe_strong: 'バイブ: 強',
-    sound: '反応: 音',
-    off: '反応: OFF'
+    vibe: 'バイブ:標準',
+    vibe_strong: 'バイブ:強',
+    sound: '反応:音',
+    off: '反応:OFF'
   };
   const clsMap = {
     vibe: ' active-green',
@@ -5063,7 +5074,8 @@ function updateWakeUI() {
     if (!('wakeLock' in navigator)) { btn.style.display = 'none'; return; }
     btn.style.display = 'inline-flex';
     btn.className = 'oc-toggle' + (wakeLock ? ' active-blue' : '');
-    btn.textContent = wakeLock ? '消灯防止: ON' : '消灯防止: OFF';
+    btn.textContent = wakeLock ? '消灯防止:ON' : '消灯防止';
+    btn.title = wakeLock ? '画面消灯防止: ON' : '画面消灯防止: OFF';
   });
 }
 async function requestWake() {
@@ -5858,17 +5870,21 @@ function renderAtHintAndDetails(s, m) {
   detSec.style.display = 'block';
   const uBtn = document.getElementById('atDetailUndoBtn');
   uBtn.disabled = atDetailHistory.length === 0;
-  uBtn.textContent = atDetailHistory.length === 0 ? '1手戻す' : `1手戻す(${atDetailHistory[atDetailHistory.length - 1].label})`;
+  const auTxt = atDetailHistory.length === 0 ? '1手戻す' : `1手戻す(${atDetailHistory[atDetailHistory.length - 1].label})`;
+  uBtn.textContent = auTxt;
+  uBtn.title = auTxt;
   const hasRateField = detFields.some(f => !!f.rateTrialId);
   const rlBtn = document.getElementById('atRateLinkToggleBtn');
   if (rlBtn) {
     rlBtn.style.display = hasRateField ? 'inline-flex' : 'none';
     rlBtn.className = 'oc-toggle' + (at.rateLink !== false ? ' active-green' : '');
-    rlBtn.textContent = at.rateLink !== false ? '試行連動: ON' : '試行連動: OFF';
+    rlBtn.textContent = at.rateLink !== false ? '連動:ON' : '連動';
+    rlBtn.title = `試行連動: ${at.rateLink !== false ? 'ON' : 'OFF'}`;
   }
   const mBtn = document.getElementById('atMinusToggleBtn');
   mBtn.className = 'oc-toggle' + (minusMode ? ' active-red' : '');
-  mBtn.textContent = minusMode ? '修正(-1): ON' : '修正(-1): OFF';
+  mBtn.textContent = minusMode ? '修正-1:ON' : '修正-1';
+  mBtn.title = minusMode ? '修正(-1): ON' : '修正(-1): OFF';
   updateWakeUI();
 
   const selfG = Math.max(0, s.cur.games - s.base.games);
@@ -7293,30 +7309,36 @@ function renderOneHandSupModal() {
   const uBtn = document.getElementById('ocSupUndoBtn');
   const hist = isA ? tapHistory : atDetailHistory;
   uBtn.disabled = hist.length === 0;
-  uBtn.textContent = hist.length === 0 ? '1手戻す' : `1手戻す(${hist[hist.length - 1].label})`;
+  const ouTxt = hist.length === 0 ? '1手戻す' : `1手戻す(${hist[hist.length - 1].label})`;
+  uBtn.textContent = ouTxt;
+  uBtn.title = ouTxt;
 
   const lBtn = document.getElementById('ocSupLinkBtn');
   const useJEx = (isA && m.mode === 'juggler' && !!store.useJugglerExtra);
   if (isA && m.mode === 'juggler') {
     lBtn.style.display = 'inline-flex';
     lBtn.className = 'oc-toggle' + (s.regLink ? ' active-green' : '');
-    const lTxt = useJEx ? '内訳ボーナス連動' : '内訳REG連動';
-    lBtn.textContent = s.regLink ? `${lTxt}: ON` : `${lTxt}: OFF`;
+    const lFull = useJEx ? '内訳ボーナス連動' : '内訳REG連動';
+    lBtn.textContent = s.regLink ? '連動:ON' : '連動';
+    lBtn.title = `${lFull}: ${s.regLink ? 'ON' : 'OFF'}`;
   } else if (isA && m.mode === 'custom_a' && (m.details || []).some(f => !!f.rateTrialId)) {
     lBtn.style.display = 'inline-flex';
     lBtn.className = 'oc-toggle' + (s.customRateLink !== false ? ' active-green' : '');
-    lBtn.textContent = s.customRateLink !== false ? '試行連動: ON' : '試行連動: OFF';
+    lBtn.textContent = s.customRateLink !== false ? '連動:ON' : '連動';
+    lBtn.title = `試行連動: ${s.customRateLink !== false ? 'ON' : 'OFF'}`;
   } else if (!isA && (m.details || []).some(f => !!f.rateTrialId)) {
     lBtn.style.display = 'inline-flex';
     lBtn.className = 'oc-toggle' + (s.at.rateLink !== false ? ' active-green' : '');
-    lBtn.textContent = s.at.rateLink !== false ? '試行連動: ON' : '試行連動: OFF';
+    lBtn.textContent = s.at.rateLink !== false ? '連動:ON' : '連動';
+    lBtn.title = `試行連動: ${s.at.rateLink !== false ? 'ON' : 'OFF'}`;
   } else {
     lBtn.style.display = 'none';
   }
 
   const mBtn = document.getElementById('ocSupMinusBtn');
   mBtn.className = 'oc-toggle' + (minusMode ? ' active-red' : '');
-  mBtn.textContent = minusMode ? '修正(-1): ON' : '修正(-1): OFF';
+  mBtn.textContent = minusMode ? '修正-1:ON' : '修正-1';
+  mBtn.title = minusMode ? '修正(-1): ON' : '修正(-1): OFF';
   updateTapSoundUI();
   updateWakeUI();
 
