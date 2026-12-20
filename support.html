@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>実戦支援ツール v3.3.7</title>
+<title>実戦支援ツール v3.4.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="app-common.css?v=3.3.7">
+<link rel="stylesheet" href="app-common.css?v=3.4.0">
 <style>
   .container { max-width: 720px; }
   .card h2 {
@@ -783,7 +783,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>実戦支援</h1>
-      <span class="ver-badge">v3.3.7</span>
+      <span class="ver-badge">v3.4.0</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -1365,11 +1365,11 @@
       <h2><span>実戦データ入力</span></h2>
       <button type="button" class="oc-launch-btn" onclick="openOneHandSupModal()">片手集中カウンターを開く（小役・投資・収支直結）</button>
       <div class="mode-seg">
-        <button type="button" class="mode-seg-btn active" id="btnModeTap" onclick="setInputMode('tap')">タップ計測（熟練者）</button>
-        <button type="button" class="mode-seg-btn" id="btnModeEvent" onclick="setInputMode('event')">当選・区切り記録（初心者・逆算）</button>
+        <button type="button" class="mode-seg-btn active" id="btnModeTap" onclick="setInputMode('tap')">タップ計測（実測）</button>
+        <button type="button" class="mode-seg-btn" id="btnModeEvent" onclick="setInputMode('event')">当選・区切り（逆算）</button>
       </div>
 
-      <!-- モードA：熟練者タップ計測 -->
+      <!-- モードA：タップ計測（実測） -->
       <div id="paneTap">
         <div class="oc-mode-bar">
           <button type="button" class="oc-undo-btn" id="tapUndoBtn" onclick="undoLastTap()" disabled>1手戻す</button>
@@ -1425,7 +1425,7 @@
         </label>
       </div>
 
-      <!-- モードB：初心者・当選/区切り逆算記録 -->
+      <!-- モードB：当選・区切り（逆算） -->
       <div id="paneEvent" style="display:none;">
         <div class="g-bar" style="margin-bottom:8px;">
           <span class="g-bar-lbl">現在総G</span>
@@ -1695,7 +1695,7 @@
 </div>
 
 <footer>
-  <div>実戦支援ツール v3.3.7（Aタイプ・AT機両対応）</div>
+  <div>実戦支援ツール v3.4.0（Aタイプ・AT機両対応）</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -2104,7 +2104,7 @@ function clearVolatileHistories() {
 }
 
 let store = {
-  version: '3.3.7',
+  version: '3.4.0',
   activeId: '',
   useBonusInterval: false,
   useJugglerExtra: false,
@@ -7352,7 +7352,7 @@ function renderSupShareCanvas() {
   });
 
   ctx.fillStyle = '#64748b'; ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v3.3.7 ｜ 実戦支援（稼働中リアルタイム設定判断）', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v3.4.0 ｜ 実戦支援（稼働中リアルタイム設定判断）', 38, H - 28);
 }
 
 function buildSupShareUrl(unitOverride) {

@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>狙い台予測分析ツール v3.3.7</title>
+<title>狙い台予測分析ツール v3.4.0</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="app-common.css?v=3.3.7">
+<link rel="stylesheet" href="app-common.css?v=3.4.0">
 <style>
 button, .file-btn {
     font-family: inherit; font-size: 12px; font-weight: 600;
@@ -332,6 +332,9 @@ button, .file-btn {
   .badge.unfired { background: var(--amber-bg); color: #fbbf24; border-color: rgba(245,158,11,0.5); }
   .badge.special { background: rgba(245,158,11,0.18); color: #fde68a; border-color: rgba(245,158,11,0.45); }
   .badge.evtag { background: rgba(168, 85, 247, 0.16); color: #d8b4fe; border-color: rgba(168, 85, 247, 0.45); max-width: 110px; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+  .badge.cross { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.5); }
+  .cross-sub-sep { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); }
+  .cross-sub-title { font-size: 12px; font-weight: 800; color: var(--accent); margin: 0 0 6px 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
   .ev-tag-row {
     display: flex; align-items: center; gap: 6px; margin-top: 8px;
   }
@@ -619,7 +622,7 @@ button, .file-btn {
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析</h1>
-      <span class="ver-badge">v3.3.7</span>
+      <span class="ver-badge">v3.4.0</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -1115,6 +1118,65 @@ button, .file-btn {
       </div>
       <div id="unfiredMoreWrap"></div>
     </div>
+    <div class="card" id="crossTrendCard">
+      <h2>
+        <span>店舗全体（全機種横断）傾向：全台系・機種またぎ末尾＆並び</span>
+        <span id="crossTrendScopeBadge" style="font-size:11px;color:var(--muted);font-weight:600;"></span>
+      </h2>
+      <p id="crossTrendNote" style="font-size:11px;color:var(--muted);margin:0 0 8px 0;">
+        店舗内の登録済み全機種を横断して「全台系候補」「台番末尾の強弱」「機種またぎの連番並び」を自動検出します（各機種の配置変更日・上の期間/特定日フィルタへ連動）。
+      </p>
+
+      <div class="cross-sub-title">
+        <span>1. 全台系候補の検出（有効3台以上・高挙動率66.7%〜）</span>
+        <span id="crossZenkakuSummary" style="font-size:11px;color:var(--muted);font-weight:600;"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>日付</th>
+              <th>機種名</th>
+              <th>高挙動率</th>
+              <th>平均差枚</th>
+              <th>判定</th>
+            </tr>
+          </thead>
+          <tbody id="crossZenkakuBody"></tbody>
+        </table>
+      </div>
+
+      <div class="cross-sub-sep">
+        <div class="cross-sub-title">
+          <span>2. 店舗全体（機種またぎ）台番末尾別 傾向</span>
+          <span id="crossTailTopHint" style="font-size:11px;color:var(--muted);font-weight:600;"></span>
+        </div>
+        <div id="crossTailHeatmap" class="heatmap-grid"></div>
+      </div>
+
+      <div class="cross-sub-sep">
+        <div class="cross-sub-title">
+          <span>3. 機種またぎ・3台以上 並び（塊）検出</span>
+          <span id="crossClusterSummary" style="font-size:11px;color:var(--muted);font-weight:600;"></span>
+        </div>
+        <p style="font-size:10px;color:var(--muted);margin:0 0 6px 0;">
+          同一日に全機種合算で連番の高挙動台を検出します（同一機種内は島配置を尊重、別機種間は物理連番ベースのため通路またぎを含む場合があります）。
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>日付</th>
+                <th>並び箇所（台番）</th>
+                <th>機種内訳</th>
+                <th>種別</th>
+              </tr>
+            </thead>
+            <tbody id="crossClusterBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- タブ4：狙い台予測 -->
@@ -1181,7 +1243,7 @@ button, .file-btn {
 </div>
 
 <footer>
-  <div>狙い台予測分析ツール v3.3.7</div>
+  <div>狙い台予測分析ツール v3.4.0</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -4214,6 +4276,23 @@ function jumpToInputDate(dt, unitOpt = null) {
   }
 }
 
+function jumpToInputDateMachine(dt, targetMid, unitOpt = null) {
+  if (!isValidRealDateStr(dt)) return;
+  if (targetMid && state.machines.some(m => m.id === targetMid) && getCurrentMachineId() !== targetMid) {
+    if (editingRecordId) {
+      if (!confirm('編集中の台データがあります。破棄して該当機種・日付の入力画面へ移動しますか？')) return;
+      cancelEditRecord();
+    }
+    state.lastMachineId = targetMid;
+    saveState(false);
+    updateMachineTriggerUI();
+    syncManualOrderForContext();
+    updateInputLabels();
+    updatePeriodInfoBar();
+  }
+  jumpToInputDate(dt, unitOpt);
+}
+
 function shiftInputDate(delta) {
   const cur = document.getElementById('inDate').value || todayStr();
   selectInputDate(addDays(cur, delta));
@@ -6616,6 +6695,255 @@ function calcClusters(recs, m, ranges, weightByDateFn = null) {
   return { count2, count3plus, clusterRatio, spots, unitClusterHits, unitClusterWeighted };
 }
 
+function getCrossMachineFilteredRecords(sid) {
+  const storeStart = getStoreStartDate(sid);
+  let recs = state.records.filter(r => {
+    if (r.storeId !== sid) return false;
+    const mReloc = getRelocationDate(sid, r.machineId);
+    const eff = (mReloc && (!storeStart || mReloc > storeStart)) ? mReloc : storeStart;
+    if (eff && r.date < eff) return false;
+    return true;
+  });
+  if (recs.length > 0 && analysisPeriod !== 'all') {
+    const days = Number(analysisPeriod);
+    const latestDate = recs.reduce((mx, r) => (r.date > mx ? r.date : mx), recs[0].date);
+    const cutoff = addDays(latestDate, -(days - 1));
+    recs = recs.filter(r => r.date >= cutoff);
+  }
+  if (specialDayOnly) {
+    recs = recs.filter(r => r.dayType === 'special');
+  }
+  return recs;
+}
+
+function renderCrossTrendCard(sid) {
+  const card = document.getElementById('crossTrendCard');
+  const scopeBadge = document.getElementById('crossTrendScopeBadge');
+  const noteEl = document.getElementById('crossTrendNote');
+  const zenSum = document.getElementById('crossZenkakuSummary');
+  const zenBody = document.getElementById('crossZenkakuBody');
+  const tailHint = document.getElementById('crossTailTopHint');
+  const tailHeat = document.getElementById('crossTailHeatmap');
+  const clSum = document.getElementById('crossClusterSummary');
+  const clBody = document.getElementById('crossClusterBody');
+  if (!card || !zenBody || !tailHeat || !clBody) return;
+
+  const allRecs = getCrossMachineFilteredRecords(sid);
+  const machIds = new Set(allRecs.map(r => r.machineId));
+  if (scopeBadge) scopeBadge.textContent = allRecs.length > 0 ? `${machIds.size}機種・延べ${allRecs.length}台` : 'データなし';
+
+  if (allRecs.length === 0) {
+    if (zenSum) zenSum.textContent = '';
+    zenBody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:12px;">店舗内の対象データがありません</td></tr>';
+    if (tailHint) tailHint.textContent = '';
+    tailHeat.innerHTML = '';
+    if (clSum) clSum.textContent = '';
+    clBody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:12px;">データなし</td></tr>';
+    return;
+  }
+
+  if (noteEl) {
+    const singleWarn = machIds.size <= 1
+      ? ' ※現在1機種のみ登録中のため、2機種以上登録すると機種またぎ並びも検出されます。'
+      : '';
+    noteEl.textContent = '店舗内の登録済み全機種を横断して「全台系候補」「台番末尾の強弱」「機種またぎの連番並び」を自動検出します（各機種の配置変更日・上の期間/特定日フィルタへ連動）。' + singleWarn;
+  }
+
+  const machMap = {};
+  state.machines.forEach(x => { machMap[x.id] = x; });
+
+  // 1. 全台系候補検出（日付×機種ごとに有効3台以上・高挙動率66.7%以上）
+  const byDateMach = {};
+  const tailBuckets = Array.from({ length: 10 }, (_, d) => ({ digit: d, valid: 0, high: 0, diffSum: 0, diffCnt: 0 }));
+  const highsByDate = {};
+
+  allRecs.forEach(r => {
+    const mach = machMap[r.machineId];
+    if (!mach) return;
+    const ev = evalRecord(r, mach);
+    const hasD = (r.diff !== null && r.diff !== undefined);
+
+    const dmKey = `${r.date}__${r.machineId}`;
+    if (!byDateMach[dmKey]) {
+      byDateMach[dmKey] = { date: r.date, dayType: r.dayType, machineId: r.machineId, machName: mach.name, total: 0, valid: 0, high: 0, diffSum: 0, diffCnt: 0 };
+    }
+    const g = byDateMach[dmKey];
+    g.total++;
+    if (hasD) { g.diffSum += r.diff; g.diffCnt++; }
+    if (ev.status !== 'short') {
+      g.valid++;
+      if (ev.status === 'high') g.high++;
+    }
+
+    const tb = tailBuckets[Math.abs(Number(r.unit) || 0) % 10];
+    if (hasD) { tb.diffSum += r.diff; tb.diffCnt++; }
+    if (ev.status !== 'short') {
+      tb.valid++;
+      if (ev.status === 'high') tb.high++;
+    }
+
+    if (ev.status === 'high') {
+      if (!highsByDate[r.date]) highsByDate[r.date] = [];
+      highsByDate[r.date].push({ unit: Number(r.unit), machineId: r.machineId, machName: mach.name });
+    }
+  });
+
+  const zenkakuList = Object.values(byDateMach)
+    .filter(g => g.valid >= 3 && g.high * 3 >= g.valid * 2)
+    .sort((a, b) => b.date.localeCompare(a.date) || (b.high / b.valid) - (a.high / a.valid) || b.valid - a.valid);
+
+  const zenMultiY = hasMultiYearDates(zenkakuList.map(g => g.date));
+  const fullCnt = zenkakuList.filter(g => g.high === g.valid).length;
+  if (zenSum) {
+    zenSum.textContent = zenkakuList.length > 0
+      ? `検出 ${zenkakuList.length}件（うち全台100%: ${fullCnt}件）`
+      : '該当なし';
+  }
+  if (zenkakuList.length === 0) {
+    zenBody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:12px;">有効3台以上・高挙動率66.7%以上の全台系候補は未検出です</td></tr>';
+  } else {
+    zenBody.innerHTML = zenkakuList.slice(0, 20).map(g => {
+      const rate = (g.high / g.valid * 100).toFixed(0);
+      const avgD = g.diffCnt > 0 ? Math.round(g.diffSum / g.diffCnt) : null;
+      const isFull = (g.high === g.valid);
+      const evTag = getEventTagForStoreDate(sid, g.date);
+      const dtSub = g.dayType === 'special'
+        ? ' <span class="badge special">特</span>'
+        : '';
+      const evSub = evTag ? `<div style="margin-top:2px;"><span class="badge evtag">${escapeHtml(evTag)}</span></div>` : '';
+      return `<tr>
+        <td><button type="button" class="date-jump-btn" title="この機種・日付のデータ入力へ移動" onclick="jumpToInputDateMachine('${g.date}', '${escapeHtml(g.machineId)}')">${fmtShortDate(g.date, zenMultiY)}</button>${dtSub}${evSub}</td>
+        <td><strong>${escapeHtml(g.machName)}</strong></td>
+        <td><strong>${rate}%</strong> (${g.high}/${g.valid})</td>
+        <td class="${signClass(avgD)}">${fmtSign(avgD, '枚')}</td>
+        <td><span class="badge ${isFull ? 'high' : 'special'}">${isFull ? '全台系濃厚' : '全台系候補'}</span></td>
+      </tr>`;
+    }).join('');
+  }
+
+  // 2. 店舗全体（機種またぎ）台番末尾別ヒートマップ
+  const rankedTails = tailBuckets.filter(t => t.valid >= 3).sort((a, b) => (b.high / b.valid) - (a.high / a.valid) || b.valid - a.valid);
+  if (tailHint) {
+    if (rankedTails.length > 0) {
+      const top = rankedTails[0];
+      tailHint.textContent = `最有力: 末尾${top.digit} (${(top.high / top.valid * 100).toFixed(0)}%・${top.high}/${top.valid}台)`;
+    } else {
+      tailHint.textContent = '標本蓄積中';
+    }
+  }
+  tailHeat.innerHTML = tailBuckets.map(t => {
+    const rate = t.valid > 0 ? (t.high / t.valid * 100) : null;
+    const avgD = t.diffCnt > 0 ? Math.round(t.diffSum / t.diffCnt) : null;
+    let bg = 'var(--bg)', border = 'var(--border)';
+    if (rate !== null && t.valid >= 2) {
+      if (rate >= 35) { bg = 'rgba(34,197,94,0.22)'; border = 'rgba(34,197,94,0.5)'; }
+      else if (rate >= 20) { bg = 'rgba(245,158,11,0.18)'; border = 'rgba(245,158,11,0.45)'; }
+    }
+    const subTxt = avgD !== null ? `${fmtSign(avgD, '枚')} (${t.high}/${t.valid})` : `${t.high}/${t.valid}台`;
+    return `<div class="heat-cell" style="background:${bg};border-color:${border};">
+      <div class="heat-digit">末尾${t.digit}</div>
+      <div class="heat-rate">${rate !== null ? rate.toFixed(0) + '%' : '-'}</div>
+      <div class="heat-sub">${t.valid > 0 ? subTxt : '-'}</div>
+    </div>`;
+  }).join('');
+
+  // 3. 機種またぎ＆3台以上 並び（塊）検出
+  const islandRangeCache = {};
+  const getRangesFor = (midKey) => {
+    if (!(midKey in islandRangeCache)) {
+      islandRangeCache[midKey] = parseIslandRanges((state.islands && state.islands[islandKey(sid, midKey)]) || '');
+    }
+    return islandRangeCache[midKey];
+  };
+
+  const clusterEvents = [];
+  let totalAllClusters = 0;
+  let crossOnlyCount = 0;
+
+  Object.keys(highsByDate).sort().reverse().forEach(date => {
+    // 同一日の高挙動台を台番昇順＋重複台番除去
+    const byUnit = new Map();
+    highsByDate[date].forEach(item => {
+      if (!byUnit.has(item.unit)) byUnit.set(item.unit, item);
+    });
+    const list = Array.from(byUnit.values()).sort((a, b) => a.unit - b.unit);
+    if (list.length < 2) return;
+
+    let run = [list[0]];
+    const flushRun = () => {
+      if (run.length < 2) return;
+      totalAllClusters++;
+      const uniqMachs = [];
+      const seenM = new Set();
+      run.forEach(it => {
+        if (!seenM.has(it.machineId)) {
+          seenM.add(it.machineId);
+          uniqMachs.push({ id: it.machineId, name: it.machName });
+        }
+      });
+      const isCross = uniqMachs.length >= 2;
+      if (isCross) crossOnlyCount++;
+      if (isCross || run.length >= 3) {
+        clusterEvents.push({
+          date,
+          startUnit: run[0].unit,
+          endUnit: run[run.length - 1].unit,
+          len: run.length,
+          firstMid: run[0].machineId,
+          machNames: uniqMachs.map(x => x.name),
+          isCross
+        });
+      }
+    };
+
+    for (let i = 1; i < list.length; i++) {
+      const prev = list[i - 1];
+      const cur = list[i];
+      let contiguous = (cur.unit === prev.unit + 1);
+      if (contiguous && prev.machineId === cur.machineId) {
+        const ranges = getRangesFor(cur.machineId);
+        if (ranges && ranges.length > 0) {
+          const pIsl = getIslandIdForUnit(prev.unit, ranges);
+          const cIsl = getIslandIdForUnit(cur.unit, ranges);
+          contiguous = (pIsl !== null && cIsl !== null && pIsl === cIsl);
+        }
+      }
+      if (contiguous) {
+        run.push(cur);
+      } else {
+        flushRun();
+        run = [cur];
+      }
+    }
+    flushRun();
+  });
+
+  if (clSum) {
+    clSum.textContent = totalAllClusters > 0
+      ? `全並び ${totalAllClusters}件（うち機種またぎ ${crossOnlyCount}件）`
+      : '検出なし';
+  }
+  const clMultiY = hasMultiYearDates(clusterEvents.map(c => c.date));
+  if (clusterEvents.length === 0) {
+    clBody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:12px;">機種またぎ並び・3台以上の連番並びは未検出です</td></tr>';
+  } else {
+    clBody.innerHTML = clusterEvents.slice(0, 20).map(c => {
+      const machTxt = c.machNames.length <= 2
+        ? c.machNames.join(' ＋ ')
+        : `${c.machNames.slice(0, 2).join(' ＋ ')} 他${c.machNames.length - 2}`;
+      const badgeHtml = c.isCross
+        ? `<span class="badge cross">機種またぎ${c.len}台</span>`
+        : `<span class="badge high">${c.len}台並び</span>`;
+      return `<tr>
+        <td><button type="button" class="date-jump-btn" title="この日付のデータ入力へ移動" onclick="jumpToInputDateMachine('${c.date}', '${escapeHtml(c.firstMid)}', ${c.startUnit})">${fmtShortDate(c.date, clMultiY)}</button></td>
+        <td><strong>#${c.startUnit}〜#${c.endUnit}</strong> (${c.len}台)</td>
+        <td style="white-space:normal;min-width:120px;">${escapeHtml(machTxt)}</td>
+        <td>${badgeHtml}</td>
+      </tr>`;
+    }).join('');
+  }
+}
+
 function renderTrendTab() {
   const sid = getCurrentStoreId();
   const mid = getCurrentMachineId();
@@ -6653,6 +6981,7 @@ function renderTrendTab() {
     unfBody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:12px;">データなし</td></tr>';
     const ufMoreEmpty = document.getElementById('unfiredMoreWrap');
     if (ufMoreEmpty) ufMoreEmpty.innerHTML = '';
+    renderCrossTrendCard(sid);
     return;
   }
 
@@ -6894,6 +7223,7 @@ function renderTrendTab() {
         : '';
     }
   }
+  renderCrossTrendCard(sid);
 }
 
 function showMoreUnfired() {
@@ -7942,7 +8272,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '3.3.7',
+    version: '3.4.0',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
