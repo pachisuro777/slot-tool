@@ -1,4 +1,4 @@
-/* machines-data.js v3.4.1 - 3ツール共通 標準40機種マスター（全機種スペック・天井・ベース再照合済） */
+/* machines-data.js v3.4.6 - 3ツール共通 標準40機種マスター（全機種スペック・天井・ベース再照合済） */
 (function (global) {
   'use strict';
 

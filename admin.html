@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>管理者チューニング＆診断 v3.4.1</title>
+<title>管理者チューニング＆診断 v3.4.6</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="app-common.css?v=3.4.1">
+<link rel="stylesheet" href="app-common.css?v=3.4.6">
 <style>
 .title-wrap { flex-wrap: wrap; }
   .ver-badge { background: rgba(245, 158, 11, 0.2); color: #fde68a; border-color: rgba(245, 158, 11, 0.55); }
@@ -127,7 +127,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>管理者モード</h1>
-      <span class="ver-badge">ADMIN v3.4.1</span>
+      <span class="ver-badge">ADMIN v3.4.6</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -256,7 +256,7 @@
 </div>
 
 <footer>
-  管理者チューニング＆診断ツール v3.4.1 ｜ テスト適用値はこの端末内のみに保存されます
+  管理者チューニング＆診断ツール v3.4.6 ｜ テスト適用値はこの端末内のみに保存されます
 </footer>
 
 <div id="toast" class="toast"></div>
@@ -680,12 +680,18 @@ function runReadOnlyDiagnostics() {
     findings.push({ cls: 'danger', title: '実戦支援 (v3): JSONパース異常', items: [supD.__parseError] });
   } else if (supD) {
     const badSup = [];
+    if (supD.endTime !== undefined && supD.endTime !== '' && (typeof supD.endTime !== 'string' || !/^([01]\d|2[0-3]):([0-5]\d)$/.test(supD.endTime))) {
+      badSup.push(`終了予定時刻の形式異常 (${String(supD.endTime)})`);
+    }
     if (!Array.isArray(supD.sessions)) {
       badSup.push('sessions配列が欠損しています');
     } else {
       if (supD.sessions.length > 3) badSup.push(`保持タブ数が上限(3)を超えています (${supD.sessions.length}件)`);
       supD.sessions.forEach((ses, si) => {
         if (!ses || typeof ses !== 'object') { badSup.push(`タブ#${si + 1}: 非オブジェクト`); return; }
+        if (ses.preset && !['strict', 'event', 'flat', 'store_auto'].includes(ses.preset)) {
+          badSup.push(`タブ#${si + 1}: 未知の配分プリセット (${String(ses.preset)})`);
+        }
         const b = ses.base || {}, c = ses.cur || {};
         const bg = Number(b.games) || 0, cg = Number(c.games) || 0;
         const inv = Number(c.investMedals) || 0, out = Number(c.outMedals) || 0;

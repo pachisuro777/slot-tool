@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>狙い台予測分析ツール v3.4.1</title>
+<title>狙い台予測分析ツール v3.4.6</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="app-common.css?v=3.4.1">
+<link rel="stylesheet" href="app-common.css?v=3.4.6">
 <style>
 button, .file-btn {
     font-family: inherit; font-size: 12px; font-weight: 600;
@@ -339,6 +339,34 @@ button, .file-btn {
   .pm-tab-btn { padding: 3px 8px; font-size: 10px; font-weight: 700; border-radius: 6px; background: var(--bg); color: var(--muted); border: 1px solid var(--border); }
   .pm-tab-btn.active { background: var(--accent-dark); color: #fff; border-color: var(--accent); }
   tr.pm-row-active td { background: rgba(56, 189, 248, 0.10); }
+  .bt-hit-chip {
+    display: inline-block; padding: 1px 5px; border-radius: 5px; font-size: 10px; font-weight: 700;
+    margin: 1px 2px 1px 0; border: 1px solid var(--border); background: var(--bg); color: var(--muted);
+  }
+  .bt-hit-chip.hit { background: var(--green-bg); color: #4ade80; border-color: rgba(34, 197, 94, 0.5); }
+  .bt-hit-chip.miss { background: rgba(148, 163, 184, 0.12); color: var(--muted); }
+  .bulk-sec-bar {
+    background: rgba(56, 189, 248, 0.09); border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 8px; padding: 7px 9px; margin-bottom: 6px; font-size: 11px; line-height: 1.45;
+  }
+  .bulk-sec-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 4px;
+  }
+  .bulk-sec-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .bulk-sec-chip {
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 6px;
+    background: var(--bg); border: 1px solid var(--border); color: var(--text); font-size: 10px; font-weight: 700;
+  }
+  .bulk-sec-chip .sec-fmt { color: var(--muted); font-weight: 500; }
+  .bulk-sec-warn {
+    background: var(--amber-bg); border: 1px solid rgba(245, 158, 11, 0.5); color: #fde68a;
+    border-radius: 8px; padding: 7px 9px; margin-bottom: 6px; font-size: 11px; line-height: 1.45;
+  }
+  .bulk-sec-fix-row {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 5px;
+  }
+  .bulk-sec-fix-row select { width: auto; max-width: 190px; padding: 3px 6px; font-size: 11px; }
   .ev-tag-row {
     display: flex; align-items: center; gap: 6px; margin-top: 8px;
   }
@@ -626,7 +654,7 @@ button, .file-btn {
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析</h1>
-      <span class="ver-badge">v3.4.1</span>
+      <span class="ver-badge">v3.4.6</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -1269,11 +1297,22 @@ button, .file-btn {
       </h2>
       <div id="predictList"></div>
     </div>
+    <div class="card" id="predBacktestCard">
+      <details class="pred-opt-fold" id="predBacktestFold" style="margin-top:0;" ontoggle="onPredBacktestToggle(this.open)">
+        <summary>
+          <span style="color:var(--accent);font-size:12px;">予測精度の自動バックテスト（答え合わせ）＆有効ファクター診断</span>
+          <span class="pred-opt-sum" id="predBacktestSummary">タップして過去データで検証</span>
+        </summary>
+        <div class="pred-opt-body" id="predBacktestBody">
+          <div style="text-align:center;color:var(--muted);padding:12px;font-size:11px;">開くと過去データで自動検証を実行します。</div>
+        </div>
+      </details>
+    </div>
   </section>
 </div>
 
 <footer>
-  <div>狙い台予測分析ツール v3.4.1</div>
+  <div>狙い台予測分析ツール v3.4.6</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1813,9 +1852,11 @@ button, .file-btn {
       <div class="bulk-custom-err" id="bulkCustomErr" role="alert"></div>
     </div>
     <div class="field">
-      <label>データ貼り付け（1行1台・空白/タブ/カンマ区切り・空欄列は「-」可）</label>
-      <textarea id="bulkTextarea" rows="5" maxlength="50000" placeholder="例:
-811 3142 11 7 -
+      <label>データ貼り付け（1行1台・複数機種は「【機種名】」見出し行で自動切替）</label>
+      <textarea id="bulkTextarea" rows="5" maxlength="50000" placeholder="例（単一機種／複数機種まとめ両対応）:
+【マイジャグラーⅥ】
+811 11 7 - 3142
+【L戦国乙女5】
 521 1 10 2593" oninput="previewBulkText()"></textarea>
     </div>
     <div id="bulkPreviewArea" style="margin-top:8px;"></div>
@@ -5217,6 +5258,9 @@ function openBulkModal() {
   document.getElementById('bulkTextarea').value = '';
   document.getElementById('bulkPreviewArea').innerHTML = '';
   bulkParsedRows = [];
+  bulkSectionMeta = { hasHeaders: false, hasMultiOrOther: false, sections: [], unmatchedHeaders: [] };
+  bulkSectionOverrides = {};
+  bulkUseSectionSavedFmt = true;
   updateBulkOptSummary();
   syncBulkDateBar();
   document.getElementById('bulkModal').classList.add('open');
@@ -5260,7 +5304,7 @@ function syncBulkAfterMachineChange(prevRuleType) {
   const mixed = !!document.getElementById('bulkMixedModeChk')?.checked;
   if (!taVal) {
     loadBulkSavedFormatForContext();
-  } else if (mixed) {
+  } else if (mixed || (bulkSectionMeta && bulkSectionMeta.hasMultiOrOther)) {
     updateBulkPreviewStatuses();
     updateBulkOptSummary();
   } else if (newRuleType !== prevRuleType) {
@@ -5336,6 +5380,7 @@ function buildAiBulkPromptText() {
     '・表の中で空欄や「-」の列は飛ばさず「-」を出力して列位置を保つこと（差枚など画面にない列を勝手に補わないこと）',
     '・総回転数が0の台、および画面端で見切れて行の項目を確認できない台は出力しないこと',
     '・複数枚の画像に同じ台番号が含まれる場合は重複させず1行にまとめること',
+    '・複数機種の画像が混在する場合は、機種が変わる先頭に「【機種名】」の見出し行を1行入れて分けること（1機種のみの場合は見出し不要）',
     '・読み取りに自信がない行は末尾に「 ?」を付けること'
   ].join('\n');
 }
@@ -5390,16 +5435,40 @@ async function pasteBulkFromClipboard() {
       return;
     }
     const ta = document.getElementById('bulkTextarea');
+    bulkSectionOverrides = {};
     ta.value = clipText;
     previewBulkText();
+    const pastedMachCnt = new Set(bulkParsedRows.map(r => r.machineId)).size;
     showToast(bulkParsedRows.length > 0
-      ? `クリップボードから ${bulkParsedRows.length}台分 を読み取りました`
+      ? (pastedMachCnt >= 2
+          ? `クリップボードから ${bulkParsedRows.length}台分（${pastedMachCnt}機種自動切替）を読み取りました`
+          : `クリップボードから ${bulkParsedRows.length}台分 を読み取りました`)
       : '貼り付けましたが台データ行を検出できませんでした（列順・内容を確認してください）');
   } catch (e) {
     showToast('クリップボード読取が許可されていません。下の入力欄へ直接貼り付けてください');
     const ta = document.getElementById('bulkTextarea');
     if (ta) ta.focus();
   }
+}
+
+let bulkSectionMeta = { hasHeaders: false, hasMultiOrOther: false, sections: [], unmatchedHeaders: [] };
+let bulkSectionOverrides = {};
+let bulkUseSectionSavedFmt = true;
+
+const BULK_FMT_SHORT_NAMES = {
+  std: '標準',
+  site7: 'サイトセブン',
+  at_simple: 'AT簡易',
+  atime_at: 'atime4列',
+  atime_at5: 'atime5列AT',
+  atime_a: '5列A',
+  custom: 'カスタム'
+};
+
+function stripMachineCoreNorm(normText) {
+  const s = String(normText || '');
+  const stripped = s.replace(/^(?:スマスロ|パチスロ|スロット|パチンコ|l|s)/, '');
+  return stripped.length >= 2 ? stripped : s;
 }
 
 function detectMachineIdFromLine(rawLine, fallbackMid) {
@@ -5415,6 +5484,119 @@ function detectMachineIdFromLine(rawLine, fallbackMid) {
     }
   });
   return best || fallbackMid;
+}
+
+function matchBulkSectionHeader(rawLine) {
+  const trimmed = String(rawLine || '').trim();
+  if (!trimmed) return { isHeader: false };
+  if (/^```/.test(trimmed) || /^[-=─―\s|｜]+$/.test(trimmed)) return { isHeader: false };
+
+  let explicit = false;
+  let body = trimmed;
+  const mBr = trimmed.match(/^【([^】]{1,60})】\s*(.*)$/);
+  const mSq = !mBr && trimmed.match(/^\[([^\]]{1,60})\]\s*(.*)$/);
+  const mSym = !mBr && !mSq && trimmed.match(/^(?:[#＃]{1,4}|[■◆▶▼●★☆▽◇※]+)\s*(.{1,60})$/);
+  if (mBr) {
+    explicit = true;
+    body = mBr[1].trim();
+  } else if (mSq) {
+    explicit = true;
+    body = mSq[1].trim();
+  } else if (mSym) {
+    explicit = true;
+    body = mSym[1].trim();
+  }
+
+  // 非明示行は数値トークン2個以上なら台データ行として扱う
+  if (!explicit) {
+    const tok = tokenizeBulkLine(trimmed);
+    const numCnt = tok.tokens.filter(t => !t.isDash).length;
+    if (numCnt >= 2) return { isHeader: false };
+    // 表ヘッダー語・一般ラベル行は除外
+    if (/^(?:台番|台番号|番台|回転|総回転|総g|big|bb|reg|rb|art|at|差枚|合成|合算|機種合算|全台合計|合計|平均|日付|データ)[\s\/／\|｜・,、\-\(\)（）]*$/i.test(trimmed)) {
+      return { isHeader: false };
+    }
+    if (trimmed.length > 50) return { isHeader: false };
+  }
+
+  // 日付・台数メモ・末尾記号を除去して機種名部分を抽出
+  const cleanTitle = body
+    .replace(/\d{4}[\/\-年]\d{1,2}[\/\-月]\d{1,2}日?/g, ' ')
+    .replace(/(?:^|\s)\d{1,2}[\/月]\d{1,2}日?(?=$|\s)/g, ' ')
+    .replace(/[（(]\s*\d+\s*台[^）)]*[）)]/g, ' ')
+    .replace(/[:：｜|]+$/g, '')
+    .trim();
+
+  const nHdr = normStr(cleanTitle);
+  if (nHdr.length < 2) return { isHeader: false };
+  if (/^[0-9+\-]+$/.test(nHdr)) return { isHeader: false };
+
+  const hdrCore = stripMachineCoreNorm(nHdr);
+  const exactHits = [];
+  const coreExactHits = [];
+  const lineContainsMach = [];
+  const machContainsHdr = [];
+
+  state.machines.forEach(m => {
+    if (!m || !m.name) return;
+    const nm = normStr(m.name);
+    if (nm.length < 2) return;
+    const mCore = stripMachineCoreNorm(nm);
+    if (nm === nHdr) {
+      exactHits.push(m);
+    } else if (mCore === hdrCore && hdrCore.length >= 2) {
+      coreExactHits.push(m);
+    } else if (nHdr.includes(nm)) {
+      lineContainsMach.push({ m, len: nm.length });
+    } else if (hdrCore.length >= 3 && (nm.includes(nHdr) || mCore.includes(hdrCore))) {
+      machContainsHdr.push({ m, len: nm.length });
+    }
+  });
+
+  if (exactHits.length === 1) {
+    return { isHeader: true, status: 'matched', machineId: exactHits[0].id, rawTitle: cleanTitle || body };
+  }
+  if (coreExactHits.length === 1) {
+    return { isHeader: true, status: 'matched', machineId: coreExactHits[0].id, rawTitle: cleanTitle || body };
+  }
+  if (lineContainsMach.length > 0) {
+    lineContainsMach.sort((a, b) => b.len - a.len);
+    const topLen = lineContainsMach[0].len;
+    const tied = lineContainsMach.filter(x => x.len === topLen);
+    if (tied.length === 1) {
+      return { isHeader: true, status: 'matched', machineId: tied[0].m.id, rawTitle: cleanTitle || body };
+    }
+    if (explicit) {
+      return { isHeader: true, status: 'ambiguous', rawTitle: cleanTitle || body, candidates: tied.map(x => x.m.id) };
+    }
+    return { isHeader: false };
+  }
+  if (machContainsHdr.length === 1) {
+    return { isHeader: true, status: 'matched', machineId: machContainsHdr[0].m.id, rawTitle: cleanTitle || body };
+  }
+  if (explicit) {
+    const status = machContainsHdr.length >= 2 ? 'ambiguous' : 'unmatched';
+    return { isHeader: true, status, rawTitle: cleanTitle || body, candidates: machContainsHdr.map(x => x.m.id) };
+  }
+  return { isHeader: false };
+}
+
+function resolveBulkFormatConfigForMachine(sid, mid, defaultFmt, defaultCols, defaultKeepDash, useSavedPerMach) {
+  if (useSavedPerMach && sid && mid && state.bulkFormatByKey) {
+    const k = islandKey(sid, mid);
+    const savedFmt = state.bulkFormatByKey[k];
+    if (savedFmt) {
+      if (savedFmt === 'custom') {
+        const cfg = sanitizeBulkCustomConfig(state.bulkCustomColsByKey && state.bulkCustomColsByKey[k]);
+        if (cfg.cols.includes('u') && cfg.cols.includes('g')) {
+          return { fmt: 'custom', cols: cfg.cols, keepDash: cfg.dashZero, label: BULK_FMT_SHORT_NAMES.custom };
+        }
+      } else if (BULK_PRESET_COLS[savedFmt]) {
+        return { fmt: savedFmt, cols: BULK_PRESET_COLS[savedFmt], keepDash: true, label: BULK_FMT_SHORT_NAMES[savedFmt] || savedFmt };
+      }
+    }
+  }
+  return { fmt: defaultFmt, cols: defaultCols, keepDash: defaultKeepDash, label: BULK_FMT_SHORT_NAMES[defaultFmt] || defaultFmt };
 }
 
 function tokenizeBulkLine(line) {
@@ -5472,19 +5654,17 @@ function getBulkPreviewDisplayCols(fmt) {
 }
 
 function parseBulkLines(text, fmt, mixedMode) {
+  const sid = getCurrentStoreId();
   const curMid = getCurrentMachineId();
   const isCustom = (fmt === 'custom');
-  const cols = getBulkActiveCols(fmt);
-  const uIdx = cols.indexOf('u');
-  const gIdx = cols.indexOf('g');
-  const bIdx = cols.indexOf('b');
-  const rIdx = cols.indexOf('r');
-  const dIdx = cols.indexOf('d');
-  if (uIdx < 0 || gIdx < 0) return [];
-
+  const baseCols = getBulkActiveCols(fmt);
   const dzEl = document.getElementById('bulkCustomDashZeroChk');
-  const keepDash = isCustom ? !!(dzEl && dzEl.checked) : true;
-  const minReqCols = Math.max(uIdx, gIdx) + 1;
+  const baseKeepDash = isCustom ? !!(dzEl && dzEl.checked) : true;
+  if (!baseCols.includes('u') || !baseCols.includes('g')) {
+    bulkSectionMeta = { hasHeaders: false, hasMultiOrOther: false, sections: [], unmatchedHeaders: [] };
+    return [];
+  }
+
   const lines = String(text || '').split(/\r?\n/);
   const rows = [];
   const valNum = (arr, i, defVal) => {
@@ -5500,14 +5680,58 @@ function parseBulkLines(text, fmt, mixedMode) {
     return t.val;
   };
 
+  let activeSectionMid = curMid;
+  let activeSectionIdx = -1;
+  let hasHeaders = false;
+  const sections = [];
+  const unmatchedHeaders = [];
+
   lines.forEach(raw => {
     const trimmed = raw.trim();
     if (!trimmed) return;
     if (/^```/.test(trimmed) || /^[-=─―\s|｜]+$/.test(trimmed)) return;
+
+    const hdr = matchBulkSectionHeader(trimmed);
+    if (hdr.isHeader) {
+      hasHeaders = true;
+      activeSectionIdx = sections.length;
+      const ovMid = bulkSectionOverrides && bulkSectionOverrides[hdr.rawTitle];
+      const hasValidOv = !!(ovMid && state.machines.some(x => x.id === ovMid));
+      if (hasValidOv) {
+        activeSectionMid = ovMid;
+        sections.push({ idx: activeSectionIdx, machineId: ovMid, rawTitle: hdr.rawTitle, status: 'matched', count: 0, fmtLabel: '' });
+      } else if (hdr.status === 'matched') {
+        activeSectionMid = hdr.machineId;
+        sections.push({ idx: activeSectionIdx, machineId: hdr.machineId, rawTitle: hdr.rawTitle, status: 'matched', count: 0, fmtLabel: '' });
+      } else {
+        activeSectionMid = curMid;
+        const secObj = { idx: activeSectionIdx, machineId: curMid, rawTitle: hdr.rawTitle, status: hdr.status, candidates: hdr.candidates || [], count: 0, fmtLabel: '' };
+        sections.push(secObj);
+        unmatchedHeaders.push(secObj);
+      }
+      return;
+    }
+
     const { tokens: allTokens, uncertain } = tokenizeBulkLine(trimmed);
     const numCount = allTokens.filter(t => !t.isDash).length;
     if (numCount < 2) return;
-    const useTokens = keepDash ? allTokens : allTokens.filter(t => !t.isDash);
+
+    const mid = hasHeaders
+      ? (mixedMode ? detectMachineIdFromLine(trimmed, activeSectionMid) : activeSectionMid)
+      : (mixedMode ? detectMachineIdFromLine(trimmed, curMid) : curMid);
+
+    const usePerMachFmt = !!(hasHeaders && bulkUseSectionSavedFmt && mid !== curMid);
+    const cfg = resolveBulkFormatConfigForMachine(sid, mid, fmt, baseCols, baseKeepDash, usePerMachFmt);
+    const cols = cfg.cols;
+    const uIdx = cols.indexOf('u');
+    const gIdx = cols.indexOf('g');
+    const bIdx = cols.indexOf('b');
+    const rIdx = cols.indexOf('r');
+    const dIdx = cols.indexOf('d');
+    if (uIdx < 0 || gIdx < 0) return;
+
+    const minReqCols = Math.max(uIdx, gIdx) + 1;
+    const useTokens = cfg.keepDash ? allTokens : allTokens.filter(t => !t.isDash);
     if (useTokens.length < minReqCols) return;
 
     const unit = valNum(useTokens, uIdx, NaN);
@@ -5516,15 +5740,56 @@ function parseBulkLines(text, fmt, mixedMode) {
     const reg = rIdx >= 0 ? valNum(useTokens, rIdx, 0) : 0;
     const diff = dIdx >= 0 ? valDiff(useTokens, dIdx) : null;
     const extraCols = Math.max(0, useTokens.length - cols.length);
-    const mid = mixedMode ? detectMachineIdFromLine(trimmed, curMid) : curMid;
     const m = state.machines.find(x => x.id === mid) || getCurrentMachine();
     const err = validateRecordValues(unit, games, big, reg, diff, m);
+
+    if (activeSectionIdx >= 0 && sections[activeSectionIdx]) {
+      sections[activeSectionIdx].count++;
+      if (!sections[activeSectionIdx].fmtLabel) sections[activeSectionIdx].fmtLabel = cfg.label;
+    }
+
     rows.push({
       checked: true, machineId: mid, unit, games, big, reg, diff,
-      err, uncertain, extraCols, srcColCount: useTokens.length, expectedColCount: cols.length, badFields: {}
+      err, uncertain, extraCols, srcColCount: useTokens.length, expectedColCount: cols.length,
+      fmtLabel: cfg.label, sectionIdx: activeSectionIdx, badFields: {}
     });
   });
+
+  const uniqRowMachs = new Set(rows.map(r => r.machineId));
+  const hasMultiOrOther = uniqRowMachs.size >= 2 || (uniqRowMachs.size === 1 && !uniqRowMachs.has(curMid));
+  bulkSectionMeta = {
+    hasHeaders,
+    hasMultiOrOther,
+    sections,
+    unmatchedHeaders: unmatchedHeaders.filter(u => u.count > 0)
+  };
   return rows;
+}
+
+function toggleBulkUseSectionSavedFmt(checked) {
+  bulkUseSectionSavedFmt = !!checked;
+  previewBulkText();
+}
+
+function reassignBulkSectionMachine(secIdx, newMid) {
+  if (!newMid || !state.machines.some(x => x.id === newMid)) return;
+  const sec = bulkSectionMeta && bulkSectionMeta.sections ? bulkSectionMeta.sections.find(s => s.idx === secIdx) : null;
+  if (sec && sec.rawTitle) {
+    bulkSectionOverrides[sec.rawTitle] = newMid;
+    previewBulkText();
+  } else {
+    bulkParsedRows.forEach(r => {
+      if (r.sectionIdx === secIdx) {
+        r.machineId = newMid;
+        const m = state.machines.find(x => x.id === newMid) || getCurrentMachine();
+        const badMsgs = r.badFields ? Object.values(r.badFields).filter(Boolean) : [];
+        r.err = badMsgs.length > 0 ? badMsgs[0] : validateRecordValues(r.unit, r.games, r.big, r.reg, r.diff, m);
+      }
+    });
+    renderBulkPreviewTable();
+  }
+  const mObj = state.machines.find(x => x.id === newMid);
+  if (mObj) showToast(`該当セクションを「${mObj.name}」の列順で再解析しました`);
 }
 
 function getBulkBatchDupKeys() {
@@ -5649,7 +5914,8 @@ function updateBulkCommitButtonState() {
     const wdIdx = new Date(date + 'T00:00:00').getDay();
     const wd = isNaN(wdIdx) ? '' : WEEKDAYS[wdIdx];
     const shortD = `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}(${wd})`;
-    btn.textContent = `${shortD} に ${targets.length}台を確定登録`;
+    const mCnt = new Set(targets.map(r => r.machineId)).size;
+    btn.textContent = mCnt >= 2 ? `${shortD} に ${targets.length}台(${mCnt}機種)を確定登録` : `${shortD} に ${targets.length}台を確定登録`;
   } else {
     btn.textContent = 'チェックした台を確定登録';
   }
@@ -5677,9 +5943,11 @@ function renderBulkPreviewTable() {
     return;
   }
 
+  const secMeta = bulkSectionMeta || { hasHeaders: false, hasMultiOrOther: false, sections: [], unmatchedHeaders: [] };
+  const showMachineCol = mixedMode || secMeta.hasMultiOrOther;
   const mCur = getCurrentMachine();
-  const isAtCur = !mixedMode && mCur && mCur.ruleType === 'diff';
-  const isACur = !mixedMode && mCur && mCur.ruleType === 'comb';
+  const isAtCur = !showMachineCol && mCur && mCur.ruleType === 'diff';
+  const isACur = !showMachineCol && mCur && mCur.ruleType === 'comb';
   const activeColsSet = new Set(getBulkActiveCols(fmt));
   const dispCols = getBulkPreviewDisplayCols(fmt);
   const colMeta = {
@@ -5690,9 +5958,51 @@ function renderBulkPreviewTable() {
     d: { label: '差枚', field: 'diff', min: -25000, max: 25000, cls: 'preview-input', ph: '-' }
   };
 
+  let secBarHtml = '';
+  if (secMeta.hasHeaders || secMeta.hasMultiOrOther) {
+    const byMach = new Map();
+    bulkParsedRows.forEach(r => {
+      if (!byMach.has(r.machineId)) {
+        const mo = state.machines.find(x => x.id === r.machineId);
+        byMach.set(r.machineId, { name: mo ? mo.name : r.machineId, count: 0, fmtLabel: r.fmtLabel || '' });
+      }
+      byMach.get(r.machineId).count++;
+    });
+    const chipsHtml = Array.from(byMach.values()).map(g =>
+      `<span class="bulk-sec-chip">${escapeHtml(g.name)} <strong>${g.count}台</strong>${g.fmtLabel ? `<span class="sec-fmt">(${escapeHtml(g.fmtLabel)})</span>` : ''}</span>`
+    ).join('');
+    const savedFmtToggle = secMeta.hasHeaders
+      ? `<label class="inline-chk" style="font-size:10px;color:#bae6fd;"><input type="checkbox" ${bulkUseSectionSavedFmt ? 'checked' : ''} onchange="toggleBulkUseSectionSavedFmt(this.checked)"> 機種別の記憶列順を使う</label>`
+      : '';
+    secBarHtml = `<div class="bulk-sec-bar">
+      <div class="bulk-sec-head">
+        <strong style="color:var(--accent);">見出し自動切替（${byMach.size}機種検出・機種列を自動表示）</strong>
+        ${savedFmtToggle}
+      </div>
+      <div class="bulk-sec-chips">${chipsHtml}</div>
+    </div>`;
+  }
+
+  let unmatchedHtml = '';
+  if (secMeta.unmatchedHeaders && secMeta.unmatchedHeaders.length > 0) {
+    const fixRows = secMeta.unmatchedHeaders.map(u => {
+      const reason = u.status === 'ambiguous' ? '複数候補に一致' : '登録機種に未一致';
+      const opts = state.machines.map(x => `<option value="${escapeHtml(x.id)}" ${x.id === u.machineId ? 'selected' : ''}>${escapeHtml(x.name)}</option>`).join('');
+      return `<div class="bulk-sec-fix-row">
+        <span>見出し「<strong>${escapeHtml(u.rawTitle)}</strong>」(${u.count}台・${reason}) → 一括割当:</span>
+        <select onchange="reassignBulkSectionMachine(${u.idx}, this.value)">${opts}</select>
+      </div>`;
+    }).join('');
+    unmatchedHtml = `<div class="bulk-sec-warn">
+      <strong>未一致の見出しがあります（現在機種へ仮割当済）:</strong> 下のプルダウンで該当セクションの機種を一括指定するか、未登録の新台は先に「機種追加」してください。
+      ${fixRows}
+    </div>`;
+  }
+
+  const showOptMark = !showMachineCol;
   const thCells = dispCols.map(c => {
     const meta = colMeta[c];
-    const optMark = !activeColsSet.has(c) ? '<span style="font-size:9px;opacity:0.65;">(未指定)</span>' : '';
+    const optMark = (showOptMark && !activeColsSet.has(c)) ? '<span style="font-size:9px;opacity:0.65;">(未指定)</span>' : '';
     return `<th>${meta.label}${optMark}</th>`;
   }).join('');
 
@@ -5703,18 +6013,20 @@ function renderBulkPreviewTable() {
       ? ((v !== null && v !== undefined && isFinite(v)) ? v : '')
       : (isFinite(v) ? v : '');
     const phAttr = meta.ph ? ` placeholder="${meta.ph}"` : '';
-    const dimStyle = !activeColsSet.has(c) ? ' style="opacity:0.72;"' : '';
+    const dimStyle = (showOptMark && !activeColsSet.has(c)) ? ' style="opacity:0.72;"' : '';
     return `<td${dimStyle}><input type="number" inputmode="numeric" min="${meta.min}" max="${meta.max}" class="${meta.cls}"${phAttr} value="${valStr}" oninput="setBulkRowField(${idx},'${meta.field}',this.value,this)" onchange="setBulkRowField(${idx},'${meta.field}',this.value,this)"></td>`;
   }).join('');
 
   area.innerHTML = `
+    ${secBarHtml}
+    ${unmatchedHtml}
     <div id="bulkPreviewHeader" style="font-size:11px;color:var(--muted);margin-bottom:4px;"></div>
     <div class="table-wrap" style="max-height:220px;overflow-y:auto;">
       <table>
         <thead>
           <tr>
             <th>取込</th>
-            ${mixedMode ? '<th>機種</th>' : ''}
+            ${showMachineCol ? '<th>機種</th>' : ''}
             ${thCells}
             <th>状態</th>
           </tr>
@@ -5722,7 +6034,7 @@ function renderBulkPreviewTable() {
         <tbody>
           ${bulkParsedRows.map((r, idx) => `<tr>
             <td style="text-align:center;"><input type="checkbox" style="width:15px;height:15px;" ${r.checked ? 'checked' : ''} onchange="setBulkRowField(${idx},'checked',this.checked,this)"></td>
-            ${mixedMode ? `<td><select class="reassign-sel" style="max-width:125px;" onchange="setBulkRowField(${idx},'machineId',this.value,this)">${state.machines.map(x => `<option value="${escapeHtml(x.id)}" ${x.id === r.machineId ? 'selected' : ''}>${escapeHtml(x.name)}</option>`).join('')}</select></td>` : ''}
+            ${showMachineCol ? `<td><select class="reassign-sel" style="max-width:125px;" onchange="setBulkRowField(${idx},'machineId',this.value,this)">${state.machines.map(x => `<option value="${escapeHtml(x.id)}" ${x.id === r.machineId ? 'selected' : ''}>${escapeHtml(x.name)}</option>`).join('')}</select></td>` : ''}
             ${renderDataCells(r, idx)}
             <td id="bulkRowStatus_${idx}"></td>
           </tr>`).join('')}
@@ -5737,6 +6049,7 @@ function previewBulkText() {
   const fmt = document.getElementById('bulkFormatSelect').value;
   const mixedMode = document.getElementById('bulkMixedModeChk').checked;
   const text = document.getElementById('bulkTextarea').value;
+  if (!String(text || '').trim()) bulkSectionOverrides = {};
   bulkParsedRows = parseBulkLines(text, fmt, mixedMode);
   renderBulkPreviewTable();
 }
@@ -5767,13 +6080,17 @@ function commitBulkRecords(continueNext = false) {
   if (dupUnits.length > 0) warns.push(`同一日・同一台番の既存データ ${dupUnits.length}件 を上書きします。`);
   if (warns.length > 0 && !confirm('確認:\n・' + warns.join('\n・') + '\n\n登録を実行しますか？')) return;
 
-  saveUndoSnapshot(`一括取込(${date} ${targets.length}台)`);
-  const fmtKey = islandKey(sid, getCurrentMachineId());
-  state.bulkFormatByKey[fmtKey] = fmt;
-  if (fmt === 'custom') {
-    if (!state.bulkCustomColsByKey) state.bulkCustomColsByKey = {};
-    const dz = document.getElementById('bulkCustomDashZeroChk');
-    state.bulkCustomColsByKey[fmtKey] = { cols: [...bulkCustomCols], dashZero: !!(dz && dz.checked) };
+  const uniqTargetMachs = new Set(targets.map(r => r.machineId));
+  const multiMachTag = uniqTargetMachs.size >= 2 ? `/${uniqTargetMachs.size}機種` : '';
+  saveUndoSnapshot(`一括取込(${date} ${targets.length}台${multiMachTag})`);
+  if (!(bulkSectionMeta && bulkSectionMeta.hasMultiOrOther)) {
+    const fmtKey = islandKey(sid, getCurrentMachineId());
+    state.bulkFormatByKey[fmtKey] = fmt;
+    if (fmt === 'custom') {
+      if (!state.bulkCustomColsByKey) state.bulkCustomColsByKey = {};
+      const dz = document.getElementById('bulkCustomDashZeroChk');
+      state.bulkCustomColsByKey[fmtKey] = { cols: [...bulkCustomCols], dashZero: !!(dz && dz.checked) };
+    }
   }
   targets.forEach(r => {
     const idx = state.records.findIndex(x => x.storeId === sid && x.machineId === r.machineId && x.date === date && x.unit === r.unit);
@@ -5796,6 +6113,8 @@ function commitBulkRecords(continueNext = false) {
     if (nextUnreg) {
       document.getElementById('bulkTextarea').value = '';
       bulkParsedRows = [];
+      bulkSectionMeta = { hasHeaders: false, hasMultiOrOther: false, sections: [], unmatchedHeaders: [] };
+      bulkSectionOverrides = {};
       document.getElementById('bulkPreviewArea').innerHTML = '';
       state.lastMachineId = nextUnreg.id;
       onStoreOrMachineChange(true);
@@ -5814,7 +6133,7 @@ function commitBulkRecords(continueNext = false) {
   closeBulkModal();
   updateMachineTriggerUI();
   refreshAllViews();
-  showToast(`${date} に ${targets.length}台を一括登録しました`);
+  showToast(uniqTargetMachs.size >= 2 ? `${date} に ${targets.length}台（${uniqTargetMachs.size}機種）を一括登録しました` : `${date} に ${targets.length}台を一括登録しました`);
 }
 
 function getOcrBulkFilterOpts() {
@@ -7495,16 +7814,592 @@ function computePredictRanking(recs, allMachineRecs, m, opts) {
     return { ranked: [], basePriorRate: 0.20, tailHighRate: {}, posHighRate: {}, sueRate: 0, ageRate: 0, negRate: 0 };
   }
 
-  const islStr = state.islands[islandKey(sid, mid)] || '';
-  const allMachineRecs = getFilteredRecords(sid, mid, true);
-  const { ranked } = computePredictRanking(recs, allMachineRecs, m, {
-    predDate,
-    islStr,
-    decayInfo,
-    weightOfDate
+  const corrTag = decayInfo.active ? '減衰補正' : '補正';
+  let basePriorRate;
+  if (decayInfo.active) {
+    let wV = 0, wH = 0;
+    recs.forEach(r => {
+      const ev = evalRecord(r, m);
+      if (ev.status !== 'short') {
+        const w = weightOfDate(r.date);
+        wV += w;
+        if (ev.status === 'high') wH += w;
+      }
+    });
+    basePriorRate = wV < 3 ? 0.20 : Math.max(0.10, Math.min(0.35, wH / wV));
+  } else {
+    basePriorRate = calcBasePriorHighRate(recs, m);
+  }
+
+  const tailHighRate = {};
+  const tailMeta = {};
+  for (let i = 0; i <= 9; i++) {
+    const tRecs = recs.filter(r => Math.abs(r.unit) % 10 === i);
+    const v = tRecs.filter(r => evalRecord(r, m).status !== 'short');
+    let hCnt = 0, wV = 0, wH = 0;
+    v.forEach(r => {
+      const w = weightOfDate(r.date);
+      wV += w;
+      if (evalRecord(r, m).status === 'high') { hCnt++; wH += w; }
+    });
+    tailHighRate[i] = v.length >= 2 ? calcSmoothedRate(wH, wV, basePriorRate, TUNING_PRED.smoothTailPosWeight) : 0;
+    tailMeta[i] = { h: hCnt, n: v.length };
+  }
+
+  const ranges = parseIslandRanges(islStr);
+  const cl = calcClusters(recs, m, ranges, decayInfo.active ? weightOfDate : null);
+  const allUnits = [...new Set(recs.map(r => r.unit))].sort((a, b) => a - b);
+  const minU = Math.min(...allUnits), maxU = Math.max(...allUnits);
+
+  const posHighRate = {};
+  ['角台', '角2', '中台'].forEach(pos => {
+    const pRecs = recs.filter(r => getUnitPosition(r.unit, ranges, minU, maxU) === pos);
+    const v = pRecs.filter(r => evalRecord(r, m).status !== 'short');
+    let wV = 0, wH = 0;
+    v.forEach(r => {
+      const w = weightOfDate(r.date);
+      wV += w;
+      if (evalRecord(r, m).status === 'high') wH += w;
+    });
+    posHighRate[pos] = v.length >= 2 ? calcSmoothedRate(wH, wV, basePriorRate, TUNING_PRED.smoothTailPosWeight) : 0;
   });
 
+  const prevDate = addDays(predDate, -1);
+  const byKey = {};
+  (allMachineRecs || recs).forEach(r => { byKey[`${r.date}_${r.unit}`] = r; });
+
+  let sueN = 0, sueWV = 0, sueWH = 0;
+  let ageN = 0, ageWV = 0, ageWH = 0;
+  let negN = 0, negWV = 0, negWH = 0;
+  recs.forEach(r => {
+    const pr = byKey[`${addDays(r.date, -1)}_${r.unit}`];
+    if (!pr) return;
+    const pev = evalRecord(pr, m);
+    const cev = evalRecord(r, m);
+    if (cev.status === 'short') return;
+    const w = weightOfDate(r.date);
+    if (pev.status === 'high') { sueN++; sueWV += w; if (cev.status === 'high') sueWH += w; }
+    else if (pev.status === 'low') { ageN++; ageWV += w; if (cev.status === 'high') ageWH += w; }
+    if (pr.diff !== null && pr.diff !== undefined && pr.diff < 0) { negN++; negWV += w; if (cev.status === 'high') negWH += w; }
+  });
+  const sueRate = sueN >= 2 ? calcSmoothedRate(sueWH, sueWV, basePriorRate, TUNING_PRED.smoothPrevWeight) : 0;
+  const ageRate = ageN >= 2 ? calcSmoothedRate(ageWH, ageWV, basePriorRate, TUNING_PRED.smoothPrevWeight) : 0;
+  const negRate = negN >= 2 ? calcSmoothedRate(negWH, negWV, basePriorRate, TUNING_PRED.smoothPrevWeight) : 0;
+
+  const fTh = (m && m.ruleType === 'diff') ? (Number(m.firstHitThreshold) || 0) : 0;
+
+  const ranked = allUnits.map(unit => {
+    const uRecs = recs.filter(r => r.unit === unit);
+    const valid = uRecs.filter(r => evalRecord(r, m).status !== 'short');
+    let highCnt = 0, uWV = 0, uWH = 0;
+    valid.forEach(r => {
+      const w = weightOfDate(r.date);
+      uWV += w;
+      if (evalRecord(r, m).status === 'high') { highCnt++; uWH += w; }
+    });
+    let uDiffCnt = 0, uDiffSum = 0, uWTotDiff = 0, uWDiffSum = 0;
+    let uTotG = 0, uTotB = 0, uTotR = 0;
+    let uFirstG = 0, uFirstB = 0, uWFirstG = 0, uWFirstB = 0;
+    uRecs.forEach(r => {
+      const gNum = Number(r.games) || 0;
+      const bNum = Number(r.big) || 0;
+      const rNum = Number(r.reg) || 0;
+      const w = weightOfDate(r.date);
+      uTotG += gNum;
+      uTotB += bNum;
+      uTotR += rNum;
+      if (gNum > 0 && bNum > 0) {
+        uFirstG += gNum;
+        uFirstB += bNum;
+        uWFirstG += gNum * w;
+        uWFirstB += bNum * w;
+      }
+      if (r.diff !== null && r.diff !== undefined) {
+        uDiffCnt++;
+        uDiffSum += r.diff;
+        uWTotDiff += w;
+        uWDiffSum += r.diff * w;
+      }
+    });
+    const uSmoothedRate = valid.length > 0 ? calcSmoothedRate(uWH, uWV, basePriorRate, TUNING_PRED.smoothUnitWeight) : basePriorRate;
+    const rel = getReliabilityMeta(valid.length);
+
+    const tail = Math.abs(unit) % 10;
+    const pos = getUnitPosition(unit, ranges, minU, maxU);
+    const prevRec = byKey[`${prevDate}_${unit}`];
+    const prevEv = prevRec ? evalRecord(prevRec, m) : null;
+
+    let score = 45;
+    const reasons = [];
+    const factors = [];
+
+    const unitDelta = uSmoothedRate - basePriorRate;
+    score += unitDelta * TUNING_PRED.weightUnitRate + Math.max(0, unitDelta) * 10;
+    if (highCnt > 0) {
+      reasons.push(`台実績:高挙動${highCnt}/${valid.length}(${corrTag}${(uSmoothedRate * 100).toFixed(0)}%)`);
+      if (unitDelta >= 0.04) factors.push('unit');
+    }
+
+    if (uDiffCnt > 0) {
+      const avgDiff = uDiffSum / uDiffCnt;
+      const effAvgDiff = uWTotDiff > 0 ? (uWDiffSum / uWTotDiff) : avgDiff;
+      const shrunkDiff = effAvgDiff * (uWTotDiff / (uWTotDiff + TUNING_PRED.diffShrinkK));
+      const dPts = Math.max(-10, Math.min(12, shrunkDiff / 180));
+      score += dPts;
+      if (dPts >= 2) factors.push('diff');
+      if (decayInfo.active && Math.abs(effAvgDiff - avgDiff) >= 200) {
+        reasons.push(`平均${fmtSign(avgDiff, '枚')}(直近重視${fmtSign(effAvgDiff, '枚')})`);
+      } else {
+        reasons.push(`平均${fmtSign(avgDiff, '枚')}`);
+      }
+    } else if (m && m.ruleType === 'comb' && uTotG > 0 && (uTotB + uTotR) > 0) {
+      const combStr = `1/${(uTotG / (uTotB + uTotR)).toFixed(1)}`;
+      const regStr = uTotR > 0 ? `・REG 1/${(uTotG / uTotR).toFixed(0)}` : '';
+      reasons.push(`通算合算${combStr}${regStr}`);
+    } else if (m && m.ruleType === 'diff' && uFirstG > 0 && uFirstB > 0) {
+      const rawDenom = uFirstG / uFirstB;
+      if (fTh > 0 && uWFirstG > 0 && uWFirstB > 0) {
+        const effDenom = uWFirstG / uWFirstB;
+        const relDiff = (fTh / effDenom) - 1;
+        const shrink = uWFirstG / (uWFirstG + 4000);
+        const fPts = Math.max(-8, Math.min(10, relDiff * shrink * 40));
+        score += fPts;
+        if (fPts >= 2) factors.push('firstHit');
+        const fPtsR = Math.round(fPts);
+        const ptTag = fPtsR !== 0 ? `(${fPtsR > 0 ? '+' : ''}${fPtsR})` : '';
+        reasons.push(`通算初当り1/${rawDenom.toFixed(1)}${ptTag}`);
+      } else {
+        reasons.push(`通算初当り1/${rawDenom.toFixed(1)}`);
+      }
+    } else if (uTotG > 0) {
+      reasons.push(`平均${Math.round(uTotG / uRecs.length).toLocaleString()}G`);
+    }
+
+    if (tailHighRate[tail] >= Math.max(0.28, basePriorRate + 0.08)) {
+      score += tailHighRate[tail] * TUNING_PRED.weightTail;
+      reasons.push(`末尾${tail}強い(${corrTag}${(tailHighRate[tail] * 100).toFixed(0)}%・${tailMeta[tail].h}/${tailMeta[tail].n})`);
+      factors.push('tail');
+    }
+    if (posHighRate[pos] >= Math.max(0.28, basePriorRate + 0.08)) {
+      score += posHighRate[pos] * TUNING_PRED.weightPos;
+      reasons.push(`${pos}傾向良好(${corrTag}${(posHighRate[pos] * 100).toFixed(0)}%)`);
+      factors.push('pos');
+    }
+    const cHits = cl.unitClusterHits[unit] || 0;
+    const cWeight = (cl.unitClusterWeighted && cl.unitClusterWeighted[unit]) || 0;
+    if (cHits >= 2 && (!decayInfo.active || cWeight >= 1.2)) {
+      const cPts = Math.min(10, Math.round((decayInfo.active ? cWeight : cHits) * 3));
+      if (cPts > 0) {
+        score += cPts;
+        reasons.push(`並び実績${cHits}回(+${cPts})`);
+        factors.push('cluster');
+      }
+    }
+
+    if (prevEv) {
+      if (prevEv.unfired) {
+        score += TUNING_PRED.weightUnfired;
+        reasons.push(`前日不発高挙動(${fmtSign(prevRec.diff)})`);
+        factors.push('unfired');
+      } else if (prevEv.status === 'high' && sueRate >= 0.30) {
+        score += TUNING_PRED.weightSue;
+        reasons.push('前日高挙動×据え置き傾向');
+        factors.push('sue');
+      } else if (prevEv.status === 'low' && ageRate >= 0.30) {
+        score += TUNING_PRED.weightAge;
+        reasons.push('前日低挙動×上げ傾向');
+        factors.push('age');
+      }
+      if (prevRec.diff !== null && prevRec.diff !== undefined && prevRec.diff < -500 && negRate >= 0.28) {
+        score += Math.round(negRate * 10);
+        reasons.push(`前日凹み(${fmtSign(prevRec.diff)})上げ傾向`);
+        factors.push('neg');
+      }
+    }
+
+    return { unit, score: Math.max(0, Math.min(100, Math.round(score))), pos, reasons, factors, n: uRecs.length, validN: valid.length, rel };
+  }).sort((a, b) => b.score - a.score || a.unit - b.unit);
+
   return { ranked, basePriorRate, tailHighRate, posHighRate, sueRate, ageRate, negRate };
+}
+
+// === Phase 2: 予測精度の自動バックテスト（答え合わせ）＆有効ファクター診断 ===
+const BT_FACTOR_LABELS = {
+  unit: '台実績（高挙動率）',
+  diff: '平均差枚（プラス傾向）',
+  firstHit: '通算初当り（差枚なしAT）',
+  tail: '末尾傾向',
+  pos: '位置傾向（角・角2・中）',
+  cluster: '並び（塊）実績',
+  unfired: '前日不発（リベンジ）',
+  sue: '前日高挙動×据え置き',
+  age: '前日低挙動×上げ',
+  neg: '前日凹み×上げ'
+};
+let lastBacktestSig = '';
+
+function getBacktestSignature(sid, mid) {
+  const m = state.machines.find(x => x.id === mid);
+  const mRule = m ? `${m.ruleType}_${m.minGames}_${m.combThreshold}_${m.regThreshold}_${m.diffThreshold}_${m.firstHitThreshold}` : '';
+  const islStr = (state.islands && state.islands[islandKey(sid, mid)]) || '';
+  const effStart = getEffectiveStartDate(sid, mid);
+  const recs = getFilteredRecords(sid, mid, true);
+  let sumG = 0, sumB = 0, sumR = 0, sumD = 0, spCnt = 0, maxDate = '';
+  recs.forEach(r => {
+    sumG += (Number(r.games) || 0);
+    sumB += (Number(r.big) || 0);
+    sumR += (Number(r.reg) || 0);
+    if (r.diff !== null && r.diff !== undefined) sumD += (Number(r.diff) || 0);
+    if (r.dayType === 'special') spCnt++;
+    if (r.date && r.date > maxDate) maxDate = r.date;
+  });
+  return [sid, mid, analysisPeriod, specialDayOnly ? 1 : 0, predDecayMode, mRule, islStr, effStart.date || '', recs.length, maxDate, sumG, sumB, sumR, sumD, spCnt].join('|');
+}
+
+function runPredictBacktest(sid, mid, m) {
+  const allMachineRecs = getFilteredRecords(sid, mid, true);
+  if (!m || allMachineRecs.length === 0) return { testedDays: 0, reason: 'no_data' };
+
+  const islStr = (state.islands && state.islands[islandKey(sid, mid)]) || '';
+  const byDate = {};
+  allMachineRecs.forEach(r => {
+    if (!byDate[r.date]) byDate[r.date] = [];
+    byDate[r.date].push(r);
+  });
+  const allDates = Object.keys(byDate).sort();
+  if (allDates.length < 4) return { testedDays: 0, totalDates: allDates.length, reason: 'few_dates' };
+
+  // 検証候補日（最低3日分の先行日がある日付から直近最大30日）
+  const candDates = [];
+  for (let i = 3; i < allDates.length; i++) {
+    const dt = allDates[i];
+    const dayList = specialDayOnly ? byDate[dt].filter(r => r.dayType === 'special') : byDate[dt];
+    if (dayList.length >= 3) candDates.push(dt);
+  }
+  const targetDates = candDates.slice(-30);
+  if (targetDates.length === 0) return { testedDays: 0, totalDates: allDates.length, reason: 'few_dates' };
+
+  let testedDays = 0;
+  let top1Valid = 0, top1High = 0, top1DiffSum = 0, top1DiffCnt = 0;
+  let top3Days = 0, top3Valid = 0, top3High = 0, top3DiffSum = 0, top3DiffCnt = 0;
+  let baseValid = 0, baseHigh = 0, baseDiffSum = 0, baseDiffCnt = 0;
+
+  const factorStats = {};
+  Object.keys(BT_FACTOR_LABELS).forEach(k => {
+    factorStats[k] = { key: k, label: BT_FACTOR_LABELS[k], valid: 0, high: 0, diffSum: 0, diffCnt: 0 };
+  });
+  const dayLogs = [];
+
+  targetDates.forEach(dt => {
+    // 未来データ遮断：検証日 dt より厳密に前のデータのみ使用
+    const priorAll = allMachineRecs.filter(r => r.date < dt);
+    let trainRecs = priorAll;
+    if (analysisPeriod !== 'all') {
+      const days = Number(analysisPeriod);
+      const cutoff = addDays(dt, -days);
+      trainRecs = trainRecs.filter(r => r.date >= cutoff);
+    }
+    if (specialDayOnly) {
+      trainRecs = trainRecs.filter(r => r.dayType === 'special');
+    }
+    const trainDatesCnt = new Set(trainRecs.map(r => r.date)).size;
+    if (trainRecs.length < 10 || trainDatesCnt < 3) return;
+
+    const dayList = specialDayOnly ? byDate[dt].filter(r => r.dayType === 'special') : byDate[dt];
+    const actualByUnit = {};
+    dayList.forEach(r => { actualByUnit[r.unit] = { rec: r, ev: evalRecord(r, m) }; });
+
+    const decayInfo = getActiveDecayInfo(trainRecs);
+    const weightOfDate = (dateStr) => {
+      if (!decayInfo.active) return 1;
+      const dDiff = Math.max(0, daysBetweenDates(dateStr, decayInfo.latestDate));
+      return Math.pow(0.5, dDiff / decayInfo.halfLife);
+    };
+
+    const { ranked } = computePredictRanking(trainRecs, priorAll, m, {
+      predDate: dt,
+      islStr,
+      decayInfo,
+      weightOfDate
+    });
+
+    const evalRanked = ranked.filter(it => actualByUnit[it.unit] && actualByUnit[it.unit].ev.status !== 'short');
+    if (evalRanked.length < 3) return;
+
+    testedDays++;
+    let dayBaseHigh = 0;
+    evalRanked.forEach(it => {
+      const act = actualByUnit[it.unit];
+      const isH = act.ev.status === 'high';
+      const hasD = (act.rec.diff !== null && act.rec.diff !== undefined);
+      baseValid++;
+      if (isH) { baseHigh++; dayBaseHigh++; }
+      if (hasD) { baseDiffSum += act.rec.diff; baseDiffCnt++; }
+
+      (it.factors || []).forEach(fk => {
+        const fs = factorStats[fk];
+        if (!fs) return;
+        fs.valid++;
+        if (isH) fs.high++;
+        if (hasD) { fs.diffSum += act.rec.diff; fs.diffCnt++; }
+      });
+    });
+
+    // TOP1集計
+    const a1 = actualByUnit[evalRanked[0].unit];
+    top1Valid++;
+    if (a1.ev.status === 'high') top1High++;
+    if (a1.rec.diff !== null && a1.rec.diff !== undefined) { top1DiffSum += a1.rec.diff; top1DiffCnt++; }
+
+    // TOP3集計（4台以上有効な日のみ母数に含め、全台選択による希釈を防止）
+    const pickN = evalRanked.length >= 4 ? 3 : 0;
+    let dayTop3High = 0;
+    let dayTop3DiffSum = 0, dayTop3DiffCnt = 0;
+    const picks = [];
+    if (pickN === 3) {
+      top3Days++;
+      for (let k = 0; k < 3; k++) {
+        const item = evalRanked[k];
+        const act = actualByUnit[item.unit];
+        const isH = act.ev.status === 'high';
+        top3Valid++;
+        if (isH) { top3High++; dayTop3High++; }
+        if (act.rec.diff !== null && act.rec.diff !== undefined) {
+          top3DiffSum += act.rec.diff; top3DiffCnt++;
+          dayTop3DiffSum += act.rec.diff; dayTop3DiffCnt++;
+        }
+        picks.push({ unit: item.unit, score: item.score, hit: isH });
+      }
+    } else {
+      picks.push({ unit: evalRanked[0].unit, score: evalRanked[0].score, hit: a1.ev.status === 'high' });
+    }
+
+    const dayType = dayList.some(r => r.dayType === 'special') ? 'special' : (dayList[0].dayType || 'normal');
+    dayLogs.push({
+      date: dt,
+      dayType,
+      picks,
+      pickN: pickN || 1,
+      pickHigh: pickN === 3 ? dayTop3High : (a1.ev.status === 'high' ? 1 : 0),
+      baseHigh: dayBaseHigh,
+      baseValid: evalRanked.length,
+      top3AvgDiff: dayTop3DiffCnt > 0 ? Math.round(dayTop3DiffSum / dayTop3DiffCnt) : null
+    });
+  });
+
+  const baseRate = baseValid > 0 ? baseHigh / baseValid : 0;
+  const top1Rate = top1Valid > 0 ? top1High / top1Valid : 0;
+  const top3Rate = top3Valid > 0 ? top3High / top3Valid : null;
+  const top1Lift = baseRate > 0 ? top1Rate / baseRate : null;
+  const top3Lift = (top3Rate !== null && baseRate > 0) ? top3Rate / baseRate : null;
+
+  const factorRows = Object.values(factorStats)
+    .filter(f => f.valid > 0)
+    .map(f => {
+      const rate = f.high / f.valid;
+      const lift = baseRate > 0 ? rate / baseRate : null;
+      const avgDiff = f.diffCnt > 0 ? Math.round(f.diffSum / f.diffCnt) : null;
+      return { ...f, rate, lift, avgDiff };
+    })
+    .sort((a, b) => {
+      const aRel = a.valid >= 5 ? 1 : 0;
+      const bRel = b.valid >= 5 ? 1 : 0;
+      if (aRel !== bRel) return bRel - aRel;
+      return ((b.lift ?? -1) - (a.lift ?? -1)) || (b.valid - a.valid);
+    });
+
+  return {
+    testedDays,
+    top1Valid, top1High, top1Rate, top1Lift,
+    top1AvgDiff: top1DiffCnt > 0 ? Math.round(top1DiffSum / top1DiffCnt) : null,
+    top3Days, top3Valid, top3High, top3Rate, top3Lift,
+    top3AvgDiff: top3DiffCnt > 0 ? Math.round(top3DiffSum / top3DiffCnt) : null,
+    baseValid, baseHigh, baseRate,
+    baseAvgDiff: baseDiffCnt > 0 ? Math.round(baseDiffSum / baseDiffCnt) : null,
+    factorRows,
+    dayLogs: dayLogs.reverse()
+  };
+}
+
+function updatePredBacktestSummaryOnly(sid, mid) {
+  const sumEl = document.getElementById('predBacktestSummary');
+  const foldEl = document.getElementById('predBacktestFold');
+  const bodyEl = document.getElementById('predBacktestBody');
+  if (!sumEl || !foldEl) return;
+
+  const allRecs = getFilteredRecords(sid, mid, true);
+  const allDates = new Set(allRecs.map(r => r.date)).size;
+  const sig = getBacktestSignature(sid, mid);
+
+  if (foldEl.open) {
+    if (sig !== lastBacktestSig) {
+      renderPredBacktestPanel(sid, mid);
+    }
+  } else {
+    if (sig !== lastBacktestSig) {
+      lastBacktestSig = '';
+      if (bodyEl) bodyEl.innerHTML = '<div style="text-align:center;color:var(--muted);padding:12px;font-size:11px;">開くと過去データで自動検証を実行します。</div>';
+    }
+    sumEl.textContent = allDates >= 4
+      ? `タップして検証（蓄積 ${allDates}日分・直近最大30日）`
+      : `データ4日分〜検証可（現在 ${allDates}日分）`;
+    foldEl.classList.remove('active-opt');
+  }
+}
+
+function onPredBacktestToggle(isOpen) {
+  if (!isOpen) return;
+  const sid = getCurrentStoreId();
+  const mid = getCurrentMachineId();
+  renderPredBacktestPanel(sid, mid);
+}
+
+function renderPredBacktestPanel(sid, mid) {
+  const sumEl = document.getElementById('predBacktestSummary');
+  const foldEl = document.getElementById('predBacktestFold');
+  const bodyEl = document.getElementById('predBacktestBody');
+  if (!bodyEl || !sumEl) return;
+
+  const m = state.machines.find(x => x.id === mid) || getCurrentMachine();
+  const sig = getBacktestSignature(sid, mid);
+  lastBacktestSig = sig;
+  const res = runPredictBacktest(sid, mid, m);
+
+  if (!res || res.testedDays === 0) {
+    sumEl.textContent = '検証データ不足';
+    if (foldEl) foldEl.classList.remove('active-opt');
+    bodyEl.innerHTML = `<div class="alert info" style="margin:6px 0 0 0;">
+      <strong>自動バックテスト待機中:</strong> 検証には同一店舗・機種で<strong>4日分以上（かつ先行データ10台以上・検証日の有効台3台以上）</strong>の蓄積が必要です${specialDayOnly ? '（「特定日のみ」ON時は特定日4日分以上が必要）' : ''}。
+    </div>`;
+    return;
+  }
+
+  const primaryLift = res.top3Lift !== null ? res.top3Lift : res.top1Lift;
+  const primaryRate = res.top3Rate !== null ? res.top3Rate : res.top1Rate;
+  const primaryLbl = res.top3Rate !== null ? 'TOP3' : 'TOP1';
+  const liftTxt = primaryLift !== null ? `${primaryLift.toFixed(2)}倍` : '-';
+
+  sumEl.textContent = `${res.testedDays}日検証 ／ ${primaryLbl} ${(primaryRate * 100).toFixed(1)}% (全体比 ${liftTxt})`;
+  if (foldEl) foldEl.classList.toggle('active-opt', primaryLift !== null && primaryLift >= 1.15);
+
+  // 総合診断アラート
+  const workingFactors = res.factorRows.filter(f => f.valid >= 5 && f.lift !== null && f.lift >= 1.25).map(f => f.label);
+  const weakFactors = res.factorRows.filter(f => f.valid >= 5 && f.lift !== null && f.lift < 0.90).map(f => f.label);
+  let diagCls = 'info';
+  let diagTitle = '';
+  let diagBody = '';
+
+  if (res.testedDays < 5) {
+    diagCls = 'warn';
+    diagTitle = `参考段階（検証 ${res.testedDays}日分）:`;
+    diagBody = '検証日数が少ないためブレが大きい段階です。10日分以上貯めると店舗のクセが安定して見えてきます。';
+  } else if (primaryLift !== null && primaryLift >= 1.25) {
+    diagCls = 'good';
+    diagTitle = `予測優位あり（${primaryLbl}的中率が全体平均の ${primaryLift.toFixed(2)}倍）:`;
+    diagBody = workingFactors.length > 0
+      ? `この店舗・機種では特に「${workingFactors.slice(0, 3).join('・')}」が実効的に機能しています。`
+      : '過去傾向からの狙い台選定が全体平均を大きく上回っています。';
+  } else if (primaryLift !== null && primaryLift >= 0.95) {
+    diagCls = 'info';
+    diagTitle = `全体平均並み（${primaryLbl} 全体比 ${primaryLift.toFixed(2)}倍）:`;
+    diagBody = '全期間・全日では傾向が分散気味です。上の「特定日のみ」フィルタONや「直近30日」へ切り替えて再検証すると、特定日限定のクセが見える場合があります。';
+  } else {
+    diagCls = 'warn';
+    diagTitle = `クセが薄い／ランダム投入傾向（${primaryLbl} 全体比 ${liftTxt}）:`;
+    diagBody = '過去台の据え置き・末尾等の再現性が低い傾向です。前日予測よりも「特定日のみ」絞込や、当日の「空き台判別」「実戦支援」での後ヅモ判断を重視してください。';
+  }
+  if (weakFactors.length > 0 && res.testedDays >= 5) {
+    diagBody += `（効きが弱い根拠: ${weakFactors.slice(0, 2).join('・')}）`;
+  }
+
+  const top3ValStr = res.top3Rate !== null ? `${(res.top3Rate * 100).toFixed(1)}%` : '-';
+  const top3SubStr = res.top3Rate !== null
+    ? `${res.top3High}/${res.top3Valid} (全体比 ${res.top3Lift !== null ? res.top3Lift.toFixed(2) + '倍' : '-'})`
+    : '有効4台以上の日なし';
+  const diffCmpNote = (res.top3AvgDiff !== null && res.baseAvgDiff !== null)
+    ? `<div style="font-size:11px;color:var(--muted);margin:6px 0;">平均差枚比較: TOP1 <strong class="${signClass(res.top1AvgDiff)}">${fmtSign(res.top1AvgDiff, '枚')}</strong> ／ TOP3 <strong class="${signClass(res.top3AvgDiff)}">${fmtSign(res.top3AvgDiff, '枚')}</strong> ／ 全体 <strong class="${signClass(res.baseAvgDiff)}">${fmtSign(res.baseAvgDiff, '枚')}</strong></div>`
+    : '';
+
+  const facRowsHtml = res.factorRows.length === 0
+    ? '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:10px;">発火した加点根拠なし</td></tr>'
+    : res.factorRows.map(f => {
+        let bCls = 'short', bTxt = '標本少';
+        if (f.valid >= 5 && f.lift !== null) {
+          if (f.lift >= 1.25) { bCls = 'high'; bTxt = '有効'; }
+          else if (f.lift >= 0.90) { bCls = 'short'; bTxt = '標準'; }
+          else { bCls = 'low'; bTxt = '弱め'; }
+        }
+        const liftCol = f.lift !== null ? (f.lift >= 1.25 ? 'num-pos' : (f.lift < 0.90 ? 'num-neg' : '')) : '';
+        return `<tr>
+          <td><strong>${escapeHtml(f.label)}</strong></td>
+          <td>${f.valid}台</td>
+          <td><strong>${(f.rate * 100).toFixed(1)}%</strong> <span style="font-size:10px;color:var(--muted);">(${f.high})</span></td>
+          <td class="${liftCol}">${f.lift !== null ? f.lift.toFixed(2) + '倍' : '-'}</td>
+          <td><span class="badge ${bCls}">${bTxt}</span></td>
+        </tr>`;
+      }).join('');
+
+  const visLogs = res.dayLogs.slice(0, 10);
+  const logMultiY = hasMultiYearDates(visLogs.map(x => x.date));
+  const dayRowsHtml = visLogs.map(d => {
+    const chips = d.picks.map(p => `<span class="bt-hit-chip ${p.hit ? 'hit' : 'miss'}">#${p.unit}${p.hit ? '○' : '×'}</span>`).join('');
+    const dtBadge = d.dayType === 'special' ? ' <span class="badge special">特</span>' : '';
+    return `<tr>
+      <td><button type="button" class="date-jump-btn" title="この日の入力一覧へ移動" onclick="jumpToInputDate('${d.date}')">${fmtShortDate(d.date, logMultiY)}</button>${dtBadge}</td>
+      <td style="white-space:normal;">${chips}</td>
+      <td><strong>${d.pickHigh}/${d.pickN}</strong></td>
+      <td>${d.baseHigh}/${d.baseValid} (${(d.baseHigh / d.baseValid * 100).toFixed(0)}%)</td>
+    </tr>`;
+  }).join('');
+
+  bodyEl.innerHTML = `
+    <p style="font-size:10px;color:var(--muted);margin:4px 0 8px 0;line-height:1.45;">
+      ※各検証日の「前日以前のデータのみ」で疑似スコアを算出し、当日結果と厳密照合しています（未来データ不使用／直近最大30日・上の期間/特定日フィルタ連動）。
+    </p>
+    <div class="stat-grid" style="margin-bottom:8px;">
+      <div class="stat-box"><div class="val">${res.testedDays}日</div><div class="lbl">検証対象日数</div></div>
+      <div class="stat-box"><div class="val ${res.top1Lift !== null && res.top1Lift >= 1.2 ? 'num-pos' : ''}">${(res.top1Rate * 100).toFixed(1)}%</div><div class="lbl">TOP1 的中 (${res.top1High}/${res.top1Valid})</div></div>
+      <div class="stat-box"><div class="val ${res.top3Lift !== null && res.top3Lift >= 1.2 ? 'num-pos' : ''}">${top3ValStr}</div><div class="lbl">TOP3 ${top3SubStr}</div></div>
+      <div class="stat-box"><div class="val">${(res.baseRate * 100).toFixed(1)}%</div><div class="lbl">全体ベース (${res.baseHigh}/${res.baseValid})</div></div>
+    </div>
+    ${diffCmpNote}
+    <div class="alert ${diagCls}" style="margin:6px 0 10px 0;"><strong>${diagTitle}</strong> ${escapeHtml(diagBody)}</div>
+
+    <div class="cross-sub-title">
+      <span>根拠ファクター別の実効精度（有効5台以上で評価）</span>
+    </div>
+    <div class="table-wrap" style="margin-bottom:10px;">
+      <table>
+        <thead>
+          <tr>
+            <th>加点根拠</th>
+            <th>発火数</th>
+            <th>的中率</th>
+            <th>全体比</th>
+            <th>評価</th>
+          </tr>
+        </thead>
+        <tbody>${facRowsHtml}</tbody>
+      </table>
+    </div>
+
+    <div class="cross-sub-title">
+      <span>直近検証日の答え合わせ（最大10日・○=高挙動）</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>検証日</th>
+            <th>予測上位＆結果</th>
+            <th>上位的中</th>
+            <th>全体高挙動</th>
+          </tr>
+        </thead>
+        <tbody>${dayRowsHtml}</tbody>
+      </table>
+    </div>
+  `;
 }
 
 function renderPredictTab() {
@@ -7530,6 +8425,7 @@ function renderPredictTab() {
     alertEl.innerHTML = '<div class="alert info">選択中機種の予測に必要なデータが不足しています。「1. データ入力」から過去の稼働データを登録してください。</div>';
     verdictEl.style.display = 'none';
     listEl.innerHTML = '';
+    updatePredBacktestSummaryOnly(sid, mid);
     return;
   }
 
@@ -7585,174 +8481,14 @@ function renderPredictTab() {
   if (longNoticePred) alerts.push(longNoticePred);
   alertEl.innerHTML = alerts.join('');
 
-  const corrTag = decayInfo.active ? '減衰補正' : '補正';
-  let basePriorRate;
-  if (decayInfo.active) {
-    let wV = 0, wH = 0;
-    recs.forEach(r => {
-      const ev = evalRecord(r, m);
-      if (ev.status !== 'short') {
-        const w = weightOfDate(r.date);
-        wV += w;
-        if (ev.status === 'high') wH += w;
-      }
-    });
-    basePriorRate = wV < 3 ? 0.20 : Math.max(0.10, Math.min(0.35, wH / wV));
-  } else {
-    basePriorRate = calcBasePriorHighRate(recs, m);
-  }
-
-  const tailHighRate = {};
-  const tailMeta = {};
-  for (let i = 0; i <= 9; i++) {
-    const tRecs = recs.filter(r => Math.abs(r.unit) % 10 === i);
-    const v = tRecs.filter(r => evalRecord(r, m).status !== 'short');
-    let hCnt = 0, wV = 0, wH = 0;
-    v.forEach(r => {
-      const w = weightOfDate(r.date);
-      wV += w;
-      if (evalRecord(r, m).status === 'high') { hCnt++; wH += w; }
-    });
-    tailHighRate[i] = v.length >= 2 ? calcSmoothedRate(wH, wV, basePriorRate, TUNING_PRED.smoothTailPosWeight) : 0;
-    tailMeta[i] = { h: hCnt, n: v.length };
-  }
-
   const islStr = state.islands[islandKey(sid, mid)] || '';
-  const ranges = parseIslandRanges(islStr);
-  const cl = calcClusters(recs, m, ranges, decayInfo.active ? weightOfDate : null);
-  const allUnits = [...new Set(recs.map(r => r.unit))].sort((a, b) => a - b);
-  const minU = Math.min(...allUnits), maxU = Math.max(...allUnits);
-
-  const posHighRate = {};
-  ['角台', '角2', '中台'].forEach(pos => {
-    const pRecs = recs.filter(r => getUnitPosition(r.unit, ranges, minU, maxU) === pos);
-    const v = pRecs.filter(r => evalRecord(r, m).status !== 'short');
-    let wV = 0, wH = 0;
-    v.forEach(r => {
-      const w = weightOfDate(r.date);
-      wV += w;
-      if (evalRecord(r, m).status === 'high') wH += w;
-    });
-    posHighRate[pos] = v.length >= 2 ? calcSmoothedRate(wH, wV, basePriorRate, TUNING_PRED.smoothTailPosWeight) : 0;
-  });
-
-  const prevDate = addDays(predDate, -1);
   const allMachineRecs = getFilteredRecords(sid, mid, true);
-  const byKey = {};
-  allMachineRecs.forEach(r => { byKey[`${r.date}_${r.unit}`] = r; });
-
-  let sueN = 0, sueWV = 0, sueWH = 0;
-  let ageN = 0, ageWV = 0, ageWH = 0;
-  let negN = 0, negWV = 0, negWH = 0;
-  recs.forEach(r => {
-    const pr = byKey[`${addDays(r.date, -1)}_${r.unit}`];
-    if (!pr) return;
-    const pev = evalRecord(pr, m);
-    const cev = evalRecord(r, m);
-    if (cev.status === 'short') return;
-    const w = weightOfDate(r.date);
-    if (pev.status === 'high') { sueN++; sueWV += w; if (cev.status === 'high') sueWH += w; }
-    else if (pev.status === 'low') { ageN++; ageWV += w; if (cev.status === 'high') ageWH += w; }
-    if (pr.diff !== null && pr.diff !== undefined && pr.diff < 0) { negN++; negWV += w; if (cev.status === 'high') negWH += w; }
+  const { ranked } = computePredictRanking(recs, allMachineRecs, m, {
+    predDate,
+    islStr,
+    decayInfo,
+    weightOfDate
   });
-  const sueRate = sueN >= 2 ? calcSmoothedRate(sueWH, sueWV, basePriorRate, TUNING_PRED.smoothPrevWeight) : 0;
-  const ageRate = ageN >= 2 ? calcSmoothedRate(ageWH, ageWV, basePriorRate, TUNING_PRED.smoothPrevWeight) : 0;
-  const negRate = negN >= 2 ? calcSmoothedRate(negWH, negWV, basePriorRate, TUNING_PRED.smoothPrevWeight) : 0;
-
-  const ranked = allUnits.map(unit => {
-    const uRecs = recs.filter(r => r.unit === unit);
-    const valid = uRecs.filter(r => evalRecord(r, m).status !== 'short');
-    let highCnt = 0, uWV = 0, uWH = 0;
-    valid.forEach(r => {
-      const w = weightOfDate(r.date);
-      uWV += w;
-      if (evalRecord(r, m).status === 'high') { highCnt++; uWH += w; }
-    });
-    let uDiffCnt = 0, uDiffSum = 0, uWTotDiff = 0, uWDiffSum = 0;
-    let uTotG = 0, uTotB = 0, uTotR = 0;
-    uRecs.forEach(r => {
-      uTotG += (Number(r.games) || 0);
-      uTotB += (Number(r.big) || 0);
-      uTotR += (Number(r.reg) || 0);
-      if (r.diff !== null && r.diff !== undefined) {
-        const w = weightOfDate(r.date);
-        uDiffCnt++;
-        uDiffSum += r.diff;
-        uWTotDiff += w;
-        uWDiffSum += r.diff * w;
-      }
-    });
-    const uSmoothedRate = valid.length > 0 ? calcSmoothedRate(uWH, uWV, basePriorRate, TUNING_PRED.smoothUnitWeight) : basePriorRate;
-    const rel = getReliabilityMeta(valid.length);
-
-    const tail = Math.abs(unit) % 10;
-    const pos = getUnitPosition(unit, ranges, minU, maxU);
-    const prevRec = byKey[`${prevDate}_${unit}`];
-    const prevEv = prevRec ? evalRecord(prevRec, m) : null;
-
-    let score = 45;
-    const reasons = [];
-
-    score += (uSmoothedRate - basePriorRate) * TUNING_PRED.weightUnitRate + Math.max(0, uSmoothedRate - basePriorRate) * 10;
-    if (highCnt > 0) reasons.push(`台実績:高挙動${highCnt}/${valid.length}(${corrTag}${(uSmoothedRate * 100).toFixed(0)}%)`);
-
-    if (uDiffCnt > 0) {
-      const avgDiff = uDiffSum / uDiffCnt;
-      const effAvgDiff = uWTotDiff > 0 ? (uWDiffSum / uWTotDiff) : avgDiff;
-      const shrunkDiff = effAvgDiff * (uWTotDiff / (uWTotDiff + TUNING_PRED.diffShrinkK));
-      score += Math.max(-10, Math.min(12, shrunkDiff / 180));
-      if (decayInfo.active && Math.abs(effAvgDiff - avgDiff) >= 200) {
-        reasons.push(`平均${fmtSign(avgDiff, '枚')}(直近重視${fmtSign(effAvgDiff, '枚')})`);
-      } else {
-        reasons.push(`平均${fmtSign(avgDiff, '枚')}`);
-      }
-    } else if (m && m.ruleType === 'comb' && uTotG > 0 && (uTotB + uTotR) > 0) {
-      const combStr = `1/${(uTotG / (uTotB + uTotR)).toFixed(1)}`;
-      const regStr = uTotR > 0 ? `・REG 1/${(uTotG / uTotR).toFixed(0)}` : '';
-      reasons.push(`通算合算${combStr}${regStr}`);
-    } else if (m && m.ruleType === 'diff' && uTotG > 0 && uTotB > 0) {
-      reasons.push(`通算初当り1/${(uTotG / uTotB).toFixed(1)}`);
-    } else if (uTotG > 0) {
-      reasons.push(`平均${Math.round(uTotG / uRecs.length).toLocaleString()}G`);
-    }
-
-    if (tailHighRate[tail] >= Math.max(0.28, basePriorRate + 0.08)) {
-      score += tailHighRate[tail] * TUNING_PRED.weightTail;
-      reasons.push(`末尾${tail}強い(${corrTag}${(tailHighRate[tail] * 100).toFixed(0)}%・${tailMeta[tail].h}/${tailMeta[tail].n})`);
-    }
-    if (posHighRate[pos] >= Math.max(0.28, basePriorRate + 0.08)) {
-      score += posHighRate[pos] * TUNING_PRED.weightPos;
-      reasons.push(`${pos}傾向良好(${corrTag}${(posHighRate[pos] * 100).toFixed(0)}%)`);
-    }
-    const cHits = cl.unitClusterHits[unit] || 0;
-    const cWeight = (cl.unitClusterWeighted && cl.unitClusterWeighted[unit]) || 0;
-    if (cHits >= 2 && (!decayInfo.active || cWeight >= 1.2)) {
-      const cPts = Math.min(10, Math.round((decayInfo.active ? cWeight : cHits) * 3));
-      if (cPts > 0) {
-        score += cPts;
-        reasons.push(`並び実績${cHits}回(+${cPts})`);
-      }
-    }
-
-    if (prevEv) {
-      if (prevEv.unfired) {
-        score += TUNING_PRED.weightUnfired;
-        reasons.push(`前日不発高挙動(${fmtSign(prevRec.diff)})`);
-      } else if (prevEv.status === 'high' && sueRate >= 0.30) {
-        score += TUNING_PRED.weightSue;
-        reasons.push('前日高挙動×据え置き傾向');
-      } else if (prevEv.status === 'low' && ageRate >= 0.30) {
-        score += TUNING_PRED.weightAge;
-        reasons.push('前日低挙動×上げ傾向');
-      }
-      if (prevRec.diff !== null && prevRec.diff !== undefined && prevRec.diff < -500 && negRate >= 0.28) {
-        score += Math.round(negRate * 10);
-        reasons.push(`前日凹み(${fmtSign(prevRec.diff)})上げ傾向`);
-      }
-    }
-
-    return { unit, score: Math.max(0, Math.min(100, Math.round(score))), pos, reasons, n: uRecs.length, rel };
-  }).sort((a, b) => b.score - a.score || a.unit - b.unit);
 
   const top3 = ranked.slice(0, 3);
   if (top3.length > 0) {
@@ -7787,6 +8523,7 @@ function renderPredictTab() {
     </div>
   `;
   }).join('');
+  updatePredBacktestSummaryOnly(sid, mid);
 }
 
 function toggleMorningBoardPinByIdx(idx) {
@@ -8492,7 +9229,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '3.4.1',
+    version: '3.4.6',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {

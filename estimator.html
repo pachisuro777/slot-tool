@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>空き台判別ツール v3.4.1</title>
+<title>空き台判別ツール v3.4.6</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="app-common.css?v=3.4.1">
+<link rel="stylesheet" href="app-common.css?v=3.4.6">
 <style>
 body.simple-mode .adv-only { display: none !important; }
   body:not(.simple-mode) .simple-only { display: none !important; }
@@ -157,8 +157,19 @@ body.simple-mode .adv-only { display: none !important; }
   .custom-import-box.show { display: block; }
 
   .preset-row {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px;
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px;
   }
+  @media (min-width: 480px) {
+    .preset-row { grid-template-columns: repeat(4, 1fr); }
+  }
+  .prior-auto-bar {
+    display: none; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+    margin-top: 6px; padding: 6px 8px; border-radius: 7px; font-size: 11px; line-height: 1.4;
+    background: rgba(56, 189, 248, 0.10); border: 1px solid rgba(56, 189, 248, 0.35); color: #bae6fd;
+  }
+  .prior-auto-bar.show { display: flex; }
+  .prior-auto-bar.is-fb { background: var(--amber-bg); border-color: rgba(245, 158, 11, 0.45); color: #fde68a; }
+  .prior-auto-bar select { width: auto; max-width: 145px; padding: 3px 6px; font-size: 11px; font-weight: 700; }
   .preset-btn {
     padding: 7px 4px; font-size: 11px; text-align: center;
     background: var(--bg); border: 1px solid var(--border); color: var(--muted);
@@ -673,7 +684,7 @@ body.simple-mode .adv-only { display: none !important; }
   <div class="header-top">
     <div class="title-wrap">
       <h1>空き台判別</h1>
-      <span class="ver-badge">v3.4.1</span>
+      <span class="ver-badge">v3.4.6</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -759,6 +770,11 @@ body.simple-mode .adv-only { display: none !important; }
         <button class="preset-btn active" data-preset="strict" onclick="setPreset('strict')"><span class="adv-only">通常日・シビア</span><span class="simple-only">普段の日</span></button>
         <button class="preset-btn" data-preset="event" onclick="setPreset('event')"><span class="adv-only">特定日・還元</span><span class="simple-only">イベント日</span></button>
         <button class="preset-btn adv-only" data-preset="flat" onclick="setPreset('flat')">フラット(均等)</button>
+        <button class="preset-btn adv-only" data-preset="store_auto" onclick="setPreset('store_auto')">店舗実測(自動)</button>
+      </div>
+      <div class="prior-auto-bar adv-only" id="priorAutoBar">
+        <span id="priorAutoText" style="flex:1;min-width:160px;"></span>
+        <select id="priorAutoStoreSelect" title="実測データの参照店舗を切替" onchange="onPriorAutoStoreChange(this.value)" style="display:none;"></select>
       </div>
     </div>
 
@@ -988,7 +1004,7 @@ body.simple-mode .adv-only { display: none !important; }
 </div>
 
 <footer>
-  <div>空き台判別ツール v3.4.1</div>
+  <div>空き台判別ツール v3.4.6</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1416,7 +1432,7 @@ function setUiMode(mode) {
   currentUiMode = next;
   try { localStorage.setItem(UI_MODE_KEY, currentUiMode); } catch (e) {}
   if (currentUiMode === 'simple') {
-    if (currentPreset === 'flat') {
+    if (currentPreset === 'flat' || currentPreset === 'store_auto') {
       currentPreset = 'strict';
       getActiveTab().preset = 'strict';
       document.querySelectorAll('.preset-btn[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === 'strict'));
@@ -1607,6 +1623,56 @@ function extractStrictUnitNumber(labelStr) {
   return (isFinite(num) && num >= 0 && num <= 99999) ? Math.round(num) : null;
 }
 
+function getEstResolvedPrior(m, presetKey, storeName, isSimpleMode) {
+  const predData = (presetKey === 'store_auto' && !isSimpleMode) ? readLocalJsonSafe(SHARED_STORAGE_KEY) : null;
+  if (window.SlotBayesCore && typeof window.SlotBayesCore.resolveEffectivePrior === 'function') {
+    return window.SlotBayesCore.resolveEffectivePrior(m, presetKey, predData, {
+      storeName: storeName || '',
+      simpleMode: !!isSimpleMode
+    });
+  }
+  const k = (isSimpleMode && (presetKey === 'flat' || presetKey === 'store_auto')) ? 'strict' : (m.priors[presetKey] ? presetKey : 'strict');
+  return { presetKey: k, priorArr: m.priors[k] || m.priors.strict, sprtPreset: k, shareFallbackPreset: k, isStoreAuto: false, usedFallback: false, summaryText: '' };
+}
+
+function renderEstPriorAutoBar(priorInfo, activeStoreName) {
+  const bar = document.getElementById('priorAutoBar');
+  const txt = document.getElementById('priorAutoText');
+  const sel = document.getElementById('priorAutoStoreSelect');
+  if (!bar || !txt) return;
+  if (!priorInfo || !priorInfo.isStoreAuto || currentUiMode === 'simple') {
+    bar.classList.remove('show', 'is-fb');
+    return;
+  }
+  bar.classList.add('show');
+  bar.classList.toggle('is-fb', !!priorInfo.usedFallback);
+  txt.textContent = priorInfo.summaryText || '';
+  if (sel) {
+    const pred = readLocalJsonSafe(SHARED_STORAGE_KEY);
+    const activeStores = (pred && Array.isArray(pred.stores)) ? pred.stores.filter(s => s && !s.archived && s.name) : [];
+    if (activeStores.length > 0) {
+      const curName = String(activeStoreName || priorInfo.storeName || '').trim();
+      sel.innerHTML = activeStores.map(s => `<option value="${escapeHtml(s.name)}"${s.name === curName ? ' selected' : ''}>${escapeHtml(s.name)}</option>`).join('');
+      if (curName && !activeStores.some(s => s.name === curName)) {
+        sel.insertAdjacentHTML('afterbegin', `<option value="${escapeHtml(curName)}" selected>${escapeHtml(curName)}</option>`);
+      }
+      sel.style.display = 'inline-block';
+    } else {
+      sel.style.display = 'none';
+    }
+  }
+}
+
+function onPriorAutoStoreChange(storeName) {
+  const slot = getActiveSlot();
+  if (!slot) return;
+  slot.store = String(storeName || '').trim().slice(0, 40);
+  markActiveSlotTouched();
+  renderSlotTabsAndCompare();
+  recalc(currentUiMode === 'detail');
+  saveDraft();
+}
+
 function getPredictorRecordCountByMachineName(name) {
   const pred = readLocalJsonSafe(SHARED_STORAGE_KEY);
   if (!pred || !Array.isArray(pred.records) || !Array.isArray(pred.machines)) return 0;
@@ -1735,7 +1801,7 @@ function sanitizeWorkTab(raw) {
   return {
     id: raw.id ? String(raw.id) : ('tab_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
     machineKey: mk,
-    preset: ['strict', 'event', 'flat'].includes(raw.preset) ? raw.preset : 'strict',
+    preset: ['strict', 'event', 'flat', 'store_auto'].includes(raw.preset) ? raw.preset : 'strict',
     label: raw.label !== undefined ? String(raw.label).slice(0, 30) : '',
     store: raw.store !== undefined ? String(raw.store).slice(0, 40) : '',
     updatedDate: raw.updatedDate !== undefined ? String(raw.updatedDate) : '',
@@ -1812,7 +1878,7 @@ function syncGlobalsFromActiveTab() {
   const tab = getActiveTab();
   currentMachineKey = tab.machineKey;
   currentPreset = tab.preset || 'strict';
-  if (currentUiMode === 'simple' && currentPreset === 'flat') {
+  if (currentUiMode === 'simple' && (currentPreset === 'flat' || currentPreset === 'store_auto')) {
     currentPreset = 'strict';
     tab.preset = 'strict';
   }
@@ -2652,6 +2718,7 @@ function clearActiveSlotStore() {
   slot.store = '';
   saveDraft();
   renderSlotTabsAndCompare();
+  recalc(currentUiMode === 'detail');
   showToast('このタブの連携店舗名を解除しました');
 }
 
@@ -2714,8 +2781,8 @@ function renderSlotTabsAndCompare() {
   const summaries = tabs.map((t, idx) => {
     const tm = getMachine(t.machineKey);
     const isAType = (tm.mode === 'juggler' || tm.mode === 'custom_a');
-    const priorKey = ['strict', 'event', 'flat'].includes(t.preset) ? t.preset : 'strict';
-    const priorArr = tm.priors[priorKey] || tm.priors.strict;
+    const priorKey = ['strict', 'event', 'flat', 'store_auto'].includes(t.preset) ? t.preset : 'strict';
+    const priorArr = getEstResolvedPrior(tm, priorKey, t.store || '', false).priorArr;
     const activeData = hasSlotData(tm, t, false);
     const stale = isSlotStale(tm, t);
     const shortDate = stale ? (t.updatedDate ? t.updatedDate.slice(5).replace('-', '/') : '過去') : '';
@@ -3041,7 +3108,7 @@ function showToast(msg) { window.SlotAppCore.showToast(msg, 2300); }
 
 function setPreset(p) {
   clearHandoffBanner(true);
-  if (currentUiMode === 'simple' && p === 'flat') p = 'strict';
+  if (currentUiMode === 'simple' && (p === 'flat' || p === 'store_auto')) p = 'strict';
   currentPreset = p;
   getActiveTab().preset = p;
   document.querySelectorAll('.preset-btn[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === p));
@@ -4095,8 +4162,10 @@ function recalc(shouldRunMc, skipSave = false) {
     curSlot.cherryAcc = chSel.value;
   }
 
-  const effPreset = (isSimple && currentPreset === 'flat') ? 'strict' : currentPreset;
-  const priorArr = m.priors[effPreset];
+  const priorInfo = getEstResolvedPrior(m, currentPreset, curSlot ? curSlot.store : '', isSimple);
+  const effPreset = priorInfo.sprtPreset;
+  const priorArr = priorInfo.priorArr;
+  renderEstPriorAutoBar(priorInfo, curSlot ? curSlot.store : '');
   let allowedSettings = m.settings;
   if (m.confirms && m.confirms.length > 0) {
     const cIdx = Number(curSlot.confirm) || 0;
@@ -4635,7 +4704,8 @@ function buildStatusShareUrl(unitOpt) {
   const params = new URLSearchParams();
   params.set('share', '1');
   params.set('m', currentMachineKey);
-  params.set('p', (isSimple && currentPreset === 'flat') ? 'strict' : currentPreset);
+  const shareP = (currentPreset === 'store_auto') ? getEstResolvedPrior(m, currentPreset, getActiveSlot()?.store || '', isSimple).shareFallbackPreset : ((isSimple && currentPreset === 'flat') ? 'strict' : currentPreset);
+  params.set('p', shareP);
 
   if (unitOpt !== null && unitOpt !== undefined) {
     params.set('u', String(unitOpt));
@@ -4804,7 +4874,7 @@ function renderStatusShareCanvas() {
 
   const presetLabel = isSimple
     ? (currentPreset === 'event' ? 'イベント日' : '普段の日')
-    : (currentPreset === 'event' ? '特定日・還元' : (currentPreset === 'flat' ? 'フラット' : '通常日・シビア'));
+    : (currentPreset === 'event' ? '特定日・還元' : (currentPreset === 'flat' ? 'フラット' : (currentPreset === 'store_auto' ? '店舗実測(自動)' : '通常日・シビア')));
   const subParts = [`総回転: ${s.games.toLocaleString()}G`];
   if (m.mode === 'juggler' || m.mode === 'custom_a') {
     const b = getNum('big'), r = getNum('reg');
@@ -4887,7 +4957,7 @@ function renderStatusShareCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v3.4.1 ｜ 空き台判別（ベイズ推定）', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v3.4.6 ｜ 空き台判別（ベイズ推定）', 38, H - 28);
 }
 
 function openShareStatusModal() {

@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>収支ログ管理・分析ツール v3.4.1</title>
+<title>収支ログ管理・分析ツール v3.4.6</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="app-common.css?v=3.4.1">
+<link rel="stylesheet" href="app-common.css?v=3.4.6">
 <style>
 /* メイン3ボタン（縦広・強調デザイン） */
 
@@ -524,6 +524,14 @@
   button, a, select, input, summary, .file-btn, .tag-chip, .mp-item, .wtab-chip, .cal-cell, .cmp-row {
     touch-action: manipulation;
   }
+  .qv-badge {
+    display: inline-block; padding: 2px 6px; border-radius: 5px; font-size: 10px; font-weight: 800;
+    border: 1px solid var(--border); white-space: nowrap;
+  }
+  .qv-badge.good { background: var(--green-bg); color: #4ade80; border-color: rgba(34,197,94,0.5); }
+  .qv-badge.early { background: var(--amber-bg); color: #fbbf24; border-color: rgba(245,158,11,0.5); }
+  .qv-badge.over { background: var(--red-bg); color: #f87171; border-color: rgba(239,68,68,0.5); }
+  .qv-badge.muted { background: var(--bg); color: var(--muted); }
 </style>
 <script src="app-core.js"></script>
 <script src="machines-data.js"></script>
@@ -536,7 +544,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>収支ログ分析</h1>
-      <span class="ver-badge">v3.4.1</span>
+      <span class="ver-badge">v3.4.6</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -1150,7 +1158,7 @@
     <details class="fold-panel" id="foldLogExpected" data-fold-key="expected" ontoggle="onLogFoldPanelToggle('expected', this.open)">
       <summary>
         <div class="fold-sum-main">
-          <span class="fold-sum-title green">期待値検証（累計2本線グラフ・4象限分析）</span>
+          <span class="fold-sum-title green">期待値検証＆ヤメ時妥当性（2本線・4象限・閉店照合）</span>
           <span class="fold-sum-line" id="foldLogExpectedSummary">-</span>
         </div>
       </summary>
@@ -1176,6 +1184,31 @@
             ※事後データから算出した期待機械割には「出た台ほど高く判定される事後バイアス」が含まれる点に留意してください。
           </p>
           <div class="quad-grid" id="quadrantGrid"></div>
+        </div>
+        <div class="fold-sub-section fold-sub-sep" id="quitValiditySection">
+          <div class="fold-sub-head">
+            <h3>ヤメ時妥当性レポート（閉店データ照合・ヤメ後挙動）</h3>
+          </div>
+          <p style="font-size:11px; color:var(--muted); margin-top:0; line-height:1.45;">
+            狙い台予測に登録された同日・同台番の閉店データと自動照合し、<strong>早見切り（高挙動取り逃し）</strong>と<strong>粘りすぎ（低挙動深追い）</strong>の傾向を検証します。※途中着席台では「他者区間」に前任者＋ヤメ後（後任者）の合算が含まれます。
+          </p>
+          <div class="stat-grid" id="quitValidityGrid" style="margin-bottom:8px;"></div>
+          <div id="quitValidityNote"></div>
+          <div class="table-wrap" id="quitValidityTableWrap" style="display:none;">
+            <table>
+              <thead>
+                <tr>
+                  <th>日付</th>
+                  <th>機種・台番</th>
+                  <th>自力区間</th>
+                  <th>閉店最終</th>
+                  <th>他者区間</th>
+                  <th>ヤメ時評価</th>
+                </tr>
+              </thead>
+              <tbody id="quitValidityBody"></tbody>
+            </table>
+          </div>
         </div>
       </div>
     </details>
@@ -1360,7 +1393,7 @@
 </div>
 
 <footer>
-  <div>収支ログ管理・分析ツール v3.4.1</div>
+  <div>収支ログ管理・分析ツール v3.4.6</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -4541,6 +4574,7 @@ function renderStats() {
     renderMonthlyStats([]);
     renderEntityStats([]);
     renderQuadrants([]);
+    renderQuitValidityReport([]);
     renderTagStats([]);
     updateTypeReportFold(renderJugglerLuckReport([]), renderAtVolatilityReport([]));
     return;
@@ -4652,6 +4686,7 @@ function renderStats() {
   renderEntityStats(logs);
   renderDualLineChart(expLogs);
   renderQuadrants(expLogs);
+  renderQuitValidityReport(logs);
   renderTagStats(logs);
   updateTypeReportFold(renderJugglerLuckReport(logs), renderAtVolatilityReport(logs));
 }
@@ -5218,6 +5253,201 @@ function renderQuadrants(expLogs) {
       <div class="quad-val">${q.mm.n}回 <span style="font-size:12px;font-weight:600;">(${fmtSign(q.mm.diff, '枚')})</span></div>
     </div>
   `;
+}
+
+function renderQuitValidityReport(logs) {
+  const gridEl = document.getElementById('quitValidityGrid');
+  const noteEl = document.getElementById('quitValidityNote');
+  const tblWrap = document.getElementById('quitValidityTableWrap');
+  const tbody = document.getElementById('quitValidityBody');
+  const foldExpSum = document.getElementById('foldLogExpectedSummary');
+  if (!gridEl || !noteEl || !tblWrap || !tbody) return;
+
+  // 同一閉店レコードに紐づく分割登録・同日再着席ログを1台・1日単位へ集約（二重計上防止）
+  const groupedMap = new Map();
+  (logs || []).forEach(l => {
+    const m = findClosingMatch(l);
+    if (!m || !m.record) return;
+    const cRec = m.record;
+    const cEv = m.eval || { status: 'short', label: '-' };
+    const grpKey = cRec.id
+      ? String(cRec.id)
+      : `${cRec.storeId || ''}_${cRec.machineId || ''}_${cRec.date || l.date}_${cRec.unit}`;
+    if (!groupedMap.has(grpKey)) {
+      const cGames = Number(cRec.games) || 0;
+      const cDiff = (cRec.diff !== null && cRec.diff !== undefined && cRec.diff !== '' && isFinite(Number(cRec.diff))) ? Number(cRec.diff) : null;
+      groupedMap.set(grpKey, {
+        log: l,
+        latestId: String(l.id || ''),
+        logCount: 0,
+        cGames,
+        cDiff,
+        cEv,
+        myG: 0,
+        myDiff: 0
+      });
+    }
+    const g = groupedMap.get(grpKey);
+    g.logCount++;
+    g.myG += (Number(l.myGames) || 0);
+    g.myDiff += (Number(l.actualDiff) || 0);
+    if (String(l.id || '') > g.latestId) {
+      g.latestId = String(l.id || '');
+      if (l.machine) g.log = l;
+    }
+  });
+
+  const matched = [];
+  groupedMap.forEach(g => {
+    const cGames = g.cGames;
+    const cDiff = g.cDiff;
+    const cEv = g.cEv;
+    const myG = g.myG;
+    const myDiff = g.myDiff;
+    const otherG = myG > 0 ? Math.max(0, cGames - myG) : null;
+    const otherDiff = (cDiff !== null) ? (cDiff - myDiff) : null;
+
+    let qType = 'short';
+    let qLabel = '閉店未確定';
+    let qCls = 'muted';
+
+    if (cEv.status === 'high') {
+      if (myG > 0 && cGames > 0 && (myG / cGames) < 0.65 && (cGames - myG) >= 1500) {
+        qType = 'early';
+        qLabel = '早見切り候補';
+        qCls = 'early';
+      } else if (myG > 0) {
+        qType = 'full';
+        qLabel = '高挙動打ち切り';
+        qCls = 'good';
+      } else {
+        qType = 'high_no_g';
+        qLabel = '高挙動(G未入力)';
+        qCls = 'good';
+      }
+    } else if (cEv.status === 'low') {
+      if (myG >= 3500 && myDiff < -500) {
+        qType = 'overstay';
+        qLabel = '粘りすぎ候補';
+        qCls = 'over';
+      } else if (myDiff >= 0 || (myG > 0 && myG < 2500)) {
+        qType = 'good_exit';
+        qLabel = 'ナイス撤退';
+        qCls = 'good';
+      } else {
+        qType = 'normal_low';
+        qLabel = '低〜中撤退';
+        qCls = 'muted';
+      }
+    }
+
+    matched.push({
+      log: g.log,
+      logCount: g.logCount,
+      cGames,
+      cDiff,
+      cEv,
+      myG,
+      myDiff,
+      otherG,
+      otherDiff,
+      qType,
+      qLabel,
+      qCls
+    });
+  });
+
+  if (matched.length === 0) {
+    gridEl.innerHTML = '';
+    tblWrap.style.display = 'none';
+    tbody.innerHTML = '';
+    noteEl.innerHTML = '<div class="alert info" style="margin:0;">閉店データと一致した実戦ログがありません。狙い台予測へ同日・同台番の閉店データを登録し、収支ログに台番（任意で自力G）を記録すると自動集計されます。</div>';
+    return;
+  }
+
+  let highWithG = 0, earlyCnt = 0, fullCnt = 0;
+  let lowWithG = 0, overstayCnt = 0, goodExitCnt = 0;
+  let otherDiffSum = 0, otherDiffCnt = 0;
+
+  matched.forEach(it => {
+    if (it.cEv.status === 'high' && it.myG > 0) {
+      highWithG++;
+      if (it.qType === 'early') earlyCnt++;
+      else if (it.qType === 'full') fullCnt++;
+    } else if (it.cEv.status === 'low' && it.myG > 0) {
+      lowWithG++;
+      if (it.qType === 'overstay') overstayCnt++;
+      else if (it.qType === 'good_exit') goodExitCnt++;
+    }
+    if (it.otherDiff !== null && (it.otherG === null || it.otherG >= 500)) {
+      otherDiffSum += it.otherDiff;
+      otherDiffCnt++;
+    }
+  });
+
+  const earlyRate = highWithG > 0 ? (earlyCnt / highWithG * 100) : null;
+  const overRate = lowWithG > 0 ? (overstayCnt / lowWithG * 100) : null;
+  const avgOtherDiff = otherDiffCnt > 0 ? Math.round(otherDiffSum / otherDiffCnt) : null;
+
+  gridEl.innerHTML = `
+    <div class="stat-box"><div class="val" style="color:var(--accent);">${matched.length}戦</div><div class="lbl">閉店照合 (高${matched.filter(x => x.cEv.status === 'high').length} / 低${matched.filter(x => x.cEv.status === 'low').length})</div></div>
+    <div class="stat-box"><div class="val ${earlyRate !== null ? (earlyRate >= 35 ? 'num-neg' : 'num-pos') : 'num-zero'}">${earlyRate !== null ? earlyRate.toFixed(0) + '%' : '-'}</div><div class="lbl">早見切り率 (${earlyCnt}/${highWithG})</div></div>
+    <div class="stat-box"><div class="val ${overRate !== null ? (overRate >= 35 ? 'num-neg' : 'num-pos') : 'num-zero'}">${overRate !== null ? overRate.toFixed(0) + '%' : '-'}</div><div class="lbl">粘りすぎ率 (${overstayCnt}/${lowWithG})</div></div>
+    <div class="stat-box"><div class="val ${signClass(avgOtherDiff)}">${avgOtherDiff !== null ? fmtSign(avgOtherDiff, '枚') : '-'}</div><div class="lbl">他者区間 平均差枚 (${otherDiffCnt}戦)</div></div>
+  `;
+
+  let diagCls = 'info', diagTitle = '', diagMsg = '';
+  const evalTotal = highWithG + lowWithG;
+  if (evalTotal < 5) {
+    diagCls = 'info';
+    diagTitle = `参考段階（自力Gあり照合 ${evalTotal}戦）:`;
+    diagMsg = '5戦以上蓄積すると、早見切り・粘りすぎのクセが安定して判定できます。';
+  } else if (earlyRate !== null && earlyRate >= 35 && overRate !== null && overRate >= 35) {
+    diagCls = 'warn';
+    diagTitle = '押し引きブレ傾向（早見切り・粘りすぎ両方高め）:';
+    diagMsg = '高挙動を早く離し、低挙動を深追いする逆転が起きています。実戦支援のSPRT逐次検定と根拠（店舗実測・特定日）基準を揃えてみてください。';
+  } else if (earlyRate !== null && earlyRate >= 35) {
+    diagCls = 'warn';
+    diagTitle = '早見切り傾向あり:';
+    diagMsg = `閉店高挙動台の ${earlyRate.toFixed(0)}% を序盤〜中盤で手放しています。特定日や根拠強い台ではSPRT「保留／様子見」区間での早捨てに注意してください。`;
+  } else if (overRate !== null && overRate >= 35) {
+    diagCls = 'danger';
+    diagTitle = '粘りすぎ傾向あり:';
+    diagMsg = `閉店低〜中挙動台の ${overRate.toFixed(0)}% で3,500G以上の深追いマイナスが発生しています。通常日・根拠薄の台は1,500〜2,500G時点での見切り基準を厳格化すると収支が改善しやすいです。`;
+  } else {
+    diagCls = 'good';
+    diagTitle = 'ヤメ時バランス良好:';
+    diagMsg = `高挙動打ち切り ${fullCnt}戦・低挙動ナイス撤退 ${goodExitCnt}戦と、押し引きの精度は良好な水準です。`;
+  }
+  noteEl.innerHTML = `<div class="alert ${diagCls}" style="margin:0 0 8px 0;"><strong>${diagTitle}</strong> ${escapeHtml(diagMsg)}</div>`;
+
+  if (foldExpSum) {
+    const curHtml = foldExpSum.innerHTML;
+    if (curHtml && !curHtml.includes('閉店照合')) {
+      foldExpSum.innerHTML = `${curHtml} ／ 閉店照合 ${matched.length}戦`;
+    }
+  }
+
+  const sorted = [...matched].sort((a, b) => b.log.date.localeCompare(a.log.date) || b.log.id.localeCompare(a.log.id)).slice(0, 15);
+  tblWrap.style.display = 'block';
+  tbody.innerHTML = sorted.map(it => {
+    const l = it.log;
+    const mergeTag = it.logCount >= 2 ? `<span style="color:var(--accent);font-size:10px;"> (${it.logCount}件合算)</span>` : '';
+    const selfGStr = (it.myG > 0 ? `${it.myG.toLocaleString()}G` : 'G未入力') + mergeTag;
+    const closeDiffStr = it.cDiff !== null ? fmtSign(it.cDiff, '枚') : '-';
+    const otherCell = (it.otherG !== null && it.otherG < 500)
+      ? '<span style="color:var(--muted);font-size:10px;">ほぼ全ツッパ</span>'
+      : `${it.otherG !== null ? it.otherG.toLocaleString() + 'G / ' : ''}<span class="${signClass(it.otherDiff)}">${it.otherDiff !== null ? fmtSign(it.otherDiff, '枚') : '-'}</span>`;
+    const dtShort = l.date ? l.date.slice(5).replace('-', '/') : '-';
+    return `<tr>
+      <td>${escapeHtml(dtShort)}</td>
+      <td style="white-space:normal;min-width:110px;"><strong>${escapeHtml(l.machine)}</strong> <span style="color:var(--muted);font-size:10px;">#${escapeHtml(l.unit)}</span></td>
+      <td>${selfGStr}<br><span class="${signClass(it.myDiff)}">${fmtSign(it.myDiff, '枚')}</span></td>
+      <td>${it.cGames.toLocaleString()}G <span style="font-size:10px;color:var(--muted);">(${escapeHtml(it.cEv.label)})</span><br><span class="${signClass(it.cDiff)}">${closeDiffStr}</span></td>
+      <td>${otherCell}</td>
+      <td><span class="qv-badge ${it.qCls}">${escapeHtml(it.qLabel)}</span></td>
+    </tr>`;
+  }).join('');
 }
 
 function renderTagStats(logs) {
@@ -6199,7 +6429,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '3.4.1',
+    version: '3.4.6',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {

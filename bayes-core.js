@@ -1,8 +1,8 @@
-/* bayes-core.js v3.4.1 - SLOT ANALYTICS 共通ベイズ推定・SPRT逐次検定・逆算ブドウ・確信度/Aタイプ残G/What-If・AT天井/MC計算コア */
+/* bayes-core.js v3.4.6 - SLOT ANALYTICS 共通ベイズ推定・SPRT逐次検定・逆算ブドウ・確信度/Aタイプ残G/What-If・AT天井/MC計算コア */
 (function (global) {
   'use strict';
 
-  const VERSION = '3.4.1';
+  const VERSION = '3.4.6';
 
   function getNumFrom(obj, id) {
     const v = obj ? obj[id] : undefined;
@@ -588,9 +588,10 @@
     const expPayout = (typeof o.expPayout === 'number' && isFinite(o.expPayout)) ? o.expPayout : null;
     const borderPayout = (typeof o.borderPayout === 'number' && isFinite(o.borderPayout)) ? o.borderPayout : 100.0;
 
-    // 通常日: 損切優先 (α=0.10, β=0.15) / 特定日・フラット: 誤捨て抑制 (α=0.05, β=0.20)
-    const alpha = (preset === 'strict') ? 0.10 : 0.05;
-    const beta = (preset === 'strict') ? 0.15 : 0.20;
+    // 通常日: 損切優先 (α=0.10, β=0.15) / 特定日・フラット・高配分店舗実測: 誤捨て抑制 (α=0.05, β=0.20)
+    const effSprtPreset = o.sprtPreset || preset;
+    const alpha = (effSprtPreset === 'strict') ? 0.10 : 0.05;
+    const beta = (effSprtPreset === 'strict') ? 0.15 : 0.20;
     const A = Math.log((1 - beta) / alpha);
     const B = Math.log(beta / (1 - alpha));
 
@@ -998,6 +999,302 @@
     });
   }
 
+
+  // === Phase 3: 店舗実測高挙動率 → ベイズ事前確率（ホール配分）自動連動 ===
+  function normNameCore(s) {
+    if (global.SlotAppCore && typeof global.SlotAppCore.normStr === 'function') {
+      return global.SlotAppCore.normStr(s);
+    }
+    return String(s || '')
+      .replace(/[０-９Ａ-Ｚａ-ｚ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); })
+      .replace(/[ぁ-ゖ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) + 0x60); })
+      .replace(/Ⅵ/g, '6').replace(/Ⅴ/g, '5').replace(/Ⅳ/g, '4').replace(/Ⅲ/g, '3').replace(/Ⅱ/g, '2').replace(/Ⅰ/g, '1')
+      .replace(/[\s （）()・\-_]/g, '')
+      .toLowerCase();
+  }
+
+  function formatTodayCore() {
+    if (global.SlotAppCore && typeof global.SlotAppCore.todayStr === 'function') {
+      return global.SlotAppCore.todayStr();
+    }
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function detectPredictorDayType(predData, storeId, dateStr) {
+    if (!dateStr) return { dayType: 'normal', reason: '' };
+    const parts = String(dateStr).split('-').map(Number);
+    if (parts.length !== 3 || parts.some(isNaN)) return { dayType: 'normal', reason: '' };
+    const y = parts[0], mo = parts[1], d = parts[2];
+    const rulesMap = (predData && predData.specialRules && typeof predData.specialRules === 'object') ? predData.specialRules : {};
+    const rule = rulesMap[storeId] || { lastDigits: [], fixedDays: [], zoromeDay: false, zoromeMonthDay: false };
+    const lastDigit = d % 10;
+
+    if (Array.isArray(rule.lastDigits) && rule.lastDigits.includes(lastDigit)) {
+      return { dayType: 'special', reason: lastDigit + 'のつく日' };
+    }
+    if (Array.isArray(rule.fixedDays) && rule.fixedDays.includes(d)) {
+      return { dayType: 'special', reason: '毎月' + d + '日' };
+    }
+    if (rule.zoromeDay && (d === 11 || d === 22)) {
+      return { dayType: 'special', reason: 'ゾロ目日' };
+    }
+    if (rule.zoromeMonthDay && mo === d) {
+      return { dayType: 'special', reason: '月日ゾロ目' };
+    }
+    const wd = new Date(y, mo - 1, d).getDay();
+    if (wd === 0 || wd === 6) {
+      return { dayType: 'weekend', reason: '土日' };
+    }
+    return { dayType: 'normal', reason: '' };
+  }
+
+  function evalPredictorRecCore(r, pm) {
+    if (!r || !pm) return 'short';
+    const g = Number(r.games) || 0;
+    const minG = Number(pm.minGames) || 3000;
+    if (g < minG) return 'short';
+    const big = Number(r.big) || 0;
+    const reg = Number(r.reg) || 0;
+    const hasD = (r.diff !== null && r.diff !== undefined && r.diff !== '' && isFinite(Number(r.diff)));
+
+    if (pm.ruleType === 'comb') {
+      const comb = (big + reg) > 0 ? g / (big + reg) : Infinity;
+      const regP = reg > 0 ? g / reg : Infinity;
+      const cTh = Number(pm.combThreshold) || 135;
+      const rTh = Number(pm.regThreshold) || 0;
+      return (comb <= cTh && (rTh <= 0 || regP <= rTh)) ? 'high' : 'low';
+    } else {
+      const fTh = Number(pm.firstHitThreshold) || 0;
+      if (!hasD) {
+        if (fTh > 0) {
+          if (big <= 0) return 'short';
+          return ((g / big) <= fTh) ? 'high' : 'low';
+        }
+        return 'short';
+      }
+      const dLimRaw = (pm.diffThreshold !== undefined && pm.diffThreshold !== null && pm.diffThreshold !== '') ? Number(pm.diffThreshold) : 1500;
+      const dLim = isFinite(dLimRaw) ? dLimRaw : 1500;
+      return (Number(r.diff) >= dLim) ? 'high' : 'low';
+    }
+  }
+
+  function buildScaledPriorFromRate(m, targetHighRate, fallbackTemplateKey) {
+    const settings = (m && Array.isArray(m.settings)) ? m.settings : [1, 2, 3, 4, 5, 6];
+    const strictArr = (m && m.priors && Array.isArray(m.priors.strict)) ? m.priors.strict : settings.map(function () { return 1 / settings.length; });
+    const eventArr = (m && m.priors && Array.isArray(m.priors.event)) ? m.priors.event : strictArr;
+    const tpl = (targetHighRate >= 0.20 || fallbackTemplateKey === 'event') ? eventArr : strictArr;
+    const pHighTarget = Math.max(0.04, Math.min(0.60, Number(targetHighRate) || 0.08));
+
+    let hiSum = 0, loSum = 0;
+    settings.forEach(function (st, i) {
+      const w = Math.max(1e-6, Number(tpl[i]) || 0);
+      if (st >= 4) hiSum += w;
+      else loSum += w;
+    });
+    if (hiSum <= 0 || loSum <= 0) return tpl.slice();
+
+    const scaled = settings.map(function (st, i) {
+      const w = Math.max(1e-6, Number(tpl[i]) || 0);
+      return (st >= 4) ? (w * (pHighTarget / hiSum)) : (w * ((1 - pHighTarget) / loSum));
+    });
+    const tot = scaled.reduce(function (a, b) { return a + b; }, 0);
+    return tot > 0 ? scaled.map(function (x) { return x / tot; }) : tpl.slice();
+  }
+
+  function resolveEffectivePrior(m, presetKey, predData, opts) {
+    const o = opts || {};
+    const isSimple = !!o.simpleMode;
+    const strictArr = (m && m.priors && Array.isArray(m.priors.strict)) ? m.priors.strict : [0.48, 0.37, 0.08, 0.05, 0.015, 0.005];
+    const eventArr = (m && m.priors && Array.isArray(m.priors.event)) ? m.priors.event : strictArr;
+    const flatArr = (m && m.priors && Array.isArray(m.priors.flat)) ? m.priors.flat : strictArr;
+
+    const effKey = (isSimple && (presetKey === 'flat' || presetKey === 'store_auto'))
+      ? 'strict'
+      : (['strict', 'event', 'flat', 'store_auto'].includes(presetKey) ? presetKey : 'strict');
+
+    if (effKey !== 'store_auto') {
+      const arr = effKey === 'event' ? eventArr : (effKey === 'flat' ? flatArr : strictArr);
+      return {
+        presetKey: effKey,
+        priorArr: arr,
+        sprtPreset: effKey,
+        shareFallbackPreset: effKey,
+        isStoreAuto: false,
+        usedFallback: false,
+        storeName: '',
+        tier: 'fixed',
+        tierLabel: '',
+        validCount: 0,
+        highCount: 0,
+        rawRate: null,
+        targetHighRate: null,
+        summaryText: ''
+      };
+    }
+
+    const dateStr = o.dateStr || formatTodayCore();
+    const stores = (predData && Array.isArray(predData.stores)) ? predData.stores.filter(function (s) { return s && s.id && s.name; }) : [];
+    const activeStores = stores.filter(function (s) { return !s.archived; });
+    const reqStoreName = String(o.storeName || '').trim();
+    let targetStore = null;
+    let usedDefaultStore = false;
+
+    if (reqStoreName) {
+      const reqN = normNameCore(reqStoreName);
+      targetStore = activeStores.find(function (s) { return normNameCore(s.name) === reqN; })
+        || stores.find(function (s) { return normNameCore(s.name) === reqN; })
+        || null;
+    } else if (activeStores.length > 0) {
+      targetStore = (predData.lastStoreId ? activeStores.find(function (s) { return s.id === predData.lastStoreId; }) : null) || activeStores[0];
+      usedDefaultStore = true;
+    }
+
+    if (!targetStore || !Array.isArray(predData.records) || !Array.isArray(predData.machines)) {
+      return {
+        presetKey: 'store_auto',
+        priorArr: strictArr,
+        sprtPreset: 'strict',
+        shareFallbackPreset: 'strict',
+        isStoreAuto: true,
+        usedFallback: true,
+        storeName: reqStoreName,
+        usedDefaultStore: usedDefaultStore,
+        tier: 'fallback',
+        tierLabel: '標準配分(通常日)で代替',
+        validCount: 0,
+        highCount: 0,
+        rawRate: null,
+        targetHighRate: null,
+        summaryText: reqStoreName
+          ? ('店舗「' + reqStoreName + '」の予測データがないため、通常日標準で代替中')
+          : '狙い台予測に店舗データが未登録のため、通常日標準で代替中'
+      };
+    }
+
+    const sid = targetStore.id;
+    const det = detectPredictorDayType(predData, sid, dateStr);
+    const isTodaySpecial = (det.dayType === 'special');
+    const evTagMap = (predData.eventTagByStoreDate && typeof predData.eventTagByStoreDate === 'object') ? predData.eventTagByStoreDate : {};
+    const todayTag = String(evTagMap[sid + '_' + dateStr] || '').trim();
+
+    const storeStartMap = (predData.storeStartDateByStoreId && typeof predData.storeStartDateByStoreId === 'object') ? predData.storeStartDateByStoreId : {};
+    const storeStart = String(storeStartMap[sid] || '').trim();
+    const relocMap = (predData.relocationDateByKey && typeof predData.relocationDateByKey === 'object') ? predData.relocationDateByKey : {};
+
+    const machById = {};
+    const targetMachNorm = normNameCore(m && m.name ? m.name : '');
+    const matchedMachIds = new Set();
+    predData.machines.forEach(function (pm) {
+      if (!pm || !pm.id) return;
+      machById[pm.id] = pm;
+      if (targetMachNorm && pm.name && normNameCore(pm.name) === targetMachNorm) {
+        matchedMachIds.add(pm.id);
+      }
+    });
+
+    const evalStoreRecs = [];
+    predData.records.forEach(function (r) {
+      if (!r || r.storeId !== sid) return;
+      const pm = machById[r.machineId];
+      if (!pm) return;
+      const mReloc = String(relocMap[sid + '_' + r.machineId] || '').trim();
+      const effStart = (mReloc && (!storeStart || mReloc > storeStart)) ? mReloc : storeStart;
+      if (effStart && r.date && r.date < effStart) return;
+      const st = evalPredictorRecCore(r, pm);
+      if (st === 'short') return;
+      evalStoreRecs.push({
+        isMach: matchedMachIds.has(r.machineId),
+        isHigh: st === 'high',
+        isSpecial: r.dayType === 'special',
+        tag: String(evTagMap[sid + '_' + r.date] || '').trim()
+      });
+    });
+
+    const countBucket = function (list) {
+      let h = 0;
+      for (let i = 0; i < list.length; i++) if (list[i].isHigh) h++;
+      return { valid: list.length, high: h };
+    };
+
+    const machRecs = evalStoreRecs.filter(function (x) { return x.isMach; });
+    const machDtRecs = machRecs.filter(function (x) { return isTodaySpecial ? x.isSpecial : !x.isSpecial; });
+    const machTagRecs = todayTag ? machRecs.filter(function (x) { return x.tag === todayTag; }) : [];
+    const storeDtRecs = evalStoreRecs.filter(function (x) { return isTodaySpecial ? x.isSpecial : !x.isSpecial; });
+
+    const dtLabel = isTodaySpecial ? ('特定日' + (det.reason ? '(' + det.reason + ')' : '')) : '非特定日';
+    let chosen = null;
+    let tier = 'fallback';
+    let tierLabel = '';
+    let shrinkK = 8;
+
+    const cTag = countBucket(machTagRecs);
+    const cMachDt = countBucket(machDtRecs);
+    const cMachAll = countBucket(machRecs);
+    const cStoreDt = countBucket(storeDtRecs);
+    const cStoreAll = countBucket(evalStoreRecs);
+
+    if (todayTag && cTag.valid >= 10) {
+      chosen = cTag; tier = 'mach_tag'; tierLabel = '同機種・取材「' + todayTag + '」'; shrinkK = 8;
+    } else if (cMachDt.valid >= 15) {
+      chosen = cMachDt; tier = 'mach_dt'; tierLabel = '同機種・' + dtLabel; shrinkK = 8;
+    } else if (cMachAll.valid >= 15) {
+      chosen = cMachAll; tier = 'mach_all'; tierLabel = '同機種・全日'; shrinkK = 8;
+    } else if (cStoreDt.valid >= 20) {
+      chosen = cStoreDt; tier = 'store_dt'; tierLabel = '店舗全体・' + dtLabel; shrinkK = 15;
+    } else if (cStoreAll.valid >= 20) {
+      chosen = cStoreAll; tier = 'store_all'; tierLabel = '店舗全体・全日'; shrinkK = 15;
+    }
+
+    const baseKey = isTodaySpecial ? 'event' : 'strict';
+    const baseArr = isTodaySpecial ? eventArr : strictArr;
+
+    if (!chosen) {
+      const fbLbl = isTodaySpecial ? '特定日標準' : '通常日標準';
+      return {
+        presetKey: 'store_auto',
+        priorArr: baseArr,
+        sprtPreset: baseKey,
+        shareFallbackPreset: baseKey,
+        isStoreAuto: true,
+        usedFallback: true,
+        storeName: targetStore.name,
+        usedDefaultStore: usedDefaultStore,
+        tier: 'fallback',
+        tierLabel: fbLbl + 'で代替',
+        validCount: cMachAll.valid,
+        highCount: cMachAll.high,
+        rawRate: cMachAll.valid > 0 ? (cMachAll.high / cMachAll.valid) : null,
+        targetHighRate: null,
+        summaryText: targetStore.name + '：有効データ不足（同機種 ' + cMachAll.valid + '/15台・店舗計 ' + cStoreAll.valid + '/20台）→ ' + fbLbl + 'で代替中'
+      };
+    }
+
+    const p0 = (m.settings || []).reduce(function (acc, st, i) { return acc + (st >= 4 ? (Number(baseArr[i]) || 0) : 0); }, 0);
+    const rawRate = chosen.high / chosen.valid;
+    const targetHighRate = Math.max(0.04, Math.min(0.60, (chosen.high + shrinkK * p0) / (chosen.valid + shrinkK)));
+    const scaledArr = buildScaledPriorFromRate(m, targetHighRate, baseKey);
+    const effSprt = targetHighRate >= 0.20 ? 'event' : 'strict';
+
+    return {
+      presetKey: 'store_auto',
+      priorArr: scaledArr,
+      sprtPreset: effSprt,
+      shareFallbackPreset: effSprt,
+      isStoreAuto: true,
+      usedFallback: false,
+      storeName: targetStore.name,
+      usedDefaultStore: usedDefaultStore,
+      tier: tier,
+      tierLabel: tierLabel,
+      validCount: chosen.valid,
+      highCount: chosen.high,
+      rawRate: rawRate,
+      targetHighRate: targetHighRate,
+      summaryText: targetStore.name + '（' + tierLabel + '）実測 ' + (rawRate * 100).toFixed(1) + '% (' + chosen.high + '/' + chosen.valid + '台) → 補正4+事前 ' + (targetHighRate * 100).toFixed(1) + '%'
+    };
+  }
+
   global.SlotBayesCore = {
     version: VERSION,
     getNumFrom: getNumFrom,
@@ -1019,6 +1316,7 @@
     runAtMonteCarloEval: runAtMonteCarloEval,
     computeConfidenceAndSensitivity: computeConfidenceAndSensitivity,
     computeATypeRemainingSim: computeATypeRemainingSim,
-    computeATypeWhatIf: computeATypeWhatIf
+    computeATypeWhatIf: computeATypeWhatIf,
+    resolveEffectivePrior: resolveEffectivePrior
   };
 })(window);
