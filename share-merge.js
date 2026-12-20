@@ -1,4 +1,4 @@
-/* share-merge.js v2.28.1 - 狙い台予測「台データ LINE共有・取込（圧縮URL＆貼り付け取込）＋共通・安全マージ確認モーダル（差枚未入力対応）」 */
+/* share-merge.js v3.3.7 - 狙い台予測「台データ LINE共有・取込（圧縮URL＆貼り付け取込）＋共通・安全マージ確認モーダル（差枚未入力対応）」 */
 (function (global) {
   'use strict';
 
@@ -255,6 +255,18 @@
       });
     });
 
+    const evTags = {};
+    if (payload.e && typeof payload.e === 'object') {
+      Object.keys(payload.e).forEach(function (diStr) {
+        const di = Number(diStr);
+        if (!Number.isInteger(di) || di < 0 || di >= dates.length) return;
+        const dtStr = dates[di];
+        const cleanTag = String(payload.e[diStr] || '').trim().slice(0, 30);
+        if (cleanTag && typeof dtStr === 'string' && ctx.isValidRealDateStr(dtStr)) {
+          evTags[srcStoreId + '_' + dtStr] = cleanTag;
+        }
+      });
+    }
     return {
       sourceType: sourceType,
       sourceLabel: sourceLabel,
@@ -262,6 +274,7 @@
       srcStores: srcStores,
       srcMachines: srcMachines,
       records: validRecs,
+      eventTagByStoreDate: evTags,
       skippedInvalid: skippedInvalid
     };
   }
@@ -671,7 +684,16 @@
         return [g.mi, g.di, g.rows];
       });
 
+    const evTagObj = {};
+    if (stObj.eventTagByStoreDate && typeof stObj.eventTagByStoreDate === 'object') {
+      dateList.forEach(function (dtStr, di) {
+        const rawT = stObj.eventTagByStoreDate[sid + '_' + dtStr];
+        const cleanT = String(rawT || '').trim().slice(0, 30);
+        if (cleanT) evTagObj[String(di)] = cleanT;
+      });
+    }
     const payload = { v: 1, s: st.name, m: machList, d: dateList, t: dtArr, g: groups };
+    if (Object.keys(evTagObj).length > 0) payload.e = evTagObj;
     let token = '';
     try {
       token = await encodeSharePayloadToToken(payload);
@@ -868,6 +890,7 @@
       srcStores: srcStores,
       srcMachines: srcMachines,
       records: dedupRecs,
+      eventTagByStoreDate: (mergeData.eventTagByStoreDate && typeof mergeData.eventTagByStoreDate === 'object') ? mergeData.eventTagByStoreDate : {},
       skippedInvalid: mergeData.skippedInvalid || 0,
       storeMapping: storeMapping
     };
@@ -1191,6 +1214,27 @@
       }
     });
 
+    // 4. 取材・イベントタグの安全引継ぎ（未設定の日付のみ補完、既存タグ保護）
+    let mergedEvTags = 0;
+    if (pendingSafeMerge.eventTagByStoreDate && typeof pendingSafeMerge.eventTagByStoreDate === 'object') {
+      if (!stObj.eventTagByStoreDate || typeof stObj.eventTagByStoreDate !== 'object') stObj.eventTagByStoreDate = {};
+      Object.keys(pendingSafeMerge.eventTagByStoreDate).forEach(function (k) {
+        const km = String(k).match(/^(.+)_(\d{4}-\d{2}-\d{2})$/);
+        if (!km) return;
+        const srcSid = km[1];
+        const dtStr = km[2];
+        const dstSid = resolvedStoreIdMap[srcSid];
+        if (!dstSid || !ctx.isValidRealDateStr(dtStr)) return;
+        const cleanTag = String(pendingSafeMerge.eventTagByStoreDate[k] || '').trim().slice(0, 30);
+        if (!cleanTag) return;
+        const dstKey = dstSid + '_' + dtStr;
+        if (!stObj.eventTagByStoreDate[dstKey]) {
+          stObj.eventTagByStoreDate[dstKey] = cleanTag;
+          mergedEvTags++;
+        }
+      });
+    }
+
     const isSingleShare = (pendingSafeMerge.srcStores || []).length === 1;
     const skippedInv = pendingSafeMerge.skippedInvalid || 0;
     closeSafeMergeModal();
@@ -1209,6 +1253,7 @@
     if (updated > 0) parts.push('更新' + updated + '件');
     if (skippedDup > 0) parts.push('既存保護' + skippedDup + '件');
     if (skippedInv > 0) parts.push('破損除外' + skippedInv + '件');
+    if (mergedEvTags > 0) parts.push('取材タグ+' + mergedEvTags + '日');
     if (unarchivedCount > 0) parts.push('非表示解除' + unarchivedCount + '店');
     toast('安全統合完了: ' + parts.join(' / '));
   }

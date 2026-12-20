@@ -1,8 +1,8 @@
-/* app-core.js v2.28.2 - SLOT ANALYTICS 共通コア基盤（ユーティリティ・検証・ストレージ容量・フォームエラー・タブ固定・PWA/オフライン制御） */
+/* app-core.js v3.3.7 - SLOT ANALYTICS 共通コア基盤（ユーティリティ・検証・ストレージ容量・フォームエラー・タブ固定・PWA/オフライン制御） */
 (function (global) {
   'use strict';
 
-  const VERSION = '2.28.2';
+  const VERSION = '3.3.7';
   const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
   const FULL_BUNDLE_TYPE = 'slot_tools_full_backup_v1';
   const FULL_BUNDLE_TYPE_ALT = 'neraidai_slot_tools_full_bundle_v1';
@@ -141,11 +141,26 @@
       }
     }
     const details = item.details || [];
+    if (!Array.isArray(details) || details.length > 12) return false;
+    const seenDetIds = new Set();
+    const rateTrialIds = new Set();
     for (let i = 0; i < details.length; i++) {
       const f = details[i];
-      if (f && f.denom) {
+      if (!f || typeof f !== 'object') return false;
+      if (typeof f.id !== 'string' || !f.id || FORBIDDEN_KEYS.has(f.id) || seenDetIds.has(f.id)) return false;
+      seenDetIds.add(f.id);
+      if (f.isRateTrial) rateTrialIds.add(f.id);
+    }
+    for (let i = 0; i < details.length; i++) {
+      const f = details[i];
+      if (f.denom !== undefined) {
         if (!Array.isArray(f.denom) || f.denom.length !== n) return false;
         if (f.denom.some(function (d) { return !isFinite(Number(d)) || Number(d) < 1.01 || Number(d) > 100000; })) return false;
+      }
+      if (f.rate !== undefined || f.rateTrialId !== undefined) {
+        if (typeof f.rateTrialId !== 'string' || !rateTrialIds.has(f.rateTrialId)) return false;
+        if (!Array.isArray(f.rate) || f.rate.length !== n) return false;
+        if (f.rate.some(function (r) { return !isFinite(Number(r)) || Number(r) < 0.0001 || Number(r) > 0.9999; })) return false;
       }
     }
     if (item.atSpec !== undefined && item.atSpec !== null) {

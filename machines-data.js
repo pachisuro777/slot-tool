@@ -1,4 +1,4 @@
-/* machines-data.js v2.20.0 - 3ツール共通 標準40機種マスター（全機種スペック・天井・ベース再照合済） */
+/* machines-data.js v3.3.7 - 3ツール共通 標準40機種マスター（全機種スペック・天井・ベース再照合済） */
 (function (global) {
   'use strict';
 
@@ -38,10 +38,13 @@
         { id: 'diff',  label: '差枚数 (任意・ブドウ逆算用)', placeholder: '例: +1200' }
       ],
       details: [
-        { id: 'myGames', label: '自力稼働ゲーム数 (G)', isTrial: true, placeholder: '例: 1500' },
-        { id: 'grape',   label: 'ブドウ回数 (推定値)', denom: cfg.grape, steps: [1, 10] },
-        { id: 'soloReg', label: '単独REG回数 (推定値)', denom: cfg.soloReg, steps: [1] },
-        { id: 'cherReg', label: 'チェリー重複REG (推定値)', denom: cfg.cherReg, steps: [1] }
+        { id: 'myGames',      label: '自力稼働ゲーム数 (G)', isTrial: true, placeholder: '例: 1500' },
+        { id: 'grape',        label: 'ブドウ回数 (推定値)', denom: cfg.grape, steps: [1, 10] },
+        { id: 'soloReg',      label: '単独REG回数 (推定値)', denom: cfg.soloReg, steps: [1] },
+        { id: 'cherReg',      label: 'チェリー重複REG (推定値)', denom: cfg.cherReg, steps: [1] },
+        { id: 'nonDupCherry', label: '非重複チェリー回数 (推定値)', denom: cfg.nonDupCherry, steps: [1, 5] },
+        { id: 'soloBig',      label: '単独BIG回数 (推定値)', denom: cfg.soloBig, steps: [1] },
+        { id: 'cherBig',      label: 'チェリー重複BIG (推定値)', denom: cfg.cherBig, steps: [1] }
       ],
       confirms: [],
       note: cfg.note
@@ -133,8 +136,11 @@
       grape:   [5.90, 5.85, 5.80, 5.78, 5.76, 5.66],
       soloReg: [655.4, 595.8, 496.5, 404.5, 390.1, 327.7],
       cherReg: [1092.3, 1092.3, 1040.3, 1024.0, 862.3, 762.0],
+      nonDupCherry: [38.10, 38.10, 36.82, 35.62, 35.62, 35.62],
+      soloBig: [420.1, 414.8, 404.5, 376.6, 348.6, 341.3],
+      cherBig: [1365.3, 1365.3, 1365.3, 1365.3, 1337.5, 1129.9],
       bigMedals: 240, cherryPay: 2, cherryDenom: 36.0,
-      note: '※BIG/REG確率・機械割は北電子公表値（P-WORLD等参照）。ブドウ・単独REG・チェリー重複REGは非公表のため前作マイジャグラーV解析値を代替使用。差枚逆算はBIG240枚・REG96枚・ブドウ8枚基準（標準重み0.6）。'
+      note: '※BIG/REG確率・機械割は北電子公表値（P-WORLD等参照）。ブドウ・単独/チェリー重複BIG＆REG・非重複チェリーは非公表のため前作マイジャグラーV解析推定値を代替使用。差枚逆算はBIG240枚・REG96枚・ブドウ8枚基準（標準重み0.6）。'
     }),
     myjuggler5: makeJugglerSpec({
       predId: 'm7', combThreshold: 135, regThreshold: 300,
@@ -145,8 +151,11 @@
       grape:   [5.90, 5.85, 5.80, 5.78, 5.76, 5.66],
       soloReg: [655.4, 595.8, 496.5, 404.5, 390.1, 327.7],
       cherReg: [1092.3, 1092.3, 1040.3, 1024.0, 862.3, 762.0],
+      nonDupCherry: [38.10, 38.10, 36.82, 35.62, 35.62, 35.62],
+      soloBig: [420.1, 414.8, 404.5, 376.6, 348.6, 341.3],
+      cherBig: [1365.3, 1365.3, 1365.3, 1365.3, 1337.5, 1129.9],
       bigMedals: 240, cherryPay: 2, cherryDenom: 36.0,
-      note: '※BIG/REG・機械割は北電子公表値、ブドウ・単独REG・チェリー重複REGは主要解析推定値（DMMぱちタウン等参照）。差枚逆算はBIG240枚・REG96枚・ブドウ8枚基準（標準重み0.6）。'
+      note: '※BIG/REG・機械割は北電子公表値、ブドウ・単独/チェリー重複BIG＆REG・非重複チェリーは主要解析推定値（DMMぱちタウン・GrapeReverse等参照）。差枚逆算はBIG240枚・REG96枚・ブドウ8枚基準（標準重み0.6）。'
     }),
     neo_imjuggler: makeJugglerSpec({
       predId: 'm8', combThreshold: 142, regThreshold: 315,
@@ -157,8 +166,11 @@
       grape:   [6.02, 6.02, 6.02, 6.02, 6.02, 5.78],
       soloReg: [630.2, 574.9, 474.9, 448.9, 364.1, 364.1],
       cherReg: [1456.4, 1310.7, 1092.3, 1057.0, 851.1, 851.1],
+      nonDupCherry: [35.62, 35.62, 35.62, 35.62, 35.62, 35.62],
+      soloBig: [431.2, 422.8, 422.8, 417.4, 417.4, 407.1],
+      cherBig: [1129.9, 1129.9, 1129.9, 1092.3, 1092.3, 1092.3],
       bigMedals: 252, cherryPay: 2, cherryDenom: 33.0,
-      note: '※BIG/REG・機械割は北電子公表値、ブドウ（設定6のみ優遇）・単独REG・チェリー重複REGは6号機アイムEX同等推定値（DMMぱちタウン等参照）。差枚逆算はBIG252枚・REG96枚・ブドウ8枚基準（標準重み0.6）。'
+      note: '※BIG/REG・機械割は北電子公表値、ブドウ（設定6のみ優遇）・単独/チェリー重複BIG＆REG・非重複チェリー（全設定共通）は6号機アイムEX同等推定値（DMMぱちタウン・GrapeReverse等参照）。差枚逆算はBIG252枚・REG96枚・ブドウ8枚基準（標準重み0.6）。'
     }),
     imjuggler_ex: makeJugglerSpec({
       predId: 'm9', combThreshold: 142, regThreshold: 315,
@@ -169,8 +181,11 @@
       grape:   [6.02, 6.02, 6.02, 6.02, 6.02, 5.78],
       soloReg: [630.2, 574.9, 474.9, 448.9, 364.1, 364.1],
       cherReg: [1456.4, 1310.7, 1092.3, 1057.0, 851.1, 851.1],
+      nonDupCherry: [35.62, 35.62, 35.62, 35.62, 35.62, 35.62],
+      soloBig: [431.2, 422.8, 422.8, 417.4, 417.4, 407.1],
+      cherBig: [1129.9, 1129.9, 1129.9, 1092.3, 1092.3, 1092.3],
       bigMedals: 252, cherryPay: 2, cherryDenom: 33.0,
-      note: '※6号機アイムジャグラーEX。BIG/REG・機械割は北電子公表値、ブドウ・単独REG・チェリー重複REGは解析推定値（DMMぱちタウン等参照）。差枚逆算はBIG252枚・REG96枚・ブドウ8枚基準（標準重み0.6）。'
+      note: '※6号機アイムジャグラーEX。BIG/REG・機械割は北電子公表値、ブドウ・単独/チェリー重複BIG＆REG・非重複チェリー（全設定共通）は解析推定値（DMMぱちタウン・GrapeReverse等参照）。差枚逆算はBIG252枚・REG96枚・ブドウ8枚基準（標準重み0.6）。'
     }),
     gogojuggler3: makeJugglerSpec({
       predId: 'm10', combThreshold: 130, regThreshold: 270,
@@ -181,8 +196,11 @@
       grape:   [6.25, 6.20, 6.15, 6.07, 6.00, 5.92],
       soloReg: [468.1, 445.8, 412.2, 356.2, 327.7, 313.6],
       cherReg: [1456.4, 1310.7, 1191.6, 1092.3, 1008.2, 936.2],
+      nonDupCherry: [35.43, 35.43, 35.43, 35.43, 35.43, 35.43],
+      soloBig: [376.6, 376.6, 376.6, 376.6, 370.3, 352.3],
+      cherBig: [1337.5, 1337.5, 1337.5, 1337.5, 1310.7, 1260.3],
       bigMedals: 240, cherryPay: 2, cherryDenom: 33.2,
-      note: '※BIG/REG・機械割は北電子公表値、ブドウ・単独REG・チェリー重複REGは解析推定値。ブドウ確率の段階差が広い機種です。差枚逆算はBIG240枚・REG96枚・ブドウ8枚基準（標準重み0.6）。'
+      note: '※BIG/REG・機械割は北電子公表値、ブドウ・単独/チェリー重複BIG＆REG・非重複チェリー（全設定共通）は解析推定値（GrapeReverse等参照）。ブドウ確率の段階差が広い機種です。差枚逆算はBIG240枚・REG96枚・ブドウ8枚基準（標準重み0.6）。'
     }),
     funkyjuggler2: makeJugglerSpec({
       predId: 'm11', combThreshold: 140, regThreshold: 325,
@@ -193,8 +211,11 @@
       grape:   [5.94, 5.92, 5.88, 5.83, 5.76, 5.67],
       soloReg: [636.3, 574.9, 512.0, 448.9, 409.6, 356.2],
       cherReg: [1424.7, 1394.4, 1285.0, 1149.8, 1110.8, 993.0],
+      nonDupCherry: [35.62, 35.62, 35.62, 35.62, 35.62, 35.62],
+      soloBig: [404.5, 397.2, 394.8, 383.3, 374.5, 334.4],
+      cherBig: [1424.7, 1365.3, 1365.3, 1365.3, 1285.0, 1260.3],
       bigMedals: 240, cherryPay: 2, cherryDenom: 33.0,
-      note: '※BIG/REG・機械割は北電子公表値、ブドウ・単独REG・チェリー重複REGは解析推定値（DMMぱちタウン等参照）。BIG比率が高いスペックです。差枚逆算はBIG240枚・REG96枚・ブドウ8枚基準（標準重み0.6）。'
+      note: '※BIG/REG・機械割は北電子公表値、ブドウ・単独/チェリー重複BIG＆REG・非重複チェリー（全設定共通）は解析推定値（DMMぱちタウン・GrapeReverse等参照）。BIG比率が高いスペックです。差枚逆算はBIG240枚・REG96枚・ブドウ8枚基準（標準重み0.6）。'
     }),
     happyjuggler_v3: makeJugglerSpec({
       predId: 'm12', combThreshold: 137, regThreshold: 300,
@@ -205,8 +226,11 @@
       grape:   [6.04, 6.01, 5.98, 5.86, 5.84, 5.82],
       soloReg: [636.3, 569.9, 532.8, 478.4, 436.9, 425.6],
       cherReg: [1057.0, 993.0, 885.6, 809.1, 728.2, 642.5],
+      nonDupCherry: [62.24, 62.47, 62.95, 64.00, 64.57, 65.34],
+      soloBig: [436.9, 431.2, 412.2, 414.8, 376.6, 344.9],
+      cherBig: [1489.5, 1489.5, 1489.5, 1213.6, 1213.6, 1213.6],
       bigMedals: 240, cherryPay: 4, cherryDenom: 56.6,
-      note: '※BIG/REG・機械割は北電子公表値、ブドウ・単独REG・チェリー重複REGは解析推定値（DMMぱちタウン等参照）。チェリー重複REGの設定差が大きい機種です。差枚逆算はBIG240枚・チェリー4枚基準（標準重み0.6）。'
+      note: '※BIG/REG・機械割は北電子公表値、ブドウ・単独/チェリー重複BIG＆REG・非重複チェリー（高設定ほど重い）は解析推定値（DMMぱちタウン・ななプレス等参照）。チェリー重複REGの設定差が大きい機種です。差枚逆算はBIG240枚・チェリー4枚基準（標準重み0.6）。'
     }),
     jugglergirls_ss: makeJugglerSpec({
       predId: 'm13', combThreshold: 133, regThreshold: 285,
@@ -217,8 +241,11 @@
       grape:   [6.01, 6.01, 6.01, 6.01, 5.92, 5.89],
       soloReg: [523.8, 485.3, 440.1, 399.2, 385.2, 358.9],
       cherReg: [1396.2, 1261.2, 1128.4, 952.7, 911.9, 847.2],
+      nonDupCherry: [35.73, 35.73, 35.73, 35.73, 35.73, 35.73],
+      soloBig: [389.5, 383.1, 371.5, 352.4, 340.0, 313.7],
+      cherBig: [913.9, 923.8, 867.4, 861.5, 859.2, 808.4],
       bigMedals: 240, cherryPay: 2, cherryDenom: 33.2,
-      note: '※BIG/REG・機械割は北電子公表値（P-WORLD参照）、ブドウ・単独REG・チェリー重複REGは解析推定値。差枚逆算はBIG240枚・REG96枚・ブドウ8枚基準（標準重み0.6）。'
+      note: '※BIG/REG・機械割は北電子公表値（P-WORLD参照）、ブドウ・単独/チェリー重複BIG＆REG・非重複チェリー（全設定共通）は解析推定値（チェリー重複BIGは単独チェリー重複込み）。差枚逆算はBIG240枚・REG96枚・ブドウ8枚基準（標準重み0.6）。'
     }),
     mrjuggler: makeJugglerSpec({
       predId: 'm14', combThreshold: 134, regThreshold: 295,
@@ -229,8 +256,11 @@
       grape:   [6.24, 6.18, 6.14, 6.10, 6.06, 6.02],
       soloReg: [512.0, 478.4, 439.8, 378.8, 327.7, 297.9],
       cherReg: [1394.4, 1365.3, 1337.5, 1260.3, 1191.6, 1170.3],
+      nonDupCherry: [38.96, 39.01, 39.06, 39.20, 39.34, 39.39],
+      soloBig: [348.6, 348.6, 337.8, 324.4, 315.1, 310.6],
+      cherBig: [1724.6, 1680.4, 1638.4, 1524.1, 1424.7, 1394.4],
       bigMedals: 240, cherryPay: 4, cherryDenom: 37.2,
-      note: '※BIG/REG・機械割は北電子公表値（P-WORLD・DMMぱちタウン参照）、ブドウ・単独REG・チェリー重複REGは解析推定値。差枚逆算はBIG240枚・チェリー4枚基準（標準重み0.6）。'
+      note: '※BIG/REG・機械割は北電子公表値（P-WORLD・DMMぱちタウン参照）、ブドウ・単独/チェリー重複BIG＆REG・非重複チェリーは解析推定値（ピエロ重複BIG等は残余BIG扱い）。差枚逆算はBIG240枚・チェリー4枚基準（標準重み0.6）。'
     }),
     ultramiracle: makeJugglerSpec({
       predId: 'm15', combThreshold: 138, regThreshold: 325,
@@ -241,8 +271,11 @@
       grape:   [5.93, 5.93, 5.93, 5.93, 5.87, 5.81],
       soloReg: [590.4, 546.1, 489.1, 436.9, 414.8, 378.8],
       cherReg: [1524.1, 1524.1, 1236.5, 1236.5, 1057.0, 1040.3],
+      nonDupCherry: [37.22, 37.22, 37.22, 37.09, 36.13, 35.48],
+      soloBig: [334.4, 332.7, 328.8, 310.7, 304.3, 281.8],
+      cherBig: [1337.5, 1213.6, 1149.8, 1110.8, 993.0, 936.2],
       bigMedals: 240, cherryPay: 2, cherryDenom: 35.0,
-      note: '※BIG/REG・機械割は北電子公表値、ブドウ・単独REG・チェリー重複REGは解析推定値（DMMぱちタウン等参照）。BIG確率の設定差が大きい機種です。差枚逆算はBIG240枚・REG96枚・ブドウ8枚基準（標準重み0.6）。'
+      note: '※BIG/REG・機械割は北電子公表値、ブドウ・単独/チェリー重複BIG＆REG・非重複チェリーは解析推定値（DMMぱちタウン等参照）。BIG確率の設定差が大きい機種です。差枚逆算はBIG240枚・REG96枚・ブドウ8枚基準（標準重み0.6）。'
     }),
     hokuto_l: {
       name: 'スマスロ北斗の拳',

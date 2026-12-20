@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>空き台判別ツール v3.2.7</title>
+<title>空き台判別ツール v3.3.7</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="app-common.css?v=3.2.7">
+<link rel="stylesheet" href="app-common.css?v=3.3.7">
 <style>
 body.simple-mode .adv-only { display: none !important; }
   body:not(.simple-mode) .simple-only { display: none !important; }
@@ -595,6 +595,19 @@ body.simple-mode .adv-only { display: none !important; }
   .spec-cell { display: flex; flex-direction: column; gap: 2px; }
   .spec-cell span { font-size: 10px; color: var(--muted); }
   .spec-cell input { padding: 6px 7px; font-size: 13px; }
+  .cm-extra-list { display: flex; flex-direction: column; gap: 8px; }
+  .cm-extra-card {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 9px;
+  }
+  .cm-extra-head {
+    display: flex; align-items: center; gap: 5px; margin-bottom: 6px; flex-wrap: wrap;
+  }
+  .cm-extra-idx {
+    font-size: 11px; font-weight: 800; color: var(--accent); min-width: 34px;
+  }
+  .cm-extra-head select { width: auto; padding: 4px 7px; font-size: 11px; font-weight: 700; }
+  .cm-extra-head input { flex: 1; min-width: 130px; padding: 5px 8px; font-size: 13px; }
 
 
 
@@ -660,7 +673,7 @@ body.simple-mode .adv-only { display: none !important; }
   <div class="header-top">
     <div class="title-wrap">
       <h1>空き台判別</h1>
-      <span class="ver-badge">v3.2.7</span>
+      <span class="ver-badge">v3.3.7</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -975,7 +988,7 @@ body.simple-mode .adv-only { display: none !important; }
 </div>
 
 <footer>
-  <div>空き台判別ツール v3.2.7</div>
+  <div>空き台判別ツール v3.3.7</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1094,9 +1107,14 @@ body.simple-mode .adv-only { display: none !important; }
     <div id="cmMainProbArea"></div>
 
     <div class="field" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
-      <label>任意の小役・特定役（1種・未入力なら省略可）</label>
-      <input type="text" id="cmKoyakuName" maxlength="30" placeholder="例: 共通ベル / スイカ（空欄で無効）" style="margin-bottom:6px;">
-      <div class="spec-grid" id="cmKoyakuGrid"></div>
+      <label>
+        <span>任意の推測要素（最大4種・未入力は省略可）</span>
+        <button type="button" class="small primary-soft" id="cmAddExtraBtn" onclick="addCustomExtraSlot()">＋ 要素を追加</button>
+      </label>
+      <div style="font-size:10px;color:var(--muted);margin-bottom:4px;line-height:1.4;">
+        「確率分母 (1/X)」は小役・直撃等、「発生率・成功率 (%)」はCZ成功率・引き戻し率・特定演出率等を登録できます（実戦支援で自動カウント対応）。
+      </div>
+      <div class="cm-extra-list" id="cmExtraList"></div>
     </div>
 
     <div id="customModalError" class="form-error-box" role="alert"></div>
@@ -4869,7 +4887,7 @@ function renderStatusShareCanvas() {
 
   ctx.fillStyle = '#64748b';
   ctx.font = '11px -apple-system, sans-serif';
-  ctx.fillText('SLOT ANALYTICS v3.2.7 ｜ 空き台判別（ベイズ推定）', 38, H - 28);
+  ctx.fillText('SLOT ANALYTICS v3.3.7 ｜ 空き台判別（ベイズ推定）', 38, H - 28);
 }
 
 function openShareStatusModal() {
@@ -5061,8 +5079,113 @@ function applyCustomImportCandidate(idx) {
   showToast(`「${item.name}」の名称とタイプをセットしました`);
 }
 
+const MAX_CUSTOM_EXTRAS = 4;
+let cmExtraSlots = [];
 let customModalInitialSnapshot = '';
 let customModalLastSelectVal = '__new__';
+
+function extractCustomExtrasFromMachine(m) {
+  if (!m || !Array.isArray(m.details)) return [{ kind: 'denom', name: '', vals: [] }];
+  const out = [];
+  m.details.forEach(f => {
+    if (!f || f.isTrial || f.isRateTrial) return;
+    if (f.rateTrialId && Array.isArray(f.rate)) {
+      const cleanName = String(f.label || '').replace(/^うち/, '').replace(/ 成功回数$/, '').replace(/(?:成功\/当選|成功|当選)?回数$/, '').trim();
+      out.push({
+        kind: 'rate',
+        name: cleanName,
+        vals: f.rate.map(r => Math.round(Number(r) * 10000) / 100)
+      });
+    } else if (Array.isArray(f.denom)) {
+      const cleanName = String(f.label || '').replace(/回数$/, '').trim();
+      out.push({
+        kind: 'denom',
+        name: cleanName,
+        vals: f.denom.slice()
+      });
+    }
+  });
+  return out.length > 0 ? out.slice(0, MAX_CUSTOM_EXTRAS) : [{ kind: 'denom', name: '', vals: [] }];
+}
+
+function captureCustomExtrasFromDom(stages) {
+  return cmExtraSlots.map((slot, idx) => {
+    const kEl = document.getElementById(`cm_ex_kind_${idx}`);
+    const nEl = document.getElementById(`cm_ex_name_${idx}`);
+    const kind = kEl ? (kEl.value === 'rate' ? 'rate' : 'denom') : slot.kind;
+    const name = nEl ? nEl.value : slot.name;
+    const vals = stages.map(s => {
+      const el = document.getElementById(`cm_ex_${idx}_${s}`);
+      return el ? el.value : '';
+    });
+    return { kind, name, vals };
+  });
+}
+
+function renderCustomExtrasDom(stages) {
+  const wrap = document.getElementById('cmExtraList');
+  const addBtn = document.getElementById('cmAddExtraBtn');
+  if (!wrap) return;
+  if (!Array.isArray(cmExtraSlots) || cmExtraSlots.length === 0) {
+    cmExtraSlots = [{ kind: 'denom', name: '', vals: [] }];
+  }
+  if (addBtn) {
+    addBtn.disabled = cmExtraSlots.length >= MAX_CUSTOM_EXTRAS;
+    addBtn.textContent = `＋ 要素を追加 (${cmExtraSlots.length}/${MAX_CUSTOM_EXTRAS})`;
+  }
+  wrap.innerHTML = cmExtraSlots.map((slot, idx) => {
+    const isRate = slot.kind === 'rate';
+    const phName = isRate ? '例: CZ成功率 / 引き戻し率' : '例: 共通ベル / スイカ';
+    const phVal = isRate ? '25.0 (%)' : '80.0';
+    const gridHtml = stages.map((s, i) => `
+      <div class="spec-cell">
+        <span>設定${s}${isRate ? ' (%)' : ' (1/X)'}</span>
+        <input type="number" step="0.1" inputmode="decimal" id="cm_ex_${idx}_${s}" value="${slot.vals && slot.vals[i] !== undefined ? slot.vals[i] : ''}" placeholder="${phVal}">
+      </div>`).join('');
+    const delBtn = cmExtraSlots.length > 1
+      ? `<button type="button" class="small danger" style="padding:3px 7px;" onclick="removeCustomExtraSlot(${idx})" title="この要素枠を削除">×</button>`
+      : '';
+    return `<div class="cm-extra-card">
+      <div class="cm-extra-head">
+        <span class="cm-extra-idx">要素${idx + 1}</span>
+        <select id="cm_ex_kind_${idx}" onchange="onCustomExtraKindChange(${idx})">
+          <option value="denom" ${!isRate ? 'selected' : ''}>確率分母 (1/X)</option>
+          <option value="rate" ${isRate ? 'selected' : ''}>発生率・成功率 (%)</option>
+        </select>
+        <input type="text" id="cm_ex_name_${idx}" maxlength="24" placeholder="${phName}" value="${escapeHtml(slot.name || '')}">
+        ${delBtn}
+      </div>
+      <div class="spec-grid">${gridHtml}</div>
+    </div>`;
+  }).join('');
+}
+
+function getCurrentCmStages() {
+  return Number(document.getElementById('cmStages')?.value) === 5 ? [1, 2, 4, 5, 6] : [1, 2, 3, 4, 5, 6];
+}
+
+function addCustomExtraSlot() {
+  const stages = getCurrentCmStages();
+  cmExtraSlots = captureCustomExtrasFromDom(stages);
+  if (cmExtraSlots.length >= MAX_CUSTOM_EXTRAS) return;
+  cmExtraSlots.push({ kind: 'denom', name: '', vals: [] });
+  renderCustomExtrasDom(stages);
+}
+
+function removeCustomExtraSlot(idx) {
+  const stages = getCurrentCmStages();
+  cmExtraSlots = captureCustomExtrasFromDom(stages);
+  if (cmExtraSlots.length <= 1) return;
+  cmExtraSlots.splice(idx, 1);
+  renderCustomExtrasDom(stages);
+}
+
+function onCustomExtraKindChange(idx) {
+  const stages = getCurrentCmStages();
+  cmExtraSlots = captureCustomExtrasFromDom(stages);
+  if (cmExtraSlots[idx]) cmExtraSlots[idx].vals = [];
+  renderCustomExtrasDom(stages);
+}
 
 function getCustomModalSnapshot() {
   const modal = document.getElementById('customModal');
@@ -5122,8 +5245,7 @@ function onCustomSelectChange(force = false) {
     document.getElementById('cmAtCeiling').value = as.ceiling || '';
     document.getElementById('cmAtCoinHold').value = as.coinHold || '';
     document.getElementById('cmAtVol').value = as.vol || 'standard';
-    const kField = (m.details || []).find(f => f.id === 'koyaku1');
-    document.getElementById('cmKoyakuName').value = kField ? kField.label.replace(/回数$/, '') : '';
+    cmExtraSlots = extractCustomExtrasFromMachine(m);
     renderCustomSpecInputs(m);
   } else {
     renderCustomImportCandidates();
@@ -5133,7 +5255,7 @@ function onCustomSelectChange(force = false) {
     document.getElementById('cmAtCeiling').value = '';
     document.getElementById('cmAtCoinHold').value = '';
     document.getElementById('cmAtVol').value = 'standard';
-    document.getElementById('cmKoyakuName').value = '';
+    cmExtraSlots = [{ kind: 'denom', name: '', vals: [] }];
     renderCustomSpecInputs(null);
   }
   customModalInitialSnapshot = getCustomModalSnapshot();
@@ -5175,8 +5297,22 @@ function renderCustomSpecInputs(existing) {
       </div>`;
   }
 
-  const kField = existing ? (existing.details || []).find(f => f.id === 'koyaku1') : null;
-  document.getElementById('cmKoyakuGrid').innerHTML = mkGrid('cm_koy', kField ? kField.denom : null, '任意');
+  if (existing) {
+    cmExtraSlots = extractCustomExtrasFromMachine(existing);
+  } else if (document.getElementById('cmExtraList')?.children.length > 0) {
+    cmExtraSlots = cmExtraSlots.map((slot, idx) => {
+      const kEl = document.getElementById(`cm_ex_kind_${idx}`);
+      const nEl = document.getElementById(`cm_ex_name_${idx}`);
+      const kind = kEl ? (kEl.value === 'rate' ? 'rate' : 'denom') : slot.kind;
+      const name = nEl ? nEl.value : slot.name;
+      const vals = stages.map(s => {
+        const el = document.getElementById(`cm_ex_${idx}_${s}`);
+        return el ? el.value : '';
+      });
+      return { kind, name, vals };
+    });
+  }
+  renderCustomExtrasDom(stages);
 }
 
 function findFirstInvalidGridId(prefix, stages, minVal = 0.0001, maxVal = Infinity) {
@@ -5262,22 +5398,65 @@ function saveCustomMachine() {
   }
 
   const details = [];
-  const kName = document.getElementById('cmKoyakuName').value.trim();
-  const hasAnyKoyakuVal = stages.some(s => (document.getElementById(`cm_koy_${s}`)?.value || '').trim() !== '');
-  if (kName.length > 30) {
-    showFormError('customModalError', '小役名は30文字以内で入力してください', 'cmKoyakuName');
-    return;
-  }
-  if (kName || hasAnyKoyakuVal) {
-    const kVals = readGridNums('cm_koy', stages, 1.01, 100000);
-    if (!kName || !kVals) {
-      const fId = !kName ? 'cmKoyakuName' : findFirstInvalidGridId('cm_koy', stages, 1.01, 100000);
-      showFormError('customModalError', '任意小役を設定する場合は、小役名と全設定の確率分母（1.01以上）を入力してください（使わない場合はすべて空欄）', fId);
+  const denomItems = [];
+  const rateItems = [];
+  const usedExtraNames = new Set();
+  for (let idx = 0; idx < cmExtraSlots.length; idx++) {
+    const kind = document.getElementById(`cm_ex_kind_${idx}`)?.value === 'rate' ? 'rate' : 'denom';
+    const nameEl = document.getElementById(`cm_ex_name_${idx}`);
+    const eName = (nameEl?.value || '').trim();
+    const hasAnyVal = stages.some(s => (document.getElementById(`cm_ex_${idx}_${s}`)?.value || '').trim() !== '');
+    const hasBad = stages.some(s => {
+      const el = document.getElementById(`cm_ex_${idx}_${s}`);
+      return !!(el && el.validity && el.validity.badInput);
+    });
+    if (!eName && !hasAnyVal && !hasBad) continue;
+    if (eName.length > 24) {
+      showFormError('customModalError', `要素${idx + 1}の名称は24文字以内で入力してください`, `cm_ex_name_${idx}`);
       return;
     }
-    details.push({ id: 'myGames', label: '小役カウント区間 回転数 (G)', isTrial: true, placeholder: '例: 1500' });
-    details.push({ id: 'koyaku1', label: `${kName}回数`, denom: kVals, steps: [1, 5] });
+    if (!eName) {
+      showFormError('customModalError', `要素${idx + 1}の名称を入力してください（使わない場合は数値をすべて空欄）`, `cm_ex_name_${idx}`);
+      return;
+    }
+    const normEN = normMachineName(eName);
+    if (usedExtraNames.has(normEN)) {
+      showFormError('customModalError', `要素名「${eName}」が重複しています`, `cm_ex_name_${idx}`);
+      return;
+    }
+    usedExtraNames.add(normEN);
+    if (hasBad) {
+      showFormError('customModalError', `要素${idx + 1}「${eName}」の数値欄に不正な文字が含まれています`, `cm_ex_${idx}_${stages[0]}`);
+      return;
+    }
+    if (kind === 'rate') {
+      const pctVals = readGridNums(`cm_ex_${idx}`, stages, 0.01, 99.99);
+      if (!pctVals) {
+        showFormError('customModalError', `要素${idx + 1}「${eName}」の全設定の率(%)を 0.01〜99.99 の範囲で入力してください`, findFirstInvalidGridId(`cm_ex_${idx}`, stages, 0.01, 99.99));
+        return;
+      }
+      rateItems.push({ name: eName, rate: pctVals.map(p => Math.round((p / 100) * 100000) / 100000) });
+    } else {
+      const dVals = readGridNums(`cm_ex_${idx}`, stages, 1.01, 100000);
+      if (!dVals) {
+        showFormError('customModalError', `要素${idx + 1}「${eName}」の全設定の確率分母を 1.01〜100,000 の範囲で入力してください`, findFirstInvalidGridId(`cm_ex_${idx}`, stages, 1.01, 100000));
+        return;
+      }
+      denomItems.push({ name: eName, denom: dVals });
+    }
   }
+  if (denomItems.length > 0) {
+    details.push({ id: 'myGames', label: '小役カウント区間 回転数 (G)', isTrial: true, placeholder: '例: 1500' });
+    denomItems.forEach((it, i) => {
+      details.push({ id: `koyaku${i + 1}`, label: `${it.name}回数`, denom: it.denom, steps: [1, 5] });
+    });
+  }
+  rateItems.forEach((it, i) => {
+    const trId = `rateTr${i + 1}`;
+    const hitId = `rateHit${i + 1}`;
+    details.push({ id: trId, label: `${it.name} 試行回数`, isRateTrial: true, steps: [1] });
+    details.push({ id: hitId, label: `うち${it.name} 成功回数`, rateTrialId: trId, rate: it.rate, steps: [1] });
+  });
 
   const confirms = type === 'a' ? [] : [
     { label: 'なし（確定演出未確認）', allowed: stages },
@@ -5440,7 +5619,20 @@ function importCustomJSON(e) {
           ? item.primary.map(f => (f && typeof f === 'object' ? { ...f, label: String(f.label || '').trim().slice(0, 40) } : f))
           : [];
         const cleanDetails = Array.isArray(item.details)
-          ? item.details.map(f => (f && typeof f === 'object' ? { ...f, label: String(f.label || '').trim().slice(0, 34) } : f))
+          ? item.details
+              .filter(f => f && typeof f === 'object' && typeof f.id === 'string' && !FORBIDDEN_KEYS.has(f.id))
+              .slice(0, 12)
+              .map(f => {
+                const out = { id: f.id.slice(0, 32), label: String(f.label || '').trim().slice(0, 34) };
+                if (f.isTrial) out.isTrial = true;
+                if (f.isRateTrial) out.isRateTrial = true;
+                if (typeof f.rateTrialId === 'string') out.rateTrialId = f.rateTrialId.slice(0, 32);
+                if (Array.isArray(f.denom)) out.denom = f.denom.map(Number);
+                if (Array.isArray(f.rate)) out.rate = f.rate.map(Number);
+                if (Array.isArray(f.steps)) out.steps = f.steps.map(Number).filter(x => Number.isInteger(x) && x > 0).slice(0, 3);
+                if (typeof f.placeholder === 'string') out.placeholder = f.placeholder.slice(0, 20);
+                return out;
+              })
           : [];
         const cleanConfirms = Array.isArray(item.confirms)
           ? item.confirms

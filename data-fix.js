@@ -1,4 +1,4 @@
-/* data-fix.js v3.2.0 - 店舗名・機種名・カスタムタグ名の全ツール横断修正＆重複統合（実戦支援v3店舗同期・整合性保護・差枚未入力対応・両ツールUndo退避対応） */
+/* data-fix.js v3.3.7 - 店舗名・機種名・カスタムタグ名の全ツール横断修正＆重複統合（実戦支援v3店舗同期・整合性保護・差枚未入力対応・両ツールUndo退避対応） */
 (function (global) {
   'use strict';
 
@@ -309,6 +309,7 @@
     if (entry.logCount > 0) parts.push('収支:' + entry.logCount + '件');
     if (entry.bankEntry) parts.push('台帳:' + (Number(entry.bankEntry.balance) || 0).toLocaleString() + '枚');
     if (entry.estTabCount > 0) parts.push('判別:' + entry.estTabCount + 'タブ');
+    if (entry.supTabCount > 0) parts.push('支援:' + entry.supTabCount + 'タブ');
     return entry.name + (parts.length > 0 ? ' [' + parts.join(' / ') + ']' : '');
   }
 
@@ -1217,7 +1218,7 @@
             }
             delete domains.pred.storeStartDateByStoreId[sid];
           }
-          ['islands', 'bulkFormatByKey', 'bulkCustomColsByKey', 'manualOrderByKey', 'relocationDateByKey'].forEach(function (prop) {
+          ['islands', 'bulkFormatByKey', 'bulkCustomColsByKey', 'manualOrderByKey', 'relocationDateByKey', 'eventTagByStoreDate'].forEach(function (prop) {
             const obj = domains.pred[prop];
             if (!obj || typeof obj !== 'object') return;
             const pref = sid + '_';

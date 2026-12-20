@@ -1,8 +1,8 @@
-/* bayes-core.js v3.2.0 - SLOT ANALYTICS 共通ベイズ推定・SPRT逐次検定・逆算ブドウ・確信度/Aタイプ残G/What-If・AT天井/MC計算コア */
+/* bayes-core.js v3.3.7 - SLOT ANALYTICS 共通ベイズ推定・SPRT逐次検定・逆算ブドウ・確信度/Aタイプ残G/What-If・AT天井/MC計算コア */
 (function (global) {
   'use strict';
 
-  const VERSION = '3.2.0';
+  const VERSION = '3.3.7';
 
   function getNumFrom(obj, id) {
     const v = obj ? obj[id] : undefined;
@@ -129,18 +129,62 @@
       const pBig = 1 / m.primary.find(function (f) { return f.id === 'big'; }).denom[idx];
       const pReg = 1 / m.primary.find(function (f) { return f.id === 'reg'; }).denom[idx];
 
-      if (games > 0 && big !== null) ll += logBinomLik(big + addB, games, pBig);
-
       if (simpleOnly) {
+        if (games > 0 && big !== null) ll += logBinomLik(big + addB, games, pBig);
         if (games > 0 && reg !== null) ll += logBinomLik(reg + addR, games, pReg);
       } else {
         const grape = getNumFrom(srcInputs, 'grape');
         const soloReg = getNumFrom(srcInputs, 'soloReg');
         const cherReg = getNumFrom(srcInputs, 'cherReg');
-        const pGrape = 1 / m.details.find(function (f) { return f.id === 'grape'; }).denom[idx];
-        const pSolo = 1 / m.details.find(function (f) { return f.id === 'soloReg'; }).denom[idx];
-        const pCher = 1 / m.details.find(function (f) { return f.id === 'cherReg'; }).denom[idx];
+        const nonDupCherry = getNumFrom(srcInputs, 'nonDupCherry');
+        const soloBig = getNumFrom(srcInputs, 'soloBig');
+        const cherBig = getNumFrom(srcInputs, 'cherBig');
+        const fGrape = m.details.find(function (f) { return f.id === 'grape'; });
+        const fSoloR = m.details.find(function (f) { return f.id === 'soloReg'; });
+        const fCherR = m.details.find(function (f) { return f.id === 'cherReg'; });
+        const fNonDupCh = m.details.find(function (f) { return f.id === 'nonDupCherry'; });
+        const fSoloB = m.details.find(function (f) { return f.id === 'soloBig'; });
+        const fCherB = m.details.find(function (f) { return f.id === 'cherBig'; });
 
+        // BIG（単独BIG・チェリー重複BIGの残余BIG分離計算）
+        const hasSoloB = !!(myGames > 0 && soloBig !== null && fSoloB && fSoloB.denom);
+        const hasCherB = !!(myGames > 0 && cherBig !== null && fCherB && fCherB.denom);
+        if (hasSoloB && hasCherB) {
+          const pSoloB = 1 / fSoloB.denom[idx];
+          const pCherB = 1 / fCherB.denom[idx];
+          const pRareB = Math.max(0, pBig - pSoloB - pCherB);
+          ll += logBinomLik(soloBig, myGames, pSoloB);
+          ll += logBinomLik(cherBig, myGames, pCherB);
+          if (big !== null && baseGames > 0) {
+            const prevG = Math.max(0, baseGames - myGames);
+            const remB = Math.max(0, big - (soloBig + cherBig));
+            if (prevG > 0 || pRareB > 1e-6) {
+              const nRem = prevG > 0 ? baseGames : myGames;
+              const pRem = Math.min(0.999, Math.max(1e-9, (prevG * pBig + myGames * pRareB) / nRem));
+              if (remB <= nRem) ll += logBinomLik(remB, nRem, pRem);
+            }
+          }
+          if (addG > 0) ll += logBinomLik(addB, addG, pBig);
+        } else if (hasSoloB || hasCherB) {
+          const knownB = hasSoloB ? soloBig : cherBig;
+          const pKnownB = hasSoloB ? (1 / fSoloB.denom[idx]) : (1 / fCherB.denom[idx]);
+          const pOtherMyB = Math.max(1e-9, pBig - pKnownB);
+          ll += logBinomLik(knownB, myGames, pKnownB);
+          if (big !== null && baseGames > 0) {
+            const prevG = Math.max(0, baseGames - myGames);
+            const remB = Math.max(0, big - knownB);
+            const pRemB = Math.min(0.999, Math.max(1e-9, (myGames * pOtherMyB + prevG * pBig) / baseGames));
+            if (remB <= baseGames) ll += logBinomLik(remB, baseGames, pRemB);
+          }
+          if (addG > 0) ll += logBinomLik(addB, addG, pBig);
+        } else if (games > 0 && big !== null) {
+          ll += logBinomLik(big + addB, games, pBig);
+        }
+
+        // REG（単独REG・チェリー重複REG分離計算）
+        const pGrape = 1 / fGrape.denom[idx];
+        const pSolo = 1 / fSoloR.denom[idx];
+        const pCher = 1 / fCherR.denom[idx];
         const hasSolo = myGames > 0 && soloReg !== null;
         const hasCher = myGames > 0 && cherReg !== null;
         if (hasSolo && hasCher) {
@@ -168,6 +212,11 @@
           ll += logBinomLik(reg + addR, games, pReg);
         }
 
+        // 非重複チェリー（重複ボーナスと独立した非重複分のみ）
+        if (myGames > 0 && nonDupCherry !== null && fNonDupCh && fNonDupCh.denom) {
+          ll += logBinomLik(nonDupCherry, myGames, 1 / fNonDupCh.denom[idx]);
+        }
+
         // ブドウ排他優先順位：1. 実測ブドウ(重み1.0) > 2. 自力区間逆算(重み段階付) > 3. 台全体差枚逆算(重みestGrapeWeight)
         if (myGames > 0 && grape !== null) {
           ll += logBinomLik(grape, myGames, pGrape);
@@ -186,9 +235,14 @@
       if (games > 0 && reg !== null) ll += logBinomLik(reg + addR, games, pReg);
       if (!simpleOnly) {
         (m.details || []).forEach(function (f) {
-          if (f.isTrial) return;
+          if (f.isTrial || f.isRateTrial) return;
           const v = getNumFrom(srcInputs, f.id);
-          if (myGames > 0 && v !== null) ll += logBinomLik(v, myGames, 1 / f.denom[idx]);
+          if (f.rateTrialId) {
+            const tr = getNumFrom(srcInputs, f.rateTrialId) || 0;
+            if (tr > 0 && v !== null && v <= tr) ll += logBinomLik(v, tr, f.rate[idx]);
+          } else if (myGames > 0 && v !== null) {
+            ll += logBinomLik(v, myGames, 1 / f.denom[idx]);
+          }
         });
       }
     } else if (m.mode === 'at_simple') {
@@ -315,10 +369,10 @@
       const reg = getNumFrom(srcInputs, 'reg');
       const bigD = m.primary.find(function (f) { return f.id === 'big'; }).denom;
       const regD = m.primary.find(function (f) { return f.id === 'reg'; }).denom;
-      if (games > 0 && big !== null) {
-        pushFactor('big', 'BIG確率', big > 0 ? '1/' + (games / big).toFixed(1) : '0回', function (i) { return logBinomLik(big, games, 1 / bigD[i]); });
-      }
       if (simpleOnly) {
+        if (games > 0 && big !== null) {
+          pushFactor('big', 'BIG確率', big > 0 ? '1/' + (games / big).toFixed(1) : '0回', function (i) { return logBinomLik(big, games, 1 / bigD[i]); });
+        }
         if (games > 0 && reg !== null) {
           pushFactor('reg', 'REG確率', reg > 0 ? '1/' + (games / reg).toFixed(1) : '0回', function (i) { return logBinomLik(reg, games, 1 / regD[i]); });
         }
@@ -326,9 +380,62 @@
         const grape = getNumFrom(srcInputs, 'grape');
         const soloReg = getNumFrom(srcInputs, 'soloReg');
         const cherReg = getNumFrom(srcInputs, 'cherReg');
+        const nonDupCherry = getNumFrom(srcInputs, 'nonDupCherry');
+        const soloBig = getNumFrom(srcInputs, 'soloBig');
+        const cherBig = getNumFrom(srcInputs, 'cherBig');
         const gD = m.details.find(function (f) { return f.id === 'grape'; }).denom;
         const sD = m.details.find(function (f) { return f.id === 'soloReg'; }).denom;
         const cD = m.details.find(function (f) { return f.id === 'cherReg'; }).denom;
+        const fNonDupCh = m.details.find(function (f) { return f.id === 'nonDupCherry'; });
+        const fSoloB = m.details.find(function (f) { return f.id === 'soloBig'; });
+        const fCherB = m.details.find(function (f) { return f.id === 'cherBig'; });
+
+        const hasSoloB = !!(myGames > 0 && soloBig !== null && fSoloB && fSoloB.denom);
+        const hasCherB = !!(myGames > 0 && cherBig !== null && fCherB && fCherB.denom);
+        if (hasSoloB && hasCherB) {
+          const sbD = fSoloB.denom;
+          const cbD = fCherB.denom;
+          pushFactor('soloBig', '単独BIG', soloBig > 0 ? '1/' + (myGames / soloBig).toFixed(0) : '0回', function (i) { return logBinomLik(soloBig, myGames, 1 / sbD[i]); });
+          pushFactor('cherBig', 'チェリーBIG', cherBig > 0 ? '1/' + (myGames / cherBig).toFixed(0) : '0回', function (i) { return logBinomLik(cherBig, myGames, 1 / cbD[i]); });
+          if (big !== null && games > 0) {
+            const prevG = Math.max(0, games - myGames);
+            const remB = Math.max(0, big - (soloBig + cherBig));
+            const anyRare = m.settings.some(function (_s, i) { return Math.max(0, 1 / bigD[i] - 1 / sbD[i] - 1 / cbD[i]) > 1e-6; });
+            if (prevG > 0 || anyRare) {
+              const nRem = prevG > 0 ? games : myGames;
+              const remLbl = prevG > 0 ? '前任/レアBIG' : 'レア役重複BIG';
+              if (remB <= nRem) {
+                pushFactor('prevBig', remLbl, remB > 0 ? '1/' + (nRem / remB).toFixed(0) : '0回', function (i) {
+                  const pRare = Math.max(0, 1 / bigD[i] - 1 / sbD[i] - 1 / cbD[i]);
+                  const pRem = Math.min(0.999, Math.max(1e-9, (prevG * (1 / bigD[i]) + myGames * pRare) / nRem));
+                  return logBinomLik(remB, nRem, pRem);
+                });
+              }
+            }
+          }
+        } else if (hasSoloB || hasCherB) {
+          const knownB = hasSoloB ? soloBig : cherBig;
+          const knownId = hasSoloB ? 'soloBig' : 'cherBig';
+          const knownLbl = hasSoloB ? '単独BIG' : 'チェリーBIG';
+          const knownD = hasSoloB ? fSoloB.denom : fCherB.denom;
+          pushFactor(knownId, knownLbl, knownB > 0 ? '1/' + (myGames / knownB).toFixed(0) : '0回', function (i) { return logBinomLik(knownB, myGames, 1 / knownD[i]); });
+          if (big !== null && games > 0) {
+            const prevG = Math.max(0, games - myGames);
+            const remB = Math.max(0, big - knownB);
+            if (remB <= games) {
+              const remLbl = prevG === 0 ? (hasSoloB ? '残余(チェリー等BIG)' : '残余(単独等BIG)') : '残余BIG(前任等)';
+              const remBaseG = prevG === 0 ? myGames : games;
+              pushFactor('prevBig', remLbl, remB > 0 ? '1/' + (remBaseG / remB).toFixed(0) : '0回', function (i) {
+                const pOtherMy = Math.max(1e-9, 1 / bigD[i] - 1 / knownD[i]);
+                const pRem = Math.min(0.999, Math.max(1e-9, (myGames * pOtherMy + prevG * (1 / bigD[i])) / games));
+                return logBinomLik(remB, games, pRem);
+              });
+            }
+          }
+        } else if (games > 0 && big !== null) {
+          pushFactor('big', 'BIG確率', big > 0 ? '1/' + (games / big).toFixed(1) : '0回', function (i) { return logBinomLik(big, games, 1 / bigD[i]); });
+        }
+
         const hasSolo = myGames > 0 && soloReg !== null;
         const hasCher = myGames > 0 && cherReg !== null;
         if (hasSolo && hasCher) {
@@ -364,6 +471,10 @@
           pushFactor('reg', 'REG確率', reg > 0 ? '1/' + (games / reg).toFixed(1) : '0回', function (i) { return logBinomLik(reg, games, 1 / regD[i]); });
         }
 
+        if (myGames > 0 && nonDupCherry !== null && fNonDupCh && fNonDupCh.denom) {
+          pushFactor('nonDupCherry', '非重複チェリー', nonDupCherry > 0 ? '1/' + (myGames / nonDupCherry).toFixed(1) : '0回', function (i) { return logBinomLik(nonDupCherry, myGames, 1 / fNonDupCh.denom[i]); });
+        }
+
         const estG = !selfRevGrape ? estimateJugglerGrape(m, games, big, reg, getNumFrom(srcInputs, 'diff'), cherryAcc) : null;
         if (myGames > 0 && grape !== null) {
           pushFactor('grape', '実測ブドウ', grape > 0 ? '1/' + (myGames / grape).toFixed(2) : '0回', function (i) { return logBinomLik(grape, myGames, 1 / gD[i]); });
@@ -382,9 +493,14 @@
       if (games > 0 && reg !== null) pushFactor('reg', 'REG確率', reg > 0 ? '1/' + (games / reg).toFixed(1) : '0回', function (i) { return logBinomLik(reg, games, 1 / regD[i]); });
       if (!simpleOnly) {
         (m.details || []).forEach(function (f) {
-          if (f.isTrial) return;
+          if (f.isTrial || f.isRateTrial) return;
           const v = getNumFrom(srcInputs, f.id);
-          if (myGames > 0 && v !== null) {
+          if (f.rateTrialId) {
+            const tr = getNumFrom(srcInputs, f.rateTrialId) || 0;
+            if (tr > 0 && v !== null && v <= tr) {
+              pushFactor(f.id, f.label.replace(/^うち|回数$/g, ''), ((v / tr) * 100).toFixed(1) + '%', function (i) { return logBinomLik(v, tr, f.rate[i]); });
+            }
+          } else if (myGames > 0 && v !== null) {
             pushFactor(f.id, f.label.replace(/回数$/, ''), v > 0 ? '1/' + (myGames / v).toFixed(1) : '0回', function (i) { return logBinomLik(v, myGames, 1 / f.denom[i]); });
           }
         });

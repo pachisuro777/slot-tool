@@ -1,4 +1,4 @@
-/* machine-info.js v3.2.7 - 共通「台情報（スペック一覧・時給目安・回数早見・現在値連動・外部検索）」モーダル */
+/* machine-info.js v3.3.7 - 共通「台情報（スペック一覧・時給目安・回数早見・現在値連動・外部検索）」モーダル */
 (function (global) {
   'use strict';
 
@@ -15,6 +15,9 @@
     grape: 'ブドウ',
     soloReg: '単独REG',
     cherReg: 'チェリーREG',
+    nonDupCherry: '非重複チェリー',
+    soloBig: '単独BIG',
+    cherBig: 'チェリーBIG',
     suika: 'スイカ合算',
     cherry: '中段チェリー',
     epBonus: 'エピボ',
@@ -216,7 +219,7 @@
     if (pm.ruleType === 'diff') {
       var dTh = (pm.diffThreshold !== undefined && pm.diffThreshold !== null && pm.diffThreshold !== '') ? Number(pm.diffThreshold) : 1500;
       var fTh = Number(pm.firstHitThreshold) || 0;
-      var fPart = fTh > 0 ? (' ／ 不発AT初当り 1/' + fTh + '以下') : '';
+      var fPart = fTh > 0 ? (' ／ 初当り基準 1/' + fTh + '以下（不発AT・差枚なし代替）') : '';
       return mg.toLocaleString() + 'G〜 ／ 差枚 ' + fmtSignNum(dTh, '枚') + '以上' + fPart;
     }
     var cTh = Number(pm.combThreshold) || 135;
@@ -578,7 +581,7 @@
           return '<tr><td>' + escapeHtml(st) + '</td>' + cells + '</tr>';
         }).join('');
         var sumTxt = spec.mode === 'juggler'
-          ? '詳細小役・内訳確率を見る（ブドウ・単独/チェリーREG）'
+          ? '詳細小役・内訳確率を見る（ブドウ・チェリー・BIG/REG内訳）'
           : '詳細項目・小役確率を見る（' + detailCols.length + '項目）';
         html.push(
           '<details class="mi-details">'

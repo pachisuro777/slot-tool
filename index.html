@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>狙い台予測分析ツール v3.2.7</title>
+<title>狙い台予測分析ツール v3.3.7</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="app-common.css?v=3.2.7">
+<link rel="stylesheet" href="app-common.css?v=3.3.7">
 <style>
 button, .file-btn {
     font-family: inherit; font-size: 12px; font-weight: 600;
@@ -331,6 +331,21 @@ button, .file-btn {
   .badge.short { background: rgba(148,163,184,0.16); color: var(--muted); border-color: var(--border); }
   .badge.unfired { background: var(--amber-bg); color: #fbbf24; border-color: rgba(245,158,11,0.5); }
   .badge.special { background: rgba(245,158,11,0.18); color: #fde68a; border-color: rgba(245,158,11,0.45); }
+  .badge.evtag { background: rgba(168, 85, 247, 0.16); color: #d8b4fe; border-color: rgba(168, 85, 247, 0.45); max-width: 110px; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+  .ev-tag-row {
+    display: flex; align-items: center; gap: 6px; margin-top: 8px;
+  }
+  .ev-tag-row input { flex: 1; min-width: 0; padding: 6px 9px; font-size: 13px; }
+  .chart-panel {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 9px; margin-bottom: 10px;
+  }
+  .chart-panel-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 6px; font-size: 11px; font-weight: 700; color: var(--accent);
+  }
+  .chart-svg-box { width: 100%; overflow-x: auto; }
+
   .badge.rel-high { background: var(--green-bg); color: #4ade80; border-color: rgba(34,197,94,0.45); }
   .badge.rel-mid { background: rgba(56,189,248,0.14); color: var(--accent); border-color: rgba(56,189,248,0.45); }
   .badge.rel-low { background: var(--amber-bg); color: #fde68a; border-color: rgba(245,158,11,0.45); }
@@ -604,7 +619,7 @@ button, .file-btn {
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析</h1>
-      <span class="ver-badge">v3.2.7</span>
+      <span class="ver-badge">v3.3.7</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -718,6 +733,12 @@ button, .file-btn {
           </select>
         </div>
       </div>
+      <div class="ev-tag-row">
+        <span style="font-size:11px;color:var(--muted);font-weight:700;white-space:nowrap;">取材・イベント</span>
+        <input type="text" id="inEventTag" maxlength="30" placeholder="任意（例: 〇〇取材 / ゾロ目 / 周年）" oninput="onEventTagInput(this.value)">
+        <button type="button" class="small" id="clearEventTagBtn" onclick="clearCurrentEventTag()" title="この日の取材タグをクリア">×</button>
+      </div>
+      <div class="quick-chip-row" id="recentEventTagChips" style="display:none;"></div>
       <div class="quick-chip-row" id="recentDateChips"></div>
     </div>
 
@@ -852,6 +873,27 @@ button, .file-btn {
       </div>
     </div>
 
+    <div class="card" id="eventTagStatsCard" style="display:none;">
+      <h2>
+        <span>取材名・イベント別 集計</span>
+        <span id="eventTagStatsScopeLbl" style="font-size:11px;color:var(--muted);font-weight:600;"></span>
+      </h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>取材・イベント名</th>
+              <th>日数(台数)</th>
+              <th>平均回転</th>
+              <th>平均差枚</th>
+              <th>高挙動率</th>
+            </tr>
+          </thead>
+          <tbody id="eventTagStatsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
     <div class="card">
       <h2>日付の末尾別集計（特定日・○のつく日分析）</h2>
       <p style="font-size:11px;color:var(--muted);margin:0 0 8px 0;">
@@ -930,6 +972,16 @@ button, .file-btn {
       </h2>
       <div id="baseAllMachinesArea" style="display:none;"></div>
       <div class="stat-grid" id="baseSummaryBoxes"></div>
+      <div class="chart-panel" id="baseDailyChartPanel" style="display:none;">
+        <div class="chart-panel-head">
+          <span>日別推移グラフ（直近最大30日）</span>
+          <div class="sub-tabs">
+            <button type="button" class="sub-tab active" id="baseChartBtnDiff" onclick="setBaseDailyChartMode('diff')">平均差枚</button>
+            <button type="button" class="sub-tab" id="baseChartBtnHigh" onclick="setBaseDailyChartMode('high')">高挙動率</button>
+          </div>
+        </div>
+        <div class="chart-svg-box" id="baseDailyChartWrap"></div>
+      </div>
       <div class="table-wrap">
         <table>
           <thead>
@@ -1084,6 +1136,10 @@ button, .file-btn {
           </select>
         </div>
       </div>
+      <div class="field" id="predEventTagWrap" style="display:none;margin-top:8px;">
+        <label>予測日の取材・イベント（過去実績照合・任意）</label>
+        <select id="predEventTagSelect" onchange="renderPredictTab()"></select>
+      </div>
       <details class="pred-opt-fold" id="predDecayFold">
         <summary>
           <span>全期間の時間減衰（60日超で自動稼働）</span>
@@ -1125,7 +1181,7 @@ button, .file-btn {
 </div>
 
 <footer>
-  <div>狙い台予測分析ツール v3.2.7</div>
+  <div>狙い台予測分析ツール v3.3.7</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1286,12 +1342,13 @@ button, .file-btn {
         <input type="number" id="emrDiff" inputmode="numeric" min="-25000" max="25000" value="1500">
       </div>
       <div class="field">
-        <label>不発AT 初当り基準 (1/X以下・0で無効)</label>
+        <label>初当り基準 (1/X以下・0で無効)</label>
         <input type="number" id="emrFirst" inputmode="numeric" min="0" max="2000" value="300">
       </div>
     </div>
-    <div style="font-size:11px;color:var(--muted);margin-top:6px;">
-      ※変更すると過去の登録データの高挙動・不発台判定にも即座に反映されます（登録済みの数値自体は変更されません）。
+    <div style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.45;">
+      ※変更すると過去の登録データの高挙動・不発台判定にも即座に反映されます（登録済みの数値自体は変更されません）。<br>
+      ※AT機で差枚未入力のデータは、初当り基準が設定されていれば自動で初当り基準にて代替判定します（無効化する場合は初当り基準を 0 にしてください）。
     </div>
     <div id="editMachineRuleError" class="form-error-box" role="alert"></div>
     <div class="btn-row">
@@ -1377,7 +1434,7 @@ button, .file-btn {
         <input type="number" id="newMachDiff" inputmode="numeric" min="-25000" max="25000" value="1500">
       </div>
       <div class="field">
-        <label>不発AT 初当り基準 (1/X以下)</label>
+        <label>初当り基準 (1/X以下・0で無効)</label>
         <input type="number" id="newMachFirst" inputmode="numeric" min="0" max="2000" value="300">
       </div>
     </div>
@@ -1481,6 +1538,16 @@ button, .file-btn {
     <h2><span id="uhModalTitle">台履歴詳細</span><button type="button" class="small" onclick="closeUnitHistoryModal()">閉じる</button></h2>
     <div id="uhMetaInfo" style="font-size:11px;color:var(--muted);margin-bottom:8px;"></div>
     <div class="stat-grid" id="uhSummaryBoxes"></div>
+    <div class="chart-panel" id="uhChartPanel" style="display:none;">
+      <div class="chart-panel-head">
+        <span id="uhChartTitle">連日推移グラフ（直近最大20日）</span>
+        <div class="sub-tabs">
+          <button type="button" class="sub-tab active" id="uhChartBtnDiff" onclick="setUhChartMode('diff')">差枚推移</button>
+          <button type="button" class="sub-tab" id="uhChartBtnProb" onclick="setUhChartMode('prob')">確率推移</button>
+        </div>
+      </div>
+      <div class="chart-svg-box" id="uhChartWrap"></div>
+    </div>
     <div class="table-wrap" style="max-height:48vh;overflow-y:auto;">
       <table>
         <thead>
@@ -1912,6 +1979,7 @@ let state = {
   manualOrderByKey: {},
   relocationDateByKey: {},
   storeStartDateByStoreId: {},
+  eventTagByStoreDate: {},
   predDecayHalfLife: 'auto',
   autoNextUnit: false,
   lastStoreId: DEFAULT_STORES_LIST[0].id,
@@ -1925,6 +1993,8 @@ let baseDailyLimit = 30;
 let unfiredLimit = 30;
 let specialDayOnly = false;
 let baseScope = 'machine';
+let baseDailyChartMode = 'diff';
+let uhChartMode = 'diff';
 let showBaseAllMachines = false;
 let editingRecordId = null;
 let lastAddedUnit = null;
@@ -2266,6 +2336,22 @@ function loadState() {
             const v = parsed.storeStartDateByStoreId[k];
             const mappedSid = sIdMap[k] || k;
             if (isValidRealDateStr(v) && stores.some(s => s.id === mappedSid)) clean[mappedSid] = v;
+          });
+        }
+        return clean;
+      })(),
+      eventTagByStoreDate: (() => {
+        const clean = {};
+        if (parsed.eventTagByStoreDate && typeof parsed.eventTagByStoreDate === 'object') {
+          Object.keys(parsed.eventTagByStoreDate).forEach(k => {
+            const m = String(k).match(/^(.+)_(\d{4}-\d{2}-\d{2})$/);
+            if (!m) return;
+            const mappedSid = sIdMap[m[1]] || m[1];
+            const dt = m[2];
+            const val = String(parsed.eventTagByStoreDate[k] || '').trim().slice(0, 30);
+            if (val && isValidRealDateStr(dt) && stores.some(s => s.id === mappedSid)) {
+              clean[`${mappedSid}_${dt}`] = val;
+            }
           });
         }
         return clean;
@@ -2935,7 +3021,9 @@ function formatMachineRuleShort(m) {
   const mg = Number(m.minGames) || 3000;
   if (m.ruleType === 'diff') {
     const dTh = (m.diffThreshold !== undefined && m.diffThreshold !== null && m.diffThreshold !== '') ? Number(m.diffThreshold) : 1500;
-    return `${mg.toLocaleString()}G〜 / 差枚${fmtSign(dTh)}`;
+    const fTh = Number(m.firstHitThreshold) || 0;
+    const fbTxt = fTh > 0 ? ` (差枚無→初当1/${fTh})` : '';
+    return `${mg.toLocaleString()}G〜 / 差枚${fmtSign(dTh)}${fbTxt}`;
   }
   const cTh = Number(m.combThreshold) || 135;
   const rTh = Number(m.regThreshold) || 0;
@@ -3079,7 +3167,7 @@ function saveMachineRuleEdit() {
       return;
     }
     if (!isFinite(firstTh) || (firstTh !== 0 && (firstTh < 50 || firstTh > 2000))) {
-      showFormError('editMachineRuleError', '不発AT 初当り基準は 0（無効）または 50〜2,000 の数値で入力してください', 'emrFirst');
+      showFormError('editMachineRuleError', '初当り基準は 0（無効）または 50〜2,000 の数値で入力してください', 'emrFirst');
       return;
     }
   }
@@ -3099,6 +3187,7 @@ function saveMachineRuleEdit() {
   m.regThreshold = regTh;
   m.diffThreshold = diffTh;
   m.firstHitThreshold = firstTh;
+  delete m.fallbackFirstHitEval;
 
   saveState(true);
   closeEditMachineRuleModal();
@@ -3302,7 +3391,7 @@ function deleteCurrentStore() {
   delete state.specialRules[st.id];
   if (window.SlotWorkflowHelper && typeof window.SlotWorkflowHelper.purgeStore === 'function') window.SlotWorkflowHelper.purgeStore(st.id);
   if (state.storeStartDateByStoreId) delete state.storeStartDateByStoreId[st.id];
-  ['islands', 'bulkFormatByKey', 'bulkCustomColsByKey', 'manualOrderByKey', 'relocationDateByKey'].forEach(prop => {
+  ['islands', 'bulkFormatByKey', 'bulkCustomColsByKey', 'manualOrderByKey', 'relocationDateByKey', 'eventTagByStoreDate'].forEach(prop => {
     if (!state[prop]) return;
     Object.keys(state[prop]).forEach(k => { if (k.startsWith(st.id + '_')) delete state[prop][k]; });
   });
@@ -3915,14 +4004,127 @@ function evalRecord(r, machine) {
     const unfired = (m.regThreshold > 0 && regP <= m.regThreshold && hasD && r.diff < 0);
     return { status: isHigh ? 'high' : 'low', label: isHigh ? '高挙動' : '低挙動', unfired };
   } else {
-    if (!hasD) return { status: 'short', label: '差枚未入力', unfired: false };
-    const dLimRaw = (m.diffThreshold !== undefined && m.diffThreshold !== null && m.diffThreshold !== '') ? Number(m.diffThreshold) : 1500;
-    const isHigh = r.diff >= (isFinite(dLimRaw) ? dLimRaw : 1500);
     const firstP = r.big > 0 ? r.games / r.big : Infinity;
     const fTh = Number(m.firstHitThreshold) || 0;
+    if (!hasD) {
+      if (fTh > 0) {
+        if (r.big <= 0) return { status: 'short', label: '初当・差枚未入力', unfired: false };
+        const isHighFb = firstP <= fTh;
+        return { status: isHighFb ? 'high' : 'low', label: isHighFb ? '高挙動(初当)' : '低挙動(初当)', unfired: false, fallback: true };
+      }
+      return { status: 'short', label: '差枚未入力', unfired: false };
+    }
+    const dLimRaw = (m.diffThreshold !== undefined && m.diffThreshold !== null && m.diffThreshold !== '') ? Number(m.diffThreshold) : 1500;
+    const isHigh = r.diff >= (isFinite(dLimRaw) ? dLimRaw : 1500);
     const unfired = (fTh > 0 && firstP <= fTh && r.diff < 0);
     return { status: isHigh ? 'high' : 'low', label: isHigh ? '高挙動' : '低挙動', unfired };
   }
+}
+
+function buildAtFallbackNoticeHtml(recs, m, isAllScope, actionPhrase) {
+  if (!Array.isArray(recs) || recs.length === 0) return '';
+  let fbCnt = 0;
+  recs.forEach(r => {
+    const mach = isAllScope ? state.machines.find(x => x.id === r.machineId) : m;
+    if (mach && mach.ruleType === 'diff' && evalRecord(r, mach).fallback) fbCnt++;
+  });
+  if (fbCnt === 0) return '';
+  if (isAllScope) {
+    return `<div class="alert info"><strong>初当り基準で自動代替判定中:</strong> 店舗内の差枚未入力AT機 ${fbCnt}台 を、各機種の初当り基準で自動代替判定しています。</div>`;
+  }
+  const fTh = m ? (Number(m.firstHitThreshold) || 0) : 0;
+  return `<div class="alert info"><strong>初当り基準で自動代替判定中:</strong> 差枚未入力の ${fbCnt}台 を初当り基準（1/${fTh}以下）で${actionPhrase}（連チャン総数入力等で無効化する場合は「管理 ⚙ → 判定基準を編集」で初当り基準を0に設定）。</div>`;
+}
+
+function getEventTagForStoreDate(sid, dateStr) {
+  if (!sid || !isValidRealDateStr(dateStr) || !state.eventTagByStoreDate) return '';
+  return String(state.eventTagByStoreDate[`${sid}_${dateStr}`] || '').trim();
+}
+
+function setEventTagForStoreDate(sid, dateStr, rawTag) {
+  if (!sid || !isValidRealDateStr(dateStr)) return;
+  if (!state.eventTagByStoreDate) state.eventTagByStoreDate = {};
+  const clean = String(rawTag || '').trim().slice(0, 30);
+  const k = `${sid}_${dateStr}`;
+  if (clean) state.eventTagByStoreDate[k] = clean;
+  else delete state.eventTagByStoreDate[k];
+}
+
+function getStoreEventTagList(sid) {
+  if (!sid || !state.eventTagByStoreDate) return [];
+  const counts = {};
+  const latest = {};
+  const pref = sid + '_';
+  Object.keys(state.eventTagByStoreDate).forEach(k => {
+    if (!k.startsWith(pref)) return;
+    const dt = k.slice(pref.length);
+    const tag = String(state.eventTagByStoreDate[k] || '').trim();
+    if (!tag || !isValidRealDateStr(dt)) return;
+    counts[tag] = (counts[tag] || 0) + 1;
+    if (!latest[tag] || dt > latest[tag]) latest[tag] = dt;
+  });
+  return Object.keys(counts).sort((a, b) => (latest[b] || '').localeCompare(latest[a] || '') || counts[b] - counts[a]);
+}
+
+let renderedEventTagChips = [];
+
+function syncEventTagInputUI() {
+  const sid = getCurrentStoreId();
+  const dt = document.getElementById('inDate')?.value || '';
+  const tag = getEventTagForStoreDate(sid, dt);
+  const inp = document.getElementById('inEventTag');
+  if (inp && document.activeElement !== inp) inp.value = tag;
+  const clrBtn = document.getElementById('clearEventTagBtn');
+  if (clrBtn) clrBtn.disabled = !tag;
+
+  const chipWrap = document.getElementById('recentEventTagChips');
+  if (!chipWrap) return;
+  const tags = getStoreEventTagList(sid).slice(0, 6);
+  renderedEventTagChips = tags;
+  if (tags.length === 0) {
+    chipWrap.style.display = 'none';
+    chipWrap.innerHTML = '';
+    return;
+  }
+  chipWrap.style.display = 'flex';
+  chipWrap.innerHTML = '<span style="font-size:10px;color:var(--muted);font-weight:700;margin-right:2px;">過去の取材:</span>' +
+    tags.map((t, i) => `<button type="button" class="quick-chip ${t === tag ? 'active' : ''}" onclick="applyRecentEventTag(${i})">${escapeHtml(t)}</button>`).join('');
+}
+
+function onEventTagInput(val) {
+  const sid = getCurrentStoreId();
+  const dt = document.getElementById('inDate')?.value || '';
+  if (!isValidRealDateStr(dt)) return;
+  setEventTagForStoreDate(sid, dt, val);
+  saveState(false);
+  const clrBtn = document.getElementById('clearEventTagBtn');
+  if (clrBtn) clrBtn.disabled = !String(val || '').trim();
+}
+
+function applyRecentEventTag(idx) {
+  const tag = renderedEventTagChips[idx];
+  if (!tag) return;
+  const sid = getCurrentStoreId();
+  const dt = document.getElementById('inDate')?.value || '';
+  if (!isValidRealDateStr(dt)) return;
+  const inp = document.getElementById('inEventTag');
+  if (inp) inp.value = tag;
+  setEventTagForStoreDate(sid, dt, tag);
+  saveState(false);
+  syncEventTagInputUI();
+  showToast(`${dt} に「${tag}」を設定しました`);
+}
+
+function clearCurrentEventTag() {
+  const sid = getCurrentStoreId();
+  const dt = document.getElementById('inDate')?.value || '';
+  if (!isValidRealDateStr(dt)) return;
+  setEventTagForStoreDate(sid, dt, '');
+  const inp = document.getElementById('inEventTag');
+  if (inp) inp.value = '';
+  saveState(false);
+  syncEventTagInputUI();
+  showToast('取材・イベントタグをクリアしました');
 }
 
 function onInputDateChange() {
@@ -3936,6 +4138,7 @@ function onInputDateChange() {
   } else {
     applyAutoDayType('inDate', 'inDayType', 'autoDayTypeHint');
   }
+  syncEventTagInputUI();
   renderRecentDateChips();
   renderDayRecords();
 }
@@ -4635,6 +4838,10 @@ function executeMoveDayRecords() {
 
   state.records = state.records.filter(r => !srcIdSet.has(r.id) && !overwriteDropIds.has(r.id))
     .concat(keptSrcRows, movedRows);
+  const srcEvTag = getEventTagForStoreDate(plan.srcSid, plan.srcDate);
+  if (srcEvTag && !getEventTagForStoreDate(plan.dstSid, plan.dstDate)) {
+    setEventTagForStoreDate(plan.dstSid, plan.dstDate, srcEvTag);
+  }
 
   state.lastStoreId = plan.dstSid;
   state.lastMachineId = plan.dstMid;
@@ -5850,9 +6057,12 @@ function renderAtBaseCard(recs, m) {
     card.style.display = 'none';
     return;
   }
-  card.style.display = 'block';
-
   const allDiffs = recs.filter(r => r.diff !== null && r.diff !== undefined).map(r => r.diff);
+  if (allDiffs.length === 0) {
+    card.style.display = 'none';
+    return;
+  }
+  card.style.display = 'block';
   const allAvg = allDiffs.length > 0 ? Math.round(allDiffs.reduce((a, b) => a + b, 0) / allDiffs.length) : null;
   const allMed = allDiffs.length > 0 ? Math.round(calcMedian(allDiffs)) : null;
   const allPosRate = allDiffs.length > 0 ? (allDiffs.filter(d => d > 0).length / allDiffs.length) * 100 : null;
@@ -5892,6 +6102,151 @@ function renderAtBaseCard(recs, m) {
       <td>${over3k}</td>
     </tr>`;
   }).join('');
+}
+
+function setBaseDailyChartMode(mode) {
+  baseDailyChartMode = mode === 'high' ? 'high' : 'diff';
+  renderBaseTab();
+}
+
+function renderEventTagStatsCard(scopeRecs, sid, m, isAllScope) {
+  const card = document.getElementById('eventTagStatsCard');
+  const tbody = document.getElementById('eventTagStatsBody');
+  const scopeLbl = document.getElementById('eventTagStatsScopeLbl');
+  if (!card || !tbody) return;
+  if (scopeLbl) scopeLbl.textContent = isAllScope ? '店舗全体(全機種)' : (m ? m.name : '');
+
+  const byTag = {};
+  scopeRecs.forEach(r => {
+    const tag = getEventTagForStoreDate(sid, r.date);
+    if (!tag) return;
+    if (!byTag[tag]) byTag[tag] = { tag, dates: new Set(), count: 0, games: 0, diffSum: 0, diffCnt: 0, valid: 0, high: 0 };
+    const b = byTag[tag];
+    b.dates.add(r.date);
+    b.count++;
+    b.games += r.games;
+    if (r.diff !== null && r.diff !== undefined) { b.diffSum += r.diff; b.diffCnt++; }
+    const mach = isAllScope ? state.machines.find(x => x.id === r.machineId) : m;
+    const ev = evalRecord(r, mach);
+    if (ev.status !== 'short') {
+      b.valid++;
+      if (ev.status === 'high') b.high++;
+    }
+  });
+
+  const rows = Object.values(byTag).sort((a, b) => {
+    const ra = a.valid > 0 ? a.high / a.valid : -1;
+    const rb = b.valid > 0 ? b.high / b.valid : -1;
+    return (rb - ra) || (b.count - a.count);
+  });
+
+  if (rows.length === 0) {
+    card.style.display = 'none';
+    tbody.innerHTML = '';
+    return;
+  }
+  card.style.display = 'block';
+  tbody.innerHTML = rows.map(b => {
+    const avgG = Math.round(b.games / b.count);
+    const avgD = b.diffCnt > 0 ? Math.round(b.diffSum / b.diffCnt) : null;
+    const rate = b.valid > 0 ? `${(b.high / b.valid * 100).toFixed(1)}% (${b.high}/${b.valid})` : '-';
+    return `<tr>
+      <td><span class="badge evtag">${escapeHtml(b.tag)}</span></td>
+      <td>${b.dates.size}日 (${b.count}台)</td>
+      <td>${avgG.toLocaleString()}G</td>
+      <td class="${signClass(avgD)}">${fmtSign(avgD, '枚')}</td>
+      <td><strong>${rate}</strong></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderBaseDailyTrendChart(allDaysDesc, m) {
+  const panel = document.getElementById('baseDailyChartPanel');
+  const wrap = document.getElementById('baseDailyChartWrap');
+  const bDiff = document.getElementById('baseChartBtnDiff');
+  const bHigh = document.getElementById('baseChartBtnHigh');
+  if (!panel || !wrap) return;
+
+  const daysAsc = [...allDaysDesc].reverse().slice(-30);
+  if (daysAsc.length < 2) {
+    panel.style.display = 'none';
+    wrap.innerHTML = '';
+    return;
+  }
+
+  const pts = daysAsc.map(d => {
+    const diffs = d.list.filter(r => r.diff !== null && r.diff !== undefined).map(r => r.diff);
+    const avgDiff = diffs.length > 0 ? Math.round(diffs.reduce((s, v) => s + v, 0) / diffs.length) : null;
+    let vCnt = 0, hCnt = 0;
+    d.list.forEach(r => {
+      const ev = evalRecord(r, m);
+      if (ev.status !== 'short') { vCnt++; if (ev.status === 'high') hCnt++; }
+    });
+    const highRate = vCnt > 0 ? (hCnt / vCnt * 100) : null;
+    return { date: d.date, dayType: d.dayType, avgDiff, highRate };
+  });
+
+  const hasDiffPts = pts.filter(p => p.avgDiff !== null).length >= 2;
+  const hasHighPts = pts.filter(p => p.highRate !== null).length >= 2;
+  if (!hasDiffPts && !hasHighPts) {
+    panel.style.display = 'none';
+    wrap.innerHTML = '';
+    return;
+  }
+
+  let effMode = baseDailyChartMode;
+  if (effMode === 'diff' && !hasDiffPts) effMode = 'high';
+  if (effMode === 'high' && !hasHighPts) effMode = 'diff';
+  if (bDiff) { bDiff.classList.toggle('active', effMode === 'diff'); bDiff.disabled = !hasDiffPts; }
+  if (bHigh) { bHigh.classList.toggle('active', effMode === 'high'); bHigh.disabled = !hasHighPts; }
+
+  const validPts = pts.filter(p => (effMode === 'diff' ? p.avgDiff !== null : p.highRate !== null));
+  if (validPts.length < 2) {
+    panel.style.display = 'none';
+    return;
+  }
+
+  panel.style.display = 'block';
+  const vals = validPts.map(p => effMode === 'diff' ? p.avgDiff : p.highRate);
+  let minY = effMode === 'diff' ? Math.min(...vals, 0) : 0;
+  let maxY = effMode === 'diff' ? Math.max(...vals, 0) : Math.max(40, ...vals);
+  if (minY === maxY) { minY -= 500; maxY += 500; }
+  const padY = effMode === 'diff' ? (maxY - minY) * 0.16 : Math.max(5, (maxY - minY) * 0.14);
+  if (effMode === 'diff') { minY -= padY; maxY += padY; }
+  else { maxY = Math.min(100, maxY + padY); }
+
+  const W = 560, H = 185;
+  const padL = 50, padR = 16, padT = 16, padB = 26;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const n = validPts.length - 1;
+  const xOf = (i) => padL + (n > 0 ? (i / n) * plotW : 0);
+  const yOf = (v) => padT + ((maxY - v) / (maxY - minY)) * plotH;
+
+  const pathD = validPts.map((p, i) => `${i === 0 ? 'M' : 'L'}${xOf(i).toFixed(1)},${yOf(effMode === 'diff' ? p.avgDiff : p.highRate).toFixed(1)}`).join(' ');
+  const lineCol = effMode === 'diff' ? '#38bdf8' : '#4ade80';
+  const zeroY = yOf(effMode === 'diff' ? 0 : 25);
+  const firstD = validPts[0].date.slice(5).replace('-', '/');
+  const lastP = validPts[validPts.length - 1];
+  const lastD = lastP.date.slice(5).replace('-', '/');
+  const lastTxt = effMode === 'diff' ? fmtSign(lastP.avgDiff, '枚') : `${lastP.highRate.toFixed(1)}%`;
+
+  wrap.innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">
+      <line x1="${padL}" y1="${zeroY.toFixed(1)}" x2="${W - padR}" y2="${zeroY.toFixed(1)}" stroke="#475569" stroke-width="1" stroke-dasharray="4 4"/>
+      <text x="${padL - 6}" y="${(zeroY + 4).toFixed(1)}" fill="#94a3b8" font-size="10" text-anchor="end">${effMode === 'diff' ? '0' : '25%'}</text>
+      <text x="${padL - 6}" y="${padT + 8}" fill="#94a3b8" font-size="10" text-anchor="end">${effMode === 'diff' ? fmtSign(Math.round(maxY)) : Math.round(maxY) + '%'}</text>
+      <text x="${padL - 6}" y="${H - padB}" fill="#94a3b8" font-size="10" text-anchor="end">${effMode === 'diff' ? fmtSign(Math.round(minY)) : '0%'}</text>
+      <path d="${pathD}" fill="none" stroke="${lineCol}" stroke-width="2.3" stroke-linejoin="round"/>
+      ${validPts.map((p, i) => {
+        const v = effMode === 'diff' ? p.avgDiff : p.highRate;
+        const dotCol = p.dayType === 'special' ? '#f59e0b' : lineCol;
+        const r = p.dayType === 'special' ? 4 : 3;
+        return `<circle cx="${xOf(i).toFixed(1)}" cy="${yOf(v).toFixed(1)}" r="${r}" fill="${dotCol}"/>`;
+      }).join('')}
+      <text x="${padL}" y="${H - 6}" fill="#94a3b8" font-size="10">${escapeHtml(firstD)} (${validPts.length}日分・黄点=特定日)</text>
+      <text x="${W - padR}" y="${H - 6}" fill="#cbd5e1" font-size="10" font-weight="700" text-anchor="end">最新 ${escapeHtml(lastD)}: ${escapeHtml(lastTxt)}</text>
+    </svg>
+  `;
 }
 
 function renderBaseTab() {
@@ -5966,6 +6321,8 @@ function renderBaseTab() {
     if (byType.special.valid >= 5 && (byType.special.high / byType.special.valid) >= 0.25) {
       alerts.push(`<div class="alert good"><strong>特定日の還元傾向:</strong> 特定日の高挙動率が <strong>${Math.round(byType.special.high / byType.special.valid * 100)}%</strong> あり、狙い台選定の優位性が期待できます。</div>`);
     }
+    const fbNoticeBase = buildAtFallbackNoticeHtml(scopeRecs, m, isAllScope, '代替判定しています');
+    if (fbNoticeBase) alerts.push(fbNoticeBase);
     const longNoticeBase = buildLongSpanNoticeHtml(scopeRecs);
     if (longNoticeBase) alerts.push(longNoticeBase);
     alertEl.innerHTML = alerts.join('');
@@ -6019,6 +6376,8 @@ function renderBaseTab() {
       </tr>`;
     }).join('');
   }
+
+  renderEventTagStatsCard(scopeRecs, sid, m, isAllScope);
 
   const machRecs = getFilteredRecords(sid, mid, false);
   renderJugglerBaseCard(machRecs, m);
@@ -6082,6 +6441,7 @@ function renderBaseTab() {
     sumBoxes.innerHTML = '';
     dailyBody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:12px;">データなし</td></tr>';
     if (moreDailyWrap) moreDailyWrap.innerHTML = '';
+    renderBaseDailyTrendChart([], m);
     return;
   }
 
@@ -6110,7 +6470,7 @@ function renderBaseTab() {
   sumBoxes.innerHTML = `
     <div class="stat-box"><div class="val">${machRecs.length}台</div><div class="lbl">延べ台数 (平均${avgG.toLocaleString()}G)</div></div>
     <div class="stat-box"><div class="val ${signClass(avgDiff)}">${fmtSign(avgDiff, '枚')}</div><div class="lbl">平均差枚${diffCnt > 0 && diffCnt < machRecs.length ? ` (${diffCnt}台)` : ''}</div></div>
-    <div class="stat-box"><div class="val ${signClass(isMachAT ? medDiff : (highCnt > 0 ? 1 : 0))}">${isMachAT ? fmtSign(medDiff, '枚') : highRate}</div><div class="lbl">${isMachAT ? '差枚中央値' : '高挙動率 (' + highCnt + '/' + validCnt + ')'}</div></div>
+    <div class="stat-box"><div class="val ${signClass((isMachAT && diffCnt > 0) ? medDiff : (highCnt > 0 ? 1 : 0))}">${(isMachAT && diffCnt > 0) ? fmtSign(medDiff, '枚') : highRate}</div><div class="lbl">${(isMachAT && diffCnt > 0) ? '差枚中央値' : '高挙動率 (' + highCnt + '/' + validCnt + (isMachAT ? '・初当' : '') + ')'}</div></div>
     <div class="stat-box"><div class="val">${posRateTxt}</div><div class="lbl">プラス台比率 (${diffCnt > 0 ? posCnt + '/' + diffCnt : '差枚なし'})</div></div>
   `;
 
@@ -6120,6 +6480,7 @@ function renderBaseTab() {
     byDate[r.date].list.push(r);
   });
   const allDays = Object.values(byDate).sort((a, b) => b.date.localeCompare(a.date));
+  renderBaseDailyTrendChart(allDays, m);
   const dailyMultiY = hasMultiYearDates(allDays.map(x => x.date));
   const visDays = allDays.slice(0, baseDailyLimit);
   dailyBody.innerHTML = visDays.map(d => {
@@ -6143,9 +6504,11 @@ function renderBaseTab() {
     const dtBadge = d.dayType === 'special'
       ? `<span class="badge special">${DAY_TYPE_LABELS[d.dayType]}</span>`
       : `${DAY_TYPE_LABELS[d.dayType] || d.dayType}`;
+    const evTag = getEventTagForStoreDate(sid, d.date);
+    const evTagHtml = evTag ? `<div style="margin-top:2px;"><span class="badge evtag">${escapeHtml(evTag)}</span></div>` : '';
     return `<tr>
       <td><button type="button" class="date-jump-btn" title="この日の入力一覧へ移動" onclick="jumpToInputDate('${d.date}')">${fmtShortDate(d.date, dailyMultiY)}</button></td>
-      <td>${dtBadge}</td>
+      <td>${dtBadge}${evTagHtml}</td>
       <td>${d.list.length}台</td>
       <td>${Math.round(g / d.list.length).toLocaleString()}</td>
       <td>${probTxt}</td>
@@ -6327,6 +6690,8 @@ function renderTrendTab() {
   if (totalPairs < 10) {
     trendAlerts.push('<div class="alert warn"><strong>連続日サンプル不足:</strong> 同一台の連続日ペアが10組未満です。複数日分のデータ蓄積を推奨します。</div>');
   }
+  const fbNoticeTrend = buildAtFallbackNoticeHtml(recs, m, false, '代替判定しています');
+  if (fbNoticeTrend) trendAlerts.push(fbNoticeTrend);
   const longNoticeTrend = buildLongSpanNoticeHtml(recs);
   if (longNoticeTrend) trendAlerts.push(longNoticeTrend);
   alertEl.innerHTML = trendAlerts.join('');
@@ -6537,8 +6902,38 @@ function showMoreUnfired() {
 }
 
 // === タブ4：狙い台予測 ===
+function syncPredEventTagOptions(forceDateTag) {
+  const wrap = document.getElementById('predEventTagWrap');
+  const sel = document.getElementById('predEventTagSelect');
+  if (!wrap || !sel) return '';
+  const sid = getCurrentStoreId();
+  const predDate = document.getElementById('predDate')?.value || todayStr();
+  const tags = getStoreEventTagList(sid);
+  if (tags.length === 0) {
+    wrap.style.display = 'none';
+    sel.innerHTML = '<option value="">指定なし</option>';
+    return '';
+  }
+  wrap.style.display = 'flex';
+  const prevVal = sel.value;
+  sel.innerHTML = '<option value="">指定なし</option>' +
+    tags.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+  const dayTag = getEventTagForStoreDate(sid, predDate);
+  if (forceDateTag) {
+    sel.value = (dayTag && tags.includes(dayTag)) ? dayTag : '';
+  } else if (prevVal && tags.includes(prevVal)) {
+    sel.value = prevVal;
+  } else if (dayTag && tags.includes(dayTag)) {
+    sel.value = dayTag;
+  } else {
+    sel.value = '';
+  }
+  return sel.value;
+}
+
 function onPredDateChange() {
   applyAutoDayType('predDate', 'predDayType', 'predAutoHint');
+  syncPredEventTagOptions(true);
   renderPredictTab();
 }
 
@@ -6577,6 +6972,7 @@ function renderPredictTab() {
   if (window.SlotWorkflowHelper && typeof window.SlotWorkflowHelper.updateBoardTriggerButton === 'function') {
     window.SlotWorkflowHelper.updateBoardTriggerButton();
   }
+  const selectedPredTag = syncPredEventTagOptions(false);
   const recs = getFilteredRecords(sid, mid, false);
   updatePredDecayFoldUI(recs);
   if (recs.length === 0) {
@@ -6603,6 +6999,21 @@ function renderPredictTab() {
       : (vDt >= 3 && (hDt / vDt) >= 0.25 ? 'good' : 'info');
     alerts.push(`<div class="alert ${cls}"><strong>${DAY_TYPE_LABELS[predDayType]}の実績 (${sameDtRecs.length}台):</strong> 平均差枚 <strong>${fmtSign(avgDt, '枚')}</strong> ／ 高挙動率 <strong>${rateTxt}</strong></div>`);
   }
+  if (selectedPredTag) {
+    const tagRecs = recs.filter(r => getEventTagForStoreDate(sid, r.date) === selectedPredTag);
+    if (tagRecs.length >= 3) {
+      const tDays = new Set(tagRecs.map(r => r.date)).size;
+      const tDiffs = tagRecs.filter(r => r.diff !== null && r.diff !== undefined);
+      const tAvg = tDiffs.length > 0 ? (tDiffs.reduce((s, r) => s + r.diff, 0) / tDiffs.length) : null;
+      const tValid = tagRecs.filter(r => evalRecord(r, m).status !== 'short').length;
+      const tHigh = tagRecs.filter(r => evalRecord(r, m).status === 'high').length;
+      const tRate = tValid > 0 ? `${(tHigh / tValid * 100).toFixed(1)}% (${tHigh}/${tValid})` : '-';
+      const tCls = tValid >= 3 && (tHigh / tValid) >= 0.3 ? 'good' : 'info';
+      alerts.push(`<div class="alert ${tCls}"><strong>取材「${escapeHtml(selectedPredTag)}」の過去実績 (${tDays}日 / ${tagRecs.length}台):</strong> 平均差枚 <strong>${fmtSign(tAvg, '枚')}</strong> ／ 高挙動率 <strong>${tRate}</strong></div>`);
+    }
+  }
+  const fbNoticePred = buildAtFallbackNoticeHtml(recs, m, false, 'スコアへ反映しています');
+  if (fbNoticePred) alerts.push(fbNoticePred);
   const predDigit = Number(predDate.slice(8, 10)) % 10;
   const dTails = calcDateTailStats(recs, m);
   if (dTails[predDigit] && dTails[predDigit].valid >= 4) {
@@ -6749,6 +7160,8 @@ function renderPredictTab() {
       const combStr = `1/${(uTotG / (uTotB + uTotR)).toFixed(1)}`;
       const regStr = uTotR > 0 ? `・REG 1/${(uTotG / uTotR).toFixed(0)}` : '';
       reasons.push(`通算合算${combStr}${regStr}`);
+    } else if (m && m.ruleType === 'diff' && uTotG > 0 && uTotB > 0) {
+      reasons.push(`通算初当り1/${(uTotG / uTotB).toFixed(1)}`);
     } else if (uTotG > 0) {
       reasons.push(`平均${Math.round(uTotG / uRecs.length).toLocaleString()}G`);
     }
@@ -6900,6 +7313,110 @@ function onPredDecayChange() {
   saveState(false);
   renderPredictTab();
 }
+let uhLastRenderCtx = null;
+
+function setUhChartMode(mode) {
+  uhChartMode = mode === 'prob' ? 'prob' : 'diff';
+  if (uhLastRenderCtx) {
+    renderUnitHistoryChart(uhLastRenderCtx.recsAsc, uhLastRenderCtx.m, uhLastRenderCtx.isAT);
+  }
+}
+
+function renderUnitHistoryChart(recsAsc, m, isAT) {
+  const panel = document.getElementById('uhChartPanel');
+  const wrap = document.getElementById('uhChartWrap');
+  const titleEl = document.getElementById('uhChartTitle');
+  const bDiff = document.getElementById('uhChartBtnDiff');
+  const bProb = document.getElementById('uhChartBtnProb');
+  if (!panel || !wrap) return;
+
+  const sliced = recsAsc.slice(-20);
+  if (sliced.length < 2) {
+    panel.style.display = 'none';
+    wrap.innerHTML = '';
+    return;
+  }
+
+  const pts = sliced.map(r => {
+    const hits = isAT ? r.big : (r.big + r.reg);
+    const denom = (r.games > 0 && hits > 0) ? (r.games / hits) : null;
+    const rateInv = (r.games > 0 && hits > 0) ? (hits / r.games) : null;
+    const ev = evalRecord(r, m);
+    return { date: r.date, diff: (r.diff !== null && r.diff !== undefined) ? r.diff : null, denom, rateInv, status: ev.status };
+  });
+
+  const hasDiff = pts.filter(p => p.diff !== null).length >= 2;
+  const hasProb = pts.filter(p => p.denom !== null).length >= 2;
+  if (!hasDiff && !hasProb) {
+    panel.style.display = 'none';
+    wrap.innerHTML = '';
+    return;
+  }
+
+  let effMode = uhChartMode;
+  if (effMode === 'diff' && !hasDiff) effMode = 'prob';
+  if (effMode === 'prob' && !hasProb) effMode = 'diff';
+  if (bDiff) { bDiff.classList.toggle('active', effMode === 'diff'); bDiff.disabled = !hasDiff; }
+  if (bProb) { bProb.classList.toggle('active', effMode === 'prob'); bProb.disabled = !hasProb; bProb.textContent = isAT ? '初当り推移' : '合算推移'; }
+  if (titleEl) {
+    titleEl.textContent = effMode === 'diff'
+      ? '連日 差枚推移（直近最大20日）'
+      : (isAT ? '連日 初当り確率推移（上ほど良好）' : '連日 合算確率推移（上ほど良好）');
+  }
+
+  const validPts = pts.filter(p => (effMode === 'diff' ? p.diff !== null : p.rateInv !== null));
+  if (validPts.length < 2) {
+    panel.style.display = 'none';
+    return;
+  }
+
+  panel.style.display = 'block';
+  const vals = validPts.map(p => effMode === 'diff' ? p.diff : p.rateInv);
+  let minY = effMode === 'diff' ? Math.min(...vals, 0) : Math.min(...vals);
+  let maxY = effMode === 'diff' ? Math.max(...vals, 0) : Math.max(...vals);
+  if (minY === maxY) {
+    if (effMode === 'diff') { minY -= 500; maxY += 500; }
+    else { minY = Math.max(0.0005, minY * 0.8); maxY = maxY * 1.2; }
+  }
+  const padY = (maxY - minY) * 0.16;
+  minY = effMode === 'diff' ? (minY - padY) : Math.max(0.0002, minY - padY);
+  maxY += padY;
+
+  const W = 500, H = 165;
+  const padL = 52, padR = 14, padT = 14, padB = 24;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const n = validPts.length - 1;
+  const xOf = (i) => padL + (n > 0 ? (i / n) * plotW : 0);
+  const yOf = (v) => padT + ((maxY - v) / (maxY - minY)) * plotH;
+
+  const pathD = validPts.map((p, i) => `${i === 0 ? 'M' : 'L'}${xOf(i).toFixed(1)},${yOf(effMode === 'diff' ? p.diff : p.rateInv).toFixed(1)}`).join(' ');
+  const firstD = validPts[0].date.slice(5).replace('-', '/');
+  const lastP = validPts[validPts.length - 1];
+  const lastD = lastP.date.slice(5).replace('-', '/');
+  const lastTxt = effMode === 'diff' ? fmtSign(lastP.diff, '枚') : `1/${lastP.denom.toFixed(1)}`;
+  const topLbl = effMode === 'diff' ? fmtSign(Math.round(maxY)) : `1/${(1 / maxY).toFixed(0)}`;
+  const botLbl = effMode === 'diff' ? fmtSign(Math.round(minY)) : `1/${(1 / minY).toFixed(0)}`;
+  const refLine = effMode === 'diff'
+    ? `<line x1="${padL}" y1="${yOf(0).toFixed(1)}" x2="${W - padR}" y2="${yOf(0).toFixed(1)}" stroke="#475569" stroke-width="1" stroke-dasharray="4 4"/><text x="${padL - 6}" y="${(yOf(0) + 4).toFixed(1)}" fill="#94a3b8" font-size="10" text-anchor="end">0</text>`
+    : '';
+
+  wrap.innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">
+      ${refLine}
+      <text x="${padL - 6}" y="${padT + 8}" fill="#94a3b8" font-size="10" text-anchor="end">${topLbl}</text>
+      <text x="${padL - 6}" y="${H - padB}" fill="#94a3b8" font-size="10" text-anchor="end">${botLbl}</text>
+      <path d="${pathD}" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linejoin="round"/>
+      ${validPts.map((p, i) => {
+        const v = effMode === 'diff' ? p.diff : p.rateInv;
+        const col = p.status === 'high' ? '#4ade80' : (p.status === 'low' ? '#f87171' : '#94a3b8');
+        return `<circle cx="${xOf(i).toFixed(1)}" cy="${yOf(v).toFixed(1)}" r="3.6" fill="${col}"/>`;
+      }).join('')}
+      <text x="${padL}" y="${H - 6}" fill="#94a3b8" font-size="10">${escapeHtml(firstD)} (緑=高挙動 / 赤=低挙動)</text>
+      <text x="${W - padR}" y="${H - 6}" fill="#cbd5e1" font-size="10" font-weight="700" text-anchor="end">最新 ${escapeHtml(lastD)}: ${escapeHtml(lastTxt)}</text>
+    </svg>
+  `;
+}
+
 let unitHistoryModalUnit = null;
 
 function openUnitHistoryModal(unit) {
@@ -6957,6 +7474,10 @@ function openUnitHistoryModal(unit) {
     `;
   }
 
+  const recsAscForChart = [...allUnitRecs].reverse();
+  uhLastRenderCtx = { recsAsc: recsAscForChart, m, isAT };
+  renderUnitHistoryChart(recsAscForChart, m, isAT);
+
   const tbody = document.getElementById('uhTableBody');
   if (allUnitRecs.length === 0) {
     tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:14px;">履歴データがありません</td></tr>';
@@ -6970,12 +7491,14 @@ function openUnitHistoryModal(unit) {
         : '-';
       const dtLbl = DAY_TYPE_LABELS[r.dayType] || r.dayType;
       const dtCell = r.dayType === 'special' ? `<span class="badge special">${dtLbl}</span>` : dtLbl;
+      const evTag = getEventTagForStoreDate(sid, r.date);
+      const evTagSub = evTag ? `<div style="margin-top:2px;"><span class="badge evtag">${escapeHtml(evTag)}</span></div>` : '';
       const unfTag = ev.unfired ? ` <span class="badge unfired">${isAT ? '不発AT' : '不発REG'}</span>` : '';
       const outTag = !inF ? ' <span class="badge short">範囲外</span>' : '';
       const memoSub = r.memo ? `<div style="font-size:10px;color:var(--muted);white-space:normal;max-width:160px;">${escapeHtml(r.memo)}</div>` : '';
       return `<tr class="${inF ? '' : 'uh-out-row'}">
         <td><button type="button" class="date-jump-btn" onclick="jumpFromUnitHistory('${r.date}', ${r.unit})">${fmtShortDate(r.date, multiY)}</button>${memoSub}</td>
-        <td>${dtCell}</td>
+        <td>${dtCell}${evTagSub}</td>
         <td>${r.games.toLocaleString()}</td>
         <td>${r.big}</td>
         <td>${r.reg}</td>
@@ -7281,13 +7804,14 @@ function exportCSV(filteredOnly = false) {
     showToast('書き出す対象データがありません');
     return;
   }
-  const header = ['稼働日', '日区分', '店舗名', '機種名', '台番号', '総回転数', 'BIG/初当り', 'REG/ST', '差枚数', 'メモ'];
+  const header = ['稼働日', '日区分', '取材・イベント', '店舗名', '機種名', '台番号', '総回転数', 'BIG/初当り', 'REG/ST', '差枚数', 'メモ'];
   const rows = targetRecs.map(r => {
     const st = state.stores.find(x => x.id === r.storeId);
     const m = state.machines.find(x => x.id === r.machineId);
     return [
       csvEsc(r.date),
       csvEscText(DAY_TYPE_LABELS[r.dayType] || r.dayType),
+      csvEscText(getEventTagForStoreDate(r.storeId, r.date)),
       csvEscText(st ? st.name : r.storeId),
       csvEscText(m ? m.name : r.machineId),
       csvEsc(r.unit),
@@ -7380,6 +7904,7 @@ function handleImportJSON(e) {
           srcStores,
           srcMachines,
           records: validRecs,
+          eventTagByStoreDate: (parsed.eventTagByStoreDate && typeof parsed.eventTagByStoreDate === 'object') ? parsed.eventTagByStoreDate : {},
           skippedInvalid: skipped
         });
       }
@@ -7417,7 +7942,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '3.2.7',
+    version: '3.3.7',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
@@ -7720,7 +8245,7 @@ function deleteSampleData() {
   ['smp_store_1', 's_sample'].forEach(sid => {
     if (state.specialRules) delete state.specialRules[sid];
     if (state.storeStartDateByStoreId) delete state.storeStartDateByStoreId[sid];
-    ['islands', 'bulkFormatByKey', 'bulkCustomColsByKey', 'manualOrderByKey', 'relocationDateByKey'].forEach(prop => {
+    ['islands', 'bulkFormatByKey', 'bulkCustomColsByKey', 'manualOrderByKey', 'relocationDateByKey', 'eventTagByStoreDate'].forEach(prop => {
       if (!state[prop]) return;
       Object.keys(state[prop]).forEach(k => {
         if (k.startsWith(sid + '_')) delete state[prop][k];
@@ -7754,6 +8279,7 @@ function clearAllData() {
     manualOrderByKey: {},
     relocationDateByKey: {},
     storeStartDateByStoreId: {},
+    eventTagByStoreDate: {},
     predDecayHalfLife: 'auto',
     autoNextUnit: false,
     lastStoreId: DEFAULT_STORES_LIST[0].id,
@@ -7773,6 +8299,7 @@ function refreshAllViews() {
   updateInputLabels();
   updatePeriodInfoBar();
   if (currentTab === 'input') {
+    syncEventTagInputUI();
     renderRecentDateChips();
     renderDayRecords();
   } else if (currentTab === 'base') {
