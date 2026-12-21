@@ -1,8 +1,8 @@
-/* workflow-helper.js v3.4.7 - デイリーデータ収集チェックリスト＆朝一候補リスト（店舗別独立） */
+/* workflow-helper.js v3.4.8 - デイリーデータ収集チェックリスト＆朝一候補リスト（店舗別独立） */
 (function (global) {
   'use strict';
 
-  const VERSION = '3.4.7';
+  const VERSION = '3.4.8';
   const MAX_BOARD_ITEMS = 20;
   let cfg = null;
   let styleInjected = false;
@@ -212,10 +212,19 @@
     if (!st || !Array.isArray(st.records) || !Array.isArray(st.machines)) return [];
 
     const cutoff = addDaysStr(today(), -29);
+    const storeStart = (st.storeStartDateByStoreId && isValidDate(st.storeStartDateByStoreId[sid]))
+      ? st.storeStartDateByStoreId[sid] : '';
+    const relocMap = (st.relocationDateByKey && typeof st.relocationDateByKey === 'object')
+      ? st.relocationDateByKey : {};
     const byMach = {};
     st.records.forEach(function (r) {
       if (!r || r.storeId !== sid || !r.machineId || !r.date) return;
-      if (r.date >= cutoff) {
+      const mRelocRaw = relocMap[sid + '_' + r.machineId];
+      const mReloc = isValidDate(mRelocRaw) ? mRelocRaw : '';
+      let effStart = storeStart;
+      if (mReloc && (!effStart || mReloc > effStart)) effStart = mReloc;
+      const effCutoff = (effStart && effStart > cutoff) ? effStart : cutoff;
+      if (r.date >= effCutoff) {
         if (!byMach[r.machineId]) byMach[r.machineId] = { total30: 0, byDate: {} };
         byMach[r.machineId].total30++;
         byMach[r.machineId].byDate[r.date] = (byMach[r.machineId].byDate[r.date] || 0) + 1;
@@ -804,6 +813,33 @@
     if (boardModalEl) boardModalEl.classList.remove('open');
   }
 
+  function getMachinePinCount(sid, mid) {
+    if (!sid || !mid) return 0;
+    const b = getStoreBoard(sid);
+    return b.items.filter(function (it) { return it.machineId === mid; }).length;
+  }
+
+  function clearMachinesPins(sid, midList) {
+    if (!sid || !Array.isArray(midList) || midList.length === 0) return 0;
+    const midSet = new Set(midList.filter(Boolean));
+    if (midSet.size === 0) return 0;
+    const b = getStoreBoard(sid);
+    const before = b.items.length;
+    if (before === 0) return 0;
+    const nextItems = b.items.filter(function (it) { return !midSet.has(it.machineId); });
+    const removed = before - nextItems.length;
+    if (removed > 0) {
+      b.items = nextItems;
+      setStoreBoard(sid, b);
+      updateBoardTriggerButton();
+      if (boardModalEl && boardModalEl.classList.contains('open')) {
+        renderMorningBoardBody();
+      }
+      if (cfg && typeof cfg.onBoardChanged === 'function') cfg.onBoardChanged();
+    }
+    return removed;
+  }
+
   function purgeStore(sid) {
     if (!sid) return;
     const all = loadBoardStore();
@@ -843,6 +879,8 @@
     togglePinFromPredict: togglePinFromPredict,
     openMorningBoard: openMorningBoard,
     closeMorningBoard: closeMorningBoard,
+    getMachinePinCount: getMachinePinCount,
+    clearMachinesPins: clearMachinesPins,
     purgeStore: purgeStore
   };
 })(window);

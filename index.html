@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>狙い台予測分析ツール v3.4.7</title>
+<title>狙い台予測分析ツール v3.4.8</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="app-common.css?v=3.4.7">
+<link rel="stylesheet" href="app-common.css?v=3.4.8">
 <style>
 button, .file-btn {
     font-family: inherit; font-size: 12px; font-weight: 600;
@@ -367,6 +367,52 @@ button, .file-btn {
     display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 5px;
   }
   .bulk-sec-fix-row select { width: auto; max-width: 190px; padding: 3px 6px; font-size: 11px; }
+  .md-scope-row {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px;
+  }
+  .md-scope-btn {
+    padding: 7px 6px; font-size: 11px; font-weight: 800; border-radius: 8px;
+    background: var(--bg); border: 1px solid var(--border); color: var(--muted); text-align: center;
+  }
+  .md-scope-btn.active { background: rgba(56, 189, 248, 0.16); border-color: var(--accent); color: #bae6fd; }
+  .md-scope-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .md-sel-fold {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; overflow: hidden;
+  }
+  .md-sel-fold summary {
+    padding: 7px 10px; font-size: 11px; font-weight: 700; color: var(--accent); cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; list-style: none;
+  }
+  .md-sel-fold summary::-webkit-details-marker { display: none; }
+  .md-sel-body { padding: 6px 9px 9px; border-top: 1px solid var(--border); }
+  .md-sel-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+  .md-sel-group { margin-bottom: 6px; padding-bottom: 5px; border-bottom: 1px dashed rgba(148, 163, 184, 0.2); }
+  .md-sel-group:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+  .md-sel-group-head { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .md-unit-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .md-unit-chip {
+    display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px; border-radius: 6px;
+    background: var(--card); border: 1px solid var(--border); font-size: 11px; cursor: pointer; user-select: none;
+  }
+  .md-unit-chip.checked { border-color: rgba(56, 189, 248, 0.55); background: rgba(56, 189, 248, 0.12); color: var(--text); }
+  .md-unit-chip input { width: 13px; height: 13px; margin: 0; }
+  .reloc-detect-box {
+    background: var(--amber-bg); border: 1px solid rgba(245, 158, 11, 0.55); border-radius: 10px;
+    padding: 9px 11px; margin-bottom: 10px; font-size: 12px; color: #fde68a; line-height: 1.5;
+  }
+  .reloc-detect-item { padding: 5px 0; border-top: 1px dashed rgba(245, 158, 11, 0.35); }
+  .reloc-detect-item:first-child { border-top: none; padding-top: 0; }
+  .reloc-detect-acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .reloc-multi-list {
+    max-height: 135px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px;
+    padding: 4px 2px;
+  }
+  .reloc-multi-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px;
+    padding: 3px 6px; border-radius: 6px; background: var(--card); border: 1px solid var(--border);
+  }
+  .reloc-multi-row label { display: flex; align-items: center; gap: 6px; cursor: pointer; flex: 1; min-width: 0; }
+  .reloc-multi-row input { width: 14px; height: 14px; flex-shrink: 0; }
   .ev-tag-row {
     display: flex; align-items: center; gap: 6px; margin-top: 8px;
   }
@@ -654,7 +700,7 @@ button, .file-btn {
   <div class="header-top">
     <div class="title-wrap">
       <h1>狙い台予測分析</h1>
-      <span class="ver-badge">v3.4.7</span>
+      <span class="ver-badge">v3.4.8</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -744,6 +790,7 @@ button, .file-btn {
 
   <!-- タブ1：データ入力 -->
   <section id="panel-input" class="panel active">
+    <div id="relocDetectBanner" style="display:none;"></div>
     <div class="card">
       <h2>
         <span>稼働日・日区分</span>
@@ -1312,7 +1359,7 @@ button, .file-btn {
 </div>
 
 <footer>
-  <div>狙い台予測分析ツール v3.4.7</div>
+  <div>狙い台予測分析ツール v3.4.8</div>
   <div>データはすべて端末内に自動保存されます</div>
 </footer>
 
@@ -1622,23 +1669,46 @@ button, .file-btn {
   </div>
 </div>
 
-<!-- 配置変更日（集計起算日）設定モーダル -->
+<!-- 配置変更日（集計起算日）ワンストップ更新モーダル -->
 <div id="relocationModal" class="modal-backdrop" onclick="if(event.target===this)closeRelocationModal()">
-  <div class="modal" style="max-width:440px;">
-    <h2><span>配置変更日（集計起算日）の設定</span><button type="button" class="small" onclick="closeRelocationModal()">閉じる</button></h2>
+  <div class="modal" style="max-width:460px;">
+    <h2><span>配置変更・島配置の更新</span><button type="button" class="small" onclick="closeRelocationModal()">閉じる</button></h2>
     <div id="relocTargetInfo" style="font-size:12px;color:var(--accent);font-weight:700;margin-bottom:8px;"></div>
-    <div class="field">
+    <div class="field" style="margin-bottom:8px;">
       <label>配置変更・新台入替日（この日付以降のみ分析集計）</label>
       <input type="date" id="relocDateInput" min="2000-01-01" max="2099-12-31">
     </div>
-    <div style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5;">
-      ※島移動や台番変更があった場合、この日付以降の稼働データのみを「店舗ベース（選択機種）・傾向分析・狙い台予測」の集計対象にします。<br>
-      ※それ以前の過去データ自体は削除されず、「1. データ入力」や収支ログの閉店照合ではそのまま参照できます。
+    <div class="field" style="margin-bottom:8px;">
+      <label style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+        <span>新しい島配置（任意・空欄で島設定解除）</span>
+        <button type="button" class="small primary-soft" onclick="fillRelocIslandFromLatest()">最新日の台番から推測</button>
+      </label>
+      <input type="text" id="relocIslandInput" maxlength="200" placeholder="例: 811-828, 829-847">
+      <div id="relocIslandHint" style="font-size:10px;color:var(--muted);margin-top:3px;"></div>
+    </div>
+    <div id="relocClearPinsWrap" style="display:none;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:7px 9px;margin-bottom:8px;">
+      <label class="inline-chk" style="font-size:11px;color:#fde68a;">
+        <input type="checkbox" id="relocClearPinsChk" checked>
+        <span id="relocClearPinsLabel">朝一候補リストの旧ピンを解除する</span>
+      </label>
+    </div>
+    <details class="md-sel-fold" id="relocMultiFold" style="display:none;">
+      <summary>
+        <span>店舗内の他機種へも同じ起算日を一括設定（任意）</span>
+        <span id="relocMultiSummary" style="color:var(--muted);font-weight:600;">未選択</span>
+      </summary>
+      <div class="md-sel-body">
+        <div style="font-size:10px;color:var(--muted);margin-bottom:5px;">リニューアル等で同時に動いた機種にチェックを入れると、同じ配置変更日をまとめて設定します（島配置は対象機種のみ更新）。</div>
+        <div id="relocMultiList" class="reloc-multi-list"></div>
+      </div>
+    </details>
+    <div style="font-size:11px;color:var(--muted);margin-top:4px;line-height:1.5;">
+      ※この日付以降の稼働データのみを「店舗ベース・傾向分析・狙い台予測・収集チェック」の集計対象にします（過去データ自体は消えず、収支ログの閉店照合も維持されます）。実行前に自動で1世代Undo退避します。
     </div>
     <div id="relocModalError" class="form-error-box" role="alert"></div>
     <div class="btn-row">
       <button type="button" id="relocClearBtn" onclick="clearRelocationDate()">起算日を解除</button>
-      <button type="button" class="primary" onclick="saveRelocationDate()">起算日を保存</button>
+      <button type="button" class="primary" onclick="saveRelocationDate()">変更を保存</button>
     </div>
   </div>
 </div>
@@ -1706,11 +1776,31 @@ button, .file-btn {
 
 
 
-<!-- 選択日データの一括移動モーダル -->
+<!-- 選択日データの一括移動・日付入替モーダル -->
 <div id="moveDayModal" class="modal-backdrop" onclick="if(event.target===this)closeMoveDayModal()">
-  <div class="modal" style="max-width:480px;">
-    <h2><span>選択日データの一括移動</span><button type="button" class="small" onclick="closeMoveDayModal()">閉じる</button></h2>
-    <div id="mdSourceInfo" class="alert info" style="margin-bottom:10px;"></div>
+  <div class="modal" style="max-width:500px;">
+    <h2><span>選択日データの一括移動・入替</span><button type="button" class="small" onclick="closeMoveDayModal()">閉じる</button></h2>
+    <div class="md-scope-row">
+      <button type="button" class="md-scope-btn active" id="mdScopeSingleBtn" onclick="setMoveDayScope('single')">選択機種のみ</button>
+      <button type="button" class="md-scope-btn" id="mdScopeAllBtn" onclick="setMoveDayScope('all_day')">この日の全機種まとめ</button>
+    </div>
+    <div id="mdSourceInfo" class="alert info" style="margin-bottom:8px;"></div>
+    <details class="md-sel-fold" id="mdSelectFold">
+      <summary>
+        <span>対象台・機種を個別に選ぶ（部分移動・部分削除）</span>
+        <span id="mdSelectSummary" style="color:var(--muted);font-weight:600;">全選択</span>
+      </summary>
+      <div class="md-sel-body">
+        <div class="md-sel-toolbar">
+          <span style="display:flex;gap:4px;">
+            <button type="button" class="small" onclick="setMoveDaySelectAll(true)">全選択</button>
+            <button type="button" class="small" onclick="setMoveDaySelectAll(false)">全解除</button>
+          </span>
+          <button type="button" class="small danger" id="mdDeleteSelBtn" onclick="deleteSelectedMoveDayRecords()">選択台だけ削除</button>
+        </div>
+        <div id="mdSelectList"></div>
+      </div>
+    </details>
     <div class="field" style="margin-bottom:8px;">
       <label>移動先の店舗</label>
       <select id="mdStoreSelect" onchange="onMoveDayTargetChange(true)"></select>
@@ -1738,13 +1828,14 @@ button, .file-btn {
     </div>
     <div id="mdPreviewArea" style="margin-bottom:8px;"></div>
     <div id="mdConflictBox" style="display:none;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-bottom:8px;">
-      <div style="font-size:11px;font-weight:700;color:#fbbf24;margin-bottom:4px;">移動先に同じ台番のデータがすでに存在する場合の扱い</div>
+      <div style="font-size:11px;font-weight:700;color:#fbbf24;margin-bottom:4px;">移動先に既存データが存在する場合の扱い</div>
       <label class="radio-row"><input type="radio" name="mdConflictMode" value="skip" checked onchange="updateMoveDayPreview()"> <strong>既存データを優先（重複台はスキップ・移動元に残す／推奨）</strong></label>
-      <label class="radio-row"><input type="radio" name="mdConflictMode" value="overwrite" onchange="updateMoveDayPreview()"> 移動元のデータで移動先を上書きする</label>
+      <label class="radio-row"><input type="radio" name="mdConflictMode" value="overwrite" onchange="updateMoveDayPreview()"> 移動元のデータで重複台を上書きする</label>
+      <label class="radio-row" id="mdSwapRadioRow"><input type="radio" name="mdConflictMode" value="swap" id="mdSwapRadio" onchange="updateMoveDayPreview()"> <strong style="color:var(--accent);">2日間のデータを入れ替える（移動元 ⇄ 移動先）</strong><span id="mdSwapNote" style="font-size:10px;color:var(--muted);margin-left:4px;"></span></label>
     </div>
     <div id="mdErrorBox" class="form-error-box" role="alert"></div>
     <div style="font-size:11px;color:var(--muted);margin-top:6px;">
-      ※実行前に現在の予測データを自動で1世代Undo退避します。機種を変更する場合は移動先機種の数値ルールとの整合性を事前チェックします。
+      ※実行前に現在の予測データを自動で1世代Undo退避します。日付取り違え（前日⇄当日等）は「2日間のデータを入れ替える」で1操作復旧できます。
     </div>
     <div class="btn-row">
       <button type="button" onclick="closeMoveDayModal()">キャンセル</button>
@@ -2708,6 +2799,7 @@ function onStoreOrMachineChange(skipEditConfirm) {
   syncManualOrderForContext();
   applyAutoDayType('inDate', 'inDayType', 'autoDayTypeHint');
   applyAutoDayType('predDate', 'predDayType', 'predAutoHint');
+  renderRelocDetectBanner();
   refreshAllViews();
 }
 
@@ -3342,25 +3434,145 @@ function getRelocationDate(sid, mid) {
   const v = state.relocationDateByKey[islandKey(sid, mid)];
   return isValidRealDateStr(v) ? v : '';
 }
-function openRelocationModal() {
+let relocationDetectAlerts = [];
+let relocModalExtraMids = new Set();
+
+function openRelocationModal(presetDate = '', presetIsland = null, targetMidOpt = null, sparseIslandNote = false) {
   clearFormError('relocModalError');
   const sid = getCurrentStoreId();
+  if (targetMidOpt && state.machines.some(x => x.id === targetMidOpt) && targetMidOpt !== getCurrentMachineId()) {
+    state.lastMachineId = targetMidOpt;
+    onStoreOrMachineChange(true);
+  }
   const m = getCurrentMachine();
   const st = getCurrentStore();
   if (!m) return;
-  const cur = getRelocationDate(sid, m.id);
+  const key = islandKey(sid, m.id);
+  const curDate = getRelocationDate(sid, m.id);
+  const curIsland = (state.islands && state.islands[key]) || '';
   document.getElementById('relocTargetInfo').textContent = `対象: ${st ? st.name : ''} ／ ${m.name}`;
-  document.getElementById('relocDateInput').value = cur || '';
-  document.getElementById('relocClearBtn').disabled = !cur;
+  document.getElementById('relocDateInput').value = (presetDate && isValidRealDateStr(presetDate)) ? presetDate : (curDate || '');
+  document.getElementById('relocIslandInput').value = (presetIsland !== null && presetIsland !== undefined) ? presetIsland : curIsland;
+  const baseHint = curIsland ? `現在の島配置: ${curIsland}` : '現在: 島配置未設定';
+  document.getElementById('relocIslandHint').textContent = sparseIslandNote
+    ? `${baseHint}（※今回データは飛び番のため自動入力を控えました。必要なら手動入力／不要なら空欄）`
+    : baseHint;
+  document.getElementById('relocClearBtn').disabled = !curDate;
+
+  const pinWrap = document.getElementById('relocClearPinsWrap');
+  const pinChk = document.getElementById('relocClearPinsChk');
+  const pinLbl = document.getElementById('relocClearPinsLabel');
+  const pinCnt = (window.SlotWorkflowHelper && typeof window.SlotWorkflowHelper.getMachinePinCount === 'function')
+    ? window.SlotWorkflowHelper.getMachinePinCount(sid, m.id) : 0;
+  if (pinWrap && pinChk && pinLbl) {
+    if (pinCnt > 0) {
+      pinWrap.style.display = 'block';
+      pinChk.checked = true;
+      pinLbl.textContent = `朝一候補リストの旧ピン（${pinCnt}台）を同時に解除する`;
+    } else {
+      pinWrap.style.display = 'none';
+      pinChk.checked = false;
+    }
+  }
+
+  relocModalExtraMids = new Set();
+  const multiFold = document.getElementById('relocMultiFold');
+  const multiList = document.getElementById('relocMultiList');
+  const otherMachs = [];
+  const recsByMach = {};
+  state.records.forEach(r => {
+    if (r.storeId !== sid || r.machineId === m.id) return;
+    if (!recsByMach[r.machineId] || r.date > recsByMach[r.machineId].latest) {
+      recsByMach[r.machineId] = { latest: r.date, count: (recsByMach[r.machineId]?.count || 0) + 1 };
+    } else {
+      recsByMach[r.machineId].count++;
+    }
+  });
+  state.machines.forEach(om => {
+    if (om.id !== m.id && recsByMach[om.id]) {
+      otherMachs.push({ m: om, latest: recsByMach[om.id].latest, curReloc: getRelocationDate(sid, om.id) });
+    }
+  });
+  otherMachs.sort((a, b) => b.latest.localeCompare(a.latest));
+
+  if (multiFold && multiList) {
+    multiFold.open = false;
+    if (otherMachs.length > 0) {
+      multiFold.style.display = 'block';
+      multiList.innerHTML = otherMachs.map(it => {
+        const curBadge = it.curReloc ? `現:${it.curReloc.slice(5)}` : '未設定';
+        return `<div class="reloc-multi-row">
+          <label><input type="checkbox" onchange="toggleRelocExtraMach('${escapeHtml(it.m.id)}', this.checked)"> <span>${escapeHtml(it.m.name)}</span></label>
+          <span style="color:var(--muted);font-size:10px;white-space:nowrap;">${escapeHtml(curBadge)}</span>
+        </div>`;
+      }).join('');
+      updateRelocMultiSummary();
+    } else {
+      multiFold.style.display = 'none';
+      multiList.innerHTML = '';
+    }
+  }
+
   document.getElementById('relocationModal').classList.add('open');
 }
+
+function toggleRelocExtraMach(mid, checked) {
+  if (checked) relocModalExtraMids.add(mid);
+  else relocModalExtraMids.delete(mid);
+  updateRelocMultiSummary();
+}
+
+function updateRelocMultiSummary() {
+  const el = document.getElementById('relocMultiSummary');
+  if (!el) return;
+  el.textContent = relocModalExtraMids.size > 0 ? `${relocModalExtraMids.size}機種を追加選択` : '未選択';
+}
+
+function fillRelocIslandFromLatest() {
+  const sid = getCurrentStoreId();
+  const mid = getCurrentMachineId();
+  const targetDate = (document.getElementById('relocDateInput')?.value || '').trim();
+  const mRecs = state.records.filter(r => r.storeId === sid && r.machineId === mid);
+  if (mRecs.length === 0) {
+    showToast('この機種の登録データがありません');
+    return;
+  }
+  let pickDate = '';
+  if (isValidRealDateStr(targetDate) && mRecs.some(r => r.date === targetDate)) {
+    pickDate = targetDate;
+  } else {
+    pickDate = mRecs.reduce((mx, r) => (r.date > mx ? r.date : mx), mRecs[0].date);
+  }
+  const units = mRecs.filter(r => r.date === pickDate).map(r => r.unit);
+  const info = analyzeIslandSuggestion(units);
+  if (!info.text) {
+    showToast('推測できる台番がありません');
+    return;
+  }
+  if (!info.reliable) {
+    showToast(`${pickDate} の ${info.unitCount}台（${info.rangeLabel}）は飛び番のため自動推測できません。島範囲を手動入力するか空欄のまま保存してください`);
+    return;
+  }
+  document.getElementById('relocIslandInput').value = info.text;
+  showToast(`${pickDate} の ${info.unitCount}台から「${info.text}」を推測入力しました`);
+}
+
 function closeRelocationModal() {
   clearFormError('relocModalError');
   document.getElementById('relocationModal').classList.remove('open');
 }
+
 function saveRelocationDate() {
   clearFormError('relocModalError');
+  const sid = getCurrentStoreId();
+  const mid = getCurrentMachineId();
   const val = (document.getElementById('relocDateInput')?.value || '').trim();
+  const islandRaw = (document.getElementById('relocIslandInput')?.value || '').trim();
+  const islandChk = validateIslandInputStr(islandRaw);
+  if (!islandChk.ok) {
+    showFormError('relocModalError', islandChk.msg, 'relocIslandInput');
+    return;
+  }
   if (!val) {
     clearRelocationDate();
     return;
@@ -3369,19 +3581,43 @@ function saveRelocationDate() {
     showFormError('relocModalError', '実在する日付（2000〜2099年）を指定してください', 'relocDateInput');
     return;
   }
-  const key = islandKey(getCurrentStoreId(), getCurrentMachineId());
+  const affectedMids = [mid, ...Array.from(relocModalExtraMids)];
+  saveUndoSnapshot(`配置変更更新(${val}・${affectedMids.length}機種)`);
   if (!state.relocationDateByKey) state.relocationDateByKey = {};
-  state.relocationDateByKey[key] = val;
+  affectedMids.forEach(tMid => {
+    state.relocationDateByKey[islandKey(sid, tMid)] = val;
+  });
+
+  const mainKey = islandKey(sid, mid);
+  if (!islandChk.empty) state.islands[mainKey] = islandChk.val;
+  else delete state.islands[mainKey];
+
+  let clearedPins = 0;
+  const pinChk = document.getElementById('relocClearPinsChk');
+  if (pinChk && pinChk.checked && window.SlotWorkflowHelper && typeof window.SlotWorkflowHelper.clearMachinesPins === 'function') {
+    clearedPins = window.SlotWorkflowHelper.clearMachinesPins(sid, affectedMids);
+  }
+
+  relocationDetectAlerts = relocationDetectAlerts.filter(a => !(a.sid === sid && affectedMids.includes(a.mid)));
   baseDailyLimit = 30;
   unfiredLimit = 30;
   saveState(true);
   closeRelocationModal();
+  renderRelocDetectBanner();
   refreshAllViews();
-  showToast(`配置変更日（集計起算日）を ${val} に設定しました`);
+
+  const notes = [`配置変更日を ${val} に設定`];
+  if (affectedMids.length >= 2) notes.push(`計${affectedMids.length}機種へ適用`);
+  if (!islandChk.empty) notes.push('島配置を更新');
+  if (clearedPins > 0) notes.push(`朝一候補${clearedPins}件解除`);
+  showToast(notes.join(' ／ '));
 }
+
 function clearRelocationDate() {
-  const key = islandKey(getCurrentStoreId(), getCurrentMachineId());
+  const sid = getCurrentStoreId();
+  const key = islandKey(sid, getCurrentMachineId());
   if (state.relocationDateByKey && state.relocationDateByKey[key]) {
+    saveUndoSnapshot('配置変更日解除');
     delete state.relocationDateByKey[key];
     baseDailyLimit = 30;
     unfiredLimit = 30;
@@ -3390,6 +3626,124 @@ function clearRelocationDate() {
     showToast('配置変更日（集計起算日）を解除しました');
   }
   closeRelocationModal();
+}
+
+function detectRelocationAfterBulk(sid, date, targets) {
+  if (!sid || !isValidRealDateStr(date) || !Array.isArray(targets) || targets.length === 0) return;
+  const uniqMids = [...new Set(targets.map(r => r.machineId).filter(Boolean))];
+  const newAlerts = [];
+  uniqMids.forEach(mid => {
+    const m = state.machines.find(x => x.id === mid);
+    if (!m) return;
+    const mRecs = state.records.filter(r => r.storeId === sid && r.machineId === mid);
+    if (mRecs.length === 0) return;
+    const latestAll = mRecs.reduce((mx, r) => (r.date > mx ? r.date : mx), mRecs[0].date);
+    if (date < latestAll) return;
+    const curReloc = getRelocationDate(sid, mid);
+    if (curReloc && curReloc >= date) return;
+
+    const currArr = [...new Set(mRecs.filter(r => r.date === date).map(r => r.unit))].sort((a, b) => a - b);
+    if (currArr.length < 3) return;
+
+    const effStart = getEffectiveStartDate(sid, mid).date || '';
+    const prevDates = [...new Set(mRecs.filter(r => r.date < date && (!effStart || r.date >= effStart)).map(r => r.date))].sort();
+    if (prevDates.length === 0) return;
+
+    // 数台ピックアップ運用での誤検知防止のため、直近最大5稼働日の過去台番レンジと照合
+    const recentPrevDates = prevDates.slice(-5);
+    const recentDateSet = new Set(recentPrevDates);
+    const histArr = [...new Set(mRecs.filter(r => recentDateSet.has(r.date)).map(r => r.unit))].sort((a, b) => a - b);
+    if (histArr.length < 3) return;
+
+    // 既設の島配置がある場合：今回の半分以上が既存島内なら移動なしと判定
+    const curIslStr = (state.islands && state.islands[islandKey(sid, mid)]) || '';
+    const curIslRanges = parseIslandRanges(curIslStr);
+    const hasExistingIsland = curIslRanges.length > 0;
+    if (hasExistingIsland) {
+      const inIslandCnt = currArr.filter(u => curIslRanges.some(([s, e]) => u >= s && u <= e)).length;
+      if ((inIslandCnt / currArr.length) >= 0.5) return;
+    }
+
+    const histMin = histArr[0], histMax = histArr[histArr.length - 1];
+    const currMin = currArr[0], currMax = currArr[currArr.length - 1];
+    const inHistRangeCnt = currArr.filter(u => u >= histMin && u <= histMax).length;
+    const inHistRangeRatio = inHistRangeCnt / currArr.length;
+    if (inHistRangeRatio >= 0.2) return;
+
+    const gap = currMin > histMax ? (currMin - histMax) : (histMin > currMax ? (histMin - currMax) : 0);
+    const newSug = analyzeIslandSuggestion(currArr);
+    const oldSug = analyzeIslandSuggestion(histArr);
+    const currDense = (currArr.length >= 5 && newSug.reliable);
+    if (!hasExistingIsland && gap < 10 && !currDense) return;
+
+    const prevDate = recentPrevDates[recentPrevDates.length - 1];
+    const reason = hasExistingIsland
+      ? '既存島配置外'
+      : (gap >= 10 ? `台番帯+${gap}番分離` : '別帯域へ移動');
+    newAlerts.push({
+      sid, mid, machName: m.name, date, prevDate,
+      prevDaysCnt: recentPrevDates.length,
+      oldRange: oldSug.reliable ? oldSug.text : oldSug.rangeLabel,
+      newRange: newSug.reliable ? newSug.text : newSug.rangeLabel,
+      presetIsland: newSug.reliable ? newSug.text : '',
+      islandReliable: newSug.reliable,
+      oldCnt: histArr.length,
+      newCnt: currArr.length,
+      reason
+    });
+  });
+  if (newAlerts.length > 0) {
+    const replaceKeys = new Set(newAlerts.map(a => `${a.sid}_${a.mid}`));
+    relocationDetectAlerts = relocationDetectAlerts
+      .filter(a => !replaceKeys.has(`${a.sid}_${a.mid}`))
+      .concat(newAlerts);
+  }
+  renderRelocDetectBanner();
+}
+
+function renderRelocDetectBanner() {
+  const el = document.getElementById('relocDetectBanner');
+  if (!el) return;
+  const sid = getCurrentStoreId();
+  const list = relocationDetectAlerts.filter(a => a.sid === sid);
+  if (list.length === 0) {
+    el.style.display = 'none';
+    el.innerHTML = '';
+    return;
+  }
+  el.style.display = 'block';
+  el.innerHTML = `<div class="reloc-detect-box">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">
+      <strong>台移動・配置変更を検知しました（${list.length}機種）</strong>
+      <button type="button" class="small" onclick="dismissAllRelocAlerts()">すべて閉じる</button>
+    </div>
+    ${list.map(a => `<div class="reloc-detect-item">
+      <div><strong>${escapeHtml(a.machName)}</strong>：過去${a.prevDaysCnt}日(<code>${escapeHtml(a.oldRange)}</code>) → 今回(${escapeHtml(a.date)}・${a.newCnt}台：<code>${escapeHtml(a.newRange)}</code>／${escapeHtml(a.reason)})</div>
+      <div class="reloc-detect-acts">
+        <button type="button" class="small primary" onclick="applyRelocDetectAlert('${escapeHtml(a.mid)}')">配置変更日(${escapeHtml(a.date)})${a.islandReliable ? '・新島配置を更新' : 'を更新'}</button>
+        <button type="button" class="small" onclick="dismissRelocDetectAlert('${escapeHtml(a.mid)}')">無視する</button>
+      </div>
+    </div>`).join('')}
+  </div>`;
+}
+
+function applyRelocDetectAlert(mid) {
+  const sid = getCurrentStoreId();
+  const a = relocationDetectAlerts.find(x => x.sid === sid && x.mid === mid);
+  if (!a) return;
+  openRelocationModal(a.date, a.islandReliable ? a.presetIsland : '', a.mid, !a.islandReliable);
+}
+
+function dismissRelocDetectAlert(mid) {
+  const sid = getCurrentStoreId();
+  relocationDetectAlerts = relocationDetectAlerts.filter(x => !(x.sid === sid && x.mid === mid));
+  renderRelocDetectBanner();
+}
+
+function dismissAllRelocAlerts() {
+  const sid = getCurrentStoreId();
+  relocationDetectAlerts = relocationDetectAlerts.filter(x => x.sid !== sid);
+  renderRelocDetectBanner();
 }
 function launchMergeFromManage() {
   closeMachineManageModal();
@@ -3885,50 +4239,82 @@ function closeIslandModal() {
   clearFormError('islandModalError');
   document.getElementById('islandModal').classList.remove('open');
 }
+function validateIslandInputStr(rawVal) {
+  const val = String(rawVal || '').trim();
+  if (!val) return { ok: true, empty: true, val: '' };
+  if (val.length > 200) {
+    return { ok: false, msg: '島配置は200文字以内で入力してください' };
+  }
+  const clean = val.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+  const parts = clean.split(/[,、\n]+/).map(p => p.trim()).filter(Boolean);
+  if (parts.length === 0 || parts.length > 50) {
+    return { ok: false, msg: '島範囲は1〜50区画の間で「101-106, 107-112」形式で入力してください' };
+  }
+  const parsedRanges = [];
+  for (const part of parts) {
+    const m = part.match(/^(\d+)\s*[-~〜]\s*(\d+)$/);
+    if (!m) {
+      return { ok: false, msg: `書式エラー：「${part}」は「開始台番-終了台番」（例: 101-106）で入力してください` };
+    }
+    const a = Number(m[1]), b = Number(m[2]);
+    if (a > 99999 || b > 99999) {
+      return { ok: false, msg: `台番号は 0〜99,999 の範囲で入力してください（${part}）` };
+    }
+    if (Math.abs(b - a) > 200) {
+      return { ok: false, msg: `1つの島の範囲幅が広すぎます（200台以内にしてください：${part}）` };
+    }
+    parsedRanges.push([Math.min(a, b), Math.max(a, b), part]);
+  }
+  parsedRanges.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+  for (let i = 1; i < parsedRanges.length; i++) {
+    if (parsedRanges[i][0] <= parsedRanges[i - 1][1]) {
+      return { ok: false, msg: `島範囲が重複しています（${parsedRanges[i - 1][2]} と ${parsedRanges[i][2]}）` };
+    }
+  }
+  return { ok: true, empty: false, val };
+}
+
+function analyzeIslandSuggestion(units) {
+  const arr = [...new Set((units || []).map(u => Number(u)).filter(u => Number.isInteger(u) && u >= 0 && u <= 99999))].sort((a, b) => a - b);
+  if (arr.length === 0) {
+    return { text: '', reliable: false, rangeLabel: '', unitCount: 0, multiUnitCount: 0 };
+  }
+  const blocks = [];
+  let start = arr[0], end = arr[0], count = 1;
+  for (let i = 1; i < arr.length; i++) {
+    const u = arr[i];
+    if (u - end <= 2 && (u - start) <= 200) {
+      end = u;
+      count++;
+    } else {
+      blocks.push({ s: start, e: end, count });
+      start = u;
+      end = u;
+      count = 1;
+    }
+  }
+  blocks.push({ s: start, e: end, count });
+  const multiUnitCount = blocks.reduce((acc, b) => acc + (b.count >= 2 ? b.count : 0), 0);
+  const reliable = arr.length >= 2 && (multiUnitCount / arr.length) >= 0.5 && blocks.length <= Math.max(2, Math.floor(arr.length / 2));
+  const text = blocks.map(b => `${b.s}-${b.e}`).join(', ').slice(0, 200);
+  const rangeLabel = arr.length === 1 ? `#${arr[0]}` : `${arr[0]}〜${arr[arr.length - 1]}`;
+  return { text, reliable, rangeLabel, unitCount: arr.length, multiUnitCount };
+}
+
+function suggestIslandRangesFromUnits(units) {
+  return analyzeIslandSuggestion(units).text;
+}
+
 function saveIslandConfig() {
   clearFormError('islandModalError');
   const key = islandKey(getCurrentStoreId(), getCurrentMachineId());
-  const val = document.getElementById('islandInput').value.trim();
-  if (val) {
-    if (val.length > 200) {
-      showFormError('islandModalError', '島配置は200文字以内で入力してください', 'islandInput');
-      return;
-    }
-    const clean = val.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
-    const parts = clean.split(/[,、\n]+/).map(p => p.trim()).filter(Boolean);
-    if (parts.length === 0 || parts.length > 50) {
-      showFormError('islandModalError', '島範囲は1〜50区画の間で「101-106, 107-112」形式で入力してください', 'islandInput');
-      return;
-    }
-    const parsedRanges = [];
-    for (const part of parts) {
-      const m = part.match(/^(\d+)\s*[-~〜]\s*(\d+)$/);
-      if (!m) {
-        showFormError('islandModalError', `書式エラー：「${part}」は「開始台番-終了台番」（例: 101-106）で入力してください`, 'islandInput');
-        return;
-      }
-      const a = Number(m[1]), b = Number(m[2]);
-      if (a > 99999 || b > 99999) {
-        showFormError('islandModalError', `台番号は 0〜99,999 の範囲で入力してください（${part}）`, 'islandInput');
-        return;
-      }
-      if (Math.abs(b - a) > 200) {
-        showFormError('islandModalError', `1つの島の範囲幅が広すぎます（200台以内にしてください：${part}）`, 'islandInput');
-        return;
-      }
-      parsedRanges.push([Math.min(a, b), Math.max(a, b), part]);
-    }
-    parsedRanges.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
-    for (let i = 1; i < parsedRanges.length; i++) {
-      if (parsedRanges[i][0] <= parsedRanges[i - 1][1]) {
-        showFormError('islandModalError', `島範囲が重複しています（${parsedRanges[i - 1][2]} と ${parsedRanges[i][2]}）`, 'islandInput');
-        return;
-      }
-    }
-    state.islands[key] = val;
-  } else {
-    delete state.islands[key];
+  const chk = validateIslandInputStr(document.getElementById('islandInput').value);
+  if (!chk.ok) {
+    showFormError('islandModalError', chk.msg, 'islandInput');
+    return;
   }
+  if (!chk.empty) state.islands[key] = chk.val;
+  else delete state.islands[key];
   saveState(true);
   closeIslandModal();
   refreshAllViews();
@@ -4764,23 +5150,28 @@ function reassignRecordTarget(recId, newStoreId, newMachineId) {
 
 let moveDayContext = null;
 let moveDayTypeManual = false;
+let moveDaySelectedIds = new Set();
+
+function getMoveDayScopeRows(ctx) {
+  if (!ctx) return [];
+  return state.records
+    .filter(r => r.storeId === ctx.srcSid && r.date === ctx.srcDate && (ctx.scope === 'all_day' || r.machineId === ctx.srcMid))
+    .sort((a, b) => a.machineId.localeCompare(b.machineId) || a.unit - b.unit);
+}
 
 function openMoveDayModal() {
   const sid = getCurrentStoreId();
   const mid = getCurrentMachineId();
   const date = document.getElementById('inDate').value;
-  const rows = state.records.filter(r => r.storeId === sid && r.machineId === mid && r.date === date);
-  if (rows.length === 0) {
+  const singleRows = state.records.filter(r => r.storeId === sid && r.machineId === mid && r.date === date);
+  const allDayRows = state.records.filter(r => r.storeId === sid && r.date === date);
+  if (allDayRows.length === 0) {
     showToast('この日の移動対象データはありません');
     return;
   }
-  const st = getCurrentStore();
-  const m = getCurrentMachine();
-  moveDayContext = { srcSid: sid, srcMid: mid, srcDate: date };
+  const initScope = singleRows.length > 0 ? 'single' : 'all_day';
+  moveDayContext = { srcSid: sid, srcMid: mid, srcDate: date, scope: initScope };
   moveDayTypeManual = false;
-
-  document.getElementById('mdSourceInfo').innerHTML =
-    `移動元: <strong>${escapeHtml(st ? st.name : sid)}</strong> ｜ <strong>${escapeHtml(m ? m.name : mid)}</strong> ｜ <strong>${escapeHtml(date)}</strong>（<strong>${rows.length}台</strong>）`;
 
   const sSel = document.getElementById('mdStoreSelect');
   sSel.innerHTML = getActiveStores().map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`).join('');
@@ -4794,13 +5185,165 @@ function openMoveDayModal() {
   document.getElementById('mdDayTypeSelect').value = 'keep';
   const skipRadio = document.querySelector('#moveDayModal input[name="mdConflictMode"][value="skip"]');
   if (skipRadio) skipRadio.checked = true;
+  const selFold = document.getElementById('mdSelectFold');
+  if (selFold) selFold.open = false;
 
-  updateMoveDayPreview();
+  resetMoveDayScopeUI();
   document.getElementById('moveDayModal').classList.add('open');
+}
+
+function setMoveDayScope(scope) {
+  if (!moveDayContext || (scope !== 'single' && scope !== 'all_day')) return;
+  if (moveDayContext.scope === scope) return;
+  moveDayContext.scope = scope;
+  resetMoveDayScopeUI();
+}
+
+function resetMoveDayScopeUI() {
+  if (!moveDayContext) return;
+  const { srcSid, srcMid, srcDate, scope } = moveDayContext;
+  const singleRows = state.records.filter(r => r.storeId === srcSid && r.machineId === srcMid && r.date === srcDate);
+  const allDayRows = state.records.filter(r => r.storeId === srcSid && r.date === srcDate);
+  const allMachCnt = new Set(allDayRows.map(r => r.machineId)).size;
+
+  const bSingle = document.getElementById('mdScopeSingleBtn');
+  const bAll = document.getElementById('mdScopeAllBtn');
+  if (bSingle) {
+    bSingle.classList.toggle('active', scope === 'single');
+    bSingle.disabled = singleRows.length === 0;
+    bSingle.textContent = `選択機種のみ (${singleRows.length}台)`;
+  }
+  if (bAll) {
+    bAll.classList.toggle('active', scope === 'all_day');
+    bAll.disabled = allDayRows.length === 0;
+    bAll.textContent = `この日の全機種 (${allMachCnt}機種・${allDayRows.length}台)`;
+  }
+
+  const mSel = document.getElementById('mdMachineSelect');
+  if (mSel) {
+    if (scope === 'all_day') {
+      mSel.disabled = true;
+      mSel.title = '全機種まとめ移動時は各機種をそのまま維持します';
+    } else {
+      mSel.disabled = false;
+      mSel.title = '';
+    }
+  }
+
+  const scopeRows = getMoveDayScopeRows(moveDayContext);
+  moveDaySelectedIds = new Set(scopeRows.map(r => r.id));
+
+  const st = state.stores.find(s => s.id === srcSid);
+  const m = state.machines.find(x => x.id === srcMid);
+  document.getElementById('mdSourceInfo').innerHTML = scope === 'all_day'
+    ? `移動元: <strong>${escapeHtml(st ? st.name : srcSid)}</strong> ｜ <strong>全機種まとめ (${allMachCnt}機種)</strong> ｜ <strong>${escapeHtml(srcDate)}</strong>（<strong>${allDayRows.length}台</strong>）`
+    : `移動元: <strong>${escapeHtml(st ? st.name : srcSid)}</strong> ｜ <strong>${escapeHtml(m ? m.name : srcMid)}</strong> ｜ <strong>${escapeHtml(srcDate)}</strong>（<strong>${singleRows.length}台</strong>）`;
+
+  renderMoveDaySelectList();
+  updateMoveDayPreview();
+}
+
+function renderMoveDaySelectList() {
+  const listEl = document.getElementById('mdSelectList');
+  const sumEl = document.getElementById('mdSelectSummary');
+  const delBtn = document.getElementById('mdDeleteSelBtn');
+  if (!listEl || !moveDayContext) return;
+
+  const scopeRows = getMoveDayScopeRows(moveDayContext);
+  const selCnt = scopeRows.filter(r => moveDaySelectedIds.has(r.id)).length;
+  if (sumEl) sumEl.textContent = selCnt === scopeRows.length ? `全選択 (${selCnt}/${scopeRows.length}台)` : `${selCnt}/${scopeRows.length}台選択中`;
+  if (delBtn) {
+    delBtn.disabled = selCnt === 0;
+    delBtn.textContent = selCnt > 0 ? `選択した${selCnt}台だけ削除` : '選択台だけ削除';
+  }
+
+  if (moveDayContext.scope === 'all_day') {
+    const byMach = new Map();
+    scopeRows.forEach(r => {
+      if (!byMach.has(r.machineId)) byMach.set(r.machineId, []);
+      byMach.get(r.machineId).push(r);
+    });
+    listEl.innerHTML = Array.from(byMach.entries()).map(([mid, rows]) => {
+      const mo = state.machines.find(x => x.id === mid);
+      const mName = mo ? mo.name : mid;
+      const mSelCnt = rows.filter(r => moveDaySelectedIds.has(r.id)).length;
+      const allChecked = mSelCnt === rows.length;
+      const chips = rows.map(r => {
+        const chk = moveDaySelectedIds.has(r.id);
+        return `<label class="md-unit-chip${chk ? ' checked' : ''}"><input type="checkbox" ${chk ? 'checked' : ''} onchange="toggleMoveDayRecord('${escapeHtml(r.id)}', this.checked)">#${r.unit}</label>`;
+      }).join('');
+      return `<div class="md-sel-group">
+        <div class="md-sel-group-head">
+          <label class="inline-chk"><input type="checkbox" ${allChecked ? 'checked' : ''} onchange="toggleMoveDayMachine('${escapeHtml(mid)}', this.checked)"> <strong>${escapeHtml(mName)}</strong> (${mSelCnt}/${rows.length}台)</label>
+        </div>
+        <div class="md-unit-chips">${chips}</div>
+      </div>`;
+    }).join('');
+  } else {
+    const chips = scopeRows.map(r => {
+      const chk = moveDaySelectedIds.has(r.id);
+      return `<label class="md-unit-chip${chk ? ' checked' : ''}"><input type="checkbox" ${chk ? 'checked' : ''} onchange="toggleMoveDayRecord('${escapeHtml(r.id)}', this.checked)">#${r.unit}</label>`;
+    }).join('');
+    listEl.innerHTML = `<div class="md-unit-chips">${chips}</div>`;
+  }
+}
+
+function toggleMoveDayRecord(id, checked) {
+  if (checked) moveDaySelectedIds.add(id);
+  else moveDaySelectedIds.delete(id);
+  renderMoveDaySelectList();
+  updateMoveDayPreview();
+}
+
+function toggleMoveDayMachine(mid, checked) {
+  if (!moveDayContext) return;
+  const rows = getMoveDayScopeRows(moveDayContext).filter(r => r.machineId === mid);
+  rows.forEach(r => {
+    if (checked) moveDaySelectedIds.add(r.id);
+    else moveDaySelectedIds.delete(r.id);
+  });
+  renderMoveDaySelectList();
+  updateMoveDayPreview();
+}
+
+function setMoveDaySelectAll(checked) {
+  if (!moveDayContext) return;
+  const rows = getMoveDayScopeRows(moveDayContext);
+  if (checked) moveDaySelectedIds = new Set(rows.map(r => r.id));
+  else moveDaySelectedIds = new Set();
+  renderMoveDaySelectList();
+  updateMoveDayPreview();
+}
+
+function deleteSelectedMoveDayRecords() {
+  if (!moveDayContext) return;
+  const scopeRows = getMoveDayScopeRows(moveDayContext);
+  const targets = scopeRows.filter(r => moveDaySelectedIds.has(r.id));
+  if (targets.length === 0) return;
+  const machCnt = new Set(targets.map(r => r.machineId)).size;
+  const unitPreview = targets.slice(0, 8).map(r => '#' + r.unit).join(', ') + (targets.length > 8 ? ' 他' : '');
+  if (!confirm(`${moveDayContext.srcDate} から選択中の ${targets.length}台（${machCnt}機種：${unitPreview}）を削除しますか？\n※実行前に自動で1世代Undo退避します。`)) return;
+  saveUndoSnapshot(`選択台削除(${moveDayContext.srcDate} ${targets.length}台)`);
+  const dropIds = new Set(targets.map(r => r.id));
+  if (editingRecordId && dropIds.has(editingRecordId)) cancelEditRecord();
+  state.records = state.records.filter(r => !dropIds.has(r.id));
+  saveState(true);
+  const remainAll = state.records.filter(r => r.storeId === moveDayContext.srcSid && r.date === moveDayContext.srcDate);
+  if (remainAll.length === 0) {
+    closeMoveDayModal();
+  } else {
+    const remainSingle = remainAll.filter(r => r.machineId === moveDayContext.srcMid);
+    if (moveDayContext.scope === 'single' && remainSingle.length === 0) moveDayContext.scope = 'all_day';
+    resetMoveDayScopeUI();
+  }
+  updateMachineTriggerUI();
+  refreshAllViews();
+  showToast(`${targets.length}台を削除しました`);
 }
 
 function closeMoveDayModal() {
   moveDayContext = null;
+  moveDaySelectedIds = new Set();
   clearFormError('mdErrorBox');
   document.getElementById('moveDayModal').classList.remove('open');
 }
@@ -4822,42 +5365,58 @@ function onMoveDayTargetChange(storeOrDateChanged) {
 
 function analyzeMoveDayPlan() {
   if (!moveDayContext) return null;
-  const { srcSid, srcMid, srcDate } = moveDayContext;
+  const { srcSid, srcMid, srcDate, scope } = moveDayContext;
   const dstSid = document.getElementById('mdStoreSelect').value;
-  const dstMid = document.getElementById('mdMachineSelect').value;
+  const dstMid = scope === 'all_day' ? null : document.getElementById('mdMachineSelect').value;
   const dstDate = (document.getElementById('mdDateInput').value || '').trim();
   const dtMode = document.getElementById('mdDayTypeSelect').value || 'keep';
   const modeEl = document.querySelector('#moveDayModal input[name="mdConflictMode"]:checked');
-  const conflictMode = modeEl ? modeEl.value : 'skip';
+  let conflictMode = modeEl ? modeEl.value : 'skip';
 
-  const srcRows = state.records.filter(r => r.storeId === srcSid && r.machineId === srcMid && r.date === srcDate);
-  const dstMach = state.machines.find(x => x.id === dstMid) || null;
-  const sameTarget = (dstSid === srcSid && dstMid === srcMid && dstDate === srcDate);
+  const scopeAllRows = getMoveDayScopeRows(moveDayContext);
+  const srcRows = scopeAllRows.filter(r => moveDaySelectedIds.has(r.id));
+  const isAllSelected = (srcRows.length > 0 && srcRows.length === scopeAllRows.length);
+  const dstMach = dstMid ? (state.machines.find(x => x.id === dstMid) || null) : null;
+  const sameTarget = (scope === 'all_day')
+    ? (dstSid === srcSid && dstDate === srcDate)
+    : (dstSid === srcSid && dstMid === srcMid && dstDate === srcDate);
 
   const invalidList = [];
-  if (dstMach) {
+  if (scope === 'single' && dstMach && dstMid !== srcMid) {
     srcRows.forEach(r => {
       const err = validateRecordValues(r.unit, r.games, r.big, r.reg, r.diff, dstMach);
       if (err) invalidList.push(`#${r.unit}: ${err}`);
     });
   }
 
-  const dstUnitMap = new Map();
-  if (!sameTarget) {
-    state.records.forEach(r => {
-      if (r.storeId === dstSid && r.machineId === dstMid && r.date === dstDate) {
-        dstUnitMap.set(r.unit, r);
-      }
-    });
-  }
+  const dstScopeRows = sameTarget ? [] : state.records.filter(r =>
+    r.storeId === dstSid && r.date === dstDate && (scope === 'all_day' || r.machineId === dstMid)
+  );
+  const dstKeyMap = new Map();
+  dstScopeRows.forEach(r => {
+    dstKeyMap.set(`${r.machineId}_${r.unit}`, r);
+  });
 
   let newCnt = 0, dupCnt = 0;
   srcRows.forEach(r => {
-    if (dstUnitMap.has(r.unit)) dupCnt++;
+    const k = `${scope === 'all_day' ? r.machineId : dstMid}_${r.unit}`;
+    if (dstKeyMap.has(k)) dupCnt++;
     else newCnt++;
   });
 
-  const existingDstRec = state.records.find(r => r.storeId === dstSid && r.machineId === dstMid && r.date === dstDate);
+  const canSwap = !sameTarget && isAllSelected && dstSid === srcSid && dstDate !== srcDate &&
+    (scope === 'all_day' || dstMid === srcMid) && dstScopeRows.length > 0;
+  let swapBlockedReason = '';
+  if (!canSwap && dstScopeRows.length > 0 && !sameTarget) {
+    if (!isAllSelected) swapBlockedReason = '（全選択時のみ利用可）';
+    else if (dstSid !== srcSid) swapBlockedReason = '（同一店舗の別日のみ利用可）';
+    else if (scope === 'single' && dstMid !== srcMid) swapBlockedReason = '（同一機種の別日のみ利用可）';
+  }
+  if (conflictMode === 'swap' && !canSwap) {
+    conflictMode = 'skip';
+  }
+
+  const existingDstRec = dstScopeRows.length > 0 ? dstScopeRows[0] : null;
   let resolvedDayType = null;
   if (dtMode === 'auto') {
     resolvedDayType = existingDstRec ? existingDstRec.dayType : detectDayType(dstSid, dstDate).dayType;
@@ -4866,12 +5425,15 @@ function analyzeMoveDayPlan() {
   }
 
   return {
-    srcSid, srcMid, srcDate,
+    scope, srcSid, srcMid, srcDate,
     dstSid, dstMid, dstDate, dstMach,
     dtMode, resolvedDayType, conflictMode,
-    srcRows, sameTarget, invalidList,
+    scopeAllRows, srcRows, dstScopeRows, isAllSelected,
+    sameTarget, invalidList,
     newCnt, dupCnt,
-    willMoveCnt: conflictMode === 'overwrite' ? (newCnt + dupCnt) : newCnt,
+    hasDstExisting: dstScopeRows.length > 0,
+    canSwap, swapBlockedReason,
+    willMoveCnt: conflictMode === 'swap' ? (srcRows.length + dstScopeRows.length) : (conflictMode === 'overwrite' ? (newCnt + dupCnt) : newCnt),
     willOverwriteCnt: conflictMode === 'overwrite' ? dupCnt : 0,
     willSkipCnt: conflictMode === 'skip' ? dupCnt : 0
   };
@@ -4881,12 +5443,23 @@ function updateMoveDayPreview() {
   clearFormError('mdErrorBox');
   const prevEl = document.getElementById('mdPreviewArea');
   const confBox = document.getElementById('mdConflictBox');
+  const swapRow = document.getElementById('mdSwapRadioRow');
+  const swapRadio = document.getElementById('mdSwapRadio');
+  const swapNote = document.getElementById('mdSwapNote');
   const btn = document.getElementById('mdExecBtn');
   const plan = analyzeMoveDayPlan();
   if (!plan) {
     prevEl.innerHTML = '';
     confBox.style.display = 'none';
     btn.disabled = true;
+    return;
+  }
+
+  if (plan.srcRows.length === 0) {
+    prevEl.innerHTML = '<div class="alert warn" style="margin-bottom:0;">移動対象の台が1台も選択されていません。「対象台・機種を個別に選ぶ」から選択してください。</div>';
+    confBox.style.display = 'none';
+    btn.disabled = true;
+    btn.textContent = '移動対象を選択してください';
     return;
   }
 
@@ -4915,13 +5488,36 @@ function updateMoveDayPreview() {
     return;
   }
 
-  confBox.style.display = plan.dupCnt > 0 ? 'block' : 'none';
+  const showConf = plan.dupCnt > 0 || plan.hasDstExisting;
+  confBox.style.display = showConf ? 'block' : 'none';
+  if (swapRow && swapRadio && swapNote) {
+    swapRadio.disabled = !plan.canSwap;
+    if (!plan.canSwap && swapRadio.checked) {
+      const skipR = document.querySelector('#moveDayModal input[name="mdConflictMode"][value="skip"]');
+      if (skipR) skipR.checked = true;
+    }
+    swapNote.textContent = plan.swapBlockedReason || '';
+  }
+
   const dtNote = plan.resolvedDayType ? ` ／ 移動後区分: ${DAY_TYPE_LABELS[plan.resolvedDayType] || plan.resolvedDayType}` : ' ／ 日区分: 移動元を維持';
+  if (plan.conflictMode === 'swap') {
+    const swapDtNote = plan.dtMode === 'auto' ? ' ／ 日区分: 双方の日付で自動再判定' : ' ／ 日区分: 双方の元区分を維持';
+    prevEl.innerHTML = `<div class="alert info" style="margin-bottom:0;">
+      <strong>2日間のデータ入替（スワップ）:</strong> ${escapeHtml(plan.srcDate)}（<strong>${plan.srcRows.length}台</strong>） ⇄ ${escapeHtml(plan.dstDate)}（<strong>${plan.dstScopeRows.length}台</strong>）を入れ替えます${swapDtNote}
+    </div>`;
+    btn.disabled = false;
+    btn.textContent = `2日間のデータを入替実行（計${plan.srcRows.length + plan.dstScopeRows.length}台）`;
+    return;
+  }
 
   if (plan.dupCnt > 0) {
     const cls = plan.willMoveCnt > 0 ? 'warn' : 'danger';
     prevEl.innerHTML = `<div class="alert ${cls}" style="margin-bottom:0;">
       移動対象 ${plan.srcRows.length}台 → <strong>新規移動 ${plan.newCnt}台</strong> ／ <strong>重複 ${plan.dupCnt}台</strong>（${plan.conflictMode === 'overwrite' ? `上書き ${plan.willOverwriteCnt}台` : `スキップ・移動元に残留 ${plan.willSkipCnt}台`}）${dtNote}
+    </div>`;
+  } else if (plan.hasDstExisting) {
+    prevEl.innerHTML = `<div class="alert good" style="margin-bottom:0;">
+      重複台番なし：<strong>全 ${plan.newCnt}台</strong> を移動先（既存 ${plan.dstScopeRows.length}台）へ追加移動できます（2日間入替も可）${dtNote}
     </div>`;
   } else {
     prevEl.innerHTML = `<div class="alert good" style="margin-bottom:0;">
@@ -4937,30 +5533,81 @@ function updateMoveDayPreview() {
 
 function executeMoveDayRecords() {
   const plan = analyzeMoveDayPlan();
-  if (!plan || plan.sameTarget || plan.invalidList.length > 0 || !isValidRealDateStr(plan.dstDate) || plan.willMoveCnt === 0) {
+  if (!plan || plan.sameTarget || plan.invalidList.length > 0 || !isValidRealDateStr(plan.dstDate) || plan.srcRows.length === 0 || plan.willMoveCnt === 0) {
     updateMoveDayPreview();
     return;
   }
 
   const dstSt = state.stores.find(s => s.id === plan.dstSid);
   const dstM = plan.dstMach;
-  const futureWarn = plan.dstDate > todayStr() ? `
-※移動先の稼働日 (${plan.dstDate}) は未来日です。` : '';
+  const futureWarn = plan.dstDate > todayStr() ? `\n※移動先の稼働日 (${plan.dstDate}) は未来日です。` : '';
+
+  if (plan.conflictMode === 'swap' && plan.canSwap) {
+    const scopeLabel = plan.scope === 'all_day' ? '全機種まとめ' : (dstM ? dstM.name : plan.srcMid);
+    if (!confirm(`以下の2日間のデータ（${scopeLabel}）を丸ごと入れ替えますか？\n・${plan.srcDate}（${plan.srcRows.length}台） ⇄ ${plan.dstDate}（${plan.dstScopeRows.length}台）${futureWarn}`)) return;
+
+    saveUndoSnapshot(`2日間入替(${plan.srcDate}⇄${plan.dstDate})`);
+    if (editingRecordId) cancelEditRecord();
+
+    const srcIdSet = new Set(plan.srcRows.map(r => r.id));
+    const dstIdSet = new Set(plan.dstScopeRows.map(r => r.id));
+    const autoDtForDst = detectDayType(plan.dstSid, plan.dstDate).dayType;
+    const autoDtForSrc = detectDayType(plan.srcSid, plan.srcDate).dayType;
+
+    const movedToDst = plan.srcRows.map(r => ({
+      ...r,
+      date: plan.dstDate,
+      dayType: plan.dtMode === 'auto' ? autoDtForDst : (plan.dtMode !== 'keep' ? plan.dtMode : r.dayType)
+    }));
+    const movedToSrc = plan.dstScopeRows.map(r => ({
+      ...r,
+      date: plan.srcDate,
+      dayType: plan.dtMode === 'auto' ? autoDtForSrc : r.dayType
+    }));
+
+    state.records = state.records
+      .filter(r => !srcIdSet.has(r.id) && !dstIdSet.has(r.id))
+      .concat(movedToDst, movedToSrc);
+
+    const hasOtherOnSrcOrDst = state.records.some(r =>
+      r.storeId === plan.srcSid && (r.date === plan.srcDate || r.date === plan.dstDate) &&
+      !srcIdSet.has(r.id) && !dstIdSet.has(r.id)
+    );
+    if (plan.scope === 'all_day' || !hasOtherOnSrcOrDst) {
+      const tSrc = getEventTagForStoreDate(plan.srcSid, plan.srcDate);
+      const tDst = getEventTagForStoreDate(plan.dstSid, plan.dstDate);
+      if (tSrc || tDst) {
+        setEventTagForStoreDate(plan.srcSid, plan.srcDate, tDst);
+        setEventTagForStoreDate(plan.dstSid, plan.dstDate, tSrc);
+      }
+    }
+
+    saveState(true);
+    closeMoveDayModal();
+    populateSelectors();
+    document.getElementById('inDate').value = plan.dstDate;
+    onInputDateChange();
+    refreshAllViews();
+    showToast(`${plan.srcDate}（${movedToDst.length}台）⇄ ${plan.dstDate}（${movedToSrc.length}台）を入れ替えました`);
+    return;
+  }
+
   const dupNote = plan.dupCnt > 0
-    ? `
-※重複 ${plan.dupCnt}台: ${plan.conflictMode === 'overwrite' ? '移動元のデータで上書き' : '既存優先（スキップして移動元に残す）'}`
+    ? `\n※重複 ${plan.dupCnt}台: ${plan.conflictMode === 'overwrite' ? '移動元のデータで上書き' : '既存優先（スキップして移動元に残す）'}`
     : '';
-  if (!confirm(`${plan.srcDate} の ${plan.willMoveCnt}台を以下へ一括移動しますか？
-移動先: ${dstSt ? dstSt.name : plan.dstSid} ／ ${dstM ? dstM.name : plan.dstMid} ／ ${plan.dstDate}${dupNote}${futureWarn}`)) return;
+  const targetMachLbl = plan.scope === 'all_day'
+    ? `全機種まとめ（${new Set(plan.srcRows.map(r => r.machineId)).size}機種）`
+    : (dstM ? dstM.name : plan.dstMid);
+  if (!confirm(`${plan.srcDate} の ${plan.willMoveCnt}台を以下へ一括移動しますか？\n移動先: ${dstSt ? dstSt.name : plan.dstSid} ／ ${targetMachLbl} ／ ${plan.dstDate}${dupNote}${futureWarn}`)) return;
 
   saveUndoSnapshot(`日次一括移動(${plan.srcDate}→${plan.dstDate} ${plan.willMoveCnt}台)`);
   if (editingRecordId) cancelEditRecord();
 
   const srcIdSet = new Set(plan.srcRows.map(r => r.id));
-  const dstUnitToId = new Map();
+  const dstKeyToId = new Map();
   state.records.forEach(r => {
-    if (r.storeId === plan.dstSid && r.machineId === plan.dstMid && r.date === plan.dstDate) {
-      dstUnitToId.set(r.unit, r.id);
+    if (r.storeId === plan.dstSid && r.date === plan.dstDate && (plan.scope === 'all_day' || r.machineId === plan.dstMid)) {
+      dstKeyToId.set(`${r.machineId}_${r.unit}`, r.id);
     }
   });
 
@@ -4969,18 +5616,20 @@ function executeMoveDayRecords() {
   const keptSrcRows = [];
 
   plan.srcRows.forEach(r => {
-    const hasDup = dstUnitToId.has(r.unit);
+    const nextMid = plan.scope === 'all_day' ? r.machineId : plan.dstMid;
+    const k = `${nextMid}_${r.unit}`;
+    const hasDup = dstKeyToId.has(k);
     if (hasDup && plan.conflictMode === 'skip') {
       keptSrcRows.push(r);
       return;
     }
     if (hasDup && plan.conflictMode === 'overwrite') {
-      overwriteDropIds.add(dstUnitToId.get(r.unit));
+      overwriteDropIds.add(dstKeyToId.get(k));
     }
     movedRows.push({
       ...r,
       storeId: plan.dstSid,
-      machineId: plan.dstMid,
+      machineId: nextMid,
       date: plan.dstDate,
       dayType: plan.resolvedDayType || r.dayType
     });
@@ -4988,13 +5637,20 @@ function executeMoveDayRecords() {
 
   state.records = state.records.filter(r => !srcIdSet.has(r.id) && !overwriteDropIds.has(r.id))
     .concat(keptSrcRows, movedRows);
+
   const srcEvTag = getEventTagForStoreDate(plan.srcSid, plan.srcDate);
-  if (srcEvTag && !getEventTagForStoreDate(plan.dstSid, plan.dstDate)) {
-    setEventTagForStoreDate(plan.dstSid, plan.dstDate, srcEvTag);
+  if (srcEvTag) {
+    if (!getEventTagForStoreDate(plan.dstSid, plan.dstDate)) {
+      setEventTagForStoreDate(plan.dstSid, plan.dstDate, srcEvTag);
+    }
+    const stillHasOnSrc = state.records.some(r => r.storeId === plan.srcSid && r.date === plan.srcDate);
+    if (!stillHasOnSrc) {
+      setEventTagForStoreDate(plan.srcSid, plan.srcDate, '');
+    }
   }
 
   state.lastStoreId = plan.dstSid;
-  state.lastMachineId = plan.dstMid;
+  if (plan.scope === 'single' && plan.dstMid) state.lastMachineId = plan.dstMid;
   saveState(true);
   closeMoveDayModal();
   populateSelectors();
@@ -6064,7 +6720,54 @@ function commitBulkRecords(continueNext = false) {
   if (!isValidRealDateStr(date)) { alert('稼働日を実在する日付（2000〜2099年）で設定してください'); return; }
 
   const warns = [];
-  if (date > todayStr()) warns.push(`稼働日 (${date}) が未来日です。`);
+  const todayS = todayStr();
+  if (date > todayS) warns.push(`稼働日 (${date}) が未来日です。`);
+  if (date === todayS && new Date().getHours() < 21 && targets.length > 0) {
+    const avgBulkG = targets.reduce((s, r) => s + (Number(r.games) || 0), 0) / targets.length;
+    if (avgBulkG >= 2000) {
+      warns.push(`本日付 (${date}) の21時前ですが、平均 ${Math.round(avgBulkG).toLocaleString()}G の高回転データです（前日 ${addDays(date, -1)} のデータを取り違えていませんか？）。`);
+    }
+  }
+  (() => {
+    const tgtByMach = new Map();
+    targets.forEach(r => {
+      if (!tgtByMach.has(r.machineId)) tgtByMach.set(r.machineId, []);
+      tgtByMach.get(r.machineId).push(r);
+    });
+    tgtByMach.forEach((rows, mid) => {
+      if (rows.length < 3) return;
+      const nearByDate = new Map();
+      state.records.forEach(x => {
+        if (x.storeId !== sid || x.machineId !== mid || !x.date || x.date === date) return;
+        const gap = Math.abs(daysBetweenDates(x.date, date));
+        if (gap <= 3) {
+          if (!nearByDate.has(x.date)) nearByDate.set(x.date, new Map());
+          nearByDate.get(x.date).set(x.unit, x);
+        }
+      });
+      const mObj = state.machines.find(x => x.id === mid);
+      const mName = mObj ? mObj.name : mid;
+      let hitDate = '', hitSame = 0, hitCommon = 0;
+      nearByDate.forEach((uMap, nearDt) => {
+        let common = 0, same = 0;
+        rows.forEach(r => {
+          const ex = uMap.get(r.unit);
+          if (ex) {
+            common++;
+            if (ex.games === r.games && ex.big === r.big && ex.reg === r.reg) same++;
+          }
+        });
+        if (common >= 3 && (same / common) >= 0.8 && same > hitSame) {
+          hitDate = nearDt;
+          hitSame = same;
+          hitCommon = common;
+        }
+      });
+      if (hitDate) {
+        warns.push(`「${mName}」が別日 (${hitDate}) のデータと ${hitSame}/${hitCommon}台 同一数値です（同じ画面を別日へ重複登録しようとしていませんか？）。`);
+      }
+    });
+  })();
   const extraRows = targets.filter(r => (r.extraCols || 0) > 0);
   if (extraRows.length > 0) warns.push(`元データの列数（${extraRows[0].srcColCount}列）が設定中の列順（${extraRows[0].expectedColCount}列）より多い行が ${extraRows.length}件 あります（余り列が切り捨てられ、総G等がズレている可能性があります）。`);
   const uncRows = targets.filter(r => r.uncertain);
@@ -6108,6 +6811,7 @@ function commitBulkRecords(continueNext = false) {
   const prevMach = getCurrentMachine();
   const prevRuleType = prevMach ? prevMach.ruleType : 'comb';
   saveState(true);
+  detectRelocationAfterBulk(sid, date, targets);
   if (continueNext && window.SlotWorkflowHelper && typeof window.SlotWorkflowHelper.getNextUnregisteredMachine === 'function') {
     const nextUnreg = window.SlotWorkflowHelper.getNextUnregisteredMachine(getCurrentMachineId());
     if (nextUnreg) {
@@ -9229,7 +9933,7 @@ function exportFullBundle() {
 
   const bundle = {
     bundleType: FULL_BUNDLE_TYPE,
-    version: '3.4.7',
+    version: '3.4.8',
     exportedAt: new Date(now).toISOString(),
     isTestEnv: IS_TEST_ENV,
     data: {
