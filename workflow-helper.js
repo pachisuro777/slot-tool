@@ -592,7 +592,7 @@
       </div>`;
     } else {
       if (activeItems.length > 0) {
-        listHtml += `<div class="wf-mb-section-lbl"><span>狙い台 優先候補（上から優先順）</span><span>タップで実戦支援／空き台判別へ</span></div>`;
+        listHtml += `<div class="wf-mb-section-lbl"><span>狙い台 優先候補（上から優先順）</span><span>タップで空き台判別／実戦支援へ</span></div>`;
         listHtml += activeItems.map(function (it, idx) {
           const mName = resolveLatestMachineName(it);
           const isEditingMemo = (openMemoItemId === it.id);
@@ -625,8 +625,8 @@
                 </div>
                 <div class="wf-mb-btn-grp">
                   <button type="button" class="small warn" data-mb-act="mark-taken" data-id="${esc(it.id)}">埋まり</button>
-                  <button type="button" class="small success" data-mb-act="go-sup" data-id="${esc(it.id)}">実戦支援</button>
-                  <button type="button" class="small primary-soft" data-mb-act="go-est" data-id="${esc(it.id)}">確保→判別</button>
+                  <button type="button" class="small primary-soft" data-mb-act="go-est" data-id="${esc(it.id)}">判別へ →</button>
+                  <button type="button" class="small success" data-mb-act="go-sup" data-id="${esc(it.id)}">実戦へ →</button>
                 </div>
               </div>
             </div>

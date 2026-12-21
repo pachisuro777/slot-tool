@@ -1768,8 +1768,8 @@ button, .file-btn {
     </div>
     <div style="font-size:10px;color:var(--muted);margin-top:6px;">※日付をタップすると「1. データ入力」の該当台へ直接ジャンプします（薄い行は現在の期間・フィルタ対象外）。</div>
     <div class="btn-row">
-      <button type="button" class="success" id="uhGoSupBtn" onclick="goToSupportFromUnitModal()">この台で実戦支援へ →</button>
       <button type="button" class="primary-soft" id="uhGoEstBtn" onclick="goToEstimatorFromUnitModal()">この台を空き台判別へ →</button>
+      <button type="button" class="success" id="uhGoSupBtn" onclick="goToSupportFromUnitModal()">この台で実戦支援へ →</button>
     </div>
   </div>
 </div>
@@ -9221,8 +9221,8 @@ function renderPredictTab() {
       <div class="rank-actions">
         <button type="button" class="small" onclick="openUnitHistoryModal(${it.unit})">履歴</button>
         <button type="button" class="small wf-pin-btn ${pinned ? 'pinned' : ''}" onclick="toggleMorningBoardPinByIdx(${idx})">${pinned ? '朝一候補✓' : '朝一候補+'}</button>
-        <button type="button" class="small success" onclick="goToSupport(${it.unit})">実戦へ →</button>
         <button type="button" class="small primary-soft rank-est-btn" onclick="goToEstimator(${it.unit})">判別へ →</button>
+        <button type="button" class="small success" onclick="goToSupport(${it.unit})">実戦へ →</button>
       </div>
     </div>
   `;
