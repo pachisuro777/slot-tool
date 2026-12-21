@@ -61,6 +61,7 @@
   }
 
   function logBinomLik(k, n, p) {
+    if (!isFinite(k) || !isFinite(n) || !isFinite(p)) return 0;
     if (n <= 0 || k < 0 || k > n) return 0;
     if (p <= 0) return k === 0 ? 0 : -1e9;
     if (p >= 1) return k === n ? 0 : -1e9;
@@ -77,10 +78,12 @@
 
   function logMeanExp(vals) {
     if (!vals || vals.length === 0) return 0;
-    const mx = Math.max.apply(null, vals);
+    const finiteVals = vals.filter(function (v) { return typeof v === 'number' && isFinite(v); });
+    if (finiteVals.length === 0) return 0;
+    const mx = Math.max.apply(null, finiteVals);
     if (mx < -1e11) return -1e12;
-    const sum = vals.reduce(function (acc, v) { return acc + Math.exp(v - mx); }, 0);
-    return mx + Math.log(sum / vals.length);
+    const sum = finiteVals.reduce(function (acc, v) { return acc + Math.exp(v - mx); }, 0);
+    return mx + Math.log(sum / finiteVals.length);
   }
 
   function estimateJugglerGrape(m, games, big, reg, diff, cherryAccOpt) {
@@ -204,7 +207,7 @@
           if (reg !== null && baseGames > 0) {
             const prevG = Math.max(0, baseGames - myGames);
             const remR = Math.max(0, reg - knownR);
-            const pRem = (myGames * pOtherMy + prevG * pReg) / baseGames;
+            const pRem = Math.min(0.999, Math.max(1e-9, (myGames * pOtherMy + prevG * pReg) / baseGames));
             if (remR <= baseGames) ll += logBinomLik(remR, baseGames, pRem);
           }
           if (addG > 0) ll += logBinomLik(addR, addG, pReg);
@@ -329,15 +332,23 @@
 
     const logPosts = m.settings.map(function (s, idx) {
       if (!allowedSettings.includes(s)) return -1e12;
-      const lp = Math.log(Math.max(priorArr[idx], 1e-9));
-      const ll = calcSettingLogLik(m, idx, baseGames, addG, addB, addR, myGames, srcInputs, cherryAcc, simpleOnly, estG, estGrapeWeight, selfRevGrape);
+      const prRaw = Number(priorArr && priorArr[idx]);
+      const lp = Math.log(Math.max(isFinite(prRaw) ? prRaw : (1 / Math.max(1, m.settings.length)), 1e-9));
+      const llRaw = calcSettingLogLik(m, idx, baseGames, addG, addB, addR, myGames, srcInputs, cherryAcc, simpleOnly, estG, estGrapeWeight, selfRevGrape);
+      const ll = isFinite(llRaw) ? llRaw : 0;
       return lp + ll;
     });
 
     const maxLp = Math.max.apply(null, logPosts);
-    const exps = logPosts.map(function (lp) { return (lp < -1e11) ? 0 : Math.exp(lp - maxLp); });
+    const exps = logPosts.map(function (lp) { return (!isFinite(lp) || lp < -1e11) ? 0 : Math.exp(lp - maxLp); });
     const sumExp = exps.reduce(function (a, b) { return a + b; }, 0);
-    const probs = sumExp > 0 ? exps.map(function (e) { return e / sumExp; }) : m.settings.map(function () { return 0; });
+    let probs;
+    if (isFinite(sumExp) && sumExp > 0) {
+      probs = exps.map(function (e) { return e / sumExp; });
+    } else {
+      const allowCnt = m.settings.filter(function (s) { return allowedSettings.includes(s); }).length || m.settings.length;
+      probs = m.settings.map(function (s) { return allowedSettings.includes(s) ? (1 / allowCnt) : 0; });
+    }
 
     let p4plus = 0, p56 = 0, expPayout = 0;
     m.settings.forEach(function (s, i) {

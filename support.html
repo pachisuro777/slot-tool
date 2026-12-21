@@ -514,6 +514,10 @@
   .chart-wrap { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 6px; overflow-x: auto; }
   .result-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 12px; }
   .result-actions button { width: 100%; padding: 10px 6px; font-size: 12px; }
+  .resync-soft-btn {
+    width: 100%; margin-top: 8px; padding: 9px; font-size: 12px; font-weight: 700;
+    background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.50); color: #7dd3fc; border-radius: 8px;
+  }
   .reset-danger-btn {
     width: 100%; margin-top: 8px; padding: 9px; font-size: 12px; font-weight: 700;
     background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.45); color: #fca5a5; border-radius: 8px;
@@ -1397,6 +1401,7 @@
         <button type="button" class="primary-soft" onclick="sendToPredictor()">狙い台予測へ →</button>
         <button type="button" class="primary-soft" onclick="openShareSupModal()">速報・画像・QR共有</button>
       </div>
+      <button type="button" class="resync-soft-btn" onclick="resyncActiveSession()">入力を保持して再計算・画面を再同期</button>
       <button type="button" class="reset-danger-btn" onclick="resetActiveSession()">この台の稼働データをリセット</button>
       <div id="atSourceNote" style="font-size:11px;color:var(--muted);margin-top:10px;padding-top:8px;border-top:1px solid var(--border);line-height:1.45;"></div>
     </div>
@@ -1792,6 +1797,7 @@
         <button type="button" class="primary-soft" onclick="sendToPredictor()">狙い台予測へ →</button>
         <button type="button" class="primary-soft" onclick="openShareSupModal()">速報・画像・QR共有</button>
       </div>
+      <button type="button" class="resync-soft-btn" onclick="resyncActiveSession()">入力を保持して再計算・画面を再同期</button>
       <button type="button" class="reset-danger-btn" onclick="resetActiveSession()">この台の稼働データをリセット</button>
       <div id="sourceNote" style="font-size:11px;color:var(--muted);margin-top:10px;padding-top:8px;border-top:1px solid var(--border);line-height:1.45;"></div>
     </div>
@@ -3273,7 +3279,41 @@ function setMiniStatusBar(barId, textId, tone, html) {
   if (txt) txt.innerHTML = html;
 }
 
+let lastSupportRenderError = null;
+
+function recordSupportRenderError(step, err) {
+  const msg = err ? (err.message || String(err)) : 'unknown error';
+  lastSupportRenderError = { step: String(step || 'render'), message: String(msg).slice(0, 140), ts: Date.now() };
+  try { console.error('[SupportRenderError]', step, err); } catch (e) {}
+}
+
+function safeRunRenderStep(step, fn, fallbackFn) {
+  try {
+    return fn();
+  } catch (err) {
+    recordSupportRenderError(step, err);
+    if (typeof fallbackFn === 'function') {
+      try { fallbackFn(err); } catch (e2) {}
+    }
+    return undefined;
+  }
+}
+
+function appendRenderErrorBanner(alertElId) {
+  if (!lastSupportRenderError) return;
+  const el = document.getElementById(alertElId);
+  if (!el) return;
+  const e = lastSupportRenderError;
+  el.insertAdjacentHTML('afterbegin', `<div class="alert warn">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+      <span><strong>描画保護 (${esc(e.step)}):</strong> 一部表示で異常を検知しました（${esc(e.message)}）。下の「再同期」で入力を保持したまま修復できます。</span>
+      <button type="button" class="small primary-soft" onclick="resyncActiveSession()">今すぐ再同期</button>
+    </div>
+  </div>`);
+}
+
 function renderAll() {
+  lastSupportRenderError = null;
   const s = getActive();
   const m = getMachine(s.machineKey);
   const isA = isATypeMachine(m);
@@ -3390,6 +3430,9 @@ function renderAll() {
     document.getElementById('factorList').innerHTML = '';
     document.getElementById('factorNote').textContent = '';
     document.getElementById('foldContribSummary').textContent = '入力エラーあり';
+    document.getElementById('timelineChartWrap').innerHTML = '<div style="text-align:center;color:#fca5a5;padding:12px;font-size:11px;">入力エラーを修正すると推移グラフを更新します。</div>';
+    document.getElementById('foldTimelineSummary').textContent = '入力エラーあり';
+    renderATypeHistoryListTo('aTimelineHistoryWrap', s);
     document.getElementById('retreatInfoBox').textContent = '入力エラー修正後に算出します';
     document.getElementById('foldPushSummary').textContent = '入力エラーあり';
     const svBoxErr = document.getElementById('simpleAVerdictBox');
@@ -3526,10 +3569,13 @@ function renderAll() {
   }
 
   if (!isSimple) {
-    renderSplitComparison(s, m, payload, priorArr, calcOpts, post);
+    safeRunRenderStep('区間分離比較', () => renderSplitComparison(s, m, payload, priorArr, calcOpts, post));
   }
-  renderBarsAndFolds(s, m, payload, priorArr, calcOpts, post, factors, borderPayout);
-  if (!isSimple && document.getElementById('oneHandSupModal')?.classList.contains('open')) renderOneHandSupModal();
+  safeRunRenderStep('ベイズバー＆詳細', () => renderBarsAndFolds(s, m, payload, priorArr, calcOpts, post, factors, borderPayout));
+  if (!isSimple && document.getElementById('oneHandSupModal')?.classList.contains('open')) {
+    safeRunRenderStep('片手集中カウンター', () => renderOneHandSupModal());
+  }
+  appendRenderErrorBanner('alertArea');
   syncAllGameClearBtns();
   saveStore();
 }
@@ -4009,14 +4055,17 @@ function renderSplitComparison(s, m, payload, priorArr, calcOpts, totalPost) {
 
 function renderBarsAndFolds(s, m, payload, priorArr, calcOpts, post, factors, borderPayout) {
   const barColors = { 1: '#64748b', 2: '#64748b', 3: '#0ea5e9', 4: '#f59e0b', 5: '#f97316', 6: '#22c55e' };
-  document.getElementById('resultBars').innerHTML = m.settings.map((st, i) => {
-    const pct = post.probs[i] * 100;
-    return `<div class="bar-row">
-      <div class="bar-lbl">設定${st}</div>
-      <div class="bar-track"><div class="bar-fill" style="width:${pct.toFixed(1)}%;background:${barColors[st] || '#38bdf8'};"></div></div>
-      <div class="bar-pct">${pct.toFixed(1)}%</div>
-    </div>`;
-  }).join('');
+  safeRunRenderStep('設定別ベイズバー', () => {
+    document.getElementById('resultBars').innerHTML = m.settings.map((st, i) => {
+      const rawPct = (post && post.probs && isFinite(post.probs[i])) ? (post.probs[i] * 100) : 0;
+      const pct = Math.max(0, Math.min(100, rawPct));
+      return `<div class="bar-row">
+        <div class="bar-lbl">設定${st}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct.toFixed(1)}%;background:${barColors[st] || '#38bdf8'};"></div></div>
+        <div class="bar-pct">${pct.toFixed(1)}%</div>
+      </div>`;
+    }).join('');
+  });
 
   if (currentUiMode === 'simple') return;
 
@@ -4134,7 +4183,7 @@ function renderBarsAndFolds(s, m, payload, priorArr, calcOpts, post, factors, bo
   }
 
   // 2. タイムラインSVG
-  renderTimelineChart(s, borderPayout);
+  safeRunRenderStep('推移グラフ', () => renderTimelineChart(s, borderPayout));
 
   // 3. 換金ギャップ＆撤退ライン
   const gp = getEffectiveSupGapParams(s);
@@ -4190,25 +4239,27 @@ function renderTimelineChart(s, borderPayout) {
 
   const W = 560, H = 175, padL = 44, padR = 14, padT = 14, padB = 24;
   const plotW = W - padL - padR, plotH = H - padT - padB;
-  const pays = evs.map(e => Number(e.expPayout) || 100);
+  const bp = isFinite(Number(borderPayout)) ? Number(borderPayout) : 100.0;
+  const pays = evs.map(e => { const v = Number(e.expPayout); return isFinite(v) ? v : 100; });
   const minY = Math.min(96.5, Math.min(...pays) - 0.8);
-  const maxY = Math.max(106.0, borderPayout + 1.0, Math.max(...pays) + 0.8);
-  const n = evs.length - 1;
+  const maxY = Math.max(106.0, bp + 1.0, Math.max(...pays) + 0.8);
+  const spanY = Math.max(0.1, maxY - minY);
+  const n = Math.max(1, evs.length - 1);
   const xOf = (i) => padL + (i / n) * plotW;
-  const yOf = (v) => padT + ((maxY - v) / (maxY - minY)) * plotH;
+  const yOf = (v) => padT + ((maxY - v) / spanY) * plotH;
 
   const pathPay = pays.map((v, i) => `${i === 0 ? 'M' : 'L'}${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(' ');
   const y100 = yOf(100).toFixed(1);
-  const yBorder = yOf(borderPayout).toFixed(1);
+  const yBorder = yOf(bp).toFixed(1);
 
   wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">
     <line x1="${padL}" y1="${y100}" x2="${W - padR}" y2="${y100}" stroke="#64748b" stroke-width="1" stroke-dasharray="4 4"/>
-    ${borderPayout > 100.05 ? `<line x1="${padL}" y1="${yBorder}" x2="${W - padR}" y2="${yBorder}" stroke="#f59e0b" stroke-width="1" stroke-dasharray="3 3"/>` : ''}
+    ${bp > 100.05 ? `<line x1="${padL}" y1="${yBorder}" x2="${W - padR}" y2="${yBorder}" stroke="#f59e0b" stroke-width="1" stroke-dasharray="3 3"/>` : ''}
     <text x="${padL - 5}" y="${Number(y100) + 3}" fill="#94a3b8" font-size="9" text-anchor="end">100%</text>
     <text x="${padL - 5}" y="${padT + 6}" fill="#94a3b8" font-size="9" text-anchor="end">${maxY.toFixed(0)}%</text>
     <text x="${padL - 5}" y="${H - padB}" fill="#94a3b8" font-size="9" text-anchor="end">${minY.toFixed(0)}%</text>
     <path d="${pathPay}" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linejoin="round"/>
-    ${pays.map((v, i) => `<circle cx="${xOf(i).toFixed(1)}" cy="${yOf(v).toFixed(1)}" r="3.2" fill="${v >= borderPayout ? '#4ade80' : (v >= 100 ? '#fbbf24' : '#f87171')}"/>`).join('')}
+    ${pays.map((v, i) => `<circle cx="${xOf(i).toFixed(1)}" cy="${yOf(v).toFixed(1)}" r="3.2" fill="${v >= bp ? '#4ade80' : (v >= 100 ? '#fbbf24' : '#f87171')}"/>`).join('')}
     <text x="${padL}" y="${H - 6}" fill="#94a3b8" font-size="9">${Number(evs[0].totalGames).toLocaleString()}G</text>
     <text x="${W - padR}" y="${H - 6}" fill="#94a3b8" font-size="9" text-anchor="end">${Number(evs[n].totalGames).toLocaleString()}G</text>
   </svg>`;
@@ -4789,6 +4840,149 @@ function onRateOrAccChange() {
   s.rate = nextRate;
   s.cherryAcc = document.getElementById('supCherryAcc').value;
   renderAll();
+}
+
+function recomputeSessionEvents(s, m) {
+  if (!s || !m || !Array.isArray(s.events) || s.events.length === 0) return 0;
+  let updated = 0;
+  const isA = isATypeMachine(m);
+  const priorInfo = getSupResolvedPrior(s, m, false);
+  const priorArr = priorInfo.priorArr;
+
+  if (isA) {
+    const borderPayout = calcBorderPayout(s);
+    s.events.forEach(ev => {
+      if (!ev || typeof ev !== 'object') return;
+      ev.totalGames = Math.max(0, Math.min(15000, Math.round(Number(ev.totalGames) || 0)));
+      ev.big = Math.max(0, Math.min(200, Math.round(Number(ev.big) || 0)));
+      ev.reg = Math.max(0, Math.min(200, Math.round(Number(ev.reg) || 0)));
+      ev.investMedals = Math.max(0, Math.min(30000, Math.round(Number(ev.investMedals) || 0)));
+      ev.outMedals = Math.max(0, Math.min(30000, Math.round(Number(ev.outMedals) || 0)));
+      ev.selfGames = Math.max(0, ev.totalGames - (Number(s.base.games) || 0));
+
+      const tmpS = {
+        ...s,
+        cur: {
+          ...s.cur,
+          games: ev.totalGames,
+          big: ev.big,
+          reg: ev.reg,
+          grape: null,
+          nonDupCherry: null,
+          koyaku1: null,
+          customDetails: {},
+          soloBig: (ev.soloBig !== undefined && ev.soloBig !== null && isFinite(Number(ev.soloBig))) ? Math.max(0, Math.min(200, Math.round(Number(ev.soloBig)))) : null,
+          cherBig: (ev.cherBig !== undefined && ev.cherBig !== null && isFinite(Number(ev.cherBig))) ? Math.max(0, Math.min(200, Math.round(Number(ev.cherBig)))) : null,
+          soloReg: (ev.soloReg !== undefined && ev.soloReg !== null && isFinite(Number(ev.soloReg))) ? Math.max(0, Math.min(200, Math.round(Number(ev.soloReg)))) : null,
+          cherReg: (ev.cherReg !== undefined && ev.cherReg !== null && isFinite(Number(ev.cherReg))) ? Math.max(0, Math.min(200, Math.round(Number(ev.cherReg)))) : null,
+          investMedals: ev.investMedals,
+          outMedals: ev.outMedals
+        }
+      };
+      const pl = buildEvalPayload(tmpS, m);
+      const vErrs = validateSession(tmpS, m, pl);
+      if (vErrs.length === 0) {
+        const calcOpts = { estGrapeWeight: TUNING_EST.estGrapeWeight, selfReverseGrape: pl.selfRevForCalc };
+        const post = window.SlotBayesCore.computePosteriorFor(m, priorArr, m.settings, 0, pl.srcInputs, pl.cherryAcc, false, null, calcOpts);
+        const sprt = window.SlotBayesCore.computeATypeSPRT(m, pl.srcInputs, {
+          preset: priorInfo.sprtPreset, cherryAcc: pl.cherryAcc, estGrapeWeight: TUNING_EST.estGrapeWeight,
+          selfReverseGrape: pl.selfRevForCalc, expPayout: post.expPayout, borderPayout
+        });
+        if (isFinite(post.p4plus)) ev.p4plus = post.p4plus;
+        if (isFinite(post.expPayout)) ev.expPayout = post.expPayout;
+        if (isFinite(sprt.lambda)) ev.sprtLambda = sprt.lambda;
+        if (sprt.zone) ev.sprtZone = sprt.zone;
+        updated++;
+      } else {
+        if (!isFinite(Number(ev.expPayout))) ev.expPayout = 100;
+        if (!isFinite(Number(ev.p4plus))) ev.p4plus = 0;
+      }
+    });
+  } else {
+    s.events.forEach(ev => {
+      if (!ev || typeof ev !== 'object') return;
+      ev.totalGames = Math.max(0, Math.min(15000, Math.round(Number(ev.totalGames) || 0)));
+      ev.investMedals = Math.max(0, Math.min(30000, Math.round(Number(ev.investMedals) || 0)));
+      ev.outMedals = Math.max(0, Math.min(30000, Math.round(Number(ev.outMedals) || 0)));
+      ev.selfGames = Math.max(0, ev.totalGames - (Number(s.base.games) || 0));
+      ev.selfDiff = ev.outMedals - ev.investMedals;
+      updated++;
+    });
+  }
+  return updated;
+}
+
+function resyncActiveSession() {
+  const prevErr = lastSupportRenderError;
+  if (document.activeElement && typeof document.activeElement.blur === 'function') {
+    try { document.activeElement.blur(); } catch (e) {}
+  }
+
+  const rawCur = getActive();
+  if (!rawCur) return;
+  const cleaned = sanitizeSession(rawCur);
+  if (cleaned) {
+    cleaned.id = rawCur.id;
+    if (cleaned.at && cleaned.at.cycleStartGames > cleaned.at.curGames) {
+      cleaned.at.cycleStartGames = cleaned.at.curGames;
+    }
+    store.sessions[activeIdx] = cleaned;
+  }
+
+  const s = getActive();
+  const m = getMachine(s.machineKey);
+  const isA = isATypeMachine(m);
+
+  // 揮発キャッシュ＆DOM入力値の強制再整合
+  lastEvalState = null;
+  lastTapVisual = null;
+  lastAtMcSig = '';
+  if (atMcDebounceTimer) { clearTimeout(atMcDebounceTimer); atMcDebounceTimer = null; }
+  const evG = document.getElementById('evTotalGamesIn');
+  if (evG) evG.value = s.cur.games || '';
+  const ivG = document.getElementById('evIntervalGamesIn');
+  if (ivG) ivG.value = s.cur.hamariGames ? String(s.cur.hamariGames) : '';
+
+  const recalcCnt = safeRunRenderStep('履歴再計算', () => recomputeSessionEvents(s, m)) || 0;
+
+  renderAll();
+  if (!isA && currentUiMode !== 'simple') {
+    const mcFold = document.getElementById('foldAtParams');
+    if (mcFold && mcFold.open) ensureAtSupportMcFresh(true);
+  }
+
+  if (lastSupportRenderError) {
+    const aEl = document.getElementById(isA ? 'alertArea' : 'atAlertArea');
+    if (aEl) aEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    showToast(`再同期中に異常検知 (${lastSupportRenderError.step}: ${lastSupportRenderError.message})`);
+    return;
+  }
+
+  const errs = isA
+    ? validateSession(s, m, buildEvalPayload(s, m))
+    : validateAtSession(s, m, buildAtEvalPayload(s, m));
+  if (errs.length > 0) {
+    const aEl = document.getElementById(isA ? 'alertArea' : 'atAlertArea');
+    if (aEl) aEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    showToast('入力エラーがあるため計算が停止中です（上の赤枠を確認してください）');
+    return;
+  }
+
+  if (isA && currentUiMode !== 'simple') {
+    const pl = buildEvalPayload(s, m);
+    const warns = getSessionWarnings(s, m, pl);
+    if (warns.length > 0) {
+      const aEl = document.getElementById('alertArea');
+      if (aEl) aEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      showToast('再同期完了（※自力G数が0Gのため小役・内訳は未反映です。現在総G数を更新してください）');
+      return;
+    }
+  }
+
+  const parts = ['入力を保持したまま再計算・再同期しました'];
+  if (recalcCnt > 0) parts.push(`履歴${recalcCnt}点も最新条件で再計算`);
+  if (prevErr) parts.push(`直前異常(${prevErr.step})を修復`);
+  showToast(parts.join(' ／ '));
 }
 
 function resetActiveSession() {
@@ -5657,6 +5851,8 @@ function renderAtAll(s, m) {
     document.getElementById('atSplitTableBody').innerHTML = '';
     document.getElementById('atFactorList').innerHTML = '';
     document.getElementById('foldAtBayesSummary').textContent = '入力エラーあり';
+    document.getElementById('atTimelineChartWrap').innerHTML = '<div style="text-align:center;color:#fca5a5;padding:12px;font-size:11px;">入力エラーを修正すると推移グラフを更新します。</div>';
+    document.getElementById('foldAtTimelineSummary').textContent = '入力エラーあり';
     document.getElementById('atMcGrid').innerHTML = '';
     const simAtBC = document.getElementById('atSimpleBarsCard');
     if (simAtBC) simAtBC.style.display = 'none';
@@ -5799,15 +5995,16 @@ function renderAtAll(s, m) {
 
   if (!isSimple) {
     // Fold 1: Bayes + Split + Factors
-    renderAtBayesFold(s, m, payload, priorArr, post, factors);
+    safeRunRenderStep('ATベイズ詳細', () => renderAtBayesFold(s, m, payload, priorArr, post, factors));
     // Fold 2: Timeline SVG + History
-    renderAtTimelineFold(s, m);
+    safeRunRenderStep('AT推移グラフ', () => renderAtTimelineFold(s, m));
     // Fold 3 summary
     const rateShort = lend === exch ? `等価(${lend})` : `${lend}/${exch}`;
     const atEndTag = atEndInfo.active ? (atEndInfo.isOver ? ' ／ 終了超過' : ` ／ 〜${atEndInfo.endTime}`) : '';
     document.getElementById('foldAtParamsSummary').textContent = `${rateShort} ／ ${at.coinHold}G/50枚 ／ 平均獲得(TY) ${Math.round(ceilEv.usedTy)}枚${atEndTag}`;
-    ensureAtSupportMcFresh(false, 650);
+    safeRunRenderStep('ATモンテカルロ', () => ensureAtSupportMcFresh(false, 650));
   }
+  appendRenderErrorBanner('atAlertArea');
 }
 
 function renderAtActionControls(s, m, hitFields) {
@@ -7254,6 +7451,13 @@ function openOneHandSupModal() {
 
 function closeOneHandSupModal() {
   document.getElementById('oneHandSupModal').classList.remove('open');
+  const s = getActive();
+  const gEv = document.getElementById('evTotalGamesIn');
+  if (s && gEv && document.activeElement !== gEv) {
+    const curEvG = Number(gEv.value) || 0;
+    if (curEvG < (s.cur.games || 0)) gEv.value = s.cur.games || '';
+  }
+  renderAll();
 }
 
 function toggleOcSupLink() {
