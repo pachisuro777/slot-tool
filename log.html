@@ -774,9 +774,9 @@
 
       <div id="logFormError" class="form-error-box" role="alert"></div>
       <div class="btn-row">
-        <button type="button" class="primary" id="saveLogBtn" onclick="saveLog(false)">実戦ログを保存</button>
-        <button type="button" class="success" id="saveCarryNextBtn" style="display:none;" onclick="saveLog(true)">保存して台移動（次台へ）→</button>
         <button type="button" id="cancelEditBtn" style="display:none;" onclick="cancelEditLog()">編集をキャンセル</button>
+        <button type="button" class="success" id="saveCarryNextBtn" style="display:none;" onclick="saveLog(true)">保存して台移動（次台へ）→</button>
+        <button type="button" class="primary" id="saveLogBtn" onclick="saveLog(false)">実戦ログを保存</button>
       </div>
     </div>
   </section>
@@ -1385,7 +1385,7 @@
       </div>
       <div class="btn-row">
         <button type="button" class="success" onclick="shareScoreCard()">LINE等で画像共有</button>
-        <button type="button" class="primary-soft" onclick="downloadScoreCard()">PNG画像として保存</button>
+        <button type="button" class="primary-soft" onclick="downloadScoreCard()">PNG保存</button>
         <button type="button" onclick="copyScoreCardText()">テキスト要約をコピー</button>
       </div>
     </div>

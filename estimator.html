@@ -992,7 +992,7 @@ body.simple-mode .adv-only { display: none !important; }
     </details>
 
     <div class="result-actions">
-      <button type="button" class="primary" id="btnSendToSupport" style="grid-column:1/-1;" onclick="sendToSupport()">この台で打ち始める（実戦支援へ） →</button>
+      <button type="button" class="success" id="btnSendToSupport" style="grid-column:1/-1;" onclick="sendToSupport()">この台で打ち始める（実戦支援へ） →</button>
       <button type="button" class="primary-soft" onclick="copyResult()">テキストコピー</button>
       <button type="button" class="primary-soft" onclick="openShareStatusModal()">速報・画像・QR共有</button>
     </div>
@@ -1135,8 +1135,8 @@ body.simple-mode .adv-only { display: none !important; }
 
     <div id="customModalError" class="form-error-box" role="alert"></div>
     <div class="btn-row">
-      <button type="button" class="primary" onclick="saveCustomMachine()">この機種を保存</button>
       <button type="button" class="danger" id="cmDeleteBtn" style="display:none;" onclick="deleteCustomMachine()">削除</button>
+      <button type="button" class="primary" onclick="saveCustomMachine()">この機種を保存</button>
     </div>
 
     <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border);">
@@ -1266,8 +1266,8 @@ body.simple-mode .adv-only { display: none !important; }
       </div>
       <pre class="share-preview-pre" id="shareBulletinPreview"></pre>
       <div class="btn-row" style="margin-top:0;">
-        <button type="button" class="success" onclick="sendShareBulletin()">LINE等で速報を送る</button>
         <button type="button" class="primary-soft" onclick="copyShareBulletin()">速報テキストをコピー</button>
+        <button type="button" class="success" onclick="sendShareBulletin()">LINE等で速報を送る</button>
       </div>
     </div>
 

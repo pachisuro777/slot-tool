@@ -1161,6 +1161,7 @@
             <label><span>累計投資 (枚)</span><span id="atInvHint" style="color:var(--accent);font-size:10px;"></span></label>
             <input type="number" id="atInvestIn" inputmode="numeric" min="0" max="30000" placeholder="0" oninput="onAtMedalsInput()">
             <div class="cash-quick-row">
+              <button type="button" class="cash-quick-btn" onclick="addAtInvestK(-1)">-1k</button>
               <button type="button" class="cash-quick-btn" onclick="addAtInvestK(1)">+1k</button>
               <button type="button" class="cash-quick-btn" onclick="addAtInvestK(5)">+5k</button>
               <button type="button" class="cash-quick-btn" onclick="addAtInvestK(10)">+10k</button>
@@ -1197,9 +1198,9 @@
           <div class="oc-mode-bar">
             <button type="button" class="oc-undo-btn" id="atDetailUndoBtn" onclick="undoLastAtDetail()" disabled>1手戻す</button>
             <div class="oc-toggle-group">
-              <button type="button" class="oc-toggle active-green" id="atRateLinkToggleBtn" style="display:none;" onclick="toggleAtRateLink()">試行連動:ON</button>
               <button type="button" class="oc-toggle" id="atSoundToggleBtn" onclick="toggleTapSound()">反応:OFF</button>
               <button type="button" class="oc-toggle" id="atWakeToggleBtn" style="display:none;" onclick="toggleWakeLock()">消灯防止:OFF</button>
+              <button type="button" class="oc-toggle active-green" id="atRateLinkToggleBtn" style="display:none;" onclick="toggleAtRateLink()">試行連動:ON</button>
               <button type="button" class="oc-toggle" id="atMinusToggleBtn" onclick="toggleMinusMode()">修正-1:OFF</button>
             </div>
           </div>
@@ -1494,6 +1495,7 @@
                 <label><span>累計投資 (枚)</span><span id="tapInvHint" style="color:var(--accent);font-size:10px;"></span></label>
                 <input type="number" id="tapInvestIn" inputmode="numeric" min="0" max="30000" placeholder="0" oninput="onTapMedalsInput()">
                 <div class="cash-quick-row">
+                  <button type="button" class="cash-quick-btn" onclick="addTapInvestK(-1)">-1k</button>
                   <button type="button" class="cash-quick-btn" onclick="addTapInvestK(1)">+1k</button>
                   <button type="button" class="cash-quick-btn" onclick="addTapInvestK(5)">+5k</button>
                   <button type="button" class="cash-quick-btn" onclick="addTapInvestK(10)">+10k</button>
@@ -1545,6 +1547,7 @@
             <label><span>累計投資 (枚)</span><span id="evInvHint" style="color:var(--accent);font-size:10px;"></span></label>
             <input type="number" id="evInvestIn" inputmode="numeric" min="0" max="30000" placeholder="0" oninput="updateEventPreview()">
             <div class="cash-quick-row">
+              <button type="button" class="cash-quick-btn" onclick="addEvInvestK(-1)">-1k</button>
               <button type="button" class="cash-quick-btn" onclick="addEvInvestK(1)">+1k</button>
               <button type="button" class="cash-quick-btn" onclick="addEvInvestK(5)">+5k</button>
               <button type="button" class="cash-quick-btn" onclick="addEvInvestK(10)">+10k</button>
@@ -1970,9 +1973,9 @@
         <input type="number" id="shareSupUnitIn" inputmode="numeric" min="0" max="99999" placeholder="例: 101" oninput="updateShareSupPreview()">
       </div>
       <pre class="share-preview-pre" id="shareSupPreview"></pre>
-      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;">
-        <button type="button" class="primary" onclick="copyShareSupBulletin()">速報テキストをコピー</button>
-        <button type="button" class="success" id="shareSupNativeBtn" onclick="nativeShareSupBulletin()">LINE等で共有</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="primary-soft" style="flex:1;min-width:130px;padding:9px;font-size:12px;" onclick="copyShareSupBulletin()">速報テキストをコピー</button>
+        <button type="button" class="success" id="shareSupNativeBtn" style="flex:1;min-width:130px;padding:9px;font-size:12px;" onclick="nativeShareSupBulletin()">LINE等で速報を送る</button>
       </div>
     </div>
     <div class="share-card-wrap">
@@ -1985,10 +1988,10 @@
       </div>
       <div style="font-size:11px;color:var(--muted);" id="supQrDesc">カメラで読み取ると、相手の端末の実戦支援へ同じ機種・小役・数値が自動セットされます。</div>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;">
-      <button type="button" class="success" onclick="shareSupStatusImage()">画像共有</button>
-      <button type="button" class="primary-soft" onclick="downloadSupStatusImage()">PNG保存</button>
-      <button type="button" id="supShareUrlCopyBtn" onclick="copySupShareUrl()">URLコピー</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+      <button type="button" class="success" style="flex:1;min-width:120px;padding:9px;font-size:12px;" onclick="shareSupStatusImage()">LINE等で画像共有</button>
+      <button type="button" class="primary-soft" style="flex:1;min-width:105px;padding:9px;font-size:12px;" onclick="downloadSupStatusImage()">PNG保存</button>
+      <button type="button" id="supShareUrlCopyBtn" style="flex:1;min-width:110px;padding:9px;font-size:12px;" onclick="copySupShareUrl()">共有URLコピー</button>
     </div>
     <button type="button" style="width:100%;padding:8px;" onclick="copySupportSummary()">要約テキストのみコピー（URLなし）</button>
   </div>
@@ -4364,9 +4367,10 @@ function onTapMedalsInput() {
 function addTapInvestK(k) {
   const s = getActive();
   const { lend } = parseSessionRate(s);
-  s.cur.investMedals = Math.min(30000, (s.cur.investMedals || 0) + Math.round(k * lend));
+  s.cur.investMedals = Math.max(0, Math.min(30000, (s.cur.investMedals || 0) + Math.round(k * lend)));
   const el = document.getElementById('tapInvestIn');
   if (el) el.value = s.cur.investMedals;
+  triggerTapFeedback(k < 0 ? 'minus' : 'normal', '', `投資 ${k > 0 ? '+' : ''}${k}k`);
   touchActive();
   renderAll();
 }
@@ -4631,7 +4635,8 @@ function addEvInvestK(k) {
   const { lend } = parseSessionRate(s);
   const el = document.getElementById('evInvestIn');
   const cur = Math.max(0, Math.round(Number(el.value) || 0));
-  el.value = String(Math.min(30000, cur + Math.round(k * lend)));
+  el.value = String(Math.max(0, Math.min(30000, cur + Math.round(k * lend))));
+  triggerTapFeedback(k < 0 ? 'minus' : 'normal', '', `投資 ${k > 0 ? '+' : ''}${k}k`);
   updateEventPreview();
 }
 
@@ -6330,8 +6335,9 @@ function onAtMedalsInput() {
 function addAtInvestK(k) {
   const s = getActive();
   const { lend } = parseSessionRate(s);
-  s.cur.investMedals = Math.min(30000, (s.cur.investMedals || 0) + Math.round(k * lend));
+  s.cur.investMedals = Math.max(0, Math.min(30000, (s.cur.investMedals || 0) + Math.round(k * lend)));
   document.getElementById('atInvestIn').value = s.cur.investMedals;
+  triggerTapFeedback(k < 0 ? 'minus' : 'normal', '', `投資 ${k > 0 ? '+' : ''}${k}k`);
   touchActive();
   renderAll();
 }
@@ -7443,6 +7449,7 @@ function renderOneHandSupModal() {
         <span class="g-input-wrap"><input type="number" id="ocSupAtCurGIn" inputmode="numeric" min="0" max="5000" placeholder="0" onfocus="selectAllOnFocus(this)" oninput="onAtCurGamesInput(this.value)"><button type="button" class="g-clr-btn" title="クリア" onclick="clearGameInput('ocSupAtCurGIn')">×</button></span>
         <button type="button" class="small" onclick="addAtCurGames(50)">+50</button>
         <button type="button" class="small" onclick="addAtCurGames(100)">+100</button>
+        <button type="button" class="small" onclick="addAtCurGames(200)">+200</button>
         <button type="button" class="small" onclick="resetAtCurGames()">0G</button>
         <span class="self-g-pill" id="ocSupAtTotG">自力 0G</span>
       `;
@@ -7846,7 +7853,7 @@ function openShareSupModal() {
   const uIn = document.getElementById('shareSupUnitIn');
   if (uIn) uIn.value = uNum !== null ? String(uNum) : '';
   const nBtn = document.getElementById('shareSupNativeBtn');
-  if (nBtn) nBtn.style.display = (navigator.share ? 'inline-flex' : 'none');
+  if (nBtn) nBtn.style.display = 'inline-flex';
   renderSupShareCanvas();
   setShareSupTag(currentShareSupTag);
   document.getElementById('shareSupModal').classList.add('open');

@@ -784,7 +784,7 @@ button, .file-btn {
         <button type="button" class="period-btn" data-p="30" onclick="setAnalysisPeriod('30')">直近30日</button>
         <button type="button" class="period-btn" data-p="14" onclick="setAnalysisPeriod('14')">直近14日</button>
       </div>
-      <button type="button" class="special-toggle" id="specialOnlyBtn" onclick="toggleSpecialDayOnly()">特定日のみ: OFF</button>
+      <button type="button" class="special-toggle" id="specialOnlyBtn" onclick="toggleSpecialDayOnly()">特定日のみ:OFF</button>
     </div>
   </div>
 
@@ -4360,7 +4360,7 @@ function toggleSpecialDayOnly() {
   const btn = document.getElementById('specialOnlyBtn');
   if (btn) {
     btn.classList.toggle('active', specialDayOnly);
-    btn.textContent = specialDayOnly ? '特定日のみ: ON' : '特定日のみ: OFF';
+    btn.textContent = specialDayOnly ? '特定日のみ:ON' : '特定日のみ:OFF';
   }
   refreshAllViews();
 }
