@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>管理者チューニング＆診断 v3.2.0</title>
+<title>管理者チューニング＆診断 v3.4.8</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070c16">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="app-common.css?v=3.2.0">
+<link rel="stylesheet" href="app-common.css?v=3.4.8">
 <style>
 .title-wrap { flex-wrap: wrap; }
   .ver-badge { background: rgba(245, 158, 11, 0.2); color: #fde68a; border-color: rgba(245, 158, 11, 0.55); }
@@ -127,7 +127,7 @@
   <div class="header-top">
     <div class="title-wrap">
       <h1>管理者モード</h1>
-      <span class="ver-badge">ADMIN v3.2.0</span>
+      <span class="ver-badge">ADMIN v3.4.8</span>
       <span class="offline-badge" id="offlineBadge">OFFLINE</span>
     </div>
     <div class="header-right">
@@ -256,7 +256,7 @@
 </div>
 
 <footer>
-  管理者チューニング＆診断ツール v3.2.0 ｜ テスト適用値はこの端末内のみに保存されます
+  管理者チューニング＆診断ツール v3.4.8 ｜ テスト適用値はこの端末内のみに保存されます
 </footer>
 
 <div id="toast" class="toast"></div>
@@ -680,12 +680,21 @@ function runReadOnlyDiagnostics() {
     findings.push({ cls: 'danger', title: '実戦支援 (v3): JSONパース異常', items: [supD.__parseError] });
   } else if (supD) {
     const badSup = [];
+    if (supD.endTime !== undefined && supD.endTime !== '' && (typeof supD.endTime !== 'string' || !/^([01]\d|2[0-3]):([0-5]\d)$/.test(supD.endTime))) {
+      badSup.push(`終了予定時刻の形式異常 (${String(supD.endTime)})`);
+    }
+    if (supD.tapFeedback !== undefined && !['vibe', 'vibe_strong', 'sound', 'off'].includes(supD.tapFeedback)) {
+      badSup.push(`タップ反応モードの値が不正 (${String(supD.tapFeedback)})`);
+    }
     if (!Array.isArray(supD.sessions)) {
       badSup.push('sessions配列が欠損しています');
     } else {
       if (supD.sessions.length > 3) badSup.push(`保持タブ数が上限(3)を超えています (${supD.sessions.length}件)`);
       supD.sessions.forEach((ses, si) => {
         if (!ses || typeof ses !== 'object') { badSup.push(`タブ#${si + 1}: 非オブジェクト`); return; }
+        if (ses.preset && !['strict', 'event', 'flat', 'store_auto'].includes(ses.preset)) {
+          badSup.push(`タブ#${si + 1}: 未知の配分プリセット (${String(ses.preset)})`);
+        }
         const b = ses.base || {}, c = ses.cur || {};
         const bg = Number(b.games) || 0, cg = Number(c.games) || 0;
         const inv = Number(c.investMedals) || 0, out = Number(c.outMedals) || 0;
@@ -697,6 +706,21 @@ function runReadOnlyDiagnostics() {
         }
         if (ses.events && !Array.isArray(ses.events)) {
           badSup.push(`タブ#${si + 1}: events が配列ではありません`);
+        }
+        if (ses.timer && typeof ses.timer === 'object') {
+          const accMs = Number(ses.timer.accMs) || 0;
+          if (!isFinite(accMs) || accMs < 0 || accMs > 24 * 3600 * 1000) {
+            badSup.push(`タブ#${si + 1}: 稼働時間タイマー値が範囲外 (${accMs}ms)`);
+          }
+        }
+        const selfBig = Math.max(0, (Number(c.big) || 0) - (Number(b.big) || 0));
+        const sb = (c.soloBig !== null && c.soloBig !== undefined) ? Number(c.soloBig) : 0;
+        const cb = (c.cherBig !== null && c.cherBig !== undefined) ? Number(c.cherBig) : 0;
+        const ndc = (c.nonDupCherry !== null && c.nonDupCherry !== undefined) ? Number(c.nonDupCherry) : 0;
+        if (sb < 0 || sb > 200 || cb < 0 || cb > 200 || ndc < 0 || ndc > 15000) {
+          badSup.push(`タブ#${si + 1}: BIG内訳/チェリー値が範囲外`);
+        } else if (sb + cb > selfBig && (Number(c.big) || 0) >= (Number(b.big) || 0)) {
+          badSup.push(`タブ#${si + 1}: 単独BIG+チェリーBIG (${sb + cb}) が自力BIG (${selfBig}) を超過`);
         }
       });
     }
