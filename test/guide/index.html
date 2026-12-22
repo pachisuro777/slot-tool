@@ -1,0 +1,1919 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#070c16">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>台情報辞典（オフライン対応）</title>
+<style>
+  :root {
+    --bg: #0b111e;
+    --card: #111827;
+    --card-soft: #162033;
+    --border: #25324a;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-dark: #0284c7;
+    --green: #22c55e;
+    --green-dark: #15803d;
+    --green-bg: rgba(34, 197, 94, 0.14);
+    --amber: #f59e0b;
+    --amber-dark: #b45309;
+    --amber-bg: rgba(245, 158, 11, 0.14);
+    --red: #ef4444;
+    --red-dark: #b91c1c;
+    --red-bg: rgba(239, 68, 68, 0.14);
+    --purple: #c084fc;
+    --purple-bg: rgba(192, 132, 252, 0.14);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    font-size: 14px; line-height: 1.5;
+  }
+  button, a, summary { touch-action: manipulation; }
+  button {
+    font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+    border-radius: 8px; border: 1px solid var(--border); background: #1e293b; color: var(--text);
+    padding: 7px 11px; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    transition: opacity 0.12s, background 0.12s;
+  }
+  button:active { opacity: 0.78; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.small { padding: 5px 9px; font-size: 11px; }
+  button.primary { background: var(--accent-dark); border-color: rgba(56, 189, 248, 0.65); color: #fff; }
+  button.primary-soft { background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.50); color: #7dd3fc; }
+  button.success { background: var(--green-dark); border-color: rgba(16, 185, 129, 0.70); color: #fff; }
+  button.warn { background: var(--amber-dark); border-color: rgba(245, 158, 11, 0.70); color: #fff; }
+  button.danger { background: var(--red-dark); border-color: rgba(239, 68, 68, 0.65); color: #fff; }
+
+  /* Header */
+  header {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(7, 12, 22, 0.96); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+  }
+  .header-top {
+    max-width: 780px; margin: 0 auto; padding: 8px 12px 6px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+  .title-wrap { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .title-wrap h1 { margin: 0; font-size: 16px; font-weight: 800; color: #f8fafc; white-space: nowrap; }
+  .ver-badge {
+    font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 999px;
+    background: rgba(56, 189, 248, 0.16); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.4);
+  }
+  .test-badge {
+    display: none; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 999px;
+    background: var(--amber-bg); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.55);
+  }
+  .test-badge.show { display: inline-block; }
+  .offline-badge {
+    display: none; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 999px;
+    background: var(--red-bg); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.55);
+  }
+  .offline-badge.show { display: inline-block; }
+  .header-right { display: flex; align-items: center; gap: 6px; }
+  .global-nav {
+    max-width: 780px; margin: 0 auto; padding: 0 12px 7px;
+    display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none;
+  }
+  .global-nav::-webkit-scrollbar { display: none; }
+  .gnav-item {
+    flex: 1 0 auto; text-align: center; text-decoration: none;
+    font-size: 11px; font-weight: 700; color: var(--muted);
+    background: #0f172a; border: 1px solid var(--border); border-radius: 7px; padding: 5px 8px;
+    white-space: nowrap;
+  }
+  .gnav-item.back-guide { color: #7dd3fc; border-color: rgba(56, 189, 248, 0.45); background: rgba(56, 189, 248, 0.08); }
+
+  /* Container */
+  .container { max-width: 780px; margin: 0 auto; padding: 10px 12px 70px; }
+
+  /* Sync status strip */
+  .sync-strip {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    background: var(--card); border: 1px solid var(--border); border-radius: 9px;
+    padding: 7px 10px; margin-bottom: 10px; font-size: 11px; color: var(--muted);
+  }
+  .sync-strip-left { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+  .sync-dot.warn { background: var(--amber); }
+  .sync-dot.off { background: var(--red); }
+
+  .banner {
+    display: none; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    padding: 9px 11px; border-radius: 9px; margin-bottom: 10px; font-size: 12px;
+    background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.5); color: #bae6fd;
+  }
+  .banner.show { display: flex; }
+  .banner.warn { background: var(--amber-bg); border-color: rgba(245, 158, 11, 0.55); color: #fde68a; }
+
+  /* Search & Filter */
+  .search-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 11px;
+    padding: 10px; margin-bottom: 10px;
+  }
+  .search-input-wrap { position: relative; display: flex; align-items: center; }
+  .search-input-wrap input {
+    width: 100%; background: var(--bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 34px 10px 12px; font-size: 15px; outline: none;
+  }
+  .search-input-wrap input:focus { border-color: var(--accent); }
+  .search-clr {
+    position: absolute; right: 6px; width: 24px; height: 24px; border-radius: 50%;
+    padding: 0; font-size: 14px; background: #1e293b; border: none; color: var(--muted);
+    display: none;
+  }
+  .search-clr.show { display: inline-flex; }
+
+  .cat-bar {
+    display: flex; gap: 5px; overflow-x: auto; padding: 8px 0 2px; scrollbar-width: none;
+  }
+  .cat-bar::-webkit-scrollbar { display: none; }
+  .cat-pill {
+    flex: 0 0 auto; font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
+    background: var(--bg); border: 1px solid var(--border); color: var(--muted);
+  }
+  .cat-pill.active { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
+  .cat-pill.fav-pill.active { background: var(--amber-dark); border-color: var(--amber); color: #fff; }
+
+  .filter-sub-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    margin-top: 7px; padding-top: 7px; border-top: 1px dashed rgba(37, 50, 74, 0.8);
+    font-size: 11px; color: var(--muted);
+  }
+  .filter-toggles { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .mini-toggle {
+    font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+    background: var(--bg); border: 1px solid var(--border); color: var(--muted);
+  }
+  .mini-toggle.on { background: var(--green-bg); border-color: rgba(34, 197, 94, 0.55); color: #4ade80; }
+  .mini-toggle.on-amber { background: var(--amber-bg); border-color: rgba(245, 158, 11, 0.55); color: #fde68a; }
+
+  /* Recent chips */
+  .recent-wrap { margin-bottom: 10px; display: none; }
+  .recent-wrap.show { display: block; }
+  .recent-lbl { font-size: 11px; color: var(--muted); font-weight: 700; margin-bottom: 4px; }
+  .recent-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .recent-chips::-webkit-scrollbar { display: none; }
+  .recent-chip {
+    flex: 0 0 auto; font-size: 11px; font-weight: 700; padding: 5px 9px; border-radius: 7px;
+    background: var(--card); border: 1px solid var(--border); color: #cbd5e1; max-width: 210px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* Machine list cards */
+  .machine-list { display: flex; flex-direction: column; gap: 7px; }
+  .m-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 11px; display: flex; align-items: flex-start; gap: 8px; cursor: pointer;
+    transition: border-color 0.12s;
+  }
+  .m-card:active { border-color: var(--accent); background: var(--card-soft); }
+  .m-star {
+    flex: 0 0 auto; width: 30px; height: 30px; padding: 0; border-radius: 8px;
+    background: transparent; border: 1px solid transparent; font-size: 17px; color: #475569;
+  }
+  .m-star.on { color: #fbbf24; }
+  .m-main { flex: 1; min-width: 0; }
+  .m-title { font-size: 14px; font-weight: 800; color: #f8fafc; line-height: 1.35; word-break: break-word; }
+  .m-badges { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-top: 5px; }
+  .m-sub {
+    margin-top: 5px; font-size: 11px; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  .badge {
+    display: inline-block; font-size: 10px; font-weight: 800; padding: 1px 6px;
+    border-radius: 5px; border: 1px solid var(--border); background: #1e293b; color: #cbd5e1;
+  }
+  .badge.cat-smart_at { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.4); color: #7dd3fc; }
+  .badge.cat-medal_at { background: var(--purple-bg); border-color: rgba(192, 132, 252, 0.45); color: #d8b4fe; }
+  .badge.cat-juggler { background: var(--red-bg); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+  .badge.cat-okislo { background: var(--amber-bg); border-color: rgba(245, 158, 11, 0.5); color: #fde68a; }
+  .badge.cat-other_a { background: var(--green-bg); border-color: rgba(34, 197, 94, 0.45); color: #86efac; }
+  .badge.st-verified { background: var(--green-bg); border-color: rgba(34, 197, 94, 0.5); color: #4ade80; }
+  .badge.st-draft { background: var(--amber-bg); border-color: rgba(245, 158, 11, 0.45); color: #fbbf24; }
+  .badge.st-archived { background: rgba(100, 116, 139, 0.2); border-color: rgba(100, 116, 139, 0.5); color: #94a3b8; }
+  .badge.pen-ban { background: var(--red-dark); border-color: var(--red); color: #fff; }
+  .badge.pen-caution { background: var(--amber-bg); border-color: var(--amber); color: #fde68a; }
+  .badge.local-tag { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.45); color: #bae6fd; }
+  .badge.memo-tag { background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.45); color: #6ee7b7; }
+
+  .empty-state {
+    text-align: center; padding: 28px 16px; color: var(--muted);
+    background: var(--card); border: 1px dashed var(--border); border-radius: 10px;
+  }
+
+  /* Detail View */
+  #detailView { display: none; }
+  .detail-topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .detail-topbar-right { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .d-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 11px;
+    padding: 12px 13px; margin-bottom: 10px;
+  }
+  .d-card.block-play { border-top: 3px solid var(--accent); }
+  .d-card.block-ceil { border-top: 3px solid var(--amber); }
+  .d-card.block-quit { border-top: 3px solid var(--green); }
+  .d-card.block-hints { border-top: 3px solid var(--purple); }
+  .d-card.block-memo { border-top: 3px solid #64748b; }
+  .d-title { margin: 0 0 6px; font-size: 17px; font-weight: 900; color: #f8fafc; line-height: 1.35; }
+  .d-sec-h {
+    margin: 0 0 8px; font-size: 13px; font-weight: 800; color: var(--accent);
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  }
+  .d-sec-h.amber { color: #fbbf24; }
+  .d-sec-h.green { color: #4ade80; }
+  .d-sec-h.purple { color: #d8b4fe; }
+  .d-sec-h.muted { color: #cbd5e1; }
+
+  .pen-alert {
+    padding: 8px 10px; border-radius: 8px; margin-bottom: 9px; font-size: 12px; font-weight: 800;
+    line-height: 1.45;
+  }
+  .pen-alert.ban { background: var(--red-bg); border: 1px solid rgba(239, 68, 68, 0.7); color: #fecaca; }
+  .pen-alert.caution { background: var(--amber-bg); border: 1px solid rgba(245, 158, 11, 0.65); color: #fde68a; }
+
+  .d-field { margin-bottom: 9px; }
+  .d-field:last-child { margin-bottom: 0; }
+  .d-field-lbl { font-size: 11px; font-weight: 800; color: var(--muted); margin-bottom: 3px; }
+  .d-field-val {
+    font-size: 13px; color: #f1f5f9; white-space: pre-wrap; word-break: break-word;
+    background: rgba(11, 17, 30, 0.65); border: 1px solid rgba(37, 50, 74, 0.75);
+    border-radius: 7px; padding: 8px 10px; line-height: 1.55;
+  }
+  .d-note { font-size: 11px; color: var(--muted); margin-top: 7px; line-height: 1.45; }
+  .d-meta-line { font-size: 12px; color: #cbd5e1; margin-top: 6px; }
+  .d-memo-ta {
+    width: 100%; min-height: 82px; resize: vertical;
+    background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 9px 10px; font-family: inherit; font-size: 13px; line-height: 1.5;
+  }
+  .d-memo-ta:focus { outline: none; border-color: var(--accent); }
+  .d-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .d-actions button { flex: 1 1 140px; padding: 10px; font-size: 12px; }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 90; background: rgba(3, 7, 18, 0.78);
+    display: none; align-items: flex-start; justify-content: center;
+    padding: 16px 10px 40px; overflow-y: auto;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: 100%; max-width: 560px; background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+  }
+  .modal h2 {
+    margin: 0 0 11px; font-size: 15px; font-weight: 800; color: #f8fafc;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .f-sec-title {
+    font-size: 11px; font-weight: 800; color: var(--accent);
+    margin: 12px 0 6px; padding-top: 9px; border-top: 1px dashed var(--border);
+  }
+  .f-sec-title.first { margin-top: 0; padding-top: 0; border-top: none; }
+  .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  @media (max-width: 480px) { .form-grid { grid-template-columns: 1fr; } }
+  .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+  .field label { font-size: 11px; font-weight: 700; color: var(--muted); }
+  .field input, .field select, .field textarea {
+    width: 100%; background: var(--bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 9px; font-family: inherit; font-size: 13px;
+  }
+  .field textarea { min-height: 64px; resize: vertical; line-height: 1.45; }
+  .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--accent); }
+  .btn-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .btn-row button { flex: 1; min-width: 110px; padding: 9px; font-size: 12px; }
+  .dm-box {
+    background: rgba(11, 17, 30, 0.55); border: 1px solid var(--border); border-radius: 9px;
+    padding: 10px 11px; margin-bottom: 10px;
+  }
+  .dm-box h3 { margin: 0 0 6px; font-size: 13px; font-weight: 800; color: var(--accent); }
+  .dm-desc { font-size: 11px; color: var(--muted); margin: 0 0 8px; line-height: 1.45; }
+  .preview-box {
+    background: var(--bg); border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 8px;
+    padding: 9px 10px; margin-top: 8px; font-size: 12px;
+  }
+  .err-box {
+    display: none; background: var(--red-bg); border: 1px solid rgba(239, 68, 68, 0.55);
+    color: #fecaca; border-radius: 8px; padding: 7px 10px; font-size: 12px; margin-top: 6px;
+  }
+  .err-box.show { display: block; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(16px);
+    background: rgba(15, 23, 42, 0.96); border: 1px solid rgba(56, 189, 248, 0.55);
+    color: #f8fafc; padding: 9px 15px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    z-index: 120; opacity: 0; pointer-events: none; transition: opacity 0.18s, transform 0.18s;
+    max-width: 92vw; text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  footer {
+    max-width: 780px; margin: 16px auto 0; padding: 10px 12px 24px;
+    text-align: center; font-size: 11px; color: #64748b; border-top: 1px solid rgba(37, 50, 74, 0.6);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="title-wrap">
+      <h1>台情報辞典</h1>
+      <span class="ver-badge">v1.0</span>
+      <span class="test-badge" id="testBadge">TEST</span>
+      <span class="offline-badge" id="offlineBadge">OFFLINE</span>
+    </div>
+    <div class="header-right">
+      <button type="button" class="small primary-soft" onclick="openEditModal(null)">＋機種追加</button>
+      <button type="button" class="small" onclick="openDataModal()">データ管理</button>
+    </div>
+  </div>
+  <nav class="global-nav">
+    <a class="gnav-item back-guide" href="../help.html">← ガイド</a>
+    <a class="gnav-item" href="../index.html">狙い台予測</a>
+    <a class="gnav-item" href="../estimator.html">空き台判別</a>
+    <a class="gnav-item" href="../support.html">実戦支援</a>
+    <a class="gnav-item" href="../log.html">収支ログ</a>
+  </nav>
+</header>
+
+<div class="container">
+  <div class="sync-strip">
+    <div class="sync-strip-left">
+      <span class="sync-dot" id="syncDot"></span>
+      <span id="syncStatusText">読み込み中...</span>
+    </div>
+    <button type="button" class="small primary-soft" id="btnManualSync" onclick="manualSyncMaster()">最新を同期</button>
+  </div>
+
+  <div class="banner" id="masterUpdatedBanner">
+    <span id="masterUpdatedText">公式マスターが更新されました。</span>
+    <button type="button" class="small primary-soft" onclick="reloadMasterFromCache()">今すぐ反映</button>
+  </div>
+
+  <!-- 一覧画面 -->
+  <div id="listView">
+    <div class="search-card">
+      <div class="search-input-wrap">
+        <input type="search" id="searchInput" placeholder="機種名・よみ・略称で検索（例: ほくと / おきどき / まいじゃぐ）" oninput="onSearchInput()" autocomplete="off">
+        <button type="button" class="search-clr" id="searchClrBtn" onclick="clearSearch()" aria-label="検索をクリア">×</button>
+      </div>
+      <div class="cat-bar" id="catBar"></div>
+      <div class="filter-sub-row">
+        <span id="countSummaryText">-</span>
+        <div class="filter-toggles">
+          <button type="button" class="mini-toggle" id="togVerifiedBtn" onclick="toggleVerifiedOnly()">確認済のみ:OFF</button>
+          <button type="button" class="mini-toggle" id="togArchivedBtn" onclick="toggleShowArchived()">撤去表示:OFF</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="recent-wrap" id="recentWrap">
+      <div class="recent-lbl">最近見た機種</div>
+      <div class="recent-chips" id="recentChips"></div>
+    </div>
+
+    <div class="machine-list" id="machineList"></div>
+  </div>
+
+  <!-- 詳細画面 -->
+  <div id="detailView">
+    <div class="detail-topbar">
+      <button type="button" class="small primary-soft" onclick="closeDetail()">← 一覧へ戻る</button>
+      <div class="detail-topbar-right">
+        <button type="button" class="small" id="detailFavBtn" onclick="toggleCurrentFav()">☆ お気に入り</button>
+        <button type="button" class="small" onclick="copyAiPromptForCurrent()">AI下書きコピー</button>
+        <button type="button" class="small primary" onclick="editCurrentMachine()">編集</button>
+      </div>
+    </div>
+
+    <div class="banner warn" id="detailConflictBanner">
+      <span id="detailConflictText">公式配信に新しい更新があります。</span>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="small primary" onclick="adoptMasterForCurrent()">公式を採用</button>
+        <button type="button" class="small" onclick="keepLocalForCurrent()">ローカル維持</button>
+      </div>
+    </div>
+
+    <div id="detailContent"></div>
+  </div>
+</div>
+
+<footer>
+  <div>オフライン台情報辞典 v1.0（サブアプリ・本体分析ツール非干渉）</div>
+</footer>
+
+<!-- 機種追加・編集モーダル -->
+<div id="editModal" class="modal-backdrop" onclick="if(event.target===this)closeEditModal()">
+  <div class="modal">
+    <h2>
+      <span id="editModalTitle">機種の編集</span>
+      <button type="button" class="small" onclick="closeEditModal()">閉じる</button>
+    </h2>
+
+    <div class="f-sec-title first">1. 基本メタ</div>
+    <div class="field">
+      <label for="edName">機種名（必須）</label>
+      <input type="text" id="edName" maxlength="80" placeholder="例: スマスロ北斗の拳">
+    </div>
+    <div class="form-grid">
+      <div class="field">
+        <label for="edCategory">種別（5区分）</label>
+        <select id="edCategory">
+          <option value="smart_at">スマスロAT</option>
+          <option value="medal_at">6.5号機・メダルAT</option>
+          <option value="juggler">ジャグラー</option>
+          <option value="okislo">沖スロ</option>
+          <option value="other_a">その他A・BT</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="edStatus">確認状態</label>
+        <select id="edStatus">
+          <option value="draft">要確認（下書き）</option>
+          <option value="verified">確認済</option>
+          <option value="archived">撤去済（一覧非表示）</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-grid">
+      <div class="field">
+        <label for="edAliases">検索よみ・略称（カンマ区切り）</label>
+        <input type="text" id="edAliases" maxlength="120" placeholder="例: ほくと, L北斗">
+      </div>
+      <div class="field">
+        <label for="edUpdatedAt">最終確認日</label>
+        <input type="date" id="edUpdatedAt">
+      </div>
+    </div>
+    <div class="field">
+      <label for="edSpecLine">スペック1行要約（純増・コイン持ち・機械割等）</label>
+      <input type="text" id="edSpecLine" maxlength="120" placeholder="例: 純増約4.1枚 / ベース約34.7G / 機械割 98.0%〜113.0%">
+    </div>
+
+    <div class="f-sec-title">2. 打ち方・変則押しペナルティ</div>
+    <div class="form-grid">
+      <div class="field">
+        <label for="edPenaltyLevel">変則押しペナルティ</label>
+        <select id="edPenaltyLevel">
+          <option value="none">なし / 特記なし</option>
+          <option value="caution">注意（左第1推奨等）</option>
+          <option value="ban">厳禁（ペナルティあり）</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="edPenaltyNote">ペナルティ補足（1行）</label>
+        <input type="text" id="edPenaltyNote" maxlength="120" placeholder="例: 通常時は必ず左第1停止">
+      </div>
+    </div>
+    <div class="field">
+      <label for="edNormalPlay">通常時の打ち方</label>
+      <textarea id="edNormalPlay" maxlength="800" placeholder="例: 左枠上〜上段にBAR狙い。スイカ停止時のみ中・右スイカ狙い。"></textarea>
+    </div>
+    <div class="field">
+      <label for="edBonusAtPlay">AT・ボーナス中の打ち方（技術介入等）</label>
+      <textarea id="edBonusAtPlay" maxlength="800" placeholder="例: 押し順ナビに従う。ナビなし時は通常時と同様。"></textarea>
+    </div>
+
+    <div class="f-sec-title">3. 天井・リセット（Aタイプは空欄で自動非表示）</div>
+    <div class="field">
+      <label for="edCeilNormal">通常天井・スルー天井・恩恵</label>
+      <textarea id="edCeilNormal" maxlength="600" placeholder="例: 1268G+αでAT当選（北斗揃い期待度アップ）"></textarea>
+    </div>
+    <div class="field">
+      <label for="edCeilReset">朝一リセット（設定変更）短縮・恩恵</label>
+      <textarea id="edCeilReset" maxlength="600" placeholder="例: 朝一設定変更時は800G+αへ短縮"></textarea>
+    </div>
+    <div class="field">
+      <label for="edAimGuide">狙い目・ゾーン要点（目安）</label>
+      <textarea id="edAimGuide" maxlength="500" placeholder="例: 通常650G〜／リセット250G〜目安"></textarea>
+    </div>
+
+    <div class="f-sec-title">4. ヤメ時（空欄で自動非表示）</div>
+    <div class="field">
+      <label for="edQuitBase">基本ヤメ時・即ヤメ可否</label>
+      <textarea id="edQuitBase" maxlength="500" placeholder="例: AT終了後、前兆・高確を確認してヤメ"></textarea>
+    </div>
+    <div class="field">
+      <label for="edQuitCheck">前兆・引き戻し確認・続行示唆</label>
+      <textarea id="edQuitCheck" maxlength="500" placeholder="例: 特定ステージ・ボイス示唆時は様子見"></textarea>
+    </div>
+
+    <div class="f-sec-title">5. 設定示唆・確定演出（要点）</div>
+    <div class="field">
+      <label for="edHints">終了画面・トロフィー・確定系要点</label>
+      <textarea id="edHints" maxlength="1000" placeholder="例: 銅2+／銀3+／金4+／キリン5+／虹6"></textarea>
+    </div>
+
+    <div id="editModalErr" class="err-box" role="alert"></div>
+    <div class="btn-row">
+      <button type="button" class="danger" id="edDeleteBtn" style="display:none;" onclick="deleteCustomMachine()">削除</button>
+      <button type="button" onclick="closeEditModal()">キャンセル</button>
+      <button type="button" class="primary" onclick="saveEditModal()">この機種を保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- データ管理・共有・一括器生成モーダル -->
+<div id="dataModal" class="modal-backdrop" onclick="if(event.target===this)closeDataModal()">
+  <div class="modal">
+    <h2>
+      <span>データ管理・JSON共有・一括追加</span>
+      <button type="button" class="small" onclick="closeDataModal()">閉じる</button>
+    </h2>
+
+    <!-- A. 仲間との差分共有＆取込 -->
+    <div class="dm-box">
+      <h3>1. 仲間との共有・JSONマージ取込（個人メモ自動除外）</h3>
+      <p class="dm-desc">この端末で追加・編集した機種だけを書き出して仲間へ送れます。受け取ったJSONや外部AIで作成した下書きJSONは下からプレビュー付きで安全に取り込めます。</p>
+      <div class="btn-row" style="margin-top:0;">
+        <button type="button" class="primary-soft" onclick="exportDiffJson(false)">差分JSON保存</button>
+        <button type="button" class="success" onclick="exportDiffJson(true)">差分JSONコピー</button>
+      </div>
+      <div class="field" style="margin-top:9px;">
+        <label for="importJsonText">取込JSONを貼り付け（またはファイル選択）</label>
+        <textarea id="importJsonText" placeholder='{"machines":[...]} または 機種配列 [...] を貼り付け'></textarea>
+      </div>
+      <div class="btn-row" style="margin-top:0;">
+        <button type="button" onclick="document.getElementById('importJsonFile').click()">JSONファイル読込</button>
+        <input type="file" id="importJsonFile" accept=".json,application/json,text/plain" style="display:none;" onchange="onImportFileSelected(event)">
+        <button type="button" class="primary" onclick="previewImportJson()">取込内容をプレビュー</button>
+      </div>
+      <div id="importErr" class="err-box" role="alert"></div>
+      <div id="importPreviewBox" class="preview-box" style="display:none;">
+        <div id="importPreviewSummary" style="font-weight:700;margin-bottom:6px;"></div>
+        <div class="field" style="margin-bottom:6px;">
+          <label for="importModeSelect">既存機種と重複した時の扱い</label>
+          <select id="importModeSelect">
+            <option value="newer">新しい更新日／確認済を優先（推奨）</option>
+            <option value="add_only">新規機種のみ追加（既存は上書きしない）</option>
+            <option value="overwrite">すべて取込側で上書き</option>
+          </select>
+        </div>
+        <div class="btn-row" style="margin-top:6px;">
+          <button type="button" onclick="clearImportPreview()">キャンセル</button>
+          <button type="button" class="success" onclick="executeImportJson()">この条件で取込を実行</button>
+        </div>
+      </div>
+      <div class="btn-row" id="undoImportRow" style="display:none;margin-top:8px;">
+        <button type="button" class="warn" onclick="undoLastImport()">直前の取込・一括追加を元に戻す (Undo)</button>
+      </div>
+    </div>
+
+    <!-- B. 管理者用 配信マスター書き出し -->
+    <div class="dm-box">
+      <h3>2. 管理者用：配信マスター書き出し（全件・個人メモ除外）</h3>
+      <p class="dm-desc">公式マスター＋この端末の追加・編集分を統合した全件JSONを出力します。出力したファイルをサーバー側の配信マスターへ差し替えると全端末へ反映されます。</p>
+      <div class="btn-row" style="margin-top:0;">
+        <button type="button" class="primary" onclick="exportFullMasterJson()">配信用マスターJSONを書き出し</button>
+        <button type="button" class="warn" onclick="clearAllLocalOverrides()">ローカル編集分を全解除</button>
+      </div>
+    </div>
+
+    <!-- C. 一括器生成＆AI下書きプロンプト -->
+    <div class="dm-box">
+      <h3>3. 稼働機種リスト一括「器」生成 ＆ AI下書き補助</h3>
+      <p class="dm-desc">店舗の設置機種一覧（1行1機種・台数表記混在可）を貼り付けると、既存機種との重複を自動除外し5区分へ振り分けて「要確認」の器を一括作成します。</p>
+      <div class="field">
+        <textarea id="bulkShellText" placeholder="例:&#10;スマスロ北斗の拳&#10;13 台&#10;マイジャグラーⅥ&#10;37 台"></textarea>
+      </div>
+      <div class="btn-row" style="margin-top:0;">
+        <button type="button" class="primary-soft" onclick="runBulkShellCreate()">重複除外して一括「器」作成</button>
+        <button type="button" onclick="copyAiPromptBatchDrafts()">未記入(要確認)上位5機種のAI下書きコピー</button>
+      </div>
+    </div>
+
+    <!-- D. 端末ローカル全退避（個人メモ・お気に入り含む） -->
+    <div class="dm-box">
+      <h3>4. 端末ローカル全退避（個人メモ・お気に入り含む・自分専用）</h3>
+      <p class="dm-desc">機種変更や端末初期化に備えて、個人メモ・★お気に入り・ローカル編集分を丸ごと退避・復元します（仲間への共有には使用しないでください）。</p>
+      <div class="btn-row" style="margin-top:0;">
+        <button type="button" class="primary-soft" onclick="exportPersonalLocalBackup()">ローカル全退避JSON保存</button>
+        <button type="button" onclick="document.getElementById('restoreLocalFile').click()">ローカル全退避を復元</button>
+        <input type="file" id="restoreLocalFile" accept=".json,application/json" style="display:none;" onchange="restorePersonalLocalBackup(event)">
+      </div>
+    </div>
+
+    <!-- E. キャッシュ管理 -->
+    <div class="dm-box" style="margin-bottom:0;">
+      <h3>5. オフラインキャッシュ管理</h3>
+      <div id="storageInfoText" class="dm-desc"></div>
+      <div class="btn-row" style="margin-top:0;">
+        <button type="button" class="warn" onclick="purgeGuideCacheAndReload()">辞典キャッシュを削除して再読込</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  const IS_TEST_ENV = /\/test(\/|$)/i.test(window.location.pathname);
+  const LOCAL_KEY = (IS_TEST_ENV ? 'test_' : '') + 'slot_guide_local_v1';
+  const UNDO_KEY = (IS_TEST_ENV ? 'test_' : '') + 'slot_guide_undo_v1';
+  const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+  const CATEGORIES = [
+    { id: 'all', label: 'すべて' },
+    { id: 'fav', label: '★お気に入り' },
+    { id: 'smart_at', label: 'スマスロAT' },
+    { id: 'medal_at', label: '6.5号機・メダルAT' },
+    { id: 'juggler', label: 'ジャグラー' },
+    { id: 'okislo', label: '沖スロ' },
+    { id: 'other_a', label: 'その他A・BT' }
+  ];
+  const VALID_CATS = new Set(['smart_at', 'medal_at', 'juggler', 'okislo', 'other_a']);
+  const VALID_STATUS = new Set(['draft', 'verified', 'archived']);
+  const VALID_PENALTY = new Set(['none', 'caution', 'ban']);
+  const CAT_LABEL_MAP = {
+    smart_at: 'スマスロAT',
+    medal_at: '6.5号機・メダルAT',
+    juggler: 'ジャグラー',
+    okislo: '沖スロ',
+    other_a: 'その他A・BT'
+  };
+
+  let masterData = { schemaVersion: 1, masterVersion: '', updatedAt: '', machines: [] };
+  let localState = { overridesById: {}, memosById: {}, favIds: [], recentIds: [], keepLocalVersions: {} };
+  let activeCategory = 'all';
+  let verifiedOnly = false;
+  let showArchived = false;
+  let searchQuery = '';
+  let currentDetailId = null;
+  let savedListScrollY = 0;
+  let editingMachineId = null;
+  let pendingImportList = null;
+  let toastTimer = null;
+
+  function esc(str) {
+    return String(str === null || str === undefined ? '' : str).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function normSearch(str) {
+    return String(str || '')
+      .replace(/[０-９Ａ-Ｚａ-ｚ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); })
+      .replace(/[ぁ-ゖ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) + 0x60); })
+      .replace(/Ⅵ/g, '6').replace(/Ⅴ/g, '5').replace(/Ⅳ/g, '4').replace(/Ⅲ/g, '3').replace(/Ⅱ/g, '2').replace(/Ⅰ/g, '1')
+      .replace(/[\s\u3000（）()・\-_～〜：:…/／！!？?†＆&]/g, '')
+      .toLowerCase();
+  }
+
+  function todayStr() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function showToast(msg, ms) {
+    const el = document.getElementById('toast');
+    if (!el) return;
+    el.textContent = String(msg || '');
+    el.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, ms || 2400);
+  }
+
+  function clampStr(v, maxLen) {
+    return String(v === null || v === undefined ? '' : v).trim().slice(0, maxLen);
+  }
+
+  function sanitizeMachine(raw, fallbackId) {
+    if (!raw || typeof raw !== 'object') return null;
+    const name = clampStr(raw.name, 80);
+    if (!name) return null;
+    let id = clampStr(raw.id, 64);
+    if (!id || FORBIDDEN_KEYS.has(id)) {
+      id = fallbackId || ('g_loc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
+    }
+    let aliases = [];
+    if (Array.isArray(raw.aliases)) {
+      aliases = raw.aliases.map(function (a) { return clampStr(a, 30); }).filter(Boolean).slice(0, 12);
+    } else if (typeof raw.aliases === 'string') {
+      aliases = raw.aliases.split(/[,、\s]+/).map(function (a) { return clampStr(a, 30); }).filter(Boolean).slice(0, 12);
+    }
+    const cat = VALID_CATS.has(raw.category) ? raw.category : guessCategory(name);
+    const status = VALID_STATUS.has(raw.status) ? raw.status : 'draft';
+    const pen = VALID_PENALTY.has(raw.penaltyLevel) ? raw.penaltyLevel : 'none';
+    const upd = /^\d{4}-\d{2}-\d{2}$/.test(String(raw.updatedAt || '')) ? String(raw.updatedAt) : todayStr();
+
+    return {
+      id: id,
+      name: name,
+      aliases: aliases,
+      category: cat,
+      specLine: clampStr(raw.specLine, 140),
+      status: status,
+      updatedAt: upd,
+      penaltyLevel: pen,
+      penaltyNote: clampStr(raw.penaltyNote, 140),
+      normalPlay: clampStr(raw.normalPlay, 1000),
+      bonusAtPlay: clampStr(raw.bonusAtPlay, 1000),
+      ceilNormal: clampStr(raw.ceilNormal, 800),
+      ceilReset: clampStr(raw.ceilReset, 800),
+      aimGuide: clampStr(raw.aimGuide, 600),
+      quitBase: clampStr(raw.quitBase, 600),
+      quitCheck: clampStr(raw.quitCheck, 600),
+      hints: clampStr(raw.hints, 1200)
+    };
+  }
+
+  function guessCategory(name) {
+    const n = String(name || '');
+    if (n.includes('ジャグラー')) return 'juggler';
+    if (/沖ドキ|ハナハナ|沖スロ|チバリヨ|南国育ち|ヤバチバ|ハイビ|-30/.test(n)) return 'okislo';
+    if (/パチスロ甲鉄城のカバネリ|ぱちスロ\s*乃木坂46|戦国†恋姫/.test(n)) return 'medal_at';
+    if (/新ハナビ|ディスクアップ|タコスロ|スマスロ\s*ハナビ|サンダーV|バーサス|クランキー|アレックス|BONUS\s*TRIGGER|ボーナストリガー|不二子BT|かるてっと\s*BT|LBパチスロ|ピンクパンサー|マッピー|ハイパーラッシュ|ガメラ2|エウレカセブン\s*HI-EVOLUTION|間違っているだろうか2|C\.C\.&Kallen|アニマルスロット/.test(n)) {
+      return 'other_a';
+    }
+    return 'smart_at';
+  }
+
+  function loadLocalState() {
+    try {
+      const raw = localStorage.getItem(LOCAL_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return;
+      const ov = {};
+      if (parsed.overridesById && typeof parsed.overridesById === 'object') {
+        Object.keys(parsed.overridesById).forEach(function (k) {
+          if (FORBIDDEN_KEYS.has(k)) return;
+          const clean = sanitizeMachine(parsed.overridesById[k], k);
+          if (clean) ov[clean.id] = clean;
+        });
+      }
+      const memos = {};
+      if (parsed.memosById && typeof parsed.memosById === 'object') {
+        Object.keys(parsed.memosById).forEach(function (k) {
+          if (FORBIDDEN_KEYS.has(k)) return;
+          const v = clampStr(parsed.memosById[k], 1000);
+          if (v) memos[k] = v;
+        });
+      }
+      const klv = {};
+      if (parsed.keepLocalVersions && typeof parsed.keepLocalVersions === 'object') {
+        Object.keys(parsed.keepLocalVersions).forEach(function (k) {
+          if (!FORBIDDEN_KEYS.has(k)) klv[k] = String(parsed.keepLocalVersions[k] || '').slice(0, 32);
+        });
+      }
+      localState = {
+        overridesById: ov,
+        memosById: memos,
+        favIds: Array.isArray(parsed.favIds) ? [...new Set(parsed.favIds.map(String))].slice(0, 100) : [],
+        recentIds: Array.isArray(parsed.recentIds) ? [...new Set(parsed.recentIds.map(String))].slice(0, 10) : [],
+        keepLocalVersions: klv
+      };
+    } catch (e) {}
+  }
+
+  function saveLocalState() {
+    try {
+      localStorage.setItem(LOCAL_KEY, JSON.stringify(localState));
+    } catch (e) {
+      showToast('保存エラー: 端末容量を確認してください', 3000);
+    }
+  }
+
+  function saveUndoSnapshot() {
+    try {
+      sessionStorage.setItem(UNDO_KEY, JSON.stringify(localState.overridesById));
+      const row = document.getElementById('undoImportRow');
+      if (row) row.style.display = 'flex';
+    } catch (e) {}
+  }
+
+  function getMasterMap() {
+    const map = {};
+    (masterData.machines || []).forEach(function (m) {
+      if (m && m.id && !FORBIDDEN_KEYS.has(m.id)) map[m.id] = m;
+    });
+    return map;
+  }
+
+  function getMergedMachines() {
+    const list = [];
+    const seenIds = new Set();
+    const ov = localState.overridesById || {};
+
+    (masterData.machines || []).forEach(function (m) {
+      if (!m || !m.id || FORBIDDEN_KEYS.has(m.id)) return;
+      seenIds.add(m.id);
+      if (ov[m.id]) {
+        const hasNewerMaster = (m.updatedAt && ov[m.id].updatedAt && m.updatedAt > ov[m.id].updatedAt)
+          && (localState.keepLocalVersions[m.id] !== m.updatedAt);
+        list.push({ ...ov[m.id], _source: 'override', _master: m, _hasNewerMaster: !!hasNewerMaster });
+      } else {
+        list.push({ ...m, _source: 'master', _master: m, _hasNewerMaster: false });
+      }
+    });
+
+    Object.keys(ov).forEach(function (id) {
+      if (seenIds.has(id) || FORBIDDEN_KEYS.has(id)) return;
+      list.push({ ...ov[id], _source: 'custom', _master: null, _hasNewerMaster: false });
+    });
+    return list;
+  }
+
+  function getMachineById(id) {
+    return getMergedMachines().find(function (m) { return m.id === id; }) || null;
+  }
+
+  function updateOfflineUI() {
+    const off = (typeof navigator !== 'undefined' && navigator.onLine === false);
+    const badge = document.getElementById('offlineBadge');
+    if (badge) badge.classList.toggle('show', off);
+    updateSyncStatusText();
+  }
+
+  async function updateSyncStatusText() {
+    const dot = document.getElementById('syncDot');
+    const txt = document.getElementById('syncStatusText');
+    if (!dot || !txt) return;
+    const off = (typeof navigator !== 'undefined' && navigator.onLine === false);
+    const ver = masterData.masterVersion || '未取得';
+    const ovCnt = Object.keys(localState.overridesById || {}).length;
+    const ovPart = ovCnt > 0 ? `・ローカル編集 ${ovCnt}件` : '';
+
+    if (IS_TEST_ENV) {
+      dot.className = 'sync-dot warn';
+      txt.textContent = `テスト環境 (SW無効) ／ マスター ${ver}${ovPart}`;
+      return;
+    }
+
+    let cached = false;
+    if ('caches' in window) {
+      try {
+        const hit = await caches.match(new URL('./guide-data.json', window.location.href).toString());
+        cached = !!hit;
+      } catch (e) {}
+    }
+
+    if (off) {
+      dot.className = cached ? 'sync-dot warn' : 'sync-dot off';
+      txt.textContent = cached
+        ? `オフライン動作中（端末キャッシュ保存済）／ ${ver}${ovPart}`
+        : `オフライン（未キャッシュ・通信復帰後に開いてください）`;
+    } else if (cached) {
+      dot.className = 'sync-dot';
+      txt.textContent = `オフライン保存済 ／ マスター ${ver}${ovPart}`;
+    } else {
+      dot.className = 'sync-dot warn';
+      txt.textContent = `オンライン読込中 ／ マスター ${ver}${ovPart}`;
+    }
+  }
+
+  async function fetchMasterData(forceNoCache) {
+    try {
+      const res = await fetch('./guide-data.json', forceNoCache ? { cache: 'no-cache' } : {});
+      if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 'ERR'));
+      const json = await res.json();
+      if (!json || !Array.isArray(json.machines)) throw new Error('Invalid JSON');
+      const cleaned = [];
+      const seen = new Set();
+      json.machines.forEach(function (raw, idx) {
+        const m = sanitizeMachine(raw, 'g_' + String(idx + 1).padStart(3, '0'));
+        if (m && !seen.has(m.id)) {
+          seen.add(m.id);
+          cleaned.push(m);
+        }
+      });
+      masterData = {
+        schemaVersion: Number(json.schemaVersion) || 1,
+        masterVersion: String(json.masterVersion || todayStr()),
+        updatedAt: String(json.updatedAt || ''),
+        machines: cleaned
+      };
+
+      if (forceNoCache && 'caches' in window && !IS_TEST_ENV) {
+        try {
+          const keys = await caches.keys();
+          const guideKey = keys.find(function (k) { return k.startsWith('slot-guide-'); }) || 'slot-guide-v1.0.0-r1';
+          const cache = await caches.open(guideKey);
+          const urlStr = new URL('./guide-data.json', window.location.href).toString();
+          await cache.put(urlStr, new Response(JSON.stringify(masterData), {
+            headers: { 'Content-Type': 'application/json; charset=utf-8' }
+          }));
+        } catch (e) {}
+      }
+      return true;
+    } catch (err) {
+      return false;
+    }
+  }
+
+  async function manualSyncMaster() {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      showToast('オフラインのため同期できません（端末キャッシュで閲覧中）');
+      return;
+    }
+    const btn = document.getElementById('btnManualSync');
+    if (btn) btn.disabled = true;
+    const ok = await fetchMasterData(true);
+    if (btn) btn.disabled = false;
+    if (ok) {
+      document.getElementById('masterUpdatedBanner').classList.remove('show');
+      renderAll();
+      showToast(`最新マスター (${masterData.masterVersion}) を同期しました`);
+    } else {
+      showToast('同期に失敗しました。通信状況を確認してください');
+    }
+  }
+
+  async function reloadMasterFromCache() {
+    await fetchMasterData(false);
+    document.getElementById('masterUpdatedBanner').classList.remove('show');
+    renderAll();
+    showToast(`最新マスター (${masterData.masterVersion}) を反映しました`);
+  }
+
+  window.manualSyncMaster = manualSyncMaster;
+  window.reloadMasterFromCache = reloadMasterFromCache;
+
+  // === レンダリング ===
+  function renderCatBar(allMachines) {
+    const counts = { all: 0, fav: 0, smart_at: 0, medal_at: 0, juggler: 0, okislo: 0, other_a: 0 };
+    const favSet = new Set(localState.favIds || []);
+    allMachines.forEach(function (m) {
+      if (!showArchived && m.status === 'archived') return;
+      counts.all++;
+      if (favSet.has(m.id)) counts.fav++;
+      if (counts[m.category] !== undefined) counts[m.category]++;
+    });
+
+    const bar = document.getElementById('catBar');
+    bar.innerHTML = CATEGORIES.map(function (c) {
+      const act = activeCategory === c.id ? ' active' : '';
+      const fCls = c.id === 'fav' ? ' fav-pill' : '';
+      return `<button type="button" class="cat-pill${fCls}${act}" onclick="setCategory('${c.id}')">${esc(c.label)} (${counts[c.id] || 0})</button>`;
+    }).join('');
+  }
+
+  function renderRecentChips() {
+    const wrap = document.getElementById('recentWrap');
+    const chips = document.getElementById('recentChips');
+    if (!wrap || !chips) return;
+    if (searchQuery.trim() !== '' || activeCategory !== 'all') {
+      wrap.classList.remove('show');
+      return;
+    }
+    const recIds = localState.recentIds || [];
+    const items = recIds.map(getMachineById).filter(function (m) { return m && (showArchived || m.status !== 'archived'); });
+    if (items.length === 0) {
+      wrap.classList.remove('show');
+      return;
+    }
+    wrap.classList.add('show');
+    chips.innerHTML = items.map(function (m) {
+      return `<button type="button" class="recent-chip" onclick="openDetail('${esc(m.id)}')">${esc(m.name)}</button>`;
+    }).join('');
+  }
+
+  function renderList() {
+    const all = getMergedMachines();
+    renderCatBar(all);
+    renderRecentChips();
+
+    const favSet = new Set(localState.favIds || []);
+    const qNorm = normSearch(searchQuery);
+    const qTokens = searchQuery.trim().split(/[\s\u3000]+/).map(normSearch).filter(Boolean);
+
+    const filtered = all.filter(function (m) {
+      if (!showArchived && m.status === 'archived') return false;
+      if (verifiedOnly && m.status !== 'verified') return false;
+      if (activeCategory === 'fav' && !favSet.has(m.id)) return false;
+      if (activeCategory !== 'all' && activeCategory !== 'fav' && m.category !== activeCategory) return false;
+      if (qTokens.length > 0) {
+        const hay = normSearch(m.name) + ' ' + (m.aliases || []).map(normSearch).join(' ');
+        for (let i = 0; i < qTokens.length; i++) {
+          if (!hay.includes(qTokens[i])) return false;
+        }
+      }
+      return true;
+    });
+
+    // お気に入りを先頭へ（検索語がない時）
+    if (qNorm === '' && activeCategory !== 'fav') {
+      filtered.sort(function (a, b) {
+        const fa = favSet.has(a.id) ? 0 : 1;
+        const fb = favSet.has(b.id) ? 0 : 1;
+        return fa - fb;
+      });
+    }
+
+    const totalActive = all.filter(function (m) { return m.status !== 'archived'; });
+    const verCnt = totalActive.filter(function (m) { return m.status === 'verified'; }).length;
+    document.getElementById('countSummaryText').textContent =
+      `表示 ${filtered.length}件 ／ 全${totalActive.length}機種（確認済 ${verCnt}・要確認 ${totalActive.length - verCnt}）`;
+
+    const togV = document.getElementById('togVerifiedBtn');
+    togV.className = 'mini-toggle' + (verifiedOnly ? ' on' : '');
+    togV.textContent = verifiedOnly ? '確認済のみ:ON' : '確認済のみ:OFF';
+
+    const togA = document.getElementById('togArchivedBtn');
+    togA.className = 'mini-toggle' + (showArchived ? ' on-amber' : '');
+    togA.textContent = showArchived ? '撤去表示:ON' : '撤去表示:OFF';
+
+    const listEl = document.getElementById('machineList');
+    if (filtered.length === 0) {
+      listEl.innerHTML = `<div class="empty-state">
+        <div style="font-weight:700;margin-bottom:6px;">該当する機種がありません</div>
+        <div style="font-size:12px;margin-bottom:10px;">検索条件を変えるか、新規機種として追加できます。</div>
+        <button type="button" class="primary-soft" onclick="openEditModal(null)">＋ 新規機種を追加</button>
+      </div>`;
+      return;
+    }
+
+    const memos = localState.memosById || {};
+    listEl.innerHTML = filtered.map(function (m) {
+      const isFav = favSet.has(m.id);
+      const stLbl = m.status === 'verified' ? '確認済' : (m.status === 'archived' ? '撤去' : '要確認');
+      const penBadge = m.penaltyLevel === 'ban'
+        ? '<span class="badge pen-ban">ペナ厳禁</span>'
+        : (m.penaltyLevel === 'caution' ? '<span class="badge pen-caution">ペナ注意</span>' : '');
+      const locBadge = m._source === 'override'
+        ? '<span class="badge local-tag">編集済</span>'
+        : (m._source === 'custom' ? '<span class="badge local-tag">追加</span>' : '');
+      const memoBadge = memos[m.id] ? '<span class="badge memo-tag">メモ</span>' : '';
+      const subTxt = m.ceilNormal || m.normalPlay || m.specLine || '未記入（タップして詳細・編集）';
+      return `<div class="m-card" onclick="openDetail('${esc(m.id)}')">
+        <button type="button" class="m-star${isFav ? ' on' : ''}" onclick="toggleFav('${esc(m.id)}', event)" aria-label="お気に入り">${isFav ? '★' : '☆'}</button>
+        <div class="m-main">
+          <div class="m-title">${esc(m.name)}</div>
+          <div class="m-badges">
+            <span class="badge cat-${esc(m.category)}">${esc(CAT_LABEL_MAP[m.category] || m.category)}</span>
+            <span class="badge st-${esc(m.status)}">${stLbl}</span>
+            ${penBadge}${locBadge}${memoBadge}
+          </div>
+          <div class="m-sub">${esc(subTxt)}</div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function renderDetail() {
+    if (!currentDetailId) return;
+    const m = getMachineById(currentDetailId);
+    if (!m) {
+      closeDetail();
+      return;
+    }
+
+    const isFav = (localState.favIds || []).includes(m.id);
+    const favBtn = document.getElementById('detailFavBtn');
+    favBtn.textContent = isFav ? '★ お気に入り中' : '☆ お気に入り';
+    favBtn.className = 'small' + (isFav ? ' warn' : '');
+
+    const cBanner = document.getElementById('detailConflictBanner');
+    if (m._hasNewerMaster && m._master) {
+      document.getElementById('detailConflictText').textContent =
+        `公式配信に新しい更新（${m._master.updatedAt}）があります（ローカル編集: ${m.updatedAt}）。`;
+      cBanner.classList.add('show');
+    } else {
+      cBanner.classList.remove('show');
+    }
+
+    const stLbl = m.status === 'verified' ? '確認済' : (m.status === 'archived' ? '撤去済' : '要確認（下書き）');
+    const locTag = m._source === 'override'
+      ? '<span class="badge local-tag">ローカル編集中</span>'
+      : (m._source === 'custom' ? '<span class="badge local-tag">ローカル追加機種</span>' : '');
+
+    let html = '';
+
+    // Block 1: 基本メタ
+    html += `<div class="d-card">
+      <h2 class="d-title">${esc(m.name)}</h2>
+      <div class="m-badges">
+        <span class="badge cat-${esc(m.category)}">${esc(CAT_LABEL_MAP[m.category] || m.category)}</span>
+        <span class="badge st-${esc(m.status)}">${stLbl}</span>
+        ${locTag}
+        <span class="badge">確認日: ${esc(m.updatedAt || '-')}</span>
+      </div>
+      ${m.specLine ? `<div class="d-meta-line">${esc(m.specLine)}</div>` : ''}
+      ${(m.aliases && m.aliases.length > 0) ? `<div class="d-note">検索よみ: ${esc(m.aliases.join(' / '))}</div>` : ''}
+    </div>`;
+
+    const hasPlay = !!(m.penaltyLevel !== 'none' || m.penaltyNote || m.normalPlay || m.bonusAtPlay);
+    const hasCeil = !!(m.ceilNormal || m.ceilReset || m.aimGuide);
+    const hasQuit = !!(m.quitBase || m.quitCheck);
+    const hasHints = !!m.hints;
+
+    if (!hasPlay && !hasCeil && !hasQuit && !hasHints) {
+      html += `<div class="d-card" style="text-align:center;padding:18px 12px;">
+        <div style="font-size:13px;font-weight:800;color:#fde68a;margin-bottom:6px;">詳細情報はまだ未記入です（器のみ登録済）</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">「編集」から直接入力するか、「AI下書きコピー」で定型JSONを作成して取り込めます。</div>
+        <div class="btn-row" style="margin-top:0;">
+          <button type="button" class="primary-soft" onclick="copyAiPromptForCurrent()">AI下書きプロンプトをコピー</button>
+          <button type="button" class="primary" onclick="editCurrentMachine()">この機種を編集する</button>
+        </div>
+      </div>`;
+    }
+
+    // Block 2: 打ち方・ペナルティ（最上部）
+    if (hasPlay) {
+      let penHtml = '';
+      if (m.penaltyLevel === 'ban') {
+        penHtml = `<div class="pen-alert ban">⚠ 変則押しペナルティ厳禁${m.penaltyNote ? '：' + esc(m.penaltyNote) : ''}</div>`;
+      } else if (m.penaltyLevel === 'caution') {
+        penHtml = `<div class="pen-alert caution">▲ 変則押し注意${m.penaltyNote ? '：' + esc(m.penaltyNote) : ''}</div>`;
+      } else if (m.penaltyNote) {
+        penHtml = `<div class="pen-alert caution">${esc(m.penaltyNote)}</div>`;
+      }
+      html += `<div class="d-card block-play">
+        <h3 class="d-sec-h">2. 打ち方・変則押しペナルティ</h3>
+        ${penHtml}
+        ${m.normalPlay ? `<div class="d-field"><div class="d-field-lbl">通常時の打ち方</div><div class="d-field-val">${esc(m.normalPlay)}</div></div>` : ''}
+        ${m.bonusAtPlay ? `<div class="d-field"><div class="d-field-lbl">AT・ボーナス中の打ち方</div><div class="d-field-val">${esc(m.bonusAtPlay)}</div></div>` : ''}
+      </div>`;
+    }
+
+    // Block 3: 天井・リセット（空欄なら自動非表示）
+    if (hasCeil) {
+      html += `<div class="d-card block-ceil">
+        <h3 class="d-sec-h amber">3. 天井・リセット（朝一）</h3>
+        ${m.ceilNormal ? `<div class="d-field"><div class="d-field-lbl">通常天井・スルー・恩恵</div><div class="d-field-val">${esc(m.ceilNormal)}</div></div>` : ''}
+        ${m.ceilReset ? `<div class="d-field"><div class="d-field-lbl">朝一リセット短縮・挙動</div><div class="d-field-val">${esc(m.ceilReset)}</div></div>` : ''}
+        ${m.aimGuide ? `<div class="d-field"><div class="d-field-lbl">狙い目・ゾーン要点</div><div class="d-field-val">${esc(m.aimGuide)}</div></div>` : ''}
+        <div class="d-note">※天井・狙い目は解析目安です。ホール状況・実データ履歴を優先して判断してください。</div>
+      </div>`;
+    }
+
+    // Block 4: ヤメ時（空欄なら自動非表示）
+    if (hasQuit) {
+      html += `<div class="d-card block-quit">
+        <h3 class="d-sec-h green">4. ヤメ時</h3>
+        ${m.quitBase ? `<div class="d-field"><div class="d-field-lbl">基本ヤメ時</div><div class="d-field-val">${esc(m.quitBase)}</div></div>` : ''}
+        ${m.quitCheck ? `<div class="d-field"><div class="d-field-lbl">前兆・引き戻し確認・続行示唆</div><div class="d-field-val">${esc(m.quitCheck)}</div></div>` : ''}
+      </div>`;
+    }
+
+    // Block 5: 設定示唆・確定演出（空欄なら自動非表示）
+    if (hasHints) {
+      html += `<div class="d-card block-hints">
+        <h3 class="d-sec-h purple">5. 設定示唆・確定演出（要点）</h3>
+        <div class="d-field"><div class="d-field-val">${esc(m.hints)}</div></div>
+      </div>`;
+    }
+
+    // Block 6: 個人メモ（端末ローカル専用・共有JSON除外）
+    const curMemo = (localState.memosById && localState.memosById[m.id]) || '';
+    html += `<div class="d-card block-memo">
+      <h3 class="d-sec-h muted"><span>6. 個人メモ（この端末のみ）</span><span id="memoSavedHint" style="font-size:10px;color:#4ade80;font-weight:700;"></span></h3>
+      <textarea class="d-memo-ta" id="detailMemoTa" maxlength="1000" placeholder="マイホの傾向・リセット状況・個人的な注意点など（自動保存）" oninput="onDetailMemoInput(this.value)">${esc(curMemo)}</textarea>
+      <div class="d-note">※個人メモはこの端末内のみに保存され、配信マスター書き出し・仲間への差分共有JSONには一切含まれません。</div>
+    </div>`;
+
+    // 下部アクション
+    html += `<div class="d-actions">
+      <button type="button" class="primary-soft" onclick="shareSingleMachineJson()">この1機種をJSONコピー</button>
+      <button type="button" class="primary" onclick="editCurrentMachine()">この機種を編集</button>
+      ${m._source === 'override' ? '<button type="button" class="warn" style="flex-basis:100%;" onclick="revertOverrideForCurrent()">ローカル編集を破棄して公式へ戻す</button>' : ''}
+    </div>`;
+
+    document.getElementById('detailContent').innerHTML = html;
+  }
+
+  function renderAll() {
+    updateSyncStatusText();
+    renderList();
+    if (currentDetailId) renderDetail();
+  }
+
+  // === ナビ・操作 ===
+  window.setCategory = function (cat) {
+    activeCategory = cat;
+    renderList();
+  };
+
+  window.toggleVerifiedOnly = function () {
+    verifiedOnly = !verifiedOnly;
+    renderList();
+  };
+
+  window.toggleShowArchived = function () {
+    showArchived = !showArchived;
+    renderList();
+  };
+
+  window.onSearchInput = function () {
+    const el = document.getElementById('searchInput');
+    searchQuery = el ? el.value : '';
+    const clr = document.getElementById('searchClrBtn');
+    if (clr) clr.classList.toggle('show', searchQuery.length > 0);
+    renderList();
+  };
+
+  window.clearSearch = function () {
+    const el = document.getElementById('searchInput');
+    if (el) { el.value = ''; el.focus(); }
+    searchQuery = '';
+    document.getElementById('searchClrBtn').classList.remove('show');
+    renderList();
+  };
+
+  window.toggleFav = function (id, ev) {
+    if (ev) ev.stopPropagation();
+    const list = localState.favIds || [];
+    const idx = list.indexOf(id);
+    if (idx >= 0) list.splice(idx, 1);
+    else list.unshift(id);
+    localState.favIds = list.slice(0, 100);
+    saveLocalState();
+    renderAll();
+  };
+
+  window.toggleCurrentFav = function () {
+    if (!currentDetailId) return;
+    window.toggleFav(currentDetailId);
+  };
+
+  window.openDetail = function (id) {
+    const m = getMachineById(id);
+    if (!m) return;
+    savedListScrollY = window.scrollY || 0;
+    currentDetailId = id;
+    localState.recentIds = [id].concat((localState.recentIds || []).filter(function (x) { return x !== id; })).slice(0, 10);
+    saveLocalState();
+    document.getElementById('listView').style.display = 'none';
+    document.getElementById('detailView').style.display = 'block';
+    renderDetail();
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  window.closeDetail = function () {
+    currentDetailId = null;
+    document.getElementById('detailView').style.display = 'none';
+    document.getElementById('listView').style.display = 'block';
+    renderList();
+    window.scrollTo({ top: savedListScrollY, behavior: 'auto' });
+  };
+
+  window.onDetailMemoInput = function (val) {
+    if (!currentDetailId) return;
+    const clean = clampStr(val, 1000);
+    if (clean) localState.memosById[currentDetailId] = clean;
+    else delete localState.memosById[currentDetailId];
+    saveLocalState();
+    const hint = document.getElementById('memoSavedHint');
+    if (hint) hint.textContent = '自動保存済';
+  };
+
+  window.adoptMasterForCurrent = function () {
+    if (!currentDetailId) return;
+    delete localState.overridesById[currentDetailId];
+    delete localState.keepLocalVersions[currentDetailId];
+    saveLocalState();
+    renderAll();
+    showToast('公式配信の最新データを採用しました');
+  };
+
+  window.keepLocalForCurrent = function () {
+    if (!currentDetailId) return;
+    const m = getMachineById(currentDetailId);
+    if (m && m._master) {
+      localState.keepLocalVersions[currentDetailId] = m._master.updatedAt || todayStr();
+      saveLocalState();
+      renderDetail();
+      showToast('ローカル編集を維持しました');
+    }
+  };
+
+  window.revertOverrideForCurrent = function () {
+    if (!currentDetailId) return;
+    if (!confirm('この機種のローカル編集を破棄して公式マスターへ戻しますか？（個人メモは残ります）')) return;
+    delete localState.overridesById[currentDetailId];
+    delete localState.keepLocalVersions[currentDetailId];
+    saveLocalState();
+    renderAll();
+    showToast('公式マスターの内容へ戻しました');
+  };
+
+  // === 追加・編集モーダル ===
+  window.openEditModal = function (id) {
+    editingMachineId = id || null;
+    const errEl = document.getElementById('editModalErr');
+    errEl.textContent = ''; errEl.classList.remove('show');
+
+    const m = id ? getMachineById(id) : null;
+    document.getElementById('editModalTitle').textContent = m ? '機種情報の編集' : '新規機種の追加';
+    document.getElementById('edName').value = m ? m.name : '';
+    document.getElementById('edCategory').value = m ? m.category : (activeCategory !== 'all' && activeCategory !== 'fav' ? activeCategory : 'smart_at');
+    document.getElementById('edStatus').value = m ? m.status : 'draft';
+    document.getElementById('edAliases').value = m ? (m.aliases || []).join(', ') : '';
+    document.getElementById('edUpdatedAt').value = todayStr();
+    document.getElementById('edSpecLine').value = m ? m.specLine : '';
+    document.getElementById('edPenaltyLevel').value = m ? m.penaltyLevel : 'none';
+    document.getElementById('edPenaltyNote').value = m ? m.penaltyNote : '';
+    document.getElementById('edNormalPlay').value = m ? m.normalPlay : '';
+    document.getElementById('edBonusAtPlay').value = m ? m.bonusAtPlay : '';
+    document.getElementById('edCeilNormal').value = m ? m.ceilNormal : '';
+    document.getElementById('edCeilReset').value = m ? m.ceilReset : '';
+    document.getElementById('edAimGuide').value = m ? m.aimGuide : '';
+    document.getElementById('edQuitBase').value = m ? m.quitBase : '';
+    document.getElementById('edQuitCheck').value = m ? m.quitCheck : '';
+    document.getElementById('edHints').value = m ? m.hints : '';
+
+    const delBtn = document.getElementById('edDeleteBtn');
+    delBtn.style.display = (m && m._source === 'custom') ? 'inline-flex' : 'none';
+
+    document.getElementById('editModal').classList.add('open');
+  };
+
+  window.editCurrentMachine = function () {
+    if (currentDetailId) window.openEditModal(currentDetailId);
+  };
+
+  window.closeEditModal = function () {
+    document.getElementById('editModal').classList.remove('open');
+    editingMachineId = null;
+  };
+
+  window.saveEditModal = function () {
+    const errEl = document.getElementById('editModalErr');
+    errEl.textContent = ''; errEl.classList.remove('show');
+
+    const name = clampStr(document.getElementById('edName').value, 80);
+    if (!name) {
+      errEl.textContent = '機種名を入力してください。';
+      errEl.classList.add('show');
+      document.getElementById('edName').focus();
+      return;
+    }
+
+    const nNorm = normSearch(name);
+    const all = getMergedMachines();
+    const dup = all.find(function (x) { return x.id !== editingMachineId && normSearch(x.name) === nNorm; });
+    if (dup) {
+      errEl.textContent = `同名の機種「${dup.name}」がすでに登録されています。`;
+      errEl.classList.add('show');
+      return;
+    }
+
+    const id = editingMachineId || ('g_loc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
+    const obj = sanitizeMachine({
+      id: id,
+      name: name,
+      aliases: document.getElementById('edAliases').value,
+      category: document.getElementById('edCategory').value,
+      specLine: document.getElementById('edSpecLine').value,
+      status: document.getElementById('edStatus').value,
+      updatedAt: document.getElementById('edUpdatedAt').value || todayStr(),
+      penaltyLevel: document.getElementById('edPenaltyLevel').value,
+      penaltyNote: document.getElementById('edPenaltyNote').value,
+      normalPlay: document.getElementById('edNormalPlay').value,
+      bonusAtPlay: document.getElementById('edBonusAtPlay').value,
+      ceilNormal: document.getElementById('edCeilNormal').value,
+      ceilReset: document.getElementById('edCeilReset').value,
+      aimGuide: document.getElementById('edAimGuide').value,
+      quitBase: document.getElementById('edQuitBase').value,
+      quitCheck: document.getElementById('edQuitCheck').value,
+      hints: document.getElementById('edHints').value
+    }, id);
+
+    localState.overridesById[obj.id] = obj;
+    delete localState.keepLocalVersions[obj.id];
+    saveLocalState();
+    window.closeEditModal();
+    renderAll();
+    if (!currentDetailId) window.openDetail(obj.id);
+    showToast(`「${obj.name}」を保存しました`);
+  };
+
+  window.deleteCustomMachine = function () {
+    if (!editingMachineId) return;
+    const m = getMachineById(editingMachineId);
+    if (!m || m._source !== 'custom') return;
+    if (!confirm(`ローカル追加機種「${m.name}」を削除しますか？`)) return;
+    delete localState.overridesById[editingMachineId];
+    delete localState.memosById[editingMachineId];
+    localState.favIds = (localState.favIds || []).filter(function (x) { return x !== editingMachineId; });
+    localState.recentIds = (localState.recentIds || []).filter(function (x) { return x !== editingMachineId; });
+    saveLocalState();
+    const wasDetail = (currentDetailId === editingMachineId);
+    window.closeEditModal();
+    if (wasDetail) window.closeDetail();
+    else renderAll();
+    showToast(`「${m.name}」を削除しました`);
+  };
+
+  // === AI下書きプロンプトコピー ===
+  function buildAiPrompt(machineList) {
+    const targets = machineList.map(function (m) {
+      return `- id: "${m.id}" / 機種名: ${m.name} / 種別: ${m.category}`;
+    }).join('\n');
+    return [
+      '以下のパチスロ機種について、実戦中に確認する最低限の要点だけを調査し、指定のJSON配列のみを出力してください。',
+      '【厳守ルール】',
+      '1. 不確かな数値や非公表項目は推測で書かず空文字 "" または「要確認」と明記してください。',
+      '2. 画像URLやHTMLタグは禁止、すべて簡潔なテキスト（改行可）にしてください。',
+      '3. status は必ず "draft" のまま出力してください（人手で突合後に確認済へ変更します）。',
+      '4. penaltyLevel は "none" / "caution" / "ban" のいずれか、category は "smart_at" / "medal_at" / "juggler" / "okislo" / "other_a" のいずれか。',
+      '',
+      '【対象機種】',
+      targets,
+      '',
+      '【出力JSON形式（このキーのみ使用）】',
+      '```json',
+      '[',
+      '  {',
+      '    "id": "対象のidをそのまま指定",',
+      '    "name": "機種名",',
+      '    "aliases": ["検索よみ1", "略称2"],',
+      '    "category": "smart_at",',
+      '    "specLine": "純増・ベース・機械割の1行要約",',
+      '    "status": "draft",',
+      '    "updatedAt": "' + todayStr() + '",',
+      '    "penaltyLevel": "none",',
+      '    "penaltyNote": "変則押しペナ補足（なければ空文字）",',
+      '    "normalPlay": "通常時の打ち方要点",',
+      '    "bonusAtPlay": "AT・ボーナス中の打ち方要点",',
+      '    "ceilNormal": "通常天井G・スルー天井・恩恵",',
+      '    "ceilReset": "朝一リセット短縮・挙動",',
+      '    "aimGuide": "狙い目目安",',
+      '    "quitBase": "基本ヤメ時",',
+      '    "quitCheck": "前兆・引き戻し確認・続行示唆",',
+      '    "hints": "終了画面・トロフィー・確定系の要点"',
+      '  }',
+      ']',
+      '```'
+    ].join('\n');
+  }
+
+  function copyText(text, okMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        showToast(okMsg);
+      }).catch(function () {
+        fallbackCopy(text, okMsg);
+      });
+    } else {
+      fallbackCopy(text, okMsg);
+    }
+  }
+
+  function fallbackCopy(text, okMsg) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    showToast(okMsg);
+  }
+
+  window.copyAiPromptForCurrent = function () {
+    if (!currentDetailId) return;
+    const m = getMachineById(currentDetailId);
+    if (!m) return;
+    copyText(buildAiPrompt([m]), `「${m.name}」のAI下書きプロンプトをコピーしました`);
+  };
+
+  window.copyAiPromptBatchDrafts = function () {
+    const drafts = getMergedMachines().filter(function (m) {
+      return m.status === 'draft' && !m.normalPlay && !m.quitBase;
+    }).slice(0, 5);
+    if (drafts.length === 0) {
+      showToast('未記入の要確認機種はありません');
+      return;
+    }
+    copyText(buildAiPrompt(drafts), `未記入の上位 ${drafts.length}機種分のAI下書きプロンプトをコピーしました`);
+  };
+
+  // === JSON 共有・書き出し・取込 ===
+  function stripInternalFields(m) {
+    return {
+      id: m.id, name: m.name, aliases: m.aliases || [], category: m.category,
+      specLine: m.specLine || '', status: m.status, updatedAt: m.updatedAt || todayStr(),
+      penaltyLevel: m.penaltyLevel || 'none', penaltyNote: m.penaltyNote || '',
+      normalPlay: m.normalPlay || '', bonusAtPlay: m.bonusAtPlay || '',
+      ceilNormal: m.ceilNormal || '', ceilReset: m.ceilReset || '', aimGuide: m.aimGuide || '',
+      quitBase: m.quitBase || '', quitCheck: m.quitCheck || '', hints: m.hints || ''
+    };
+  }
+
+  function downloadJson(obj, filename) {
+    const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename; a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  window.shareSingleMachineJson = function () {
+    if (!currentDetailId) return;
+    const m = getMachineById(currentDetailId);
+    if (!m) return;
+    const payload = {
+      schemaVersion: 1,
+      exportType: 'diff',
+      exportedAt: new Date().toISOString(),
+      machines: [stripInternalFields(m)]
+    };
+    copyText(JSON.stringify(payload, null, 2), `「${m.name}」の共有JSONをコピーしました（個人メモ除外）`);
+  };
+
+  window.exportDiffJson = function (toClipboard) {
+    const ovList = Object.values(localState.overridesById || {}).map(stripInternalFields);
+    if (ovList.length === 0) {
+      showToast('この端末で追加・編集した差分データがありません');
+      return;
+    }
+    const payload = {
+      schemaVersion: 1,
+      exportType: 'diff',
+      exportedAt: new Date().toISOString(),
+      machines: ovList
+    };
+    if (toClipboard) {
+      copyText(JSON.stringify(payload, null, 2), `差分 ${ovList.length}機種をクリップボードへコピーしました（個人メモ除外）`);
+    } else {
+      downloadJson(payload, `slot_guide_diff_${todayStr()}.json`);
+      showToast(`差分 ${ovList.length}機種をJSON保存しました（個人メモ除外）`);
+    }
+  };
+
+  window.exportFullMasterJson = function () {
+    const merged = getMergedMachines().map(stripInternalFields);
+    const today = todayStr();
+    let nextVer = today + '.1';
+    const curVer = String(masterData.masterVersion || '');
+    if (curVer.startsWith(today + '.')) {
+      const n = Number(curVer.split('.')[1]) || 1;
+      nextVer = today + '.' + (n + 1);
+    }
+    const payload = {
+      schemaVersion: 1,
+      masterVersion: nextVer,
+      updatedAt: new Date().toISOString(),
+      machines: merged
+    };
+    downloadJson(payload, 'guide-data.json');
+    showToast(`配信用マスター（全${merged.length}機種・${nextVer}・個人メモ除外）を書き出しました`);
+  };
+
+  window.clearAllLocalOverrides = function () {
+    const cnt = Object.keys(localState.overridesById || {}).length;
+    if (cnt === 0) { showToast('ローカル編集・追加分はありません'); return; }
+    if (!confirm(`ローカルの追加・編集分（${cnt}機種）をすべて解除して公式マスターへ揃えますか？（個人メモ・お気に入りは残ります）`)) return;
+    saveUndoSnapshot();
+    localState.overridesById = {};
+    localState.keepLocalVersions = {};
+    saveLocalState();
+    renderAll();
+    showToast('ローカル編集分を解除しました');
+  };
+
+  window.openDataModal = function () {
+    window.clearImportPreview();
+    const errEl = document.getElementById('importErr');
+    errEl.textContent = ''; errEl.classList.remove('show');
+    const hasUndo = !!sessionStorage.getItem(UNDO_KEY);
+    document.getElementById('undoImportRow').style.display = hasUndo ? 'flex' : 'none';
+
+    const localBytes = new Blob([localStorage.getItem(LOCAL_KEY) || '']).size;
+    const ovCnt = Object.keys(localState.overridesById || {}).length;
+    const memoCnt = Object.keys(localState.memosById || {}).length;
+    document.getElementById('storageInfoText').textContent =
+      `公式マスター: ${masterData.machines.length}機種 (${masterData.masterVersion || '-'}) ／ ローカル編集: ${ovCnt}件 ／ 個人メモ: ${memoCnt}件 ／ ローカル消費量: 約${(localBytes / 1024).toFixed(1)} KB`;
+    document.getElementById('dataModal').classList.add('open');
+  };
+
+  window.closeDataModal = function () {
+    document.getElementById('dataModal').classList.remove('open');
+  };
+
+  window.onImportFileSelected = function (ev) {
+    const file = ev.target && ev.target.files && ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function () {
+      document.getElementById('importJsonText').value = String(reader.result || '');
+      window.previewImportJson();
+    };
+    reader.readAsText(file, 'utf-8');
+    ev.target.value = '';
+  };
+
+  function extractJsonFromText(raw) {
+    let s = String(raw || '').trim();
+    const fence = s.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    if (fence) s = fence[1].trim();
+    return JSON.parse(s);
+  }
+
+  function isSameContent(a, b) {
+    const keys = ['name','category','specLine','status','updatedAt','penaltyLevel','penaltyNote','normalPlay','bonusAtPlay','ceilNormal','ceilReset','aimGuide','quitBase','quitCheck','hints'];
+    for (let i = 0; i < keys.length; i++) {
+      if (String(a[keys[i]] || '') !== String(b[keys[i]] || '')) return false;
+    }
+    return JSON.stringify(a.aliases || []) === JSON.stringify(b.aliases || []);
+  }
+
+  window.previewImportJson = function () {
+    const errEl = document.getElementById('importErr');
+    errEl.textContent = ''; errEl.classList.remove('show');
+    const rawTxt = document.getElementById('importJsonText').value;
+    if (!rawTxt.trim()) {
+      errEl.textContent = 'JSONを貼り付けるかファイルを選択してください。';
+      errEl.classList.add('show');
+      return;
+    }
+
+    let parsed;
+    try {
+      parsed = extractJsonFromText(rawTxt);
+    } catch (e) {
+      errEl.textContent = 'JSONの構文エラーです。カッコや引用符を確認してください。';
+      errEl.classList.add('show');
+      return;
+    }
+
+    let arr = null;
+    if (Array.isArray(parsed)) arr = parsed;
+    else if (parsed && Array.isArray(parsed.machines)) arr = parsed.machines;
+    else if (parsed && typeof parsed === 'object' && parsed.name) arr = [parsed];
+    if (!arr || arr.length === 0) {
+      errEl.textContent = '取り込める機種データが見つかりませんでした。';
+      errEl.classList.add('show');
+      return;
+    }
+
+    const existing = getMergedMachines();
+    const byId = {};
+    const byNorm = {};
+    existing.forEach(function (m) {
+      byId[m.id] = m;
+      byNorm[normSearch(m.name)] = m;
+    });
+
+    const cleanedList = [];
+    let newCnt = 0, updCnt = 0, sameCnt = 0;
+    arr.forEach(function (raw, idx) {
+      const m = sanitizeMachine(raw, 'g_imp_' + Date.now() + '_' + idx);
+      if (!m) return;
+      const hit = byId[m.id] || byNorm[normSearch(m.name)] || null;
+      if (!hit) {
+        newCnt++;
+        cleanedList.push({ incoming: m, target: null, kind: 'new' });
+      } else {
+        m.id = hit.id;
+        if (isSameContent(hit, m)) {
+          sameCnt++;
+          cleanedList.push({ incoming: m, target: hit, kind: 'same' });
+        } else {
+          updCnt++;
+          cleanedList.push({ incoming: m, target: hit, kind: 'update' });
+        }
+      }
+    });
+
+    if (cleanedList.length === 0) {
+      errEl.textContent = '有効な機種データが含まれていません。';
+      errEl.classList.add('show');
+      return;
+    }
+
+    pendingImportList = cleanedList;
+    document.getElementById('importPreviewSummary').textContent =
+      `検出 ${cleanedList.length}機種：新規 ${newCnt}件 ／ 更新候補 ${updCnt}件 ／ 内容同一 ${sameCnt}件`;
+    document.getElementById('importPreviewBox').style.display = 'block';
+  };
+
+  window.clearImportPreview = function () {
+    pendingImportList = null;
+    document.getElementById('importPreviewBox').style.display = 'none';
+  };
+
+  window.executeImportJson = function () {
+    if (!pendingImportList || pendingImportList.length === 0) return;
+    const mode = document.getElementById('importModeSelect').value;
+    saveUndoSnapshot();
+
+    let added = 0, updated = 0, skipped = 0;
+    pendingImportList.forEach(function (item) {
+      const inc = item.incoming;
+      const tgt = item.target;
+      if (item.kind === 'new') {
+        localState.overridesById[inc.id] = inc;
+        added++;
+      } else if (item.kind === 'same') {
+        skipped++;
+      } else {
+        if (mode === 'add_only') {
+          skipped++;
+        } else if (mode === 'overwrite') {
+          localState.overridesById[inc.id] = inc;
+          delete localState.keepLocalVersions[inc.id];
+          updated++;
+        } else {
+          const incNewer = (inc.updatedAt > (tgt.updatedAt || ''))
+            || (tgt.status === 'draft' && inc.status === 'verified')
+            || (!tgt.normalPlay && !!inc.normalPlay)
+            || (!tgt.ceilNormal && !!inc.ceilNormal);
+          if (incNewer) {
+            localState.overridesById[inc.id] = inc;
+            delete localState.keepLocalVersions[inc.id];
+            updated++;
+          } else {
+            skipped++;
+          }
+        }
+      }
+    });
+
+    saveLocalState();
+    document.getElementById('importJsonText').value = '';
+    window.clearImportPreview();
+    renderAll();
+    showToast(`取込完了：新規 ${added}件・更新 ${updated}件・スキップ ${skipped}件`, 3000);
+    window.openDataModal();
+  };
+
+  window.undoLastImport = function () {
+    const raw = sessionStorage.getItem(UNDO_KEY);
+    if (!raw) { showToast('戻せる履歴がありません'); return; }
+    try {
+      const prevOv = JSON.parse(raw);
+      localState.overridesById = prevOv && typeof prevOv === 'object' ? prevOv : {};
+      sessionStorage.removeItem(UNDO_KEY);
+      saveLocalState();
+      renderAll();
+      window.openDataModal();
+      showToast('直前の取込・一括変更を取り消しました');
+    } catch (e) {
+      showToast('復元に失敗しました');
+    }
+  };
+
+  // === 一括「器」生成 ===
+  window.runBulkShellCreate = function () {
+    const raw = document.getElementById('bulkShellText').value || '';
+    const lines = raw.split(/\r?\n/);
+    const existingNorms = new Set(getMergedMachines().map(function (m) { return normSearch(m.name); }));
+    const toAdd = [];
+    let dupCnt = 0;
+
+    lines.forEach(function (line) {
+      const l = line.trim();
+      if (!l || /^\d+\s*台$/.test(l) || l === 'NEW!' || /^\[1,000円/.test(l)) return;
+      const k = normSearch(l);
+      if (!k) return;
+      if (existingNorms.has(k)) {
+        dupCnt++;
+        return;
+      }
+      existingNorms.add(k);
+      const id = 'g_loc_' + Date.now() + '_' + toAdd.length + '_' + Math.random().toString(36).slice(2, 5);
+      const m = sanitizeMachine({
+        id: id,
+        name: l,
+        category: guessCategory(l),
+        status: 'draft',
+        updatedAt: todayStr()
+      }, id);
+      if (m) toAdd.push(m);
+    });
+
+    if (toAdd.length === 0) {
+      showToast(dupCnt > 0 ? `すべて既存登録済でした（重複 ${dupCnt}件）` : '追加できる機種名がありません');
+      return;
+    }
+
+    saveUndoSnapshot();
+    toAdd.forEach(function (m) { localState.overridesById[m.id] = m; });
+    saveLocalState();
+    document.getElementById('bulkShellText').value = '';
+    renderAll();
+    window.openDataModal();
+    showToast(`新規 ${toAdd.length}機種の器を追加しました（重複除外 ${dupCnt}件）`, 3000);
+  };
+
+  // === 端末ローカル全退避（自分専用） ===
+  window.exportPersonalLocalBackup = function () {
+    const payload = {
+      schemaVersion: 1,
+      exportType: 'personal_local_backup',
+      exportedAt: new Date().toISOString(),
+      localState: localState
+    };
+    downloadJson(payload, `slot_guide_personal_backup_${todayStr()}.json`);
+    showToast('個人メモ・お気に入り含むローカル全退避JSONを保存しました');
+  };
+
+  window.restorePersonalLocalBackup = function (ev) {
+    const file = ev.target && ev.target.files && ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function () {
+      try {
+        const parsed = JSON.parse(String(reader.result || ''));
+        if (!parsed || parsed.exportType !== 'personal_local_backup' || !parsed.localState) {
+          showToast('ローカル全退避JSONの形式ではありません');
+          return;
+        }
+        if (!confirm('現在のローカル編集・個人メモ・お気に入りをバックアップ内容で上書き復元しますか？')) return;
+        localStorage.setItem(LOCAL_KEY, JSON.stringify(parsed.localState));
+        loadLocalState();
+        renderAll();
+        window.openDataModal();
+        showToast('ローカル全退避データを復元しました');
+      } catch (e) {
+        showToast('バックアップJSONの読込に失敗しました');
+      }
+    };
+    reader.readAsText(file, 'utf-8');
+    ev.target.value = '';
+  };
+
+  window.purgeGuideCacheAndReload = async function () {
+    if (!confirm('台情報辞典のオフラインキャッシュを削除して再読込しますか？（ローカル編集・個人メモは消えません）')) return;
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.filter(function (k) { return k.startsWith('slot-guide-'); }).map(function (k) { return caches.delete(k); }));
+      }
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.filter(function (r) { return r.scope && /\/guide(\/|$)/i.test(r.scope); }).map(function (r) { return r.unregister(); }));
+      }
+    } catch (e) {}
+    window.location.reload();
+  };
+
+  // === Service Worker 登録（/guide/専用・Stale-While-Revalidate） ===
+  function registerGuideSw() {
+    if (IS_TEST_ENV || !('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).then(function () {
+      updateSyncStatusText();
+    }).catch(function () {});
+
+    navigator.serviceWorker.addEventListener('message', function (ev) {
+      if (ev.data && ev.data.type === 'GUIDE_DATA_UPDATED') {
+        const b = document.getElementById('masterUpdatedBanner');
+        const t = document.getElementById('masterUpdatedText');
+        if (t) t.textContent = `公式マスターの最新版（${ev.data.masterVersion || '更新あり'}）をバックグラウンド取得しました。`;
+        if (b) b.classList.add('show');
+      }
+    });
+  }
+
+  // === 初期化 ===
+  if (IS_TEST_ENV) {
+    document.getElementById('testBadge').classList.add('show');
+    document.title = '[TEST] ' + document.title;
+  }
+  loadLocalState();
+  updateOfflineUI();
+  window.addEventListener('online', updateOfflineUI);
+  window.addEventListener('offline', updateOfflineUI);
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (document.getElementById('editModal').classList.contains('open')) window.closeEditModal();
+    else if (document.getElementById('dataModal').classList.contains('open')) window.closeDataModal();
+  });
+
+  registerGuideSw();
+  fetchMasterData(false).then(function (ok) {
+    renderAll();
+    if (!ok && masterData.machines.length === 0) {
+      showToast('マスターデータの読込に失敗しました（通信状況を確認してください）', 3000);
+    }
+    // URLクエリ ?q=機種名 指定時は自動絞り込み・完全一致なら直接開く
+    try {
+      const q = new URLSearchParams(window.location.search).get('q');
+      if (q && q.trim()) {
+        const qClean = q.trim();
+        const hit = getMergedMachines().find(function (m) { return normSearch(m.name) === normSearch(qClean); });
+        if (hit) {
+          window.openDetail(hit.id);
+        } else {
+          document.getElementById('searchInput').value = qClean;
+          window.onSearchInput();
+        }
+      }
+    } catch (e) {}
+  });
+})();
+</script>
+</body>
+</html>
