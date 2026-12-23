@@ -1,4 +1,4 @@
-const CACHE_NAME = 'slot-tools-v3.4.8-r5';
+const CACHE_NAME = 'slot-tools-v3.4.8-r7';
 const FETCH_TIMEOUT_MS = 2800;
 const PRECACHE_URLS = [
   './',
@@ -96,8 +96,8 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  // 外部オリジン（Tesseract CDN等）および /test/ テスト環境はキャッシュ対象外
-  if (url.origin !== self.location.origin || /\/test(\/|$)/i.test(url.pathname)) {
+  // 外部オリジン（Tesseract CDN等）、/test/ テスト環境、独立サブアプリ /guide/ はキャッシュ対象外
+  if (url.origin !== self.location.origin || /\/(?:test|guide)(\/|$)/i.test(url.pathname)) {
     return;
   }
 

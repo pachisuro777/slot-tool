@@ -109,6 +109,29 @@ body { line-height: 1.6; }
   }
   .ver-list { margin: 0; padding-left: 18px; font-size: 12px; color: var(--text); }
   .ver-list li { margin-bottom: 4px; }
+  .guide-subapp-card {
+    background: linear-gradient(135deg, rgba(14, 165, 233, 0.14), rgba(16, 185, 129, 0.10));
+    border: 1px solid rgba(56, 189, 248, 0.50);
+    border-radius: 11px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .guide-subapp-info { flex: 1 1 220px; min-width: 0; }
+  .guide-subapp-title { font-size: 14px; font-weight: 800; color: #f8fafc; margin: 0 0 3px 0; }
+  .guide-subapp-desc { font-size: 11px; color: #cbd5e1; margin: 0; line-height: 1.5; }
+  .guide-subapp-btn {
+    flex: 0 0 auto;
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 9px 14px; border-radius: 8px;
+    background: #15803d; border: 1px solid rgba(16, 185, 129, 0.70);
+    color: #fff; font-size: 12px; font-weight: 800; text-decoration: none; white-space: nowrap;
+  }
+  .guide-subapp-btn:active { opacity: 0.8; }
   button, a, summary {
     touch-action: manipulation;
   }
@@ -145,6 +168,13 @@ body { line-height: 1.6; }
 
   <!-- 1. 簡易マニュアル -->
   <section id="panel-manual" class="panel active">
+    <div class="guide-subapp-card">
+      <div class="guide-subapp-info">
+        <div class="guide-subapp-title">オフライン機種早見帳（独立サブアプリ）</div>
+        <p class="guide-subapp-desc">店舗稼働中機種の打ち方・ペナルティ・天井・リセット・ヤメ時・設定示唆を弱電波・オフライン環境でも即座に確認できます（初回のみ電波のある場所で1回開くと端末へ保存されます）。</p>
+      </div>
+      <a class="guide-subapp-btn" href="guide/index.html">機種早見帳を開く →</a>
+    </div>
     <div class="card">
       <h2>4ツールの基本フロー（v3.2 一方向ワークフロー）</h2>
       <div class="flow-grid">
