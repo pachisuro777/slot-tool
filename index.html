@@ -693,6 +693,7 @@ button, .file-btn {
 <script src="share-merge.js"></script>
 <script src="data-fix.js"></script>
 <script src="workflow-helper.js"></script>
+<script src="ai-prompt-helper.js"></script>
 </head>
 <body>
 
@@ -1340,7 +1341,10 @@ button, .file-btn {
     <div class="card">
       <h2>
         <span>狙い台ランキング（スコア順）<button type="button" class="q-btn" onclick="openGlossary('score')">?</button></span>
-        <button type="button" class="small primary-soft wf-board-trigger" id="morningBoardTriggerBtn" onclick="openMorningBoardFromPredict()">朝一候補リスト</button>
+        <span style="display:inline-flex;gap:5px;align-items:center;flex-wrap:wrap;">
+          <button type="button" class="small" id="predictAiPromptBtn" onclick="openPredictAiPromptModal()">AI検証</button>
+          <button type="button" class="small primary-soft wf-board-trigger" id="morningBoardTriggerBtn" onclick="openMorningBoardFromPredict()">朝一候補リスト</button>
+        </span>
       </h2>
       <div id="predictList"></div>
     </div>
@@ -9228,6 +9232,133 @@ function renderPredictTab() {
   `;
   }).join('');
   updatePredBacktestSummaryOnly(sid, mid);
+}
+
+
+function openPredictAiPromptModal() {
+  if (!window.SlotAiPromptHelper || typeof window.SlotAiPromptHelper.openPredict !== 'function') {
+    showToast('AIプロンプト機能ファイルが読み込まれていません');
+    return;
+  }
+  const sid = getCurrentStoreId();
+  const mid = getCurrentMachineId();
+  const m = getCurrentMachine();
+  const recs = getFilteredRecords(sid, mid, false);
+  if (!m || recs.length === 0) {
+    showToast('予測対象のデータがありません');
+    return;
+  }
+
+  const predDate = document.getElementById('predDate').value || todayStr();
+  const predDayType = document.getElementById('predDayType').value || 'normal';
+  const selectedPredTag = (document.getElementById('predEventTagSelect') && document.getElementById('predEventTagSelect').value) || '';
+
+  const decayInfo = getActiveDecayInfo(recs);
+  const weightOfDate = (dateStr) => {
+    if (!decayInfo.active) return 1;
+    const dt = Math.max(0, daysBetweenDates(dateStr, decayInfo.latestDate));
+    return Math.pow(0.5, dt / decayInfo.halfLife);
+  };
+  const islStr = state.islands[islandKey(sid, mid)] || '';
+  const allMachineRecs = getFilteredRecords(sid, mid, true);
+  const rankRes = computePredictRanking(recs, allMachineRecs, m, {
+    predDate, islStr, decayInfo, weightOfDate
+  });
+
+  const validRecs = recs.filter(r => evalRecord(r, m).status !== 'short').length;
+  const sameDtRecs = recs.filter(r => r.dayType === predDayType);
+  const dtDiffs = sameDtRecs.filter(r => r.diff !== null && r.diff !== undefined);
+  const sameDayType = {
+    count: sameDtRecs.length,
+    avgDiff: dtDiffs.length > 0 ? (dtDiffs.reduce((s, r) => s + r.diff, 0) / dtDiffs.length) : null,
+    high: sameDtRecs.filter(r => evalRecord(r, m).status === 'high').length,
+    valid: sameDtRecs.filter(r => evalRecord(r, m).status !== 'short').length
+  };
+
+  let eventTagStats = null;
+  if (selectedPredTag) {
+    const tagRecs = recs.filter(r => getEventTagForStoreDate(sid, r.date) === selectedPredTag);
+    const tDiffs = tagRecs.filter(r => r.diff !== null && r.diff !== undefined);
+    eventTagStats = {
+      days: new Set(tagRecs.map(r => r.date)).size,
+      count: tagRecs.length,
+      avgDiff: tDiffs.length > 0 ? (tDiffs.reduce((s, r) => s + r.diff, 0) / tDiffs.length) : null,
+      high: tagRecs.filter(r => evalRecord(r, m).status === 'high').length,
+      valid: tagRecs.filter(r => evalRecord(r, m).status !== 'short').length
+    };
+  }
+
+  const predDigit = Number(predDate.slice(8, 10)) % 10;
+  const dTails = calcDateTailStats(recs, m);
+  const dateDigitStats = dTails[predDigit]
+    ? { digit: predDigit, high: dTails[predDigit].high, valid: dTails[predDigit].valid }
+    : null;
+
+  // バックテストはパネル未展開時でも確実に取得（4日分未満なら未実施として返す）
+  const availableDays = new Set(allMachineRecs.map(r => r.date)).size;
+  let backtest = null;
+  if (availableDays >= 4) {
+    try {
+      const bt = runPredictBacktest(sid, mid, m);
+      if (bt && bt.testedDays > 0) {
+        const eff = (bt.factorRows || [])
+          .filter(f => f.valid >= 5 && f.lift !== null && f.lift >= 1.10)
+          .slice(0, 4)
+          .map(f => `${BT_FACTOR_LABELS[f.key] || f.key}(${(f.rate * 100).toFixed(0)}%・${f.lift.toFixed(2)}倍)`);
+        const weak = (bt.factorRows || [])
+          .filter(f => f.valid >= 5 && f.lift !== null && f.lift < 0.95)
+          .slice(0, 4)
+          .map(f => `${BT_FACTOR_LABELS[f.key] || f.key}(${(f.rate * 100).toFixed(0)}%・${f.lift.toFixed(2)}倍)`);
+        backtest = {
+          testedDays: bt.testedDays,
+          baseValid: bt.baseValid,
+          baseHigh: bt.baseHigh,
+          baseRate: bt.baseRate,
+          top1Valid: bt.top1Valid,
+          top1High: bt.top1High,
+          top1Rate: bt.top1Rate,
+          top3Valid: bt.top3Valid,
+          top3High: bt.top3High,
+          top3Rate: bt.top3Rate,
+          effectiveFactors: eff,
+          weakFactors: weak
+        };
+      }
+    } catch (e) {}
+  }
+
+  const periodMap = { all: '全期間', '90': '直近90日', '60': '直近60日', '30': '直近30日', '14': '直近14日' };
+  const payload = {
+    machineName: m.name,
+    predDate,
+    predDayTypeLabel: DAY_TYPE_LABELS[predDayType] || predDayType,
+    eventTag: selectedPredTag,
+    periodLabel: periodMap[String(analysisPeriod)] || String(analysisPeriod),
+    specialDayOnly: !!specialDayOnly,
+    totalRecs: recs.length,
+    validRecs,
+    decayLabel: decayInfo.active ? `自動適用（半減期${decayInfo.halfLife}日・データ期間${decayInfo.spanDays}日）` : 'OFF',
+    sameDayType,
+    eventTagStats,
+    dateDigitStats,
+    basePriorRate: rankRes.basePriorRate,
+    sueRate: rankRes.sueRate,
+    ageRate: rankRes.ageRate,
+    negRate: rankRes.negRate,
+    availableDays,
+    backtest,
+    candidates: (rankRes.ranked || []).slice(0, 5).map(c => ({
+      unit: c.unit,
+      pos: c.pos,
+      score: c.score,
+      relLabel: c.rel ? c.rel.label : '-',
+      validN: c.validN,
+      n: c.n,
+      reasons: c.reasons || []
+    }))
+  };
+
+  window.SlotAiPromptHelper.openPredict(payload, { onToast: showToast });
 }
 
 function toggleMorningBoardPinByIdx(idx) {

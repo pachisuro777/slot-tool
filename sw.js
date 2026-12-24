@@ -1,4 +1,4 @@
-const CACHE_NAME = 'slot-tools-v3.4.8-r7';
+const CACHE_NAME = 'slot-tools-v3.4.8-r8';
 const FETCH_TIMEOUT_MS = 2800;
 const PRECACHE_URLS = [
   './',
@@ -19,6 +19,7 @@ const PRECACHE_URLS = [
   './share-merge.js',
   './data-fix.js',
   './workflow-helper.js',
+  './ai-prompt-helper.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'

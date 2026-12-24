@@ -537,6 +537,7 @@
 <script src="machines-data.js"></script>
 <script src="tuning-config.js"></script>
 <script src="data-fix.js"></script>
+<script src="ai-prompt-helper.js"></script>
 </head>
 <body>
 
@@ -947,6 +948,9 @@
         </div>
       </details>
       <div class="stat-boxes" id="summaryBoxes"></div>
+      <div style="display:flex;justify-content:flex-end;margin-top:9px;">
+        <button type="button" class="small primary-soft" id="logAiPromptBtn" onclick="openLogAiPromptModal()">AI振り返りプロンプト作成（標準／抑制）</button>
+      </div>
     </div>
 
     <div class="fold-bar" id="logFoldControlBar">
@@ -6026,6 +6030,193 @@ async function shareScoreCard() {
     }
   }
   downloadScoreCard();
+}
+
+
+function openLogAiPromptModal() {
+  if (!window.SlotAiPromptHelper || typeof window.SlotAiPromptHelper.openLog !== 'function') {
+    showToast('AIプロンプト機能ファイルが読み込まれていません');
+    return;
+  }
+  const { logs: rawLogs, filterState } = getStatsFilteredLogs();
+  if (!rawLogs || rawLogs.length === 0) {
+    showToast('分析対象の実戦ログがありません');
+    return;
+  }
+  const logs = [...rawLogs].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+
+  // プライバシー保護：実店舗名・現金収支(円)・個人メモは完全除外
+  const rateLbl = rateFilter === '20' ? '20スロ' : (rateFilter === 'low' ? '低貸' : '全レート');
+  const storeLbl = filterState.store ? '特定店舗（名称マスク済）' : '全店舗';
+  const machLbl = filterState.machine ? filterState.machine : '全機種';
+  const conditionLabel = `${filterState.pLbl || '全期間'} / ${rateLbl} / ${storeLbl} / ${machLbl}`;
+
+  let totalDiff = 0, totalGames = 0, diffWithGames = 0, wins = 0;
+  let curW = 0, curL = 0, maxWinStreak = 0, maxLossStreak = 0;
+  let cumDiff = 0, peakDiff = 0, maxDdDiff = 0;
+  let totalExpDiff = 0, totalLuckDiff = 0, expCount = 0, expPosN = 0;
+  const quad = { pp: { n: 0, diff: 0 }, pm: { n: 0, diff: 0 }, mp: { n: 0, diff: 0 }, mm: { n: 0, diff: 0 } };
+  const tagMap = {};
+  const machMap = {};
+
+  logs.forEach(l => {
+    totalDiff += l.actualDiff;
+    if (l.myGames > 0) {
+      totalGames += l.myGames;
+      diffWithGames += l.actualDiff;
+    }
+    if (l.actualDiff > 0) {
+      wins++; curW++; curL = 0;
+      if (curW > maxWinStreak) maxWinStreak = curW;
+    } else if (l.actualDiff < 0) {
+      curL++; curW = 0;
+      if (curL > maxLossStreak) maxLossStreak = curL;
+    } else {
+      curW = 0; curL = 0;
+    }
+    cumDiff += l.actualDiff;
+    if (cumDiff > peakDiff) peakDiff = cumDiff;
+    if (cumDiff - peakDiff < maxDdDiff) maxDdDiff = cumDiff - peakDiff;
+
+    if (l.expectedDiff !== null && l.myGames > 0) {
+      totalExpDiff += l.expectedDiff;
+      totalLuckDiff += l.luckDiff;
+      expCount++;
+      if (l.expPayout >= 100) expPosN++;
+      const qk = (l.expPayout >= 100 ? 'p' : 'm') + (l.actualDiff >= 0 ? 'p' : 'm');
+      quad[qk].n++;
+      quad[qk].diff += l.actualDiff;
+    }
+
+    const tags = (l.tags && l.tags.length > 0) ? l.tags : ['タグなし'];
+    tags.forEach(t => {
+      if (!tagMap[t]) tagMap[t] = { tag: t, n: 0, diff: 0, expWeightedSum: 0, expGames: 0, expDiff: 0, expN: 0 };
+      const b = tagMap[t];
+      b.n++; b.diff += l.actualDiff;
+      if (l.expPayout !== null && l.myGames > 0) { b.expWeightedSum += l.expPayout * l.myGames; b.expGames += l.myGames; }
+      if (l.expectedDiff !== null && l.myGames > 0) { b.expDiff += l.expectedDiff; b.expN++; }
+    });
+
+    const mn = l.machine || '機種未入力';
+    if (!machMap[mn]) machMap[mn] = { name: mn, n: 0, diff: 0 };
+    machMap[mn].n++;
+    machMap[mn].diff += l.actualDiff;
+  });
+
+  // 閉店照合＆ヤメ時妥当性（renderQuitValidityReportと同一集約ロジック）
+  const groupedMap = new Map();
+  logs.forEach(l => {
+    const m = findClosingMatch(l);
+    if (!m || !m.record) return;
+    const cRec = m.record;
+    const grpKey = cRec.id ? String(cRec.id) : `${cRec.storeId || ''}_${cRec.machineId || ''}_${cRec.date || l.date}_${cRec.unit}`;
+    if (!groupedMap.has(grpKey)) {
+      const cDiff = (cRec.diff !== null && cRec.diff !== undefined && cRec.diff !== '' && isFinite(Number(cRec.diff))) ? Number(cRec.diff) : null;
+      groupedMap.set(grpKey, { cGames: Number(cRec.games) || 0, cDiff, cEv: m.eval || { status: 'short' }, myG: 0, myDiff: 0 });
+    }
+    const g = groupedMap.get(grpKey);
+    g.myG += (Number(l.myGames) || 0);
+    g.myDiff += (Number(l.actualDiff) || 0);
+  });
+  let clMatched = 0, clHigh = 0, clLow = 0, highWithG = 0, earlyCnt = 0, lowWithG = 0, overstayCnt = 0, otherDiffSum = 0, otherDiffCnt = 0;
+  groupedMap.forEach(g => {
+    clMatched++;
+    const otherG = g.myG > 0 ? Math.max(0, g.cGames - g.myG) : null;
+    const otherDiff = (g.cDiff !== null) ? (g.cDiff - g.myDiff) : null;
+    if (g.cEv.status === 'high') {
+      clHigh++;
+      if (g.myG > 0) {
+        highWithG++;
+        if (g.cGames > 0 && (g.myG / g.cGames) < 0.65 && (g.cGames - g.myG) >= 1500) earlyCnt++;
+      }
+    } else if (g.cEv.status === 'low') {
+      clLow++;
+      if (g.myG > 0) {
+        lowWithG++;
+        if (g.myG >= 3500 && g.myDiff < -500) overstayCnt++;
+      }
+    }
+    if (otherDiff !== null && (otherG === null || otherG >= 500)) {
+      otherDiffSum += otherDiff;
+      otherDiffCnt++;
+    }
+  });
+
+  // ジャグラーBIG/REGヒキ乖離
+  let jugglerLuck = null;
+  const jugTargets = logs.filter(l =>
+    l.myGames > 0 && l.expPayout !== null && !isNaN(l.expPayout) &&
+    ((l.myBig !== null && l.myBig !== undefined) || (l.myReg !== null && l.myReg !== undefined)) &&
+    !!findJugglerLuckSpecEntry(l.machine)
+  );
+  if (jugTargets.length > 0) {
+    let bAct = 0, bExp = 0, bM = 0, bN = 0, rAct = 0, rExp = 0, rM = 0, rN = 0;
+    jugTargets.forEach(l => {
+      const spec = findJugglerLuckSpecEntry(l.machine).spec;
+      if (l.myBig !== null && l.myBig !== undefined) {
+        const a = Number(l.myBig), e = l.myGames / interpDenomByPayout(l.expPayout, spec.payout, spec.big);
+        bAct += a; bExp += e; bM += (a - e) * spec.bigM; bN++;
+      }
+      if (l.myReg !== null && l.myReg !== undefined) {
+        const a = Number(l.myReg), e = l.myGames / interpDenomByPayout(l.expPayout, spec.payout, spec.reg);
+        rAct += a; rExp += e; rM += (a - e) * spec.regM; rN++;
+      }
+    });
+    jugglerLuck = {
+      count: jugTargets.length, bigN: bN, regN: rN,
+      bigDiff: bAct - bExp, regDiff: rAct - rExp,
+      bigMedals: bM, regMedals: rM, totalMedals: bM + rM
+    };
+  }
+
+  // AT機荒波度
+  let atVol = null;
+  const atLogs = logs.filter(isATMachineLog);
+  if (atLogs.length > 0) {
+    const diffs = atLogs.map(l => l.actualDiff).sort((a, b) => a - b);
+    const mid = Math.floor(diffs.length / 2);
+    const medianDiff = diffs.length % 2 === 1 ? diffs[mid] : (diffs[mid - 1] + diffs[mid]) / 2;
+    const avgDiff = diffs.reduce((s, v) => s + v, 0) / diffs.length;
+    atVol = {
+      count: atLogs.length,
+      avgDiff,
+      medianDiff,
+      sd: calcSampleSD(diffs),
+      maxInvMedals: Math.max(...atLogs.map(l => Number(l.inMedals) || 0))
+    };
+  }
+
+  const payload = {
+    conditionLabel,
+    count: logs.length,
+    totalGames,
+    winRate: (wins / logs.length * 100).toFixed(1) + '%',
+    totalDiff,
+    actualRate: totalGames > 0 ? (100 + (diffWithGames / (totalGames * 3)) * 100).toFixed(1) + '%' : '-',
+    maxDdDiff,
+    maxWinStreak,
+    maxLossStreak,
+    expCount,
+    totalExpDiff,
+    totalLuckDiff,
+    expPosRate: expCount > 0 ? (expPosN / expCount * 100).toFixed(1) + '%' : '-',
+    quad,
+    closing: {
+      matched: clMatched, high: clHigh, low: clLow,
+      highWithG, earlyCnt, lowWithG, overstayCnt,
+      otherDiffCnt, avgOtherDiff: otherDiffCnt > 0 ? Math.round(otherDiffSum / otherDiffCnt) : null
+    },
+    tags: Object.values(tagMap).sort((a, b) => b.n - a.n).map(b => ({
+      tag: b.tag, n: b.n, diff: b.diff,
+      avgExpPayout: b.expGames > 0 ? (b.expWeightedSum / b.expGames) : null,
+      expDiff: b.expN > 0 ? b.expDiff : null
+    })),
+    topMachines: Object.values(machMap).sort((a, b) => b.n - a.n),
+    jugglerLuck,
+    atVol
+  };
+
+  window.SlotAiPromptHelper.openLog(payload, { onToast: showToast });
 }
 
 function copyScoreCardText() {
