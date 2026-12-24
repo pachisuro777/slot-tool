@@ -1,4 +1,4 @@
-const CACHE_NAME = 'slot-guide-v1.0.0-r2';
+const CACHE_NAME = 'slot-guide-v1.0.0-r3';
 const PRECACHE_URLS = [
   './',
   './index.html',

@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#070c16">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -122,7 +122,7 @@
   .search-input-wrap input {
     width: 100%; background: var(--bg); color: var(--text);
     border: 1px solid var(--border); border-radius: 8px;
-    padding: 10px 34px 10px 12px; font-size: 15px; outline: none;
+    padding: 10px 34px 10px 12px; font-size: 16px; outline: none;
   }
   .search-input-wrap input:focus { border-color: var(--accent); }
   .search-clr {
@@ -263,6 +263,21 @@
   .d-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
   .d-actions button { flex: 1 1 140px; padding: 10px; font-size: 12px; }
 
+  /* 文字サイズ「大」モード（標準は現状維持） */
+  body.font-large .m-title { font-size: 16px; line-height: 1.4; }
+  body.font-large .m-sub { font-size: 13px; }
+  body.font-large .m-card .badge { font-size: 11px; padding: 2px 7px; }
+  body.font-large .recent-chip { font-size: 13px; padding: 6px 10px; }
+  body.font-large .d-title { font-size: 20px; line-height: 1.4; }
+  body.font-large .d-sec-h { font-size: 15px; }
+  body.font-large .pen-alert { font-size: 14px; line-height: 1.5; padding: 10px 12px; }
+  body.font-large .d-field-lbl { font-size: 13px; }
+  body.font-large .d-field-val { font-size: 16px; line-height: 1.65; padding: 10px 12px; }
+  body.font-large .d-note { font-size: 13px; line-height: 1.5; }
+  body.font-large .d-meta-line { font-size: 14px; }
+  body.font-large .d-memo-ta { font-size: 16px; line-height: 1.6; }
+  body.font-large .d-card .badge { font-size: 12px; padding: 2px 7px; }
+
   /* Modals */
   .modal-backdrop {
     position: fixed; inset: 0; z-index: 90; background: rgba(3, 7, 18, 0.78);
@@ -376,6 +391,7 @@
       <div class="filter-sub-row">
         <span id="countSummaryText">-</span>
         <div class="filter-toggles">
+          <button type="button" class="mini-toggle" id="togFontSizeBtn" onclick="toggleFontSize()">文字:標準</button>
           <button type="button" class="mini-toggle" id="togVerifiedBtn" onclick="toggleVerifiedOnly()">確認済のみ:OFF</button>
           <button type="button" class="mini-toggle" id="togArchivedBtn" onclick="toggleShowArchived()">撤去表示:OFF</button>
         </div>
@@ -395,6 +411,7 @@
     <div class="detail-topbar">
       <button type="button" class="small primary-soft" onclick="closeDetail()">← 一覧へ戻る</button>
       <div class="detail-topbar-right">
+        <button type="button" class="small" id="detailFontBtn" onclick="toggleFontSize()">文字:標準</button>
         <button type="button" class="small" id="detailFavBtn" onclick="toggleCurrentFav()">☆ お気に入り</button>
         <button type="button" class="small" onclick="copyAiPromptForCurrent()">AI下書きコピー</button>
         <button type="button" class="small primary" onclick="editCurrentMachine()">編集</button>
@@ -651,7 +668,7 @@
   };
 
   let masterData = { schemaVersion: 1, masterVersion: '', updatedAt: '', machines: [] };
-  let localState = { overridesById: {}, memosById: {}, favIds: [], recentIds: [], keepLocalVersions: {} };
+  let localState = { overridesById: {}, memosById: {}, favIds: [], recentIds: [], keepLocalVersions: {}, fontSize: 'normal' };
   let activeCategory = 'all';
   let verifiedOnly = false;
   let showArchived = false;
@@ -782,7 +799,8 @@
         memosById: memos,
         favIds: Array.isArray(parsed.favIds) ? [...new Set(parsed.favIds.map(String))].slice(0, 100) : [],
         recentIds: Array.isArray(parsed.recentIds) ? [...new Set(parsed.recentIds.map(String))].slice(0, 10) : [],
-        keepLocalVersions: klv
+        keepLocalVersions: klv,
+        fontSize: parsed.fontSize === 'large' ? 'large' : 'normal'
       };
     } catch (e) {}
   }
@@ -908,7 +926,7 @@
       if (forceNoCache && 'caches' in window && !IS_TEST_ENV) {
         try {
           const keys = await caches.keys();
-          const guideKey = keys.find(function (k) { return k.startsWith('slot-guide-'); }) || 'slot-guide-v1.0.0-r2';
+          const guideKey = keys.find(function (k) { return k.startsWith('slot-guide-'); }) || 'slot-guide-v1.0.0-r3';
           const cache = await caches.open(guideKey);
           const urlStr = new URL('./guide-data.json', window.location.href).toString();
           await cache.put(urlStr, new Response(JSON.stringify(masterData), {
@@ -1193,7 +1211,30 @@
     document.getElementById('detailContent').innerHTML = html;
   }
 
+  function applyFontSizeUI() {
+    const isLarge = localState.fontSize === 'large';
+    document.body.classList.toggle('font-large', isLarge);
+    const listBtn = document.getElementById('togFontSizeBtn');
+    if (listBtn) {
+      listBtn.className = 'mini-toggle' + (isLarge ? ' on' : '');
+      listBtn.textContent = isLarge ? '文字:大' : '文字:標準';
+    }
+    const detBtn = document.getElementById('detailFontBtn');
+    if (detBtn) {
+      detBtn.className = 'small' + (isLarge ? ' primary-soft' : '');
+      detBtn.textContent = isLarge ? '文字:大' : '文字:標準';
+    }
+  }
+
+  window.toggleFontSize = function () {
+    localState.fontSize = localState.fontSize === 'large' ? 'normal' : 'large';
+    saveLocalState();
+    applyFontSizeUI();
+    showToast(localState.fontSize === 'large' ? '文字サイズを「大」に切り替えました' : '文字サイズを「標準」に戻しました');
+  };
+
   function renderAll() {
+    applyFontSizeUI();
     updateSyncStatusText();
     renderList();
     if (currentDetailId) renderDetail();
@@ -1883,6 +1924,7 @@
     document.title = '[TEST] ' + document.title;
   }
   loadLocalState();
+  applyFontSizeUI();
   updateOfflineUI();
   window.addEventListener('online', updateOfflineUI);
   window.addEventListener('offline', updateOfflineUI);
