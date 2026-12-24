@@ -1,4 +1,4 @@
-/* ai-prompt-helper.js v3.4.8-r10 - 外部AI検証・振り返りプロンプト生成モジュール（標準／抑制 2モード切替） */
+/* ai-prompt-helper.js v3.4.8-r11 - 外部AI検証・振り返りプロンプト生成モジュール（標準／抑制 2モード切替） */
 (function (global) {
   'use strict';
 
@@ -264,10 +264,10 @@
     const st = document.createElement('style');
     st.id = STYLE_ID;
     st.textContent = [
-      '#predictAiPromptBtn, #logAiPromptBtn { background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%); border: 1px solid rgba(196, 181, 253, 0.78); color: #ffffff; font-weight: 700; letter-spacing: 0.02em; box-shadow: 0 1px 6px rgba(109, 40, 217, 0.40); }',
-      '#predictAiPromptBtn { padding: 5px 10px; font-size: 11px; }',
-      '#logAiPromptBtn { padding: 6px 12px; font-size: 11px; }',
-      '#predictAiPromptBtn:active, #logAiPromptBtn:active { opacity: 0.78; }',
+      '#predictAiPromptBtn, #logAiPromptBtn { background: rgba(168, 85, 247, 0.14); border: 1px solid rgba(192, 132, 252, 0.55); color: #d8b4fe; font-weight: 700; }',
+      '#predictAiPromptBtn { padding: 4px 10px; font-size: 11px; }',
+      '#logAiPromptBtn { padding: 5px 11px; font-size: 11px; }',
+      '#predictAiPromptBtn:active, #logAiPromptBtn:active { opacity: 0.75; }',
       '#' + MODAL_ID + ' { position: fixed; inset: 0; z-index: 95; background: rgba(3, 7, 18, 0.80); display: none; align-items: flex-start; justify-content: center; padding: 14px 10px 32px; overflow-y: auto; }',
       '#' + MODAL_ID + '.open { display: flex; }',
       '#' + MODAL_ID + ' .aip-box { width: 100%; max-width: 600px; background: #111827; border: 1px solid #25324a; border-radius: 12px; padding: 14px; color: #e2e8f0; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6); }',
