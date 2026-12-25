@@ -433,6 +433,57 @@
   }
 
   /* 当選・区切り記録モード */
+  .ev-kpi-wrap { margin-bottom: 9px; }
+  .ev-kpi-grid {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; text-align: center;
+  }
+  .ev-kpi-card {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 9px;
+    padding: 7px 4px 6px; display: flex; flex-direction: column; align-items: center; min-width: 0;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .ev-kpi-card.is-g-upd { border-color: rgba(56, 189, 248, 0.62); background: rgba(56, 189, 248, 0.09); }
+  .ev-kpi-card.is-g-warn { border-color: rgba(239, 68, 68, 0.65); background: rgba(239, 68, 68, 0.11); }
+  .ev-kpi-card.is-big-upd { border-color: rgba(248, 113, 113, 0.68); background: rgba(239, 68, 68, 0.12); }
+  .ev-kpi-card.is-reg-upd { border-color: rgba(251, 191, 36, 0.68); background: rgba(245, 158, 11, 0.12); }
+  .ev-kpi-lbl { font-size: 10px; font-weight: 700; color: var(--muted); line-height: 1.2; white-space: nowrap; }
+  .ev-kpi-val {
+    font-size: 20px; font-weight: 900; line-height: 1.15; margin-top: 2px;
+    font-variant-numeric: tabular-nums; white-space: nowrap; color: #f8fafc;
+  }
+  .ev-kpi-val.big { color: #fca5a5; }
+  .ev-kpi-val.reg { color: #fde68a; }
+  .ev-kpi-delta {
+    min-height: 15px; margin-top: 2px; font-size: 10.5px; font-weight: 800; line-height: 1.3;
+    font-variant-numeric: tabular-nums; white-space: nowrap; color: transparent;
+  }
+  .ev-kpi-delta.show-g { color: #7dd3fc; }
+  .ev-kpi-delta.show-warn { color: #fca5a5; }
+  .ev-kpi-delta.show-big { color: #fca5a5; }
+  .ev-kpi-delta.show-reg { color: #fde68a; }
+  .ev-kpi-sub {
+    font-size: 10px; font-weight: 600; color: var(--muted); line-height: 1.3; margin-top: 2px;
+    font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+  }
+  .ev-kpi-sub2 {
+    font-size: 9.5px; font-weight: 700; color: #cbd5e1; line-height: 1.25; margin-top: 2px;
+    font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+  }
+  .ev-kpi-sub2 .hi { color: #fde68a; }
+  .ev-kpi-sub2 .hi-big { color: #fca5a5; }
+  .ev-kpi-selfbar {
+    display: none; margin-top: 6px; padding: 5px 8px; border-radius: 7px;
+    background: rgba(16, 185, 129, 0.09); border: 1px solid rgba(16, 185, 129, 0.35);
+    font-size: 10.5px; font-weight: 700; color: #bbf7d0; line-height: 1.35;
+    font-variant-numeric: tabular-nums;
+  }
+  .ev-kpi-selfbar.show { display: block; }
+  @media (max-width: 390px) {
+    .ev-kpi-card { padding: 6px 3px 5px; }
+    .ev-kpi-val { font-size: 18px; }
+    .ev-kpi-delta { font-size: 10px; }
+    .ev-kpi-sub2 { font-size: 9px; }
+  }
   .ev-type-row { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 10px 0; }
   .ev-pill {
     flex: 1; min-width: 68px; padding: 7px 4px; font-size: 11px; font-weight: 800;
@@ -1525,6 +1576,7 @@
 
       <!-- モードB：当選・区切り（逆算） -->
       <div id="paneEvent" style="display:none;">
+        <div id="evStatusKpi" class="ev-kpi-wrap"></div>
         <div class="g-bar" style="margin-bottom:8px;">
           <span class="g-bar-lbl">現在総G</span>
           <span class="g-input-wrap"><input type="number" id="evTotalGamesIn" inputmode="numeric" min="0" max="15000" placeholder="例: 500" onfocus="selectAllOnFocus(this)" oninput="onEvTotalGamesInput(this.value)"><button type="button" class="g-clr-btn" title="クリア" onclick="clearGameInput('evTotalGamesIn')">×</button></span>
@@ -1541,10 +1593,7 @@
           <span class="ev-interval-hint" id="evIntervalHint"></span>
         </div>
 
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:11px;color:var(--muted);font-weight:600;">
-          <span>今回追加する出来事（または区切り確認）</span>
-          <span id="evCurTotalsHint" style="color:var(--accent);"></span>
-        </div>
+        <div style="font-size:11px;color:var(--muted);font-weight:600;">今回追加する出来事（または区切り確認）</div>
         <div class="ev-type-row" id="evTypeRow"></div>
 
         <div id="evMedalInputs" class="form-grid">
@@ -3843,9 +3892,6 @@ function renderEventPane(s, m, payload) {
       ];
   if (!types.some(t => t.id === selectedEvType)) selectedEvType = 'big';
 
-  const curTotEl = document.getElementById('evCurTotalsHint');
-  if (curTotEl) curTotEl.textContent = `現在累計: 総${s.cur.games.toLocaleString()}G / B${s.cur.big} R${s.cur.reg}`;
-
   document.getElementById('evTypeRow').innerHTML = types.map(t =>
     `<button type="button" class="ev-pill ${t.cls} ${selectedEvType === t.id ? 'active' : ''}" onclick="setSelectedEvType('${t.id}')">${t.lbl}</button>`
   ).join('');
@@ -3910,11 +3956,117 @@ function toggleShowAllSupEvents() {
   renderAll();
 }
 
+function renderEventStatusTiles(s, m) {
+  const host = document.getElementById('evStatusKpi');
+  if (!host || !isATypeMachine(m)) return;
+
+  const curG = Number(s.cur.games) || 0;
+  const curB = Number(s.cur.big) || 0;
+  const curR = Number(s.cur.reg) || 0;
+  const gRaw = String(document.getElementById('evTotalGamesIn')?.value ?? '').trim();
+  const gInNum = gRaw === '' ? null : Math.max(0, Math.round(Number(gRaw) || 0));
+
+  const addB = ['big', 'soloBig', 'cherBig'].includes(selectedEvType) ? 1 : 0;
+  const addR = ['reg', 'soloReg', 'cherReg'].includes(selectedEvType) ? 1 : 0;
+
+  // 総Gの増分表示（減少時は警告色）
+  let gCardCls = '', gDeltaCls = '', gDeltaHtml = '&nbsp;';
+  if (gInNum !== null && gInNum !== curG) {
+    const dG = gInNum - curG;
+    if (dG > 0) {
+      gCardCls = ' is-g-upd';
+      gDeltaCls = ' show-g';
+      gDeltaHtml = `→ ${gInNum.toLocaleString()} (+${dG.toLocaleString()})`;
+    } else {
+      gCardCls = ' is-g-warn';
+      gDeltaCls = ' show-warn';
+      gDeltaHtml = `→ ${gInNum.toLocaleString()} (${dG.toLocaleString()})`;
+    }
+  }
+
+  const bCardCls = addB > 0 ? ' is-big-upd' : '';
+  const bDeltaCls = addB > 0 ? ' show-big' : '';
+  const bDeltaHtml = addB > 0 ? `→ ${curB + 1} (+1)` : '&nbsp;';
+
+  const rCardCls = addR > 0 ? ' is-reg-upd' : '';
+  const rDeltaCls = addR > 0 ? ' show-reg' : '';
+  const rDeltaHtml = addR > 0 ? `→ ${curR + 1} (+1)` : '&nbsp;';
+
+  const combTxt = (curG > 0 && (curB + curR) > 0) ? `合算 1/${(curG / (curB + curR)).toFixed(1)}` : '合算 -';
+  const bigProbTxt = (curG > 0 && curB > 0) ? `1/${(curG / curB).toFixed(1)}` : '-';
+  const regProbTxt = (curG > 0 && curR > 0) ? `1/${(curG / curR).toFixed(1)}` : '-';
+
+  // REGタイルのサブ行2（ジャグラー時は単独/チェリー内訳を常時表示＋選択時は増分ハイライト）
+  let regSub2Html = '';
+  if (m.mode === 'juggler') {
+    const sr = s.cur.soloReg;
+    const cr = s.cur.cherReg;
+    const srTxt = selectedEvType === 'soloReg'
+      ? `<span class="hi">単${sr === null ? 0 : sr}→${(sr || 0) + 1}</span>`
+      : `単${sr === null ? '-' : sr}`;
+    const crTxt = selectedEvType === 'cherReg'
+      ? `<span class="hi">チ${cr === null ? 0 : cr}→${(cr || 0) + 1}</span>`
+      : `チ${cr === null ? '-' : cr}`;
+    regSub2Html = `<div class="ev-kpi-sub2">${srTxt} / ${crTxt}</div>`;
+  }
+
+  // BIGタイルのサブ行2（ジャグラーでBIG内訳オプションON時のみ一貫表示）
+  let bigSub2Html = '';
+  if (m.mode === 'juggler' && store.useJugglerExtra) {
+    const sb = s.cur.soloBig;
+    const cb = s.cur.cherBig;
+    const sbTxt = selectedEvType === 'soloBig'
+      ? `<span class="hi-big">単${sb === null ? 0 : sb}→${(sb || 0) + 1}</span>`
+      : `単${sb === null ? '-' : sb}`;
+    const cbTxt = selectedEvType === 'cherBig'
+      ? `<span class="hi-big">チ${cb === null ? 0 : cb}→${(cb || 0) + 1}</span>`
+      : `チ${cb === null ? '-' : cb}`;
+    bigSub2Html = `<div class="ev-kpi-sub2">${sbTxt} / ${cbTxt}</div>`;
+  }
+
+  // 途中着席時のみ、自力区間と前任者区間の内訳を1行帯で併記
+  const isMidSeat = (s.base.games > 0 || s.base.big > 0 || s.base.reg > 0);
+  const selfG = Math.max(0, curG - s.base.games);
+  const selfB = Math.max(0, curB - s.base.big);
+  const selfR = Math.max(0, curR - s.base.reg);
+  const selfBarHtml = isMidSeat
+    ? `<div class="ev-kpi-selfbar show">うち自力: ${selfG.toLocaleString()}G / B${selfB} R${selfR}（前任者 ${s.base.games.toLocaleString()}G / B${s.base.big} R${s.base.reg}）</div>`
+    : '';
+
+  host.innerHTML = `
+    <div class="ev-kpi-grid">
+      <div class="ev-kpi-card${gCardCls}">
+        <div class="ev-kpi-lbl">総G (台累計)</div>
+        <div class="ev-kpi-val">${curG.toLocaleString()}<span style="font-size:12px;font-weight:700;margin-left:1px;">G</span></div>
+        <div class="ev-kpi-delta${gDeltaCls}">${gDeltaHtml}</div>
+        <div class="ev-kpi-sub">${combTxt}</div>
+      </div>
+      <div class="ev-kpi-card${bCardCls}">
+        <div class="ev-kpi-lbl">BIG (台累計)</div>
+        <div class="ev-kpi-val big">${curB}</div>
+        <div class="ev-kpi-delta${bDeltaCls}">${bDeltaHtml}</div>
+        <div class="ev-kpi-sub">${bigProbTxt}</div>
+        ${bigSub2Html}
+      </div>
+      <div class="ev-kpi-card${rCardCls}">
+        <div class="ev-kpi-lbl">REG (台累計)</div>
+        <div class="ev-kpi-val reg">${curR}</div>
+        <div class="ev-kpi-delta${rDeltaCls}">${rDeltaHtml}</div>
+        <div class="ev-kpi-sub">${regProbTxt}</div>
+        ${regSub2Html}
+      </div>
+    </div>
+    ${selfBarHtml}
+  `;
+}
+
 function updateEventPreview() {
   const s = getActive();
   const m = getMachine(s.machineKey);
   const box = document.getElementById('evRevPreview');
   if (!box || !isATypeMachine(m)) return;
+
+  renderEventStatusTiles(s, m);
 
   const { lend } = parseSessionRate(s);
   const gVal = Math.max(0, Math.round(Number(document.getElementById('evTotalGamesIn')?.value) || 0));
@@ -3940,7 +4092,13 @@ function updateEventPreview() {
       ivPart = isBon ? ` ／ <strong style="color:#fde68a;">${estIv.toLocaleString()}G当選</strong>` : ` ／ 現ハマり <strong>${estIv.toLocaleString()}G</strong>`;
     }
   }
-  let lines = [`登録後: 総 <strong>${gVal.toLocaleString()}G</strong>（自力 <strong>${nextSelfG.toLocaleString()}G</strong>）${ivPart} ／ 自力 B${nextSelfB} R${nextSelfR}`];
+  const isMidSeatPrev = (s.base.games > 0 || s.base.big > 0 || s.base.reg > 0);
+  const brPrevTxt = isMidSeatPrev
+    ? `台累計 <strong>B${nextB} R${nextR}</strong>（自力 B${nextSelfB} R${nextSelfR}）`
+    : `台累計 <strong>B${nextB} R${nextR}</strong>`;
+  let lines = [isMidSeatPrev
+    ? `登録後: 総 <strong>${gVal.toLocaleString()}G</strong>（自力 <strong>${nextSelfG.toLocaleString()}G</strong>）${ivPart} ／ ${brPrevTxt}`
+    : `登録後: 総 <strong>${gVal.toLocaleString()}G</strong>${ivPart} ／ ${brPrevTxt}`];
   if (m.mode !== 'juggler' && (invM > 0 || outM > 0)) {
     const diffStr = `${selfDiff > 0 ? '+' : ''}${selfDiff.toLocaleString()}枚`;
     lines.push(`自力差枚: <strong class="${selfDiff >= 0 ? 'num-pos' : 'num-neg'}">${diffStr}</strong>（収支ログへ引き継ぎ可能）`);
