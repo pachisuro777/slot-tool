@@ -2449,6 +2449,7 @@ function sanitizeRecord(r, machineMapOpt) {
   if (!r.storeId || !r.machineId || typeof r.date !== 'string') return null;
   const dateStr = String(r.date).slice(0, 10);
   if (!isValidRealDateStr(dateStr)) return null;
+  if (r.unit === '' || r.unit === null || r.unit === undefined || r.games === '' || r.games === null || r.games === undefined) return null;
   const unit = Number(r.unit);
   const games = Number(r.games);
   const big = Number(r.big || 0);
@@ -9762,6 +9763,7 @@ function checkIncomingHandoff() {
 // === データ管理（単体JSON/CSV ＋ 両形式互換の全ツール一括バックアップ＆選択復元） ===
 function sanitizeLogObjForBundle(raw) {
   if (!raw || typeof raw !== 'object' || !isValidRealDateStr(raw.date) || typeof raw.machine !== 'string' || !raw.machine.trim()) return null;
+  if (raw.inMedals === '' || raw.inMedals === null || raw.inMedals === undefined || raw.outMedals === '' || raw.outMedals === null || raw.outMedals === undefined) return null;
   const inM = Number(raw.inMedals), outM = Number(raw.outMedals);
   const lend = Number(raw.lendRate !== undefined ? raw.lendRate : raw.lend);
   const exch = Number(raw.exchangeRate !== undefined ? raw.exchangeRate : raw.exch);

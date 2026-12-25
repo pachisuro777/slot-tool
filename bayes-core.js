@@ -97,7 +97,9 @@
     const grapeMedals = diff + totalIn - bonusOut - replayOut - cherryOut;
     const estCount = Math.round(grapeMedals / gc.grapePay);
     if (estCount <= 0 || estCount >= games) return null;
-    return { count: estCount, denom: games / estCount };
+    const denom = games / estCount;
+    if (games >= 200 && (denom < 3.0 || denom > 15.0)) return null;
+    return { count: estCount, denom: denom };
   }
 
   // 自力区間逆算ブドウの段階的重み（自力500G未満は0＝参考表示のみ、500〜1,500Gで0.20→maxWeightへ線形上昇）

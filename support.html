@@ -3252,7 +3252,23 @@ function getSessionWarnings(s, m, payload) {
   const hasJugExCount = !!(m.mode === 'juggler' && store.useJugglerExtra && ((s.cur.nonDupCherry !== null && s.cur.nonDupCherry > 0) || (s.cur.soloBig !== null && s.cur.soloBig > 0) || (s.cur.cherBig !== null && s.cur.cherBig > 0)));
   const hasSelfCount = (s.cur.grape !== null && s.cur.grape > 0) || (s.cur.soloReg !== null && s.cur.soloReg > 0) || (s.cur.cherReg !== null && s.cur.cherReg > 0) || hasJugExCount || hasCustomDenomCount;
   if (payload.selfGames === 0 && hasSelfCount) {
-    warns.push('自力小役・内訳がカウントされていますが自力G数が0Gです。現在総G数を更新すると計算に反映されます。');
+    warns.push({ text: '自力小役・内訳がカウントされていますが自力G数が0Gです。現在総G数を更新すると計算に反映されます。' });
+  }
+  if (m.mode === 'juggler' && payload.selfGames >= 200 && s.cur.grape !== null && s.cur.grape < payload.selfGames / 15) {
+    const probTxt = s.cur.grape > 0 ? `1/${(payload.selfGames / s.cur.grape).toFixed(1)}` : '0回';
+    warns.push({
+      text: `実測ブドウ (${s.cur.grape}回 / 自力${payload.selfGames.toLocaleString()}G・${probTxt}) が極端に少なく、設定1側へ強く歪んでいます（誤タップ・計測漏れの可能性）。`,
+      btnLabel: '実測ブドウをクリア',
+      btnAction: 'clearRealGrape()'
+    });
+  }
+  if (m.mode === 'juggler' && store.useJugglerExtra && payload.selfGames >= 500 && s.cur.nonDupCherry !== null && s.cur.nonDupCherry < payload.selfGames / 200) {
+    const chProbTxt = s.cur.nonDupCherry > 0 ? `1/${(payload.selfGames / s.cur.nonDupCherry).toFixed(1)}` : '0回';
+    warns.push({
+      text: `非重複チェリー (${s.cur.nonDupCherry}回 / 自力${payload.selfGames.toLocaleString()}G・${chProbTxt}) が極端に少なく、判定が低設定側へ歪んでいます（誤タップ・計測漏れの可能性）。`,
+      btnLabel: '非重複チェリーをクリア',
+      btnAction: 'clearNonDupCherry()'
+    });
   }
   return warns;
 }
@@ -3449,11 +3465,17 @@ function renderAll() {
   const errs = validateSession(s, m, payload);
   const warns = errs.length === 0 ? getSessionWarnings(s, m, payload) : [];
   if (errs.length === 0 && currentUiMode === 'simple' && supRateInfo.invalid) {
-    warns.push('詳細モードの任意レートが未完成のため、現在は標準レート（46貸/52換）で仮計算しています。');
+    warns.push({ text: '詳細モードの任意レートが未完成のため、現在は標準レート（46貸/52換）で仮計算しています。' });
   }
   document.getElementById('alertArea').innerHTML =
     errs.map(e => `<div class="alert danger"><strong>入力エラー:</strong> ${esc(e)}</div>`).join('') +
-    warns.map(w => `<div class="alert warn"><strong>確認:</strong> ${esc(w)}</div>`).join('');
+    warns.map(w => {
+      const txt = typeof w === 'string' ? w : w.text;
+      if (typeof w === 'object' && w && w.btnLabel && w.btnAction) {
+        return `<div class="alert warn"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><span style="flex:1;min-width:180px;"><strong>確認:</strong> ${esc(txt)}</span><button type="button" class="small warn" onclick="${w.btnAction}">${esc(w.btnLabel)}</button></div></div>`;
+      }
+      return `<div class="alert warn"><strong>確認:</strong> ${esc(txt)}</div>`;
+    }).join('');
 
   renderTapPane(s, m, payload);
   renderEventPane(s, m, payload);
@@ -4106,7 +4128,10 @@ function updateEventPreview() {
   if (m.mode === 'juggler') {
     const diffStr = `${selfDiff > 0 ? '+' : ''}${selfDiff.toLocaleString()}枚`;
     if (s.cur.grape !== null) {
-      lines.push(`自力差枚: <strong class="${selfDiff >= 0 ? 'num-pos' : 'num-neg'}">${diffStr}</strong> ／ <span style="color:#4ade80;">実測ブドウ (${s.cur.grape}回) を優先使用中</span>`);
+      const isLowGrape = (nextSelfG >= 200 && s.cur.grape < nextSelfG / 15);
+      const grTagCls = isLowGrape ? 'num-warn' : '';
+      const grTagSty = isLowGrape ? '' : ' style="color:#4ade80;"';
+      lines.push(`自力差枚: <strong class="${selfDiff >= 0 ? 'num-pos' : 'num-neg'}">${diffStr}</strong> ／ <span class="${grTagCls}"${grTagSty}>実測ブドウ (${s.cur.grape}回) を優先使用中</span> <button type="button" class="small${isLowGrape ? ' warn' : ''}" style="padding:2px 7px;font-size:10px;margin-left:4px;vertical-align:middle;" onclick="clearRealGrape()">解除</button>`);
     } else if (nextSelfG > 0 && (invM > 0 || outM > 0)) {
       const est = window.SlotBayesCore.estimateJugglerGrape(m, nextSelfG, nextSelfB, nextSelfR, selfDiff, Number(s.cherryAcc) || 1.0);
       const w = window.SlotBayesCore.calcSelfReverseGrapeWeight(nextSelfG, TUNING_EST.estGrapeWeight);
@@ -4646,10 +4671,12 @@ function tapPad(id) {
     const cd = getCustomADetailsMap(s);
     const f = (m.details || []).find(x => x.id === id);
     const prevVal = cd[id];
-    const curNum = (prevVal !== null && prevVal !== undefined) ? Number(prevVal) : 0;
-    if (delta < 0 && curNum <= 0) return;
-    const nextVal = Math.max(0, Math.min(15000, curNum + delta));
-    const linkTrialId = (f && f.rateTrialId && s.customRateLink !== false) ? f.rateTrialId : null;
+    const hasPrev = (prevVal !== null && prevVal !== undefined);
+    const curNum = hasPrev ? Number(prevVal) : 0;
+    const isZeroClear = (delta < 0 && hasPrev && curNum === 0);
+    if (delta < 0 && !isZeroClear && curNum <= 0) return;
+    const nextVal = isZeroClear ? 0 : Math.max(0, Math.min(15000, curNum + delta));
+    const linkTrialId = (!isZeroClear && f && f.rateTrialId && s.customRateLink !== false) ? f.rateTrialId : null;
     let prevTrial = undefined;
     let nextTrial = undefined;
     if (linkTrialId) {
@@ -4661,23 +4688,36 @@ function tapPad(id) {
     const lbl = f ? f.label.replace(/回数$/, '').slice(0, 10) : id;
     tapHistory.push({ id, isCustomDet: true, prevVal, linkTrialId, prevTrial, label: lbl, delta });
     if (tapHistory.length > 20) tapHistory.shift();
-    cd[id] = nextVal;
-    if (id === 'koyaku1') s.cur.koyaku1 = nextVal;
-    if (linkTrialId) cd[linkTrialId] = nextTrial;
-    triggerTapFeedback(delta < 0 ? 'minus' : 'normal', 'a_' + id, `${lbl} ${delta > 0 ? '+1' : '-1'} → ${nextVal}`);
+    const clearedZero = (delta < 0 && nextVal === 0);
+    if (clearedZero) {
+      delete cd[id];
+      if (id === 'koyaku1') s.cur.koyaku1 = null;
+    } else {
+      cd[id] = nextVal;
+      if (id === 'koyaku1') s.cur.koyaku1 = nextVal;
+    }
+    if (linkTrialId) {
+      if (delta < 0 && nextTrial === 0) delete cd[linkTrialId];
+      else cd[linkTrialId] = nextTrial;
+    }
+    triggerTapFeedback(delta < 0 ? 'minus' : 'normal', 'a_' + id, `${lbl} ${delta > 0 ? '+1' : '-1'} → ${clearedZero ? '未計測' : nextVal}`);
     touchActive();
     renderAll();
     return;
   }
 
   const prevVal = s.cur[id];
-  const curNum = prevVal !== null && prevVal !== undefined ? prevVal : 0;
-  if (delta < 0 && curNum <= 0) return;
+  const isOptionalMetric = (id !== 'big' && id !== 'reg');
+  const hasPrev = (prevVal !== null && prevVal !== undefined);
+  const curNum = hasPrev ? prevVal : 0;
+  const isZeroClear = (isOptionalMetric && delta < 0 && hasPrev && curNum === 0);
+  if (delta < 0 && !isZeroClear && curNum <= 0) return;
 
   const cap = (id === 'big' || id === 'reg' || id === 'soloReg' || id === 'cherReg' || id === 'soloBig' || id === 'cherBig') ? 200 : 15000;
-  const nextVal = Math.max(0, Math.min(cap, curNum + delta));
-  const linkReg = (m.mode === 'juggler' && s.regLink && (id === 'soloReg' || id === 'cherReg'));
-  const linkBig = (m.mode === 'juggler' && s.regLink && (id === 'soloBig' || id === 'cherBig'));
+  const nextVal = isZeroClear ? 0 : Math.max(0, Math.min(cap, curNum + delta));
+  const clearedToNull = (isOptionalMetric && delta < 0 && nextVal === 0);
+  const linkReg = (!isZeroClear && m.mode === 'juggler' && s.regLink && (id === 'soloReg' || id === 'cherReg'));
+  const linkBig = (!isZeroClear && m.mode === 'juggler' && s.regLink && (id === 'soloBig' || id === 'cherBig'));
   const prevReg = s.cur.reg;
   const prevBig = s.cur.big;
   const nextReg = linkReg ? Math.max(0, Math.min(200, prevReg + delta)) : prevReg;
@@ -4689,11 +4729,11 @@ function tapPad(id) {
   tapHistory.push({ id, prevVal, linkReg, prevReg, linkBig, prevBig, prevHamari, label: lbls[id] || id, delta });
   if (tapHistory.length > 20) tapHistory.shift();
 
-  s.cur[id] = nextVal;
+  s.cur[id] = clearedToNull ? null : nextVal;
   if (linkReg) s.cur.reg = nextReg;
   if (linkBig) s.cur.big = nextBig;
   if (isBonusTap && delta > 0) s.cur.hamariGames = 0;
-  triggerTapFeedback(delta < 0 ? 'minus' : (isBonusTap ? 'bonus' : 'normal'), 'a_' + id, `${lbls[id] || id} ${delta > 0 ? '+1' : '-1'} → ${nextVal}`);
+  triggerTapFeedback(delta < 0 ? 'minus' : (isBonusTap ? 'bonus' : 'normal'), 'a_' + id, `${lbls[id] || id} ${delta > 0 ? '+1' : '-1'} → ${clearedToNull ? '未計測' : nextVal}`);
   touchActive();
   renderAll();
 }
@@ -4734,6 +4774,14 @@ function clearRealGrape() {
   tapHistory = [];
   renderAll();
   showToast('実測ブドウをクリアしました（逆算ブドウ優先へ戻ります）');
+}
+
+function clearNonDupCherry() {
+  const s = getActive();
+  s.cur.nonDupCherry = null;
+  tapHistory = [];
+  renderAll();
+  showToast('非重複チェリーを未計測へクリアしました');
 }
 
 function recordTapCheckpoint() {
@@ -5132,7 +5180,8 @@ function resyncActiveSession() {
     if (warns.length > 0) {
       const aEl = document.getElementById('alertArea');
       if (aEl) aEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      showToast('再同期完了（※自力G数が0Gのため小役・内訳は未反映です。現在総G数を更新してください）');
+      const firstMsg = typeof warns[0] === 'string' ? warns[0] : (warns[0] && warns[0].text ? warns[0].text : '確認事項があります');
+      showToast(`再同期完了（※${firstMsg}）`);
       return;
     }
   }
@@ -6733,13 +6782,15 @@ function tapAtDetailPad(id) {
   const m = getMachine(s.machineKey);
   const delta = minusMode ? -1 : 1;
   const prev = s.at.details[id];
-  const curNum = prev !== undefined && prev !== null ? Number(prev) : 0;
-  if (delta < 0 && curNum <= 0) return;
-  const next = Math.max(0, Math.min(15000, curNum + delta));
+  const hasPrev = (prev !== undefined && prev !== null);
+  const curNum = hasPrev ? Number(prev) : 0;
+  const isZeroClear = (delta < 0 && hasPrev && curNum === 0);
+  if (delta < 0 && !isZeroClear && curNum <= 0) return;
+  const next = isZeroClear ? 0 : Math.max(0, Math.min(15000, curNum + delta));
   const f = (m.details || []).find(x => x.id === id);
   const lbl = f ? f.label.replace(/（[^）]*）|\([^)]*\)|回数/g, '').trim().slice(0, 8) : id;
 
-  const linkTrialId = (f && f.rateTrialId && s.at.rateLink !== false) ? f.rateTrialId : null;
+  const linkTrialId = (!isZeroClear && f && f.rateTrialId && s.at.rateLink !== false) ? f.rateTrialId : null;
   let prevTrial = undefined;
   let nextTrial = undefined;
   if (linkTrialId) {
@@ -6751,9 +6802,14 @@ function tapAtDetailPad(id) {
 
   atDetailHistory.push({ id, prev, linkTrialId, prevTrial, label: lbl, delta });
   if (atDetailHistory.length > 20) atDetailHistory.shift();
-  s.at.details[id] = next;
-  if (linkTrialId) s.at.details[linkTrialId] = nextTrial;
-  triggerTapFeedback(delta < 0 ? 'minus' : 'normal', 'at_' + id, `${lbl} ${delta > 0 ? '+1' : '-1'} → ${next}`);
+  const clearedZero = (delta < 0 && next === 0);
+  if (clearedZero) delete s.at.details[id];
+  else s.at.details[id] = next;
+  if (linkTrialId) {
+    if (delta < 0 && nextTrial === 0) delete s.at.details[linkTrialId];
+    else s.at.details[linkTrialId] = nextTrial;
+  }
+  triggerTapFeedback(delta < 0 ? 'minus' : 'normal', 'at_' + id, `${lbl} ${delta > 0 ? '+1' : '-1'} → ${clearedZero ? '未計測' : next}`);
   touchActive();
   renderAll();
 }
@@ -7076,6 +7132,7 @@ function applyATypeEventsMutation(s, m, targetIdx, mode, edited) {
     const base = (val === null || val === undefined) ? 0 : Number(val);
     const next = base + delta;
     if (next < 0) return -1;
+    if (delta < 0 && next === 0) return null;
     return Math.min(200, next);
   };
 
@@ -7208,10 +7265,10 @@ function applyATypeEventsMutation(s, m, targetIdx, mode, edited) {
         games: s.base.games,
         big: Math.max(s.base.big, ev.big - d0.big),
         reg: Math.max(s.base.reg, ev.reg - d0.reg),
-        soloBig: (ev.soloBig !== null && ev.soloBig !== undefined) ? Math.max(0, ev.soloBig - d0.soloBig) : null,
-        cherBig: (ev.cherBig !== null && ev.cherBig !== undefined) ? Math.max(0, ev.cherBig - d0.cherBig) : null,
-        soloReg: (ev.soloReg !== null && ev.soloReg !== undefined) ? Math.max(0, ev.soloReg - d0.soloReg) : null,
-        cherReg: (ev.cherReg !== null && ev.cherReg !== undefined) ? Math.max(0, ev.cherReg - d0.cherReg) : null,
+        soloBig: (ev.soloBig !== null && ev.soloBig !== undefined) ? ((d0.soloBig > 0 && ev.soloBig - d0.soloBig <= 0) ? null : Math.max(0, ev.soloBig - d0.soloBig)) : null,
+        cherBig: (ev.cherBig !== null && ev.cherBig !== undefined) ? ((d0.cherBig > 0 && ev.cherBig - d0.cherBig <= 0) ? null : Math.max(0, ev.cherBig - d0.cherBig)) : null,
+        soloReg: (ev.soloReg !== null && ev.soloReg !== undefined) ? ((d0.soloReg > 0 && ev.soloReg - d0.soloReg <= 0) ? null : Math.max(0, ev.soloReg - d0.soloReg)) : null,
+        cherReg: (ev.cherReg !== null && ev.cherReg !== undefined) ? ((d0.cherReg > 0 && ev.cherReg - d0.cherReg <= 0) ? null : Math.max(0, ev.cherReg - d0.cherReg)) : null,
         investMedals: 0,
         outMedals: 0,
         hamariGames: Number(s.base.curGames) || 0
@@ -8002,6 +8059,8 @@ function applyDirectCountModal() {
       window.SlotAppCore.showFormError('directCountErr', errs[0], 'dc_games');
       return;
     }
+    const evGEl = document.getElementById('evTotalGamesIn');
+    if (evGEl) evGEl.value = s.cur.games || '';
     tapHistory = [];
   } else {
     const rg = readInt('dc_games', 15000, false);
@@ -8148,7 +8207,7 @@ function buildSupShareUrl(unitOverride) {
   p.set('m', s.machineKey);
   const shareP = (s.preset === 'store_auto') ? getSupResolvedPrior(s, m, currentUiMode === 'simple').shareFallbackPreset : (s.preset || 'strict');
   p.set('p', shareP);
-  if (unitOverride) p.set('u', String(unitOverride));
+  if (unitOverride !== null && unitOverride !== undefined && unitOverride !== '') p.set('u', String(unitOverride));
   if (s.cur.games > 0) p.set('g', String(s.cur.games));
   if (payload.selfGames > 0) p.set('mg', String(payload.selfGames));
   if (!lastEvalState.isAt) {
@@ -8160,8 +8219,11 @@ function buildSupShareUrl(unitOverride) {
     const jExIds = new Set(['nonDupCherry', 'soloBig', 'cherBig']);
     detailFieldsA.forEach((f, idx) => {
       if (m.mode === 'juggler' && jExIds.has(f.id) && !store.useJugglerExtra) return;
-      const v = (m.mode === 'custom_a') ? getCustomADetailsMap(s)[f.id] : s.cur[f.id];
-      if (v !== null && v !== undefined && isFinite(Number(v))) kPairsA.push(`${idx}:${Math.round(Number(v))}`);
+      const raw = (m.mode === 'custom_a') ? getCustomADetailsMap(s)[f.id] : s.cur[f.id];
+      if (raw === null || raw === undefined || raw === '' || !isFinite(Number(raw))) return;
+      const v = Math.round(Number(raw));
+      const keepZero = !!(m.mode === 'custom_a' && f.rateTrialId && Number(getCustomADetailsMap(s)[f.rateTrialId]) > 0);
+      if (v > 0 || keepZero) kPairsA.push(`${idx}:${v}`);
     });
     if (kPairsA.length > 0) p.set('k', kPairsA.join(','));
   } else {

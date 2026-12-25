@@ -1829,6 +1829,7 @@ function isValidCustomMachineSpecForBundle(item) { return window.SlotAppCore.isV
 function sanitizeLogObj(item) {
   if (!item || typeof item !== 'object' || !isValidDateStr(item.date)) return null;
   if (!item.machine || typeof item.machine !== 'string' || !item.machine.trim()) return null;
+  if (item.inMedals === '' || item.inMedals === null || item.inMedals === undefined || item.outMedals === '' || item.outMedals === null || item.outMedals === undefined) return null;
   const inMedals = Number(item.inMedals);
   const outMedals = Number(item.outMedals);
   // v2.4.0 (lendRate/exchangeRate) と v2.7.0 (lend/exch) の両形式を互換読込
@@ -6801,6 +6802,7 @@ function executeFullBundleRestore() {
           const sid = sMap[String(r.storeId)] || sanitizeSafeId(r.storeId, 's');
           const mid = mMap[String(r.machineId)] || sanitizeSafeId(r.machineId, 'm');
           const dt = String(r.date || '').slice(0, 10);
+          if (r.unit === '' || r.unit === null || r.unit === undefined || r.games === '' || r.games === null || r.games === undefined) { skippedLog++; return null; }
           const u = Math.round(Number(r.unit)), g = Math.round(Number(r.games)), b = Math.round(Number(r.big || 0)), rg = Math.round(Number(r.reg || 0));
           const dfEmpty = (r.diff === '' || r.diff === null || r.diff === undefined);
           const dfNum = dfEmpty ? null : Number(r.diff);

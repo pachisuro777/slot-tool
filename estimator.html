@@ -4435,8 +4435,11 @@ function openOcrEstModal() {
   }
   renderOcrEstOfflineNotice();
   ocrEstMachineKey = currentMachineKey;
-  ocrEstPrior = currentPreset;
   const m = getMachine(ocrEstMachineKey);
+  const curSlot = getActiveSlot();
+  ocrEstPrior = (currentPreset === 'store_auto')
+    ? getEstResolvedPrior(m, currentPreset, curSlot ? curSlot.store : '', false).shareFallbackPreset
+    : (['strict', 'event', 'flat'].includes(currentPreset) ? currentPreset : 'strict');
   ocrEstImg = null;
   ocrEstTempInputs = {};
   ocrEstPreset = 'light';
@@ -4669,7 +4672,7 @@ function recalcOcrEst() {
     return;
   }
 
-  const priorArr = m.priors[ocrEstPrior];
+  const priorArr = (m.priors && m.priors[ocrEstPrior]) || (m.priors && m.priors.strict);
   const { probs, p4plus, p56, expPayout } = computePosteriorFor(m, priorArr, m.settings, 0, ocrEstTempInputs, 1.0, false);
 
   document.getElementById('ocrEstP4').textContent = (p4plus * 100).toFixed(1) + '%';
