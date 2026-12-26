@@ -1661,6 +1661,7 @@ const CUSTOM_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_estimator_c
 const FAV_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_fav_machines_v1';
 const EST_FOLDS_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_est_folds_v1';
 const LOG_FOLDS_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_log_folds_v1';
+const INDEX_FOLDS_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_index_folds_v1';
 const STICKY_TABS_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_sticky_tabs_v1';
 const SUPPORT_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_support_v3_data';
 const FULL_BUNDLE_TYPE = 'slot_tools_full_backup_v1';
@@ -6735,11 +6736,13 @@ function exportFullBundle() {
   const favData = readLocalJsonSafe(FAV_MACHINES_KEY);
   const foldsData = readLocalJsonSafe(EST_FOLDS_KEY);
   const logFoldsData = readLocalJsonSafe(LOG_FOLDS_KEY);
+  const indexFoldsData = readLocalJsonSafe(INDEX_FOLDS_KEY);
   const stickyRaw = (() => { try { return localStorage.getItem(STICKY_TABS_KEY); } catch (e) { return null; } })();
   const prefsObj = {
     favMachines: Array.isArray(favData) ? favData : [],
     estFolds: (foldsData && typeof foldsData === 'object' && !Array.isArray(foldsData)) ? foldsData : null,
     logFolds: (logFoldsData && typeof logFoldsData === 'object' && !Array.isArray(logFoldsData)) ? logFoldsData : null,
+    indexFolds: (indexFoldsData && typeof indexFoldsData === 'object' && !Array.isArray(indexFoldsData)) ? indexFoldsData : null,
     stickyTabs: stickyRaw === '1'
   };
 
@@ -6783,7 +6786,7 @@ function handleFullBundleFile(e) {
       const hasLog = !!(d.personalLog && Array.isArray(d.personalLog.logs));
       const hasCust = !!(d.customMachines && typeof d.customMachines === 'object' && !Array.isArray(d.customMachines));
       const hasSupport = !!(d.supportV3 && typeof d.supportV3 === 'object' && Array.isArray(d.supportV3.sessions));
-      const hasPrefs = !!(d.preferences && typeof d.preferences === 'object' && (Array.isArray(d.preferences.favMachines) || (d.preferences.estFolds && typeof d.preferences.estFolds === 'object') || (d.preferences.logFolds && typeof d.preferences.logFolds === 'object') || typeof d.preferences.stickyTabs === 'boolean'));
+      const hasPrefs = !!(d.preferences && typeof d.preferences === 'object' && (Array.isArray(d.preferences.favMachines) || (d.preferences.estFolds && typeof d.preferences.estFolds === 'object') || (d.preferences.logFolds && typeof d.preferences.logFolds === 'object') || (d.preferences.indexFolds && typeof d.preferences.indexFolds === 'object') || typeof d.preferences.stickyTabs === 'boolean'));
       const favCnt = (hasPrefs && Array.isArray(d.preferences.favMachines)) ? d.preferences.favMachines.length : 0;
 
       const setRow = (rowId, chkId, lblId, available, text) => {
@@ -6998,6 +7001,9 @@ function executeFullBundleRestore() {
       if (d.preferences.logFolds && typeof d.preferences.logFolds === 'object' && !Array.isArray(d.preferences.logFolds)) {
         localStorage.setItem(LOG_FOLDS_KEY, JSON.stringify(d.preferences.logFolds));
         loadLogFoldStates();
+      }
+      if (d.preferences.indexFolds && typeof d.preferences.indexFolds === 'object' && !Array.isArray(d.preferences.indexFolds)) {
+        localStorage.setItem(INDEX_FOLDS_KEY, JSON.stringify(d.preferences.indexFolds));
       }
       if (typeof d.preferences.stickyTabs === 'boolean') {
         localStorage.setItem(STICKY_TABS_KEY, d.preferences.stickyTabs ? '1' : '0');
