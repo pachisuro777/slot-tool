@@ -608,18 +608,25 @@ button, .file-btn {
     display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
     font-size: 11px; font-weight: 700; color: #4ade80; margin-bottom: 6px;
   }
-  .ai-mode-seg {
-    display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px;
-    background: rgba(11, 17, 30, 0.55); border: 1px solid rgba(16, 185, 129, 0.35);
-    border-radius: 7px; padding: 3px; margin-bottom: 6px;
+  .ai-copy-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 6px;
   }
-  .ai-mode-btn {
-    padding: 5px 4px; font-size: 11px; font-weight: 700; text-align: center;
-    background: transparent; border: none; border-radius: 5px; color: var(--muted);
+  .ai-copy-grid button { padding: 7px 6px; font-size: 11px; font-weight: 700; line-height: 1.3; }
+  .ai-paste-row { display: flex; gap: 6px; }
+  .ai-paste-row button { flex: 1; padding: 6px 8px; font-size: 11px; }
+  .ai-copy-fallback {
+    display: none; margin-top: 6px; padding: 7px 8px; border-radius: 6px;
+    background: var(--amber-bg); border: 1px solid rgba(245, 158, 11, 0.5);
   }
-  .ai-mode-btn.active { background: var(--green-dark); color: #fff; }
-  .ai-bridge-btns { display: flex; gap: 6px; flex-wrap: wrap; }
-  .ai-bridge-btns button { flex: 1; min-width: 120px; padding: 6px 8px; font-size: 11px; }
+  .ai-copy-fallback.show { display: block; }
+  .ai-copy-fallback-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    font-size: 11px; font-weight: 700; color: #fde68a; margin-bottom: 5px;
+  }
+  .ai-copy-fallback textarea {
+    width: 100%; font-size: 11px; line-height: 1.4; padding: 6px;
+    background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px;
+  }
   .bulk-day-bar {
     background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.38);
     border-radius: 8px; padding: 7px 9px; margin-bottom: 6px; font-size: 11px; line-height: 1.45;
@@ -1917,21 +1924,27 @@ button, .file-btn {
     <div class="ai-bridge-box">
       <div class="ai-bridge-head">
         <span>外部AI読取ブリッジ（スクショ→AI→貼付）</span>
-        <span id="aiBridgeTargetHint" style="font-size:10px;color:var(--muted);font-weight:600;">一覧表・見たまま抽出</span>
+        <span id="aiBridgeTargetHint" style="font-size:10px;color:var(--muted);font-weight:600;">1タップでプロンプトコピー</span>
       </div>
-      <div class="ai-mode-seg" id="aiBridgeModeSeg">
-        <button type="button" class="ai-mode-btn active" data-aimode="table" onclick="setAiBridgeMode('table')">一覧表用（台データ等）</button>
-        <button type="button" class="ai-mode-btn" data-aimode="unit" onclick="setAiBridgeMode('unit')">個別画面用（P's CUBE等）</button>
+      <div class="ai-copy-grid">
+        <button type="button" class="success" onclick="copyAiBulkPrompt('table')">一覧表用コピー<br><span style="font-size:9px;font-weight:600;opacity:0.9;">（台データ等）</span></button>
+        <button type="button" class="success" onclick="copyAiBulkPrompt('unit')">個別画面用コピー<br><span style="font-size:9px;font-weight:600;opacity:0.9;">（P's CUBE等・複数日）</span></button>
       </div>
-      <div class="ai-bridge-btns">
-        <button type="button" class="success" id="aiCopyPromptBtn" onclick="copyAiBulkPrompt()">AIプロンプトをコピー</button>
+      <div class="ai-paste-row">
         <button type="button" class="primary-soft" onclick="pasteBulkFromClipboard()">クリップボードから貼付</button>
+      </div>
+      <div class="ai-copy-fallback" id="aiCopyFallbackBox" role="alert">
+        <div class="ai-copy-fallback-head">
+          <span id="aiCopyFallbackTitle">自動コピー不可：下を長押ししてコピーしてください</span>
+          <button type="button" class="small" onclick="closeAiCopyFallback()">閉じる</button>
+        </div>
+        <textarea id="aiCopyFallbackText" rows="4" readonly onclick="this.select()"></textarea>
       </div>
       <details class="ai-bridge-guide" id="aiBridgeGuideDetails">
         <summary><span>はじめての使い方（一覧表・個別画面／複数日対応）</span></summary>
         <ol class="ai-bridge-steps">
           <li>上の枠で<strong>店舗・機種・稼働日</strong>を合わせる（個別画面の複数日取込時は<strong>「1日前」の実日付</strong>に合わせる）</li>
-          <li><strong>一覧表用</strong>（台データオンライン等）または<strong>個別画面用</strong>（P's CUBE等の1台縦表）を選び、下の<strong>「読取・貼付の列順」</strong>を合わせてプロンプトをコピー（個別画面用は5列系プリセットに対応）</li>
+          <li><strong>一覧表用コピー</strong>（台データオンライン等）または<strong>個別画面用コピー</strong>（P's CUBE等の1台縦表）を押し、下の<strong>「読取・貼付の列順」</strong>を合わせる（個別画面用は5列系プリセットに対応）</li>
           <li>スクショ（一覧表はロングスクショ、個別画面は<strong>5〜10台分まとめて添付</strong>推奨）をGeminiへ送り、プロンプトを貼付送信</li>
           <li>回答下の<strong>コピーアイコン（<span class="copy-ico-inline" aria-hidden="true"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="11.5" height="15" rx="1.8"/><path d="M5 7.5V19.7A1.8 1.8 0 0 0 6.8 21.5H16.5"/></svg></span>）</strong>でコピーし、<strong>「クリップボードから貼付」</strong>を押す（複数日検出時は日別チップで取り込む日を選択して一括登録）</li>
         </ol>
@@ -2249,7 +2262,6 @@ let state = {
   storeStartDateByStoreId: {},
   eventTagByStoreDate: {},
   predDecayHalfLife: 'auto',
-  aiBridgeMode: 'table',
   autoNextUnit: false,
   lastStoreId: DEFAULT_STORES_LIST[0].id,
   lastMachineId: 'm1',
@@ -2627,7 +2639,6 @@ function loadState() {
         return clean;
       })(),
       predDecayHalfLife: ['auto', '60', '90', '120', '180', '0'].includes(String(parsed.predDecayHalfLife)) ? String(parsed.predDecayHalfLife) : 'auto',
-      aiBridgeMode: parsed.aiBridgeMode === 'unit' ? 'unit' : 'table',
       autoNextUnit: !!parsed.autoNextUnit,
       lastStoreId: stores.some(s => s.id === lastSid && !s.archived) ? lastSid : (stores.find(s => !s.archived) || stores[0]).id,
       lastMachineId: machines.some(m => m.id === lastMid) ? lastMid : machines[0].id,
@@ -5930,33 +5941,10 @@ function syncBulkTargetHeaderUI() {
     const star = isFavMachine(m.name) ? '★ ' : '';
     mNameEl.textContent = `${star}${m.name}`;
   }
-  syncAiBridgeModeUI();
-}
-
-function getAiBridgeMode() {
-  return state.aiBridgeMode === 'unit' ? 'unit' : 'table';
-}
-
-function syncAiBridgeModeUI() {
-  const mode = getAiBridgeMode();
-  document.querySelectorAll('#aiBridgeModeSeg .ai-mode-btn').forEach(b => {
-    b.classList.toggle('active', b.dataset.aimode === mode);
-  });
   const hintEl = document.getElementById('aiBridgeTargetHint');
   if (hintEl) {
-    hintEl.textContent = mode === 'unit' ? '個別画面・複数日まとめ抽出' : '一覧表・見たまま抽出';
+    hintEl.textContent = '1タップでプロンプトコピー';
   }
-  const btn = document.getElementById('aiCopyPromptBtn');
-  if (btn) {
-    btn.textContent = mode === 'unit' ? '個別画面用プロンプトをコピー' : '一覧表用プロンプトをコピー';
-  }
-}
-
-function setAiBridgeMode(mode) {
-  const next = mode === 'unit' ? 'unit' : 'table';
-  state.aiBridgeMode = next;
-  saveState(false);
-  syncAiBridgeModeUI();
 }
 
 function loadBulkSavedFormatForContext() {
@@ -5982,6 +5970,7 @@ function openBulkModal() {
   if (gDet) gDet.open = false;
   const optFold = document.getElementById('bulkOptFold');
   if (optFold) optFold.open = false;
+  closeAiCopyFallback();
   document.getElementById('bulkMixedModeChk').checked = false;
   document.getElementById('bulkTextarea').value = '';
   document.getElementById('bulkPreviewArea').innerHTML = '';
@@ -6106,7 +6095,7 @@ function closeBulkModal() {
 }
 
 function buildAiBulkPromptText(modeOpt) {
-  const mode = (modeOpt || getAiBridgeMode()) === 'unit' ? 'unit' : 'table';
+  const mode = modeOpt === 'unit' ? 'unit' : 'table';
   if (mode === 'unit') {
     return [
       '添付したパチスロ個別台データ画面のスクリーンショット（複数枚可）から、読み取れる過去日データを抽出してください。',
@@ -6142,7 +6131,29 @@ function buildAiBulkPromptText(modeOpt) {
   ].join('\n');
 }
 
-function copyAiBulkPrompt() {
+function closeAiCopyFallback() {
+  const box = document.getElementById('aiCopyFallbackBox');
+  if (box) box.classList.remove('show');
+}
+
+function showAiCopyFallback(promptText, modeLbl) {
+  const box = document.getElementById('aiCopyFallbackBox');
+  const titleEl = document.getElementById('aiCopyFallbackTitle');
+  const ta = document.getElementById('aiCopyFallbackText');
+  if (titleEl) titleEl.textContent = `${modeLbl}：自動コピー不可（下を長押しコピー）`;
+  if (ta) {
+    ta.value = promptText;
+  }
+  if (box) box.classList.add('show');
+  if (ta) {
+    ta.focus();
+    ta.select();
+    try { ta.setSelectionRange(0, promptText.length); } catch (_) {}
+  }
+  showToast('自動コピーに失敗しました。下の欄から手動コピーしてください');
+}
+
+function copyAiBulkPrompt(modeOpt) {
   const fSel = document.getElementById('bulkFormatSelect');
   const fmtNames = {
     std: '標準',
@@ -6156,29 +6167,47 @@ function copyAiBulkPrompt() {
     custom: 'カスタム列順'
   };
   const curFmt = fSel ? fSel.value : 'std';
-  const mode = getAiBridgeMode();
+  const mode = modeOpt === 'unit' ? 'unit' : 'table';
   const promptText = buildAiBulkPromptText(mode);
   const modeLbl = mode === 'unit' ? '個別画面用（複数日対応）' : '一覧表用';
   const okMsg = `${modeLbl}AI読取プロンプトをコピーしました（現在の列順：${fmtNames[curFmt] || curFmt}）`;
-  const fallback = () => {
+
+  const tryExecCopy = () => {
+    let copied = false;
     try {
       const ta = document.createElement('textarea');
       ta.value = promptText;
+      ta.setAttribute('readonly', '');
       ta.style.position = 'fixed';
+      ta.style.top = '0';
+      ta.style.left = '-9999px';
       ta.style.opacity = '0';
       document.body.appendChild(ta);
+      ta.focus();
       ta.select();
-      document.execCommand('copy');
+      try { ta.setSelectionRange(0, promptText.length); } catch (_) {}
+      copied = !!document.execCommand('copy');
       document.body.removeChild(ta);
-      showToast(okMsg);
     } catch (e) {
-      showToast('コピーに失敗しました');
+      copied = false;
+    }
+    if (copied) {
+      closeAiCopyFallback();
+      showToast(okMsg);
+    } else {
+      showAiCopyFallback(promptText, modeLbl);
     }
   };
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(promptText).then(() => showToast(okMsg)).catch(fallback);
+
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    navigator.clipboard.writeText(promptText)
+      .then(() => {
+        closeAiCopyFallback();
+        showToast(okMsg);
+      })
+      .catch(tryExecCopy);
   } else {
-    fallback();
+    tryExecCopy();
   }
 }
 
