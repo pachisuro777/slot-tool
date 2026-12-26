@@ -177,7 +177,31 @@
   @media (min-width: 560px) { .live-preview { grid-template-columns: repeat(4, 1fr); } }
   .lp-item { text-align: center; }
   .lp-lbl { font-size: 10px; color: var(--muted); }
-  .lp-val { font-size: 15px; font-weight: 800; margin-top: 2px; }
+  .lp-val { font-size: 15px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  details.meta-fold {
+    margin-top: 10px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; overflow: hidden;
+  }
+  details.meta-fold > summary {
+    padding: 8px 10px; list-style: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    user-select: none;
+  }
+  details.meta-fold > summary::-webkit-details-marker { display: none; }
+  details.meta-fold > summary::after { content: "▸"; font-size: 13px; color: var(--muted); flex-shrink: 0; }
+  details.meta-fold[open] > summary::after { content: "▾"; color: var(--accent); }
+  .meta-fold-left {
+    display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; overflow: hidden;
+  }
+  .meta-fold-title { font-size: 11px; font-weight: 800; color: var(--accent); white-space: nowrap; flex-shrink: 0; }
+  .meta-fold-sum {
+    font-size: 11px; font-weight: 600; color: var(--muted);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .meta-fold-body {
+    padding: 9px 10px 10px; border-top: 1px dashed var(--border);
+  }
 
   .bank-hint-bar {
     margin-top: 8px; padding: 7px 10px; border-radius: 6px;
@@ -282,11 +306,14 @@
 
   .stat-boxes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px; }
   @media (min-width: 560px) { .stat-boxes { grid-template-columns: repeat(3, 1fr); } }
+  @media (min-width: 560px) { .stat-boxes.cols-4 { grid-template-columns: repeat(4, 1fr); } }
+  .stat-boxes.detail-grid { margin-bottom: 0; }
   .stat-box {
     background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
     padding: 10px 8px; text-align: center;
   }
-  .stat-box .val { font-size: 16px; font-weight: 800; }
+  .stat-boxes.detail-grid .stat-box { background: var(--card); }
+  .stat-box .val { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
   .stat-box .lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
 
   .quad-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
@@ -521,7 +548,7 @@
   .modal { max-width: 460px; max-height: 90vh; }
   .modal h2 { margin-bottom: 12px; }
 
-  button, a, select, input, summary, .file-btn, .tag-chip, .mp-item, .wtab-chip, .cal-cell, .cmp-row {
+  button, a, select, input, summary, .tag-chip, .mp-item, .cal-cell {
     touch-action: manipulation;
   }
   .qv-badge {
@@ -537,6 +564,7 @@
 <script src="machines-data.js"></script>
 <script src="tuning-config.js"></script>
 <script src="data-fix.js"></script>
+<script src="ai-prompt-helper.js"></script>
 </head>
 <body>
 
@@ -683,49 +711,6 @@
         <div id="replayWarnBar" class="bank-warn-bar" style="display:none;"></div>
       </div>
 
-      <!-- 期待値検証＆稼働時間（詳細モード専用） -->
-      <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
-        <div style="font-size:12px; color:var(--accent); font-weight:700; margin-bottom:6px;">
-          期待値検証＆稼働時間（実戦支援連携・任意）<button type="button" class="q-btn" onclick="openGlossary('expected')">?</button>
-        </div>
-        <div class="form-grid">
-          <div class="field">
-            <label>自力回転数 (G)</label>
-            <input type="number" id="inMyGames" inputmode="numeric" min="0" max="15000" placeholder="例: 2500" oninput="updateLivePreview()">
-          </div>
-          <div class="field">
-            <label>稼働時間 (h・任意)</label>
-            <input type="number" step="0.1" id="inHours" inputmode="decimal" min="0.1" max="24" placeholder="例: 3.5" oninput="updateLivePreview()">
-          </div>
-        </div>
-        <div id="estHoursWrap" style="display:none; justify-content:flex-end; margin-top:6px;">
-          <button type="button" class="inline-act-btn" id="estHoursBtn" onclick="applyEstimatedHours()"></button>
-        </div>
-        <div class="form-grid" style="margin-top:10px;">
-          <div class="field">
-            <label>期待機械割 (%)</label>
-            <input type="number" step="0.1" id="inExpPayout" inputmode="decimal" min="50" max="200" placeholder="例: 104.2" oninput="updateLivePreview()">
-          </div>
-          <div class="field">
-            <label>設定4以上 (%)</label>
-            <input type="number" step="0.1" id="inP4Plus" inputmode="decimal" min="0" max="100" placeholder="任意">
-          </div>
-        </div>
-        <div class="form-grid" style="margin-top:10px;">
-          <div class="field">
-            <label>自力BIG回数 (Aタイプ任意)</label>
-            <input type="number" id="inMyBig" inputmode="numeric" min="0" max="200" placeholder="空欄可">
-          </div>
-          <div class="field">
-            <label>自力REG回数 (Aタイプ任意)</label>
-            <input type="number" id="inMyReg" inputmode="numeric" min="0" max="200" placeholder="空欄可">
-          </div>
-        </div>
-        <p style="font-size:11px; color:var(--muted); margin:6px 0 0 0;">
-          ※前任者の回転数は含めず「自分が回したゲーム数」を入力すると、理論期待差枚とヒキ乖離を正確に算出できます。
-        </p>
-      </div>
-
       <!-- リアルタイム計算プレビュー -->
       <div class="live-preview">
         <div class="lp-item">
@@ -745,6 +730,58 @@
           <div class="lp-val" id="lpLuck">-</div>
         </div>
       </div>
+
+      <!-- 期待値検証＆稼働時間（初期閉じ・連携/編集/エラー時は自動展開） -->
+      <details class="meta-fold" id="logExpFold">
+        <summary>
+          <span class="meta-fold-left">
+            <span class="meta-fold-title">期待値・稼働時間</span>
+            <span class="meta-fold-sum" id="logExpFoldSummary">未入力（任意・実戦支援連携）</span>
+          </span>
+        </summary>
+        <div class="meta-fold-body">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;font-size:11px;color:var(--muted);">
+            <span>自力回転数・期待機械割・自力B/R（任意）</span>
+            <button type="button" class="q-btn" title="理論期待差枚・ヒキ乖離の解説" onclick="openGlossary('expected')">?</button>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label>自力回転数 (G)</label>
+              <input type="number" id="inMyGames" inputmode="numeric" min="0" max="15000" placeholder="例: 2500" oninput="updateLivePreview()">
+            </div>
+            <div class="field">
+              <label>稼働時間 (h・任意)</label>
+              <input type="number" step="0.1" id="inHours" inputmode="decimal" min="0.1" max="24" placeholder="例: 3.5" oninput="updateLivePreview()">
+            </div>
+          </div>
+          <div id="estHoursWrap" style="display:none; justify-content:flex-end; margin-top:6px;">
+            <button type="button" class="inline-act-btn" id="estHoursBtn" onclick="applyEstimatedHours()"></button>
+          </div>
+          <div class="form-grid" style="margin-top:10px;">
+            <div class="field">
+              <label>期待機械割 (%)</label>
+              <input type="number" step="0.1" id="inExpPayout" inputmode="decimal" min="50" max="200" placeholder="例: 104.2" oninput="updateLivePreview()">
+            </div>
+            <div class="field">
+              <label>設定4以上 (%)</label>
+              <input type="number" step="0.1" id="inP4Plus" inputmode="decimal" min="0" max="100" placeholder="任意" oninput="updateLogExpFoldSummary()">
+            </div>
+          </div>
+          <div class="form-grid" style="margin-top:10px;">
+            <div class="field">
+              <label>自力BIG回数 (Aタイプ任意)</label>
+              <input type="number" id="inMyBig" inputmode="numeric" min="0" max="200" placeholder="空欄可" oninput="updateLogExpFoldSummary()">
+            </div>
+            <div class="field">
+              <label>自力REG回数 (Aタイプ任意)</label>
+              <input type="number" id="inMyReg" inputmode="numeric" min="0" max="200" placeholder="空欄可" oninput="updateLogExpFoldSummary()">
+            </div>
+          </div>
+          <p style="font-size:11px; color:var(--muted); margin:6px 0 0 0;">
+            ※前任者の回転数は含めず「自分が回したゲーム数」を入力すると、理論期待差枚とヒキ乖離を正確に算出できます。
+          </p>
+        </div>
+      </details>
 
       <!-- 着席理由タグ -->
       <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
@@ -947,6 +984,20 @@
         </div>
       </details>
       <div class="stat-boxes" id="summaryBoxes"></div>
+      <details class="meta-fold" id="statsDetailKpiFold" style="display:none;margin-top:0;">
+        <summary>
+          <span class="meta-fold-left">
+            <span class="meta-fold-title">詳細指標 (6項目)</span>
+            <span class="meta-fold-sum" id="statsDetailKpiSummary">-</span>
+          </span>
+        </summary>
+        <div class="meta-fold-body">
+          <div class="stat-boxes detail-grid" id="summaryDetailBoxes"></div>
+        </div>
+      </details>
+      <div style="display:flex;justify-content:flex-end;margin-top:9px;">
+        <button type="button" class="small primary-soft" id="logAiPromptBtn" onclick="openLogAiPromptModal()">AI振り返りプロンプト作成（標準／抑制）</button>
+      </div>
     </div>
 
     <div class="fold-bar" id="logFoldControlBar">
@@ -1192,7 +1243,7 @@
           <p style="font-size:11px; color:var(--muted); margin-top:0; line-height:1.45;">
             狙い台予測に登録された同日・同台番の閉店データと自動照合し、<strong>早見切り（高挙動取り逃し）</strong>と<strong>粘りすぎ（低挙動深追い）</strong>の傾向を検証します。※途中着席台では「他者区間」に前任者＋ヤメ後（後任者）の合算が含まれます。
           </p>
-          <div class="stat-grid" id="quitValidityGrid" style="margin-bottom:8px;"></div>
+          <div class="stat-boxes cols-4" id="quitValidityGrid" style="margin-bottom:8px;"></div>
           <div id="quitValidityNote"></div>
           <div class="table-wrap" id="quitValidityTableWrap" style="display:none;">
             <table>
@@ -1306,7 +1357,7 @@
     </details>
   </section>
 
-  <!-- 4. チルト分析・閉店答え合わせ・スコアカード（詳細モード専用） -->
+  <!-- 4. チルト分析・閉店答え合わせ・スコアカード -->
   <section id="panel-extra" class="panel">
     <div class="card">
       <h2>閉店データ照合（答え合わせサマリー）</h2>
@@ -1825,6 +1876,7 @@ function isValidCustomMachineSpecForBundle(item) { return window.SlotAppCore.isV
 function sanitizeLogObj(item) {
   if (!item || typeof item !== 'object' || !isValidDateStr(item.date)) return null;
   if (!item.machine || typeof item.machine !== 'string' || !item.machine.trim()) return null;
+  if (item.inMedals === '' || item.inMedals === null || item.inMedals === undefined || item.outMedals === '' || item.outMedals === null || item.outMedals === undefined) return null;
   const inMedals = Number(item.inMedals);
   const outMedals = Number(item.outMedals);
   // v2.4.0 (lendRate/exchangeRate) と v2.7.0 (lend/exch) の両形式を互換読込
@@ -3421,6 +3473,38 @@ function updateLivePreview() {
 
   setVal('lpExpDiff', m.expectedDiff !== null ? fmtSign(m.expectedDiff, '枚') : '-', m.expectedDiff);
   setVal('lpLuck', m.luckDiff !== null ? fmtSign(m.luckDiff, '枚') : '-', m.luckDiff);
+  updateLogExpFoldSummary();
+}
+
+function updateLogExpFoldSummary() {
+  const sumEl = document.getElementById('logExpFoldSummary');
+  if (!sumEl) return;
+  const gRaw = (document.getElementById('inMyGames')?.value || '').trim();
+  const hRaw = (document.getElementById('inHours')?.value || '').trim();
+  const eRaw = (document.getElementById('inExpPayout')?.value || '').trim();
+  const p4Raw = (document.getElementById('inP4Plus')?.value || '').trim();
+  const bRaw = (document.getElementById('inMyBig')?.value || '').trim();
+  const rRaw = (document.getElementById('inMyReg')?.value || '').trim();
+
+  const parts = [];
+  if (gRaw !== '' && isFinite(Number(gRaw)) && Number(gRaw) > 0) {
+    parts.push(`${Math.round(Number(gRaw)).toLocaleString()}G`);
+  }
+  if (hRaw !== '' && isFinite(Number(hRaw)) && Number(hRaw) > 0) {
+    parts.push(`${Number(hRaw)}h`);
+  }
+  if (eRaw !== '' && isFinite(Number(eRaw))) {
+    parts.push(`期待割${Number(eRaw).toFixed(1)}%`);
+  }
+  if (p4Raw !== '' && isFinite(Number(p4Raw))) {
+    parts.push(`4+:${Number(p4Raw).toFixed(0)}%`);
+  }
+  if (bRaw !== '' || rRaw !== '') {
+    const bTxt = bRaw !== '' ? `B${bRaw}` : 'B-';
+    const rTxt = rRaw !== '' ? `R${rRaw}` : 'R-';
+    parts.push(`${bTxt}/${rTxt}`);
+  }
+  sumEl.textContent = parts.length > 0 ? parts.join('｜') : '未入力（任意・実戦支援連携）';
 }
 
 function syncEditModeUI() {
@@ -3466,6 +3550,8 @@ function resetForm() {
   document.getElementById('inMyBig').value = '';
   document.getElementById('inMyReg').value = '';
   document.getElementById('inMemo').value = '';
+  const expFold = document.getElementById('logExpFold');
+  if (expFold) expFold.open = false;
   selectedTags.clear();
   renderTagChips();
   clearHandoffBanner();
@@ -3615,7 +3701,13 @@ function saveLog(carryNext = false) {
   const errs = [];
   const warns = [];
   let firstErrId = null;
-  const addErr = (msg, fid) => { errs.push(msg); if (!firstErrId && fid) firstErrId = fid; };
+  let hasExpFoldErr = false;
+  const expFoldIds = new Set(['inMyGames', 'inHours', 'inExpPayout', 'inP4Plus', 'inMyBig', 'inMyReg']);
+  const addErr = (msg, fid) => {
+    errs.push(msg);
+    if (!firstErrId && fid) firstErrId = fid;
+    if (fid && expFoldIds.has(fid)) hasExpFoldErr = true;
+  };
 
   for (const [nid, nlbl] of [
     ['inUnit', '台番号'], ['inLendRate', '貸出率'], ['inExchangeRate', '交換率'],
@@ -3732,6 +3824,10 @@ function saveLog(carryNext = false) {
   }
 
   if (errs.length > 0) {
+    if (hasExpFoldErr) {
+      const expFold = document.getElementById('logExpFold');
+      if (expFold) expFold.open = true;
+    }
     showFormError('logFormError', errs, firstErrId);
     return;
   }
@@ -3996,6 +4092,16 @@ function editLog(id) {
   document.getElementById('inMyBig').value = (r.myBig !== null && r.myBig !== undefined) ? r.myBig : '';
   document.getElementById('inMyReg').value = (r.myReg !== null && r.myReg !== undefined) ? r.myReg : '';
   document.getElementById('inMemo').value = r.memo || '';
+  const expFold = document.getElementById('logExpFold');
+  if (expFold) {
+    const hasExp = (Number(r.myGames) || 0) > 0
+      || (r.hours !== null && r.hours !== undefined)
+      || (r.expPayout !== null && r.expPayout !== undefined)
+      || (r.p4Plus !== null && r.p4Plus !== undefined)
+      || (r.myBig !== null && r.myBig !== undefined)
+      || (r.myReg !== null && r.myReg !== undefined);
+    expFold.open = hasExp;
+  }
   selectedTags = new Set(r.tags || []);
   renderTagChips();
   updateLivePreview();
@@ -4562,6 +4668,10 @@ function renderStats() {
       : '';
     alertEl.innerHTML = `<div class="alert info">該当する実戦ログがありません。「1. 実戦登録」または「データ管理」から追加してください。${smpBtn}</div>`;
     document.getElementById('summaryBoxes').innerHTML = '';
+    const dFoldEmpty = document.getElementById('statsDetailKpiFold');
+    const dBoxEmpty = document.getElementById('summaryDetailBoxes');
+    if (dFoldEmpty) dFoldEmpty.style.display = 'none';
+    if (dBoxEmpty) dBoxEmpty.innerHTML = '';
     document.getElementById('dualChartWrap').innerHTML = '<div style="text-align:center;color:var(--muted);padding:18px;font-size:12px;">データなし</div>';
     document.getElementById('quadrantGrid').innerHTML = '';
     document.getElementById('tagStatsBody').innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:12px;">データがありません</td></tr>';
@@ -4662,6 +4772,10 @@ function renderStats() {
   }
   alertEl.innerHTML = alerts.join('');
 
+  const actualRateTxt = totalGames > 0 ? (100 + (diffWithGames / (totalGames * 3)) * 100).toFixed(1) + '%' : '-';
+  const recoveryTxt = totalInvestYen > 0 ? (totalReturnYen / totalInvestYen * 100).toFixed(1) + '%' : '-';
+  const ddDiffTxt = maxDdDiff < 0 ? fmtSign(maxDdDiff, '枚') : '0枚';
+
   document.getElementById('summaryBoxes').innerHTML = `
     <div class="stat-box"><div class="val ${signClass(totalYen)}">${fmtSign(totalYen, '円')}</div><div class="lbl">総現金収支 (${logs.length}戦)</div></div>
     <div class="stat-box"><div class="val ${signClass(totalDiff)}">${fmtSign(totalDiff, '枚')}</div><div class="lbl">総実差枚 (勝率 ${winRate}%)</div></div>
@@ -4669,13 +4783,23 @@ function renderStats() {
     <div class="stat-box"><div class="val ${signClass(expCount > 0 ? totalLuckDiff : null)}">${expCount > 0 ? fmtSign(totalLuckDiff, '枚') : '-'}</div><div class="lbl">総ヒキ乖離 (運)</div></div>
     <div class="stat-box"><div class="val ${signClass(actualHourly)}">${actualHourly !== null ? fmtSign(actualHourly, '円/h') : '-'}</div><div class="lbl">実時給 (${totalHours > 0 ? totalHours.toFixed(1) + 'h' : '時間未入力'})</div></div>
     <div class="stat-box"><div class="val ${signClass(expHourly)}">${expHourly !== null ? fmtSign(expHourly, '円/h') : '-'}</div><div class="lbl">理論期待時給${gPerHour ? ` (${gPerHour}G/h)` : ''}</div></div>
-    <div class="stat-box"><div class="val ${maxDdDiff < 0 ? 'num-neg' : 'num-zero'}">${maxDdDiff < 0 ? fmtSign(maxDdDiff, '枚') : '0枚'}</div><div class="lbl">最大落ち込み幅 (差枚)</div></div>
-    <div class="stat-box"><div class="val ${maxDdYen < 0 ? 'num-neg' : 'num-zero'}">${maxDdYen < 0 ? fmtSign(maxDdYen, '円') : '0円'}</div><div class="lbl">最大落ち込み幅 (円)</div></div>
-    <div class="stat-box"><div class="val" style="color:var(--accent);">${totalGames > 0 ? (100 + (diffWithGames / (totalGames * 3)) * 100).toFixed(1) + '%' : '-'}</div><div class="lbl">実機械割 (${totalGames.toLocaleString()}G)</div></div>
-    <div class="stat-box"><div class="val ${totalInvestYen > 0 ? (totalReturnYen >= totalInvestYen ? 'num-pos' : 'num-neg') : 'num-zero'}">${totalInvestYen > 0 ? (totalReturnYen / totalInvestYen * 100).toFixed(1) + '%' : '-'}</div><div class="lbl">回収率 (投${fmtYenShort(totalInvestYen)} / 回${fmtYenShort(totalReturnYen)})</div></div>
-    <div class="stat-box"><div class="val" style="font-size:14px;"><span class="num-pos">${maxWinStreak}連勝</span> / <span class="num-neg">${maxLossStreak}連敗</span></div><div class="lbl">${curWinStreak > 0 ? `現在 ${curWinStreak}連勝中` : (curLossStreak > 0 ? `現在 ${curLossStreak}連敗中` : '最大連勝 / 連敗')}</div></div>
-    <div class="stat-box"><div class="val" style="font-size:13px;"><span class="num-pos">${maxWinYen !== null ? '+' + fmtYenShort(maxWinYen) : '-'}</span> / <span class="num-neg">${maxLossYen !== null ? '-' + fmtYenShort(Math.abs(maxLossYen)) : '-'}</span></div><div class="lbl">単戦 最高勝ち / 最大負け</div></div>
   `;
+
+  const dFold = document.getElementById('statsDetailKpiFold');
+  const dSum = document.getElementById('statsDetailKpiSummary');
+  const dBoxes = document.getElementById('summaryDetailBoxes');
+  if (dFold) dFold.style.display = 'block';
+  if (dSum) dSum.textContent = `実割 ${actualRateTxt}｜回収率 ${recoveryTxt}｜最大DD ${ddDiffTxt}`;
+  if (dBoxes) {
+    dBoxes.innerHTML = `
+      <div class="stat-box"><div class="val ${maxDdDiff < 0 ? 'num-neg' : 'num-zero'}">${ddDiffTxt}</div><div class="lbl">最大落ち込み幅 (差枚)</div></div>
+      <div class="stat-box"><div class="val ${maxDdYen < 0 ? 'num-neg' : 'num-zero'}">${maxDdYen < 0 ? fmtSign(maxDdYen, '円') : '0円'}</div><div class="lbl">最大落ち込み幅 (円)</div></div>
+      <div class="stat-box"><div class="val" style="color:var(--accent);">${actualRateTxt}</div><div class="lbl">実機械割 (${totalGames.toLocaleString()}G)</div></div>
+      <div class="stat-box"><div class="val ${totalInvestYen > 0 ? (totalReturnYen >= totalInvestYen ? 'num-pos' : 'num-neg') : 'num-zero'}">${recoveryTxt}</div><div class="lbl">回収率 (投${fmtYenShort(totalInvestYen)} / 回${fmtYenShort(totalReturnYen)})</div></div>
+      <div class="stat-box"><div class="val" style="font-size:14px;"><span class="num-pos">${maxWinStreak}連勝</span> / <span class="num-neg">${maxLossStreak}連敗</span></div><div class="lbl">${curWinStreak > 0 ? `現在 ${curWinStreak}連勝中` : (curLossStreak > 0 ? `現在 ${curLossStreak}連敗中` : '最大連勝 / 連敗')}</div></div>
+      <div class="stat-box"><div class="val" style="font-size:13px;"><span class="num-pos">${maxWinYen !== null ? '+' + fmtYenShort(maxWinYen) : '-'}</span> / <span class="num-neg">${maxLossYen !== null ? '-' + fmtYenShort(Math.abs(maxLossYen)) : '-'}</span></div><div class="lbl">単戦 最高勝ち / 最大負け</div></div>
+    `;
+  }
 
   renderCashCumChart(logs);
   renderMonthlyBarChart(logs);
@@ -6028,6 +6152,193 @@ async function shareScoreCard() {
   downloadScoreCard();
 }
 
+
+function openLogAiPromptModal() {
+  if (!window.SlotAiPromptHelper || typeof window.SlotAiPromptHelper.openLog !== 'function') {
+    showToast('AIプロンプト機能ファイルが読み込まれていません');
+    return;
+  }
+  const { logs: rawLogs, filterState } = getStatsFilteredLogs();
+  if (!rawLogs || rawLogs.length === 0) {
+    showToast('分析対象の実戦ログがありません');
+    return;
+  }
+  const logs = [...rawLogs].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+
+  // プライバシー保護：実店舗名・現金収支(円)・個人メモは完全除外
+  const rateLbl = rateFilter === '20' ? '20スロ' : (rateFilter === 'low' ? '低貸' : '全レート');
+  const storeLbl = filterState.store ? '特定店舗（名称マスク済）' : '全店舗';
+  const machLbl = filterState.machine ? filterState.machine : '全機種';
+  const conditionLabel = `${filterState.pLbl || '全期間'} / ${rateLbl} / ${storeLbl} / ${machLbl}`;
+
+  let totalDiff = 0, totalGames = 0, diffWithGames = 0, wins = 0;
+  let curW = 0, curL = 0, maxWinStreak = 0, maxLossStreak = 0;
+  let cumDiff = 0, peakDiff = 0, maxDdDiff = 0;
+  let totalExpDiff = 0, totalLuckDiff = 0, expCount = 0, expPosN = 0;
+  const quad = { pp: { n: 0, diff: 0 }, pm: { n: 0, diff: 0 }, mp: { n: 0, diff: 0 }, mm: { n: 0, diff: 0 } };
+  const tagMap = {};
+  const machMap = {};
+
+  logs.forEach(l => {
+    totalDiff += l.actualDiff;
+    if (l.myGames > 0) {
+      totalGames += l.myGames;
+      diffWithGames += l.actualDiff;
+    }
+    if (l.actualDiff > 0) {
+      wins++; curW++; curL = 0;
+      if (curW > maxWinStreak) maxWinStreak = curW;
+    } else if (l.actualDiff < 0) {
+      curL++; curW = 0;
+      if (curL > maxLossStreak) maxLossStreak = curL;
+    } else {
+      curW = 0; curL = 0;
+    }
+    cumDiff += l.actualDiff;
+    if (cumDiff > peakDiff) peakDiff = cumDiff;
+    if (cumDiff - peakDiff < maxDdDiff) maxDdDiff = cumDiff - peakDiff;
+
+    if (l.expectedDiff !== null && l.myGames > 0) {
+      totalExpDiff += l.expectedDiff;
+      totalLuckDiff += l.luckDiff;
+      expCount++;
+      if (l.expPayout >= 100) expPosN++;
+      const qk = (l.expPayout >= 100 ? 'p' : 'm') + (l.actualDiff >= 0 ? 'p' : 'm');
+      quad[qk].n++;
+      quad[qk].diff += l.actualDiff;
+    }
+
+    const tags = (l.tags && l.tags.length > 0) ? l.tags : ['タグなし'];
+    tags.forEach(t => {
+      if (!tagMap[t]) tagMap[t] = { tag: t, n: 0, diff: 0, expWeightedSum: 0, expGames: 0, expDiff: 0, expN: 0 };
+      const b = tagMap[t];
+      b.n++; b.diff += l.actualDiff;
+      if (l.expPayout !== null && l.myGames > 0) { b.expWeightedSum += l.expPayout * l.myGames; b.expGames += l.myGames; }
+      if (l.expectedDiff !== null && l.myGames > 0) { b.expDiff += l.expectedDiff; b.expN++; }
+    });
+
+    const mn = l.machine || '機種未入力';
+    if (!machMap[mn]) machMap[mn] = { name: mn, n: 0, diff: 0 };
+    machMap[mn].n++;
+    machMap[mn].diff += l.actualDiff;
+  });
+
+  // 閉店照合＆ヤメ時妥当性（renderQuitValidityReportと同一集約ロジック）
+  const groupedMap = new Map();
+  logs.forEach(l => {
+    const m = findClosingMatch(l);
+    if (!m || !m.record) return;
+    const cRec = m.record;
+    const grpKey = cRec.id ? String(cRec.id) : `${cRec.storeId || ''}_${cRec.machineId || ''}_${cRec.date || l.date}_${cRec.unit}`;
+    if (!groupedMap.has(grpKey)) {
+      const cDiff = (cRec.diff !== null && cRec.diff !== undefined && cRec.diff !== '' && isFinite(Number(cRec.diff))) ? Number(cRec.diff) : null;
+      groupedMap.set(grpKey, { cGames: Number(cRec.games) || 0, cDiff, cEv: m.eval || { status: 'short' }, myG: 0, myDiff: 0 });
+    }
+    const g = groupedMap.get(grpKey);
+    g.myG += (Number(l.myGames) || 0);
+    g.myDiff += (Number(l.actualDiff) || 0);
+  });
+  let clMatched = 0, clHigh = 0, clLow = 0, highWithG = 0, earlyCnt = 0, lowWithG = 0, overstayCnt = 0, otherDiffSum = 0, otherDiffCnt = 0;
+  groupedMap.forEach(g => {
+    clMatched++;
+    const otherG = g.myG > 0 ? Math.max(0, g.cGames - g.myG) : null;
+    const otherDiff = (g.cDiff !== null) ? (g.cDiff - g.myDiff) : null;
+    if (g.cEv.status === 'high') {
+      clHigh++;
+      if (g.myG > 0) {
+        highWithG++;
+        if (g.cGames > 0 && (g.myG / g.cGames) < 0.65 && (g.cGames - g.myG) >= 1500) earlyCnt++;
+      }
+    } else if (g.cEv.status === 'low') {
+      clLow++;
+      if (g.myG > 0) {
+        lowWithG++;
+        if (g.myG >= 3500 && g.myDiff < -500) overstayCnt++;
+      }
+    }
+    if (otherDiff !== null && (otherG === null || otherG >= 500)) {
+      otherDiffSum += otherDiff;
+      otherDiffCnt++;
+    }
+  });
+
+  // ジャグラーBIG/REGヒキ乖離
+  let jugglerLuck = null;
+  const jugTargets = logs.filter(l =>
+    l.myGames > 0 && l.expPayout !== null && !isNaN(l.expPayout) &&
+    ((l.myBig !== null && l.myBig !== undefined) || (l.myReg !== null && l.myReg !== undefined)) &&
+    !!findJugglerLuckSpecEntry(l.machine)
+  );
+  if (jugTargets.length > 0) {
+    let bAct = 0, bExp = 0, bM = 0, bN = 0, rAct = 0, rExp = 0, rM = 0, rN = 0;
+    jugTargets.forEach(l => {
+      const spec = findJugglerLuckSpecEntry(l.machine).spec;
+      if (l.myBig !== null && l.myBig !== undefined) {
+        const a = Number(l.myBig), e = l.myGames / interpDenomByPayout(l.expPayout, spec.payout, spec.big);
+        bAct += a; bExp += e; bM += (a - e) * spec.bigM; bN++;
+      }
+      if (l.myReg !== null && l.myReg !== undefined) {
+        const a = Number(l.myReg), e = l.myGames / interpDenomByPayout(l.expPayout, spec.payout, spec.reg);
+        rAct += a; rExp += e; rM += (a - e) * spec.regM; rN++;
+      }
+    });
+    jugglerLuck = {
+      count: jugTargets.length, bigN: bN, regN: rN,
+      bigDiff: bAct - bExp, regDiff: rAct - rExp,
+      bigMedals: bM, regMedals: rM, totalMedals: bM + rM
+    };
+  }
+
+  // AT機荒波度
+  let atVol = null;
+  const atLogs = logs.filter(isATMachineLog);
+  if (atLogs.length > 0) {
+    const diffs = atLogs.map(l => l.actualDiff).sort((a, b) => a - b);
+    const mid = Math.floor(diffs.length / 2);
+    const medianDiff = diffs.length % 2 === 1 ? diffs[mid] : (diffs[mid - 1] + diffs[mid]) / 2;
+    const avgDiff = diffs.reduce((s, v) => s + v, 0) / diffs.length;
+    atVol = {
+      count: atLogs.length,
+      avgDiff,
+      medianDiff,
+      sd: calcSampleSD(diffs),
+      maxInvMedals: Math.max(...atLogs.map(l => Number(l.inMedals) || 0))
+    };
+  }
+
+  const payload = {
+    conditionLabel,
+    count: logs.length,
+    totalGames,
+    winRate: (wins / logs.length * 100).toFixed(1) + '%',
+    totalDiff,
+    actualRate: totalGames > 0 ? (100 + (diffWithGames / (totalGames * 3)) * 100).toFixed(1) + '%' : '-',
+    maxDdDiff,
+    maxWinStreak,
+    maxLossStreak,
+    expCount,
+    totalExpDiff,
+    totalLuckDiff,
+    expPosRate: expCount > 0 ? (expPosN / expCount * 100).toFixed(1) + '%' : '-',
+    quad,
+    closing: {
+      matched: clMatched, high: clHigh, low: clLow,
+      highWithG, earlyCnt, lowWithG, overstayCnt,
+      otherDiffCnt, avgOtherDiff: otherDiffCnt > 0 ? Math.round(otherDiffSum / otherDiffCnt) : null
+    },
+    tags: Object.values(tagMap).sort((a, b) => b.n - a.n).map(b => ({
+      tag: b.tag, n: b.n, diff: b.diff,
+      avgExpPayout: b.expGames > 0 ? (b.expWeightedSum / b.expGames) : null,
+      expDiff: b.expN > 0 ? b.expDiff : null
+    })),
+    topMachines: Object.values(machMap).sort((a, b) => b.n - a.n),
+    jugglerLuck,
+    atVol
+  };
+
+  window.SlotAiPromptHelper.openLog(payload, { onToast: showToast });
+}
+
 function copyScoreCardText() {
   const s = window._scoreCardSummary;
   if (!s) return;
@@ -6116,6 +6427,12 @@ function checkHandoffParams() {
   if (p4plus !== null) document.getElementById('inP4Plus').value = p4plus;
   if (myBig !== null) document.getElementById('inMyBig').value = myBig;
   if (myReg !== null) document.getElementById('inMyReg').value = myReg;
+  const expFold = document.getElementById('logExpFold');
+  if (expFold) {
+    const hasExp = (myGames !== null && Number(myGames) > 0)
+      || hours !== null || expPayout !== null || p4plus !== null || myBig !== null || myReg !== null;
+    if (hasExp) expFold.open = true;
+  }
   const appliedTags = [];
   if (tagParam) {
     const allowedTags = new Set([...REASON_TAGS, ...getCustomTags()]);
@@ -6610,6 +6927,7 @@ function executeFullBundleRestore() {
           const sid = sMap[String(r.storeId)] || sanitizeSafeId(r.storeId, 's');
           const mid = mMap[String(r.machineId)] || sanitizeSafeId(r.machineId, 'm');
           const dt = String(r.date || '').slice(0, 10);
+          if (r.unit === '' || r.unit === null || r.unit === undefined || r.games === '' || r.games === null || r.games === undefined) { skippedLog++; return null; }
           const u = Math.round(Number(r.unit)), g = Math.round(Number(r.games)), b = Math.round(Number(r.big || 0)), rg = Math.round(Number(r.reg || 0));
           const dfEmpty = (r.diff === '' || r.diff === null || r.diff === undefined);
           const dfNum = dfEmpty ? null : Number(r.diff);
