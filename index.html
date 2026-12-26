@@ -142,6 +142,65 @@ button, .file-btn {
     background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.4);
     border-radius: 8px; padding: 6px 10px; margin-bottom: 10px; font-size: 12px;
   }
+  .live-prob-bar {
+    display: none; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px 10px; margin-top: 8px; font-variant-numeric: tabular-nums;
+  }
+  .live-prob-bar.show { display: flex; }
+  .live-prob-main { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+  .live-prob-lbl { font-size: 11px; font-weight: 700; color: var(--muted); }
+  .live-prob-val { font-size: 16px; font-weight: 900; color: #f8fafc; line-height: 1.15; }
+  .live-prob-val.good { color: #4ade80; }
+  .live-prob-sub {
+    display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    font-size: 11px; font-weight: 700; color: var(--muted);
+  }
+  .live-prob-sub strong.big { color: #fca5a5; }
+  .live-prob-sub strong.reg { color: #fde68a; }
+  .fold-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin: 4px 0 8px 0; padding: 0 2px;
+  }
+  .fold-bar-lbl { font-size: 11px; font-weight: 700; color: var(--muted); }
+  details.fold-panel {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 0; margin-bottom: 10px; overflow: hidden;
+  }
+  details.fold-panel > summary {
+    padding: 11px 13px; font-size: 13px; font-weight: 700; color: var(--text);
+    list-style: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    user-select: none;
+  }
+  details.fold-panel > summary::-webkit-details-marker { display: none; }
+  details.fold-panel > summary::after {
+    content: "▸"; font-size: 15px; color: var(--muted); flex-shrink: 0;
+  }
+  details.fold-panel[open] > summary::after {
+    content: "▾"; color: var(--accent);
+  }
+  .fold-sum-main {
+    display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1;
+  }
+  .fold-sum-title {
+    font-size: 13px; font-weight: 800; color: var(--accent); line-height: 1.25;
+  }
+  .fold-sum-line {
+    font-size: 11px; font-weight: 600; color: var(--muted); line-height: 1.3;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .fold-body {
+    padding: 10px 13px 13px 13px; border-top: 1px solid rgba(51, 65, 85, 0.8);
+  }
+  .fold-sub-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    flex-wrap: wrap; margin-bottom: 8px;
+  }
+  .fold-sub-head-txt {
+    font-size: 11px; color: var(--muted); line-height: 1.45;
+  }
   .manual-toolbar {
     display: flex; flex-direction: column; gap: 8px;
     margin-bottom: 10px; font-size: 11px; color: var(--muted);
@@ -925,6 +984,13 @@ button, .file-btn {
           </div>
         </div>
       </div>
+      <div class="live-prob-bar" id="manualLiveProbBar" aria-live="polite">
+        <span class="live-prob-main">
+          <span class="live-prob-lbl" id="manualLiveProbLbl">合算</span>
+          <span class="live-prob-val" id="manualLiveProbVal">-</span>
+        </span>
+        <span class="live-prob-sub" id="manualLiveProbSub"></span>
+      </div>
       <div class="field" style="margin-top:8px;">
         <label>メモ（任意）</label>
         <input type="text" id="inMemo" maxlength="200" placeholder="例: 角台、並び挙動など">
@@ -1017,112 +1083,156 @@ button, .file-btn {
       </div>
     </div>
 
-    <div class="card">
-      <h2>日付の末尾別集計（特定日・○のつく日分析）</h2>
-      <p style="font-size:11px;color:var(--muted);margin:0 0 8px 0;">
-        日付の一の位（例：3・13・23日＝「3の日」）ごとの高挙動率と平均差枚です。
-      </p>
-      <div id="dateTailHeatmap" class="heatmap-grid"></div>
+    <div class="fold-bar" id="baseFoldControlBar">
+      <span class="fold-bar-lbl">詳細集計（タップで展開・開閉記憶）</span>
+      <button type="button" class="small" id="baseFoldToggleAllBtn" onclick="toggleAllIndexFoldPanels('base')">すべて開く ▼</button>
     </div>
 
-    <div class="card">
-      <h2>曜日別集計</h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>曜日</th>
-              <th>延べ台数</th>
-              <th>平均回転</th>
-              <th id="thBaseWdDiff">平均差枚</th>
-              <th>高挙動率</th>
-            </tr>
-          </thead>
-          <tbody id="weekdayStatsBody"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="card" id="jugglerBaseCard" style="display:none;">
-      <h2>機種ベース設定（全台合算・Aタイプ限定）</h2>
-      <p style="font-size:11px;color:var(--muted);margin:0 0 8px 0;">
-        対象機種の全登録台を合算した「総合算・総REG確率」から、ホールのベース設定（推定平均設定）を算出します。
-      </p>
-      <div class="stat-grid-3" id="jugglerBaseSummary"></div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>稼働日</th>
-              <th>区分</th>
-              <th>台数</th>
-              <th>総回転</th>
-              <th>総合算</th>
-              <th>総REG</th>
-              <th>推定ベース</th>
-            </tr>
-          </thead>
-          <tbody id="jugglerBaseBody"></tbody>
-        </table>
-      </div>
-      <p id="jugglerBaseSpecNote" style="font-size:11px;color:var(--muted);margin:8px 0 0 0;display:none;"></p>
-    </div>
-
-    <div class="card" id="atBaseCard" style="display:none;">
-      <h2><span>差枚分布サマリー（中央値・勝率・AT機限定）<button type="button" class="q-btn" onclick="openGlossary('median')">?</button></span></h2>
-      <div class="stat-grid-3" id="atBaseSummary"></div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>日区分</th>
-              <th>台数</th>
-              <th>平均差枚</th>
-              <th>中央値</th>
-              <th>プラス台率</th>
-              <th>+3,000枚超</th>
-            </tr>
-          </thead>
-          <tbody id="atBaseBody"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>
-        <span>機種別サマリー＆日別集計一覧</span>
-        <button type="button" class="small" id="toggleAllMachinesBtn" onclick="toggleBaseAllMachines()">全機種横断を表示</button>
-      </h2>
-      <div id="baseAllMachinesArea" style="display:none;"></div>
-      <div class="stat-grid" id="baseSummaryBoxes"></div>
-      <div class="chart-panel" id="baseDailyChartPanel" style="display:none;">
-        <div class="chart-panel-head">
-          <span>日別推移グラフ（直近最大30日）</span>
-          <div class="sub-tabs">
-            <button type="button" class="sub-tab active" id="baseChartBtnDiff" onclick="setBaseDailyChartMode('diff')">平均差枚</button>
-            <button type="button" class="sub-tab" id="baseChartBtnHigh" onclick="setBaseDailyChartMode('high')">高挙動率</button>
-          </div>
+    <details class="fold-panel" id="foldBaseDateTail" data-fold-key="baseDateTail" ontoggle="onIndexFoldToggle('baseDateTail', this.open)">
+      <summary>
+        <div class="fold-sum-main">
+          <span class="fold-sum-title">日付の末尾別集計（特定日・○のつく日分析）</span>
+          <span class="fold-sum-line" id="foldBaseDateTailSummary">-</span>
         </div>
-        <div class="chart-svg-box" id="baseDailyChartWrap"></div>
+      </summary>
+      <div class="fold-body">
+        <p style="font-size:11px;color:var(--muted);margin:0 0 8px 0;">
+          日付の一の位（例：3・13・23日＝「3の日」）ごとの高挙動率（差枚あり時は平均差枚）です。
+        </p>
+        <div id="dateTailHeatmap" class="heatmap-grid"></div>
       </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>日付</th>
-              <th>区分</th>
-              <th>台数</th>
-              <th>平均G</th>
-              <th id="thBaseProb">総合算</th>
-              <th id="thBaseDiff">平均差枚</th>
-              <th>高挙動率</th>
-            </tr>
-          </thead>
-          <tbody id="baseDailyBody"></tbody>
-        </table>
+    </details>
+
+    <details class="fold-panel" id="foldBaseWeekday" data-fold-key="baseWeekday" ontoggle="onIndexFoldToggle('baseWeekday', this.open)">
+      <summary>
+        <div class="fold-sum-main">
+          <span class="fold-sum-title">曜日別集計</span>
+          <span class="fold-sum-line" id="foldBaseWeekdaySummary">-</span>
+        </div>
+      </summary>
+      <div class="fold-body">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>曜日</th>
+                <th>延べ台数</th>
+                <th>平均回転</th>
+                <th id="thBaseWdDiff">平均差枚</th>
+                <th>高挙動率</th>
+              </tr>
+            </thead>
+            <tbody id="weekdayStatsBody"></tbody>
+          </table>
+        </div>
       </div>
-      <div id="baseDailyMoreWrap"></div>
-    </div>
+    </details>
+
+    <details class="fold-panel" id="jugglerBaseCard" data-fold-key="baseJuggler" style="display:none;" ontoggle="onIndexFoldToggle('baseJuggler', this.open)">
+      <summary>
+        <div class="fold-sum-main">
+          <span class="fold-sum-title">機種ベース設定（全台合算・Aタイプ限定）</span>
+          <span class="fold-sum-line" id="foldBaseJugglerSummary">-</span>
+        </div>
+      </summary>
+      <div class="fold-body">
+        <p style="font-size:11px;color:var(--muted);margin:0 0 8px 0;">
+          対象機種の全登録台を合算した「総合算・総REG確率」から、ホールのベース設定（推定平均設定）を算出します。
+        </p>
+        <div class="stat-grid-3" id="jugglerBaseSummary"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>稼働日</th>
+                <th>区分</th>
+                <th>台数</th>
+                <th>総回転</th>
+                <th>総合算</th>
+                <th>総REG</th>
+                <th>推定ベース</th>
+              </tr>
+            </thead>
+            <tbody id="jugglerBaseBody"></tbody>
+          </table>
+        </div>
+        <p id="jugglerBaseSpecNote" style="font-size:11px;color:var(--muted);margin:8px 0 0 0;display:none;"></p>
+      </div>
+    </details>
+
+    <details class="fold-panel" id="atBaseCard" data-fold-key="baseAtDist" style="display:none;" ontoggle="onIndexFoldToggle('baseAtDist', this.open)">
+      <summary>
+        <div class="fold-sum-main">
+          <span class="fold-sum-title">差枚分布サマリー（中央値・勝率・AT機限定）</span>
+          <span class="fold-sum-line" id="foldBaseAtSummary">-</span>
+        </div>
+      </summary>
+      <div class="fold-body">
+        <div class="fold-sub-head">
+          <span class="fold-sub-head-txt">日区分別の差枚中央値・プラス率・+3,000枚超台数<button type="button" class="q-btn" onclick="openGlossary('median')">?</button></span>
+        </div>
+        <div class="stat-grid-3" id="atBaseSummary"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>日区分</th>
+                <th>台数</th>
+                <th>平均差枚</th>
+                <th>中央値</th>
+                <th>プラス台率</th>
+                <th>+3,000枚超</th>
+              </tr>
+            </thead>
+            <tbody id="atBaseBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+
+    <details class="fold-panel" id="foldBaseDaily" data-fold-key="baseDaily" ontoggle="onIndexFoldToggle('baseDaily', this.open)">
+      <summary>
+        <div class="fold-sum-main">
+          <span class="fold-sum-title">機種別サマリー＆日別集計一覧</span>
+          <span class="fold-sum-line" id="foldBaseDailySummary">-</span>
+        </div>
+      </summary>
+      <div class="fold-body">
+        <div class="fold-sub-head">
+          <span class="fold-sub-head-txt">対象機種の日別推移・全機種横断比較</span>
+          <button type="button" class="small" id="toggleAllMachinesBtn" onclick="toggleBaseAllMachines()">全機種横断を表示</button>
+        </div>
+        <div id="baseAllMachinesArea" style="display:none;"></div>
+        <div class="stat-grid" id="baseSummaryBoxes"></div>
+        <div class="chart-panel" id="baseDailyChartPanel" style="display:none;">
+          <div class="chart-panel-head">
+            <span>日別推移グラフ（直近最大30日）</span>
+            <div class="sub-tabs">
+              <button type="button" class="sub-tab active" id="baseChartBtnDiff" onclick="setBaseDailyChartMode('diff')">平均差枚</button>
+              <button type="button" class="sub-tab" id="baseChartBtnHigh" onclick="setBaseDailyChartMode('high')">高挙動率</button>
+            </div>
+          </div>
+          <div class="chart-svg-box" id="baseDailyChartWrap"></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>日付</th>
+                <th>区分</th>
+                <th>台数</th>
+                <th>平均G</th>
+                <th id="thBaseProb">総合算</th>
+                <th id="thBaseDiff">平均差枚</th>
+                <th>高挙動率</th>
+              </tr>
+            </thead>
+            <tbody id="baseDailyBody"></tbody>
+          </table>
+        </div>
+        <div id="baseDailyMoreWrap"></div>
+      </div>
+    </details>
   </section>
 
   <!-- タブ3：傾向分析 -->
@@ -1146,157 +1256,206 @@ button, .file-btn {
       </div>
     </div>
 
-    <div class="card">
-      <h2>並び（塊）傾向の検出</h2>
-      <p style="font-size:11px;color:var(--muted);margin:0 0 8px 0;">
-        同一日に連番の台（同島内）が同時に高挙動となった回数を集計します。
-      </p>
-      <div class="stat-grid-3" id="clusterSummary"></div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>並び箇所（台番）</th>
-              <th>発生回数</th>
-              <th>直近発生日</th>
-            </tr>
-          </thead>
-          <tbody id="clusterSpotBody"></tbody>
-        </table>
-      </div>
+    <div class="fold-bar" id="trendFoldControlBar">
+      <span class="fold-bar-lbl">詳細傾向（タップで展開・開閉記憶）</span>
+      <button type="button" class="small" id="trendFoldToggleAllBtn" onclick="toggleAllIndexFoldPanels('trend')">すべて開く ▼</button>
     </div>
 
-    <div class="card">
-      <h2>
-        <span>角台・角2・中台 位置傾向</span>
-        <button type="button" class="small" onclick="openIslandModal()">島配置を設定</button>
-      </h2>
-      <div id="islandNoteArea"></div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>位置</th>
-              <th>延べ台数</th>
-              <th>高挙動率 (補正)</th>
-              <th id="thPosReg">総REG確率</th>
-              <th id="thPosDiff">平均差枚</th>
-              <th id="thPosPlus">プラス率</th>
-            </tr>
-          </thead>
-          <tbody id="posStatsBody"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2><span>末尾別 傾向分析<button type="button" class="q-btn" onclick="openGlossary('tail')">?</button></span></h2>
-      <div id="tailHeatmap" class="heatmap-grid"></div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>末尾</th>
-              <th>延べ台数</th>
-              <th>高挙動率 (補正)</th>
-              <th id="thTailReg">総REG確率</th>
-              <th id="thTailDiff">平均差枚</th>
-              <th id="thTailPlus">プラス率</th>
-            </tr>
-          </thead>
-          <tbody id="tailStatsBody"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>直近推移マップ（最大10日分）</h2>
-      <p style="font-size:11px;color:var(--muted);margin:0 0 8px 0;">
-        <span class="matrix-cell mc-high">高</span> 高挙動 /
-        <span class="matrix-cell mc-low">低</span> 低〜中挙動 /
-        <span class="matrix-cell mc-short">少</span> 回転数不足
-      </p>
-      <div class="table-wrap" id="recentMatrixWrap"></div>
-    </div>
-
-    <div class="card">
-      <h2 id="unfiredCardTitle">不発高挙動台の抽出＆翌日結果</h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>日付</th>
-              <th>台番</th>
-              <th>総G</th>
-              <th id="thUnfiredKey">REG確率</th>
-              <th id="thUnfiredDiff">当日差枚</th>
-              <th>翌日結果</th>
-            </tr>
-          </thead>
-          <tbody id="unfiredBody"></tbody>
-        </table>
-      </div>
-      <div id="unfiredMoreWrap"></div>
-    </div>
-    <div class="card" id="crossTrendCard">
-      <h2>
-        <span>店舗全体（全機種横断）傾向：全台系・機種またぎ末尾＆並び</span>
-        <span id="crossTrendScopeBadge" style="font-size:11px;color:var(--muted);font-weight:600;"></span>
-      </h2>
-      <p id="crossTrendNote" style="font-size:11px;color:var(--muted);margin:0 0 8px 0;">
-        店舗内の登録済み全機種を横断して「全台系候補」「台番末尾の強弱」「機種またぎの連番並び」を自動検出します（各機種の配置変更日・上の期間/特定日フィルタへ連動）。
-      </p>
-
-      <div class="cross-sub-title">
-        <span>1. 全台系候補の検出（有効3台以上・高挙動率66.7%〜）</span>
-        <span id="crossZenkakuSummary" style="font-size:11px;color:var(--muted);font-weight:600;"></span>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>日付</th>
-              <th>機種名</th>
-              <th>高挙動率</th>
-              <th id="thCrossZenDiff">平均差枚</th>
-              <th>判定</th>
-            </tr>
-          </thead>
-          <tbody id="crossZenkakuBody"></tbody>
-        </table>
-      </div>
-
-      <div class="cross-sub-sep">
-        <div class="cross-sub-title">
-          <span>2. 店舗全体（機種またぎ）台番末尾別 傾向</span>
-          <span id="crossTailTopHint" style="font-size:11px;color:var(--muted);font-weight:600;"></span>
+    <details class="fold-panel" id="foldTrendCluster" data-fold-key="trendCluster" ontoggle="onIndexFoldToggle('trendCluster', this.open)">
+      <summary>
+        <div class="fold-sum-main">
+          <span class="fold-sum-title">並び（塊）傾向の検出</span>
+          <span class="fold-sum-line" id="foldTrendClusterSummary">-</span>
         </div>
-        <div id="crossTailHeatmap" class="heatmap-grid"></div>
-      </div>
-
-      <div class="cross-sub-sep">
-        <div class="cross-sub-title">
-          <span>3. 機種またぎ・3台以上 並び（塊）検出</span>
-          <span id="crossClusterSummary" style="font-size:11px;color:var(--muted);font-weight:600;"></span>
-        </div>
-        <p style="font-size:10px;color:var(--muted);margin:0 0 6px 0;">
-          同一日に全機種合算で連番の高挙動台を検出します（同一機種内は島配置を尊重、別機種間は物理連番ベースのため通路またぎを含む場合があります）。
+      </summary>
+      <div class="fold-body">
+        <p style="font-size:11px;color:var(--muted);margin:0 0 8px 0;">
+          同一日に連番の台（同島内）が同時に高挙動となった回数を集計します。
         </p>
+        <div class="stat-grid-3" id="clusterSummary"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>並び箇所（台番）</th>
+                <th>発生回数</th>
+                <th>直近発生日</th>
+              </tr>
+            </thead>
+            <tbody id="clusterSpotBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+
+    <details class="fold-panel" id="foldTrendPos" data-fold-key="trendPos" ontoggle="onIndexFoldToggle('trendPos', this.open)">
+      <summary>
+        <div class="fold-sum-main">
+          <span class="fold-sum-title">角台・角2・中台 位置傾向</span>
+          <span class="fold-sum-line" id="foldTrendPosSummary">-</span>
+        </div>
+      </summary>
+      <div class="fold-body">
+        <div class="fold-sub-head">
+          <div id="islandNoteArea" style="flex:1;min-width:160px;"></div>
+          <button type="button" class="small" onclick="openIslandModal()">島配置を設定</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>位置</th>
+                <th>延べ台数</th>
+                <th>高挙動率 (補正)</th>
+                <th id="thPosReg">総REG確率</th>
+                <th id="thPosDiff">平均差枚</th>
+                <th id="thPosPlus">プラス率</th>
+              </tr>
+            </thead>
+            <tbody id="posStatsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+
+    <details class="fold-panel" id="foldTrendTail" data-fold-key="trendTail" ontoggle="onIndexFoldToggle('trendTail', this.open)">
+      <summary>
+        <div class="fold-sum-main">
+          <span class="fold-sum-title">末尾別 傾向分析</span>
+          <span class="fold-sum-line" id="foldTrendTailSummary">-</span>
+        </div>
+      </summary>
+      <div class="fold-body">
+        <div class="fold-sub-head">
+          <span class="fold-sub-head-txt">台番号末尾（0〜9）ごとのベイズ平滑化補正高挙動率<button type="button" class="q-btn" onclick="openGlossary('tail')">?</button></span>
+        </div>
+        <div id="tailHeatmap" class="heatmap-grid"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>末尾</th>
+                <th>延べ台数</th>
+                <th>高挙動率 (補正)</th>
+                <th id="thTailReg">総REG確率</th>
+                <th id="thTailDiff">平均差枚</th>
+                <th id="thTailPlus">プラス率</th>
+              </tr>
+            </thead>
+            <tbody id="tailStatsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+
+    <details class="fold-panel" id="foldTrendMatrix" data-fold-key="trendMatrix" ontoggle="onIndexFoldToggle('trendMatrix', this.open)">
+      <summary>
+        <div class="fold-sum-main">
+          <span class="fold-sum-title">直近推移マップ（最大10日分）</span>
+          <span class="fold-sum-line" id="foldTrendMatrixSummary">-</span>
+        </div>
+      </summary>
+      <div class="fold-body">
+        <p style="font-size:11px;color:var(--muted);margin:0 0 8px 0;">
+          <span class="matrix-cell mc-high">高</span> 高挙動 /
+          <span class="matrix-cell mc-low">低</span> 低〜中挙動 /
+          <span class="matrix-cell mc-short">少</span> 回転数不足
+        </p>
+        <div class="table-wrap" id="recentMatrixWrap"></div>
+      </div>
+    </details>
+
+    <details class="fold-panel" id="foldTrendUnfired" data-fold-key="trendUnfired" ontoggle="onIndexFoldToggle('trendUnfired', this.open)">
+      <summary>
+        <div class="fold-sum-main">
+          <span class="fold-sum-title" id="unfiredCardTitle">不発高挙動台の抽出＆翌日結果</span>
+          <span class="fold-sum-line" id="foldTrendUnfiredSummary">-</span>
+        </div>
+      </summary>
+      <div class="fold-body">
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
                 <th>日付</th>
-                <th>並び箇所（台番）</th>
-                <th>機種内訳</th>
-                <th>種別</th>
+                <th>台番</th>
+                <th>総G</th>
+                <th id="thUnfiredKey">REG確率</th>
+                <th id="thUnfiredDiff">当日差枚</th>
+                <th>翌日結果</th>
               </tr>
             </thead>
-            <tbody id="crossClusterBody"></tbody>
+            <tbody id="unfiredBody"></tbody>
           </table>
         </div>
+        <div id="unfiredMoreWrap"></div>
       </div>
-    </div>
+    </details>
+
+    <details class="fold-panel" id="crossTrendCard" data-fold-key="trendCross" ontoggle="onIndexFoldToggle('trendCross', this.open)">
+      <summary>
+        <div class="fold-sum-main">
+          <span class="fold-sum-title">店舗全体（全機種横断）傾向：全台系・機種またぎ末尾＆並び</span>
+          <span class="fold-sum-line" id="foldTrendCrossSummary">-</span>
+        </div>
+      </summary>
+      <div class="fold-body">
+        <div class="fold-sub-head">
+          <span id="crossTrendNote" class="fold-sub-head-txt" style="flex:1;min-width:180px;">店舗内の登録済み全機種を横断して「全台系候補」「台番末尾の強弱」「機種またぎの連番並び」を自動検出します（各機種の配置変更日・上の期間/特定日フィルタへ連動）。</span>
+          <span id="crossTrendScopeBadge" style="font-size:11px;color:var(--accent);font-weight:700;white-space:nowrap;"></span>
+        </div>
+
+        <div class="cross-sub-title">
+          <span>1. 全台系候補の検出（有効3台以上・高挙動率66.7%〜）</span>
+          <span id="crossZenkakuSummary" style="font-size:11px;color:var(--muted);font-weight:600;"></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>日付</th>
+                <th>機種名</th>
+                <th>高挙動率</th>
+                <th id="thCrossZenDiff">平均差枚</th>
+                <th>判定</th>
+              </tr>
+            </thead>
+            <tbody id="crossZenkakuBody"></tbody>
+          </table>
+        </div>
+
+        <div class="cross-sub-sep">
+          <div class="cross-sub-title">
+            <span>2. 店舗全体（機種またぎ）台番末尾別 傾向</span>
+            <span id="crossTailTopHint" style="font-size:11px;color:var(--muted);font-weight:600;"></span>
+          </div>
+          <div id="crossTailHeatmap" class="heatmap-grid"></div>
+        </div>
+
+        <div class="cross-sub-sep">
+          <div class="cross-sub-title">
+            <span>3. 機種またぎ・3台以上 並び（塊）検出</span>
+            <span id="crossClusterSummary" style="font-size:11px;color:var(--muted);font-weight:600;"></span>
+          </div>
+          <p style="font-size:10px;color:var(--muted);margin:0 0 6px 0;">
+            同一日に全機種合算で連番の高挙動台を検出します（同一機種内は島配置を尊重、別機種間は物理連番ベースのため通路またぎを含む場合があります）。
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>日付</th>
+                  <th>並び箇所（台番）</th>
+                  <th>機種内訳</th>
+                  <th>種別</th>
+                </tr>
+              </thead>
+              <tbody id="crossClusterBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </details>
   </section>
 
   <!-- タブ4：狙い台予測 -->
@@ -2201,6 +2360,7 @@ const CUSTOM_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_estimator_c
 const FAV_MACHINES_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_fav_machines_v1';
 const EST_FOLDS_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_est_folds_v1';
 const LOG_FOLDS_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_log_folds_v1';
+const INDEX_FOLDS_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_index_folds_v1';
 const STICKY_TABS_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_sticky_tabs_v1';
 const SUPPORT_STORAGE_KEY = (IS_TEST_ENV ? 'test_' : '') + 'neraidai_support_v3_data';
 const FULL_BUNDLE_TYPE = 'slot_tools_full_backup_v1';
@@ -4537,6 +4697,118 @@ function buildLongSpanNoticeHtml(recs) {
   return `<div class="alert info"><strong>長期データ混入 (${sp.spanDays}日スパン):</strong> 半年以上前のデータが含まれています。店舗の方針変化やリニューアルがあった場合は「店舗管理 ⚙ → 店舗全体の集計起算日」または「直近30日」をご活用ください。</div>`;
 }
 
+const INDEX_FOLD_GROUPS = {
+  base: {
+    btnId: 'baseFoldToggleAllBtn',
+    panels: {
+      baseDateTail: 'foldBaseDateTail',
+      baseWeekday: 'foldBaseWeekday',
+      baseJuggler: 'jugglerBaseCard',
+      baseAtDist: 'atBaseCard',
+      baseDaily: 'foldBaseDaily'
+    }
+  },
+  trend: {
+    btnId: 'trendFoldToggleAllBtn',
+    panels: {
+      trendCluster: 'foldTrendCluster',
+      trendPos: 'foldTrendPos',
+      trendTail: 'foldTrendTail',
+      trendMatrix: 'foldTrendMatrix',
+      trendUnfired: 'foldTrendUnfired',
+      trendCross: 'crossTrendCard'
+    }
+  }
+};
+let indexFoldState = {
+  baseDateTail: false, baseWeekday: false, baseJuggler: false, baseAtDist: false, baseDaily: false,
+  trendCluster: false, trendPos: false, trendTail: false, trendMatrix: false, trendUnfired: false, trendCross: false
+};
+
+function loadIndexFoldStates() {
+  const def = {
+    baseDateTail: false, baseWeekday: false, baseJuggler: false, baseAtDist: false, baseDaily: false,
+    trendCluster: false, trendPos: false, trendTail: false, trendMatrix: false, trendUnfired: false, trendCross: false
+  };
+  try {
+    const raw = localStorage.getItem(INDEX_FOLDS_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (p && typeof p === 'object') {
+        Object.keys(def).forEach(k => { def[k] = !!p[k]; });
+      }
+    }
+  } catch (e) {}
+  indexFoldState = def;
+  Object.values(INDEX_FOLD_GROUPS).forEach(g => {
+    Object.entries(g.panels).forEach(([k, id]) => {
+      const el = document.getElementById(id);
+      if (el) el.open = !!indexFoldState[k];
+    });
+  });
+  updateIndexFoldToggleAllBtn('base');
+  updateIndexFoldToggleAllBtn('trend');
+}
+
+function saveIndexFoldStates() {
+  try {
+    localStorage.setItem(INDEX_FOLDS_KEY, JSON.stringify(indexFoldState));
+  } catch (e) {}
+}
+
+function getVisibleIndexFoldKeys(groupName) {
+  const g = INDEX_FOLD_GROUPS[groupName];
+  if (!g) return [];
+  return Object.keys(g.panels).filter(k => {
+    const el = document.getElementById(g.panels[k]);
+    return el && el.style.display !== 'none';
+  });
+}
+
+function updateIndexFoldToggleAllBtn(groupName) {
+  const g = INDEX_FOLD_GROUPS[groupName];
+  if (!g) return;
+  const btn = document.getElementById(g.btnId);
+  if (!btn) return;
+  const vis = getVisibleIndexFoldKeys(groupName);
+  const anyClosed = vis.some(k => {
+    const el = document.getElementById(g.panels[k]);
+    return el && !el.open;
+  });
+  btn.textContent = anyClosed ? 'すべて開く ▼' : 'すべて閉じる ▲';
+}
+
+function onIndexFoldToggle(key, isOpen) {
+  if (!Object.prototype.hasOwnProperty.call(indexFoldState, key)) return;
+  const grp = key.startsWith('base') ? 'base' : 'trend';
+  if (indexFoldState[key] === !!isOpen) {
+    updateIndexFoldToggleAllBtn(grp);
+    return;
+  }
+  indexFoldState[key] = !!isOpen;
+  saveIndexFoldStates();
+  updateIndexFoldToggleAllBtn(grp);
+}
+
+function toggleAllIndexFoldPanels(groupName) {
+  const g = INDEX_FOLD_GROUPS[groupName];
+  if (!g) return;
+  const vis = getVisibleIndexFoldKeys(groupName);
+  if (vis.length === 0) return;
+  const anyClosed = vis.some(k => {
+    const el = document.getElementById(g.panels[k]);
+    return el && !el.open;
+  });
+  const targetOpen = anyClosed;
+  vis.forEach(k => {
+    indexFoldState[k] = targetOpen;
+    const el = document.getElementById(g.panels[k]);
+    if (el) el.open = targetOpen;
+  });
+  saveIndexFoldStates();
+  updateIndexFoldToggleAllBtn(groupName);
+}
+
 function updatePeriodInfoBar() {
   const el = document.getElementById('periodInfoText');
   if (!el) return;
@@ -4985,7 +5257,81 @@ function getFirstBadNumberInput(idLabelPairs) {
   return null;
 }
 
+function updateManualLiveProbBar() {
+  const bar = document.getElementById('manualLiveProbBar');
+  const lblEl = document.getElementById('manualLiveProbLbl');
+  const valEl = document.getElementById('manualLiveProbVal');
+  const subEl = document.getElementById('manualLiveProbSub');
+  if (!bar || !lblEl || !valEl || !subEl) return;
+
+  const gRaw = (document.getElementById('inGames')?.value || '').trim();
+  const bRaw = (document.getElementById('inBig')?.value || '').trim();
+  const rRaw = (document.getElementById('inReg')?.value || '').trim();
+  const dRaw = (document.getElementById('inDiff')?.value || '').trim();
+
+  if (gRaw === '' && bRaw === '' && rRaw === '' && dRaw === '') {
+    bar.classList.remove('show');
+    return;
+  }
+  bar.classList.add('show');
+
+  const m = getCurrentMachine();
+  const isAT = !!(m && m.ruleType === 'diff');
+  const g = gRaw !== '' ? Number(gRaw) : 0;
+  const b = bRaw !== '' ? Number(bRaw) : 0;
+  const r = rRaw !== '' ? Number(rRaw) : 0;
+  const d = (dRaw !== '' && isFinite(Number(dRaw))) ? Number(dRaw) : null;
+  const validG = isFinite(g) && g > 0;
+  const validB = isFinite(b) && b >= 0;
+  const validR = isFinite(r) && r >= 0;
+
+  let mainTxt = '-';
+  let isGood = false;
+  const subParts = [];
+
+  if (!isAT) {
+    lblEl.textContent = '合算';
+    const cTh = (m && Number(m.combThreshold)) || 135;
+    if (validG && validB && validR && (b + r) > 0) {
+      const comb = g / (b + r);
+      mainTxt = `1/${comb.toFixed(1)}`;
+      isGood = comb <= cTh;
+    }
+    const bigTxt = (validG && validB && b > 0) ? `1/${(g / b).toFixed(0)}` : '-';
+    const regTxt = (validG && validR && r > 0) ? `1/${(g / r).toFixed(0)}` : '-';
+    subParts.push(`<span>BIG <strong class="big">${bigTxt}</strong></span>`);
+    subParts.push(`<span>REG <strong class="reg">${regTxt}</strong></span>`);
+  } else {
+    lblEl.textContent = '初当り';
+    const fTh = (m && Number(m.firstHitThreshold)) || 0;
+    if (validG && validB && b > 0) {
+      const firstP = g / b;
+      mainTxt = `1/${firstP.toFixed(1)}`;
+      isGood = fTh > 0 && firstP <= fTh;
+    }
+    if (validG && validR && r > 0) {
+      subParts.push(`<span>ST <strong>1/${(g / r).toFixed(0)}</strong></span>`);
+    }
+    if (d !== null) {
+      subParts.push(`<span>差枚 <strong class="${signClass(d)}">${fmtSign(d, '枚')}</strong></span>`);
+    }
+  }
+
+  if (validG && m) {
+    const ev = evalRecord({ games: g, big: validB ? b : 0, reg: validR ? r : 0, diff: d, machineId: m.id }, m);
+    subParts.push(`<span class="badge ${ev.status}">${escapeHtml(ev.label)}</span>`);
+    if (ev.unfired) {
+      subParts.push(`<span class="badge unfired">${isAT ? '不発AT' : '不発REG'}</span>`);
+    }
+  }
+
+  valEl.textContent = mainTxt;
+  valEl.classList.toggle('good', isGood);
+  subEl.innerHTML = subParts.join('');
+}
+
 function validateManualFormLive() {
+  updateManualLiveProbBar();
   const m = getCurrentMachine();
   const bad = getFirstBadNumberInput([
     ['inUnit', '台番号'], ['inGames', '総回転数'], ['inBig', m && m.ruleType === 'diff' ? '初当り回数' : 'BIG回数'],
@@ -5037,6 +5383,7 @@ function toggleIndexDiffSign() {
   const num = Number(raw);
   if (!isFinite(num)) return;
   el.value = String(-num);
+  validateManualFormLive();
 }
 
 function saveManualRecord(forceNextUnit) {
@@ -5181,6 +5528,7 @@ function editRecord(id) {
       rBox.classList.remove('show');
     }
   }
+  updateManualLiveProbBar();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -5219,6 +5567,7 @@ function clearManualInputs() {
     if (el) el.value = '';
   });
   clearHandoffBanner();
+  updateManualLiveProbBar();
   const uEl = document.getElementById('inUnit');
   if (uEl) {
     try { uEl.focus({ preventScroll: true }); } catch (e) { try { uEl.focus(); } catch (e2) {} }
@@ -5241,6 +5590,7 @@ function cancelEditRecord() {
   document.getElementById('inReg').value = '';
   document.getElementById('inDiff').value = '';
   if (document.getElementById('inMemo')) document.getElementById('inMemo').value = '';
+  updateManualLiveProbBar();
 }
 
 function deleteRecord(id) {
@@ -7566,6 +7916,13 @@ function renderJugglerBaseCard(recs, m) {
     : `<div class="val" style="color:var(--muted);font-size:14px;">未対応</div>`;
 
   const pLbl = analysisPeriod === 'all' ? '全期間' : `直近${analysisPeriod}日`;
+  const juggFoldSum = document.getElementById('foldBaseJugglerSummary');
+  if (juggFoldSum) {
+    const cStr = isFinite(allComb) ? `1/${allComb.toFixed(1)}` : '-';
+    const rStr = isFinite(allReg) ? `1/${allReg.toFixed(1)}` : '-';
+    const bStr = allBase !== null ? `推定設定${allBase.toFixed(1)}` : '推定ベース未対応';
+    juggFoldSum.textContent = `総合算 ${cStr}｜総REG ${rStr}｜${bStr}`;
+  }
   document.getElementById('jugglerBaseSummary').innerHTML = `
     <div class="stat-box"><div class="val">${isFinite(allComb) ? '1/' + allComb.toFixed(1) : '-'}</div><div class="lbl">${pLbl} 総合算</div></div>
     <div class="stat-box"><div class="val">${isFinite(allReg) ? '1/' + allReg.toFixed(1) : '-'}</div><div class="lbl">${pLbl} 総REG</div></div>
@@ -7623,6 +7980,11 @@ function renderAtBaseCard(recs, m) {
   const allPosRate = allDiffs.length > 0 ? (allDiffs.filter(d => d > 0).length / allDiffs.length) * 100 : null;
   const gap = (allAvg !== null && allMed !== null) ? (allAvg - allMed) : null;
 
+  const atFoldSum = document.getElementById('foldBaseAtSummary');
+  if (atFoldSum) {
+    const prTxt = allPosRate !== null ? `${allPosRate.toFixed(1)}%` : '-';
+    atFoldSum.textContent = `中央値 ${fmtSign(allMed, '枚')}｜プラス率 ${prTxt}｜平均−中央 ${fmtSign(gap, '枚')}`;
+  }
   const pLbl = analysisPeriod === 'all' ? '全期間' : `直近${analysisPeriod}日`;
   document.getElementById('atBaseSummary').innerHTML = `
     <div class="stat-box">
@@ -7837,6 +8199,10 @@ function renderBaseTab() {
     dtBody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:12px;">データなし</td></tr>';
     wdBody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:12px;">データなし</td></tr>';
     dateHeat.innerHTML = '';
+    const dtFoldSum0 = document.getElementById('foldBaseDateTailSummary');
+    if (dtFoldSum0) dtFoldSum0.textContent = 'データなし';
+    const wdFoldSum0 = document.getElementById('foldBaseWeekdaySummary');
+    if (wdFoldSum0) wdFoldSum0.textContent = 'データなし';
   } else {
     const byType = {};
     Object.keys(DAY_TYPE_LABELS).forEach(k => {
@@ -7939,6 +8305,27 @@ function renderBaseTab() {
         <td>${rate}</td>
       </tr>`;
     }).join('');
+
+    const dtFoldSum = document.getElementById('foldBaseDateTailSummary');
+    if (dtFoldSum) {
+      const validDT = dTails.filter(t => t.valid > 0).sort((a, b) => (b.high / b.valid) - (a.high / a.valid) || b.valid - a.valid);
+      if (validDT.length > 0) {
+        const topDT = validDT.slice(0, 2).map(t => `${t.digit}の日 ${(t.high / t.valid * 100).toFixed(0)}%(${t.high}/${t.valid})`);
+        dtFoldSum.textContent = `上位: ${topDT.join('｜')}`;
+      } else {
+        dtFoldSum.textContent = '有効判定データなし';
+      }
+    }
+    const wdFoldSum = document.getElementById('foldBaseWeekdaySummary');
+    if (wdFoldSum) {
+      const validWD = byWd.map((w, i) => ({ ...w, i })).filter(w => w.valid > 0).sort((a, b) => (b.high / b.valid) - (a.high / a.valid) || b.valid - a.valid);
+      if (validWD.length > 0) {
+        const topWD = validWD.slice(0, 2).map(w => `${WEEKDAYS[w.i]}曜 ${(w.high / w.valid * 100).toFixed(0)}%(${w.high}/${w.valid})`);
+        wdFoldSum.textContent = `上位: ${topWD.join('｜')}`;
+      } else {
+        wdFoldSum.textContent = '有効判定データなし';
+      }
+    }
   }
 
   renderEventTagStatsCard(scopeRecs, sid, m, isAllScope);
@@ -8007,7 +8394,10 @@ function renderBaseTab() {
     sumBoxes.innerHTML = '';
     dailyBody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:12px;">データなし</td></tr>';
     if (moreDailyWrap) moreDailyWrap.innerHTML = '';
+    const dlyFoldSum0 = document.getElementById('foldBaseDailySummary');
+    if (dlyFoldSum0) dlyFoldSum0.textContent = 'データなし';
     renderBaseDailyTrendChart([], m);
+    updateIndexFoldToggleAllBtn('base');
     return;
   }
 
@@ -8062,6 +8452,17 @@ function renderBaseTab() {
     byDate[r.date].list.push(r);
   });
   const allDays = Object.values(byDate).sort((a, b) => b.date.localeCompare(a.date));
+  const dlyFoldSum = document.getElementById('foldBaseDailySummary');
+  if (dlyFoldSum) {
+    const sParts = [`${allDays.length}日/${machRecs.length}台`];
+    if (machHasDiff) {
+      sParts.push(isMachAT ? `中央${fmtSign(medDiff, '枚')}` : `平均${fmtSign(avgDiff, '枚')}`);
+    } else {
+      sParts.push(`${isMachAT ? '初当' : '合算'}${totProbTxt}`);
+    }
+    sParts.push(`高挙動${highRate}`);
+    dlyFoldSum.textContent = sParts.join('｜');
+  }
   renderBaseDailyTrendChart(allDays, m);
   const dailyMultiY = hasMultiYearDates(allDays.map(x => x.date));
   const visDays = allDays.slice(0, baseDailyLimit);
@@ -8104,6 +8505,7 @@ function renderBaseTab() {
       ? `<div style="text-align:center;margin-top:8px;"><button type="button" class="small" onclick="showMoreBaseDays()">さらに過去を表示（＋30日 ／ 残り${rem}日）</button></div>`
       : '';
   }
+  updateIndexFoldToggleAllBtn('base');
 }
 
 function showMoreBaseDays() {
@@ -8235,9 +8637,11 @@ function renderCrossTrendCard(sid) {
   const machIds = new Set(allRecs.map(r => r.machineId));
   if (scopeBadge) scopeBadge.textContent = allRecs.length > 0 ? `${machIds.size}機種・延べ${allRecs.length}台` : 'データなし';
 
+  const crossFoldSum = document.getElementById('foldTrendCrossSummary');
   if (allRecs.length === 0) {
     const thCzEmpty = document.getElementById('thCrossZenDiff');
     if (thCzEmpty) thCzEmpty.style.display = '';
+    if (crossFoldSum) crossFoldSum.textContent = 'データなし';
     if (zenSum) zenSum.textContent = '';
     zenBody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:12px;">店舗内の対象データがありません</td></tr>';
     if (tailHint) tailHint.textContent = '';
@@ -8431,6 +8835,12 @@ function renderCrossTrendCard(sid) {
       ? `全並び ${totalAllClusters}件（うち機種またぎ ${crossOnlyCount}件）`
       : '検出なし';
   }
+  if (crossFoldSum) {
+    const cParts = [`${machIds.size}機種/${allRecs.length}台`, `全台系${zenkakuList.length}件`];
+    if (rankedTails.length > 0) cParts.push(`末尾${rankedTails[0].digit} ${(rankedTails[0].high / rankedTails[0].valid * 100).toFixed(0)}%`);
+    if (crossOnlyCount > 0) cParts.push(`またぎ並び${crossOnlyCount}件`);
+    crossFoldSum.textContent = cParts.join('｜');
+  }
   const clMultiY = hasMultiYearDates(clusterEvents.map(c => c.date));
   if (clusterEvents.length === 0) {
     clBody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:12px;">機種またぎ並び・3台以上の連番並びは未検出です</td></tr>';
@@ -8503,7 +8913,12 @@ function renderTrendTab() {
     unfBody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:12px;">データなし</td></tr>';
     const ufMoreEmpty = document.getElementById('unfiredMoreWrap');
     if (ufMoreEmpty) ufMoreEmpty.innerHTML = '';
+    ['foldTrendClusterSummary', 'foldTrendPosSummary', 'foldTrendTailSummary', 'foldTrendMatrixSummary', 'foldTrendUnfiredSummary'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = 'データなし';
+    });
     renderCrossTrendCard(sid);
+    updateIndexFoldToggleAllBtn('trend');
     return;
   }
 
@@ -8566,6 +8981,12 @@ function renderTrendTab() {
   const islStr = state.islands[islandKey(sid, mid)] || '';
   const ranges = parseIslandRanges(islStr);
   const cl = calcClusters(recs, m, ranges);
+  const clFoldSum = document.getElementById('foldTrendClusterSummary');
+  if (clFoldSum) {
+    clFoldSum.textContent = (cl.count2 + cl.count3plus) > 0
+      ? `2台並び ${cl.count2}回｜3台以上 ${cl.count3plus}回｜並び率 ${cl.clusterRatio.toFixed(0)}%`
+      : '並び未検出';
+  }
   clSum.innerHTML = `
     <div class="stat-box"><div class="val">${cl.count2}回</div><div class="lbl">2台並び発生</div></div>
     <div class="stat-box"><div class="val">${cl.count3plus}回</div><div class="lbl">3台以上並び</div></div>
@@ -8632,6 +9053,14 @@ function renderTrendTab() {
       ${hasDiff ? `<td class="${signClass(avg)}">${fmtSign(avg, '枚')}</td><td>${posTxt}</td>` : ''}
     </tr>`;
   }).join('');
+  const posFoldSum = document.getElementById('foldTrendPosSummary');
+  if (posFoldSum) {
+    const pParts = Object.values(posMap).filter(b => b.valid > 0).map(b => {
+      const sp = (calcSmoothedRate(b.high, b.valid, basePriorRate, TUNING_PRED.smoothTailPosWeight) * 100).toFixed(0);
+      return `${b.k} 補正${sp}%`;
+    });
+    posFoldSum.textContent = pParts.length > 0 ? pParts.join('｜') : '有効判定データなし';
+  }
 
   // 4. 末尾別（ヒートマップ＋詳細表：少数データ過信防止のベイズ平滑化）
   const tails = {};
@@ -8687,6 +9116,19 @@ function renderTrendTab() {
       ${hasDiff ? `<td class="${signClass(dVal)}">${fmtSign(dVal, '枚')}</td><td>${posTxt}</td>` : ''}
     </tr>`;
   }).join('');
+  const tailFoldSum = document.getElementById('foldTrendTailSummary');
+  if (tailFoldSum) {
+    const vt = tailRows.filter(b => b.valid > 0);
+    if (vt.length > 0) {
+      const topT = vt.slice(0, 2).map(b => {
+        const sp = (calcSmoothedRate(b.high, b.valid, basePriorRate, TUNING_PRED.smoothTailPosWeight) * 100).toFixed(0);
+        return `末尾${b.tail} 補正${sp}%(${b.high}/${b.valid})`;
+      });
+      tailFoldSum.textContent = `上位: ${topT.join('｜')}`;
+    } else {
+      tailFoldSum.textContent = '有効判定データなし';
+    }
+  }
 
   // 5. 直近推移マップ（最大10日分）
   const dates10 = [...new Set(recs.map(r => r.date))].sort().slice(-10);
@@ -8710,14 +9152,26 @@ function renderTrendTab() {
   });
   matHtml += '</tbody></table>';
   matWrap.innerHTML = matHtml;
+  const matFoldSum = document.getElementById('foldTrendMatrixSummary');
+  if (matFoldSum) {
+    matFoldSum.textContent = dates10.length > 0
+      ? `直近${dates10.length}日 × ${unitsSorted.length}台（${fmtShortDate(dates10[0], matMultiY)}〜${fmtShortDate(dates10[dates10.length - 1], matMultiY)}）`
+      : 'データなし';
+  }
 
   // 6. 不発高挙動台
   const unfiredList = recs.filter(r => evalRecord(r, m).unfired).sort((a, b) => b.date.localeCompare(a.date) || a.unit - b.unit);
   const ufMoreWrap = document.getElementById('unfiredMoreWrap');
+  const ufFoldSum = document.getElementById('foldTrendUnfiredSummary');
   if (unfiredList.length === 0) {
+    if (ufFoldSum) ufFoldSum.textContent = '該当なし';
     unfBody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:12px;">該当する不発台はありません</td></tr>';
     if (ufMoreWrap) ufMoreWrap.innerHTML = '';
   } else {
+    if (ufFoldSum) {
+      const latestUf = unfiredList[0];
+      ufFoldSum.textContent = `抽出 ${unfiredList.length}件（直近 ${fmtShortDate(latestUf.date, false)} #${latestUf.unit}）`;
+    }
     const ufMultiY = hasMultiYearDates(unfiredList.map(r => r.date));
     const ufHasDiff = unfiredList.some(r => r.diff !== null && r.diff !== undefined);
     const useUfCombCol = (!isAT && !ufHasDiff);
@@ -8762,6 +9216,7 @@ function renderTrendTab() {
     }
   }
   renderCrossTrendCard(sid);
+  updateIndexFoldToggleAllBtn('trend');
 }
 
 function showMoreUnfired() {
@@ -10944,6 +11399,7 @@ function refreshAllViews() {
     syncEventTagInputUI();
     renderRecentDateChips();
     renderDayRecords();
+    updateManualLiveProbBar();
   } else if (currentTab === 'base') {
     renderBaseTab();
   } else if (currentTab === 'trend') {
@@ -10984,6 +11440,7 @@ bindFormErrorAutoClear('specialRuleModal', 'specialRuleError');
 bindFormErrorAutoClear('islandModal', 'islandModalError');
 bindFormErrorAutoClear('relocationModal', 'relocModalError');
 bindFormErrorAutoClear('storeStartDateModal', 'ssdModalError');
+loadIndexFoldStates();
 initStickyTabs();
 checkIncomingHandoff();
 refreshAllViews();
