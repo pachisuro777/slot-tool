@@ -235,8 +235,49 @@ body.simple-mode .adv-only { display: none !important; }
     border: 1px solid rgba(245, 158, 11, 0.45); margin-left: 3px;
   }
   .memo-section {
-    margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+    margin-top: 0; padding-top: 0; border-top: none;
   }
+  details.meta-fold {
+    margin-top: 9px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 0; margin-bottom: 0; overflow: hidden;
+  }
+  details.meta-fold > summary {
+    padding: 7px 10px; font-size: 11px; font-weight: 700; color: var(--text);
+    list-style: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    user-select: none;
+  }
+  details.meta-fold > summary::-webkit-details-marker { display: none; }
+  details.meta-fold > summary::after { content: "▸"; font-size: 13px; color: var(--muted); flex-shrink: 0; }
+  details.meta-fold[open] > summary::after { content: "▾"; color: var(--accent); }
+  .meta-fold-left {
+    display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; overflow: hidden;
+  }
+  .meta-fold-title { font-size: 11px; font-weight: 800; color: var(--accent); white-space: nowrap; flex-shrink: 0; }
+  .meta-fold-sum {
+    font-size: 11px; font-weight: 600; color: var(--muted);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
+  }
+  .meta-fold-body {
+    padding: 9px 10px 10px; border-top: 1px dashed var(--border);
+  }
+  .primary-sum-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    margin-top: 10px; padding: 8px 11px; border-radius: 8px;
+    background: var(--bg); border: 1px solid rgba(56, 189, 248, 0.35);
+    font-variant-numeric: tabular-nums;
+  }
+  .primary-sum-main { display: inline-flex; align-items: baseline; gap: 7px; white-space: nowrap; }
+  .primary-sum-lbl { font-size: 11px; font-weight: 700; color: var(--muted); }
+  .primary-sum-val { font-size: 19px; font-weight: 900; color: #f8fafc; line-height: 1.15; }
+  .primary-sum-val.good { color: #4ade80; }
+  .primary-sum-sub {
+    display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    font-size: 11px; font-weight: 700; color: var(--muted);
+  }
+  .primary-sum-sub strong.big { color: #fca5a5; }
+  .primary-sum-sub strong.reg { color: #fde68a; }
+  .primary-sum-sub strong.gr { color: #7dd3fc; }
   .slot-label-row {
     display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
   }
@@ -289,23 +330,6 @@ body.simple-mode .adv-only { display: none !important; }
   }
 
 
-  .inline-act-btn {
-    padding: 3px 8px; font-size: 11px; font-weight: 700;
-    border-radius: 6px; background: rgba(56, 189, 248, 0.14);
-    border: 1px solid rgba(56, 189, 248, 0.45); color: var(--accent);
-  }
-  .inline-act-btn.green {
-    background: var(--green-bg); border-color: rgba(34, 197, 94, 0.5); color: #4ade80;
-  }
-
-  .start-g-box {
-    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
-    padding: 8px 10px; margin-bottom: 10px;
-  }
-  .start-g-row {
-    display: flex; align-items: center; gap: 6px; margin-top: 4px; flex-wrap: wrap;
-  }
-  .start-g-row input { width: 104px; padding: 6px 8px; font-size: 14px; }
 
   .card h2.primary-card-head {
     align-items: center; flex-wrap: nowrap; gap: 8px;
@@ -333,32 +357,6 @@ body.simple-mode .adv-only { display: none !important; }
     .field[data-field-id="diff"] .prob-hint { font-size: 10px; }
     }
 
-  .counter-row { display: flex; gap: 5px; align-items: center; }
-  .counter-row input { flex: 1; min-width: 60px; }
-  .step-btn { padding: 8px 9px; font-size: 13px; font-weight: 700; min-width: 38px; }
-  .step-btn.minus { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
-
-
-
-  .hint-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
-  .hint-row {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
-    padding: 7px 10px;
-  }
-  .hint-lbl { font-size: 12px; font-weight: 700; color: var(--text); }
-  .hint-pct { font-size: 11px; color: var(--muted); margin-left: 6px; font-weight: 600; }
-  .hint-ctrls { display: flex; align-items: center; gap: 6px; }
-  .hint-val { min-width: 28px; text-align: center; font-size: 15px; font-weight: 800; color: var(--accent); }
-  .hint-summary {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
-    margin-top: 10px; text-align: center;
-  }
-  .hint-sum-cell {
-    background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 6px 4px;
-  }
-  .hint-sum-lbl { font-size: 10px; color: var(--muted); }
-  .hint-sum-val { font-size: 13px; font-weight: 800; margin-top: 2px; }
 
   details {
     background: var(--card); border: 1px solid var(--border);
@@ -393,10 +391,6 @@ body.simple-mode .adv-only { display: none !important; }
   .bar-pct { text-align: right; font-weight: 700; font-size: 13px; }
   .bar-sub { font-size: 10px; color: var(--muted); margin-top: -5px; margin-bottom: 7px; padding-left: 60px; }
 
-  .gap-box {
-    margin-top: 12px; padding: 10px 12px; border-radius: 8px;
-    background: var(--bg); border: 1px solid var(--border);
-  }
   .gap-head {
     display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
     margin-bottom: 8px;
@@ -432,11 +426,6 @@ body.simple-mode .adv-only { display: none !important; }
   .at-param-cell span { font-size: 10px; color: var(--muted); }
   .at-param-cell input, .at-param-cell select { padding: 5px 7px; font-size: 13px; }
 
-  .retreat-row {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-    background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 9px 10px;
-  }
-  .retreat-val { font-size: 16px; font-weight: 800; color: var(--accent); }
   .at-border-bar {
     margin-top: 8px; padding: 8px 10px; border-radius: 6px;
     background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.35);
@@ -500,7 +489,6 @@ body.simple-mode .adv-only { display: none !important; }
     font-size: 12px; font-weight: 800; color: var(--accent); line-height: 1.25;
   }
   .fold-sum-title.amber { color: var(--amber); }
-  .fold-sum-title.green { color: #4ade80; }
   .fold-sum-line {
     font-size: 11px; font-weight: 600; color: var(--muted); line-height: 1.3;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -545,21 +533,6 @@ body.simple-mode .adv-only { display: none !important; }
     border-radius: 6px; padding: 6px 8px; margin-bottom: 8px; line-height: 1.4;
   }
   .gap-custom-err.show { display: block; }
-  .whatif-table {
-    width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 4px;
-  }
-  .whatif-table th, .whatif-table td {
-    padding: 6px 4px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap;
-  }
-  .whatif-table th { color: var(--muted); font-weight: 600; font-size: 10px; }
-  .whatif-table th:first-child, .whatif-table td:first-child { text-align: left; }
-  .wf-pill {
-    display: inline-block; font-size: 10px; font-weight: 800; padding: 1px 6px;
-    border-radius: 999px; border: 1px solid transparent;
-  }
-  .wf-pill.good { background: var(--green-bg); color: #4ade80; border-color: rgba(34,197,94,0.45); }
-  .wf-pill.warn { background: var(--amber-bg); color: #fbbf24; border-color: rgba(245,158,11,0.45); }
-  .wf-pill.bad  { background: var(--red-bg); color: #f87171; border-color: rgba(239,68,68,0.45); }
 
   .btn-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
   .btn-row button { flex: 1; min-width: 130px; padding: 10px; font-size: 13px; }
@@ -665,7 +638,7 @@ body.simple-mode .adv-only { display: none !important; }
     display: block; width: 200px; height: 200px; image-rendering: pixelated;
   }
 
-  button, a, select, input, summary, .file-btn, .tag-chip, .mp-item, .wtab-chip, .cal-cell, .cmp-row {
+  button, a, select, input, summary, .file-btn, .mp-item, .wtab-chip, .cmp-row {
     touch-action: manipulation;
   }
 </style>
@@ -718,7 +691,7 @@ body.simple-mode .adv-only { display: none !important; }
 
   <div class="card">
     <div class="worktab-wrap adv-only">
-      <div class="worktab-head">
+      <div class="worktab-head" id="estWorktabHead" style="display:none;">
         <span id="workTabCountLbl">判別中の台（1/5台・異機種混在OK）</span>
         <button type="button" class="small danger" id="clearAllTabsBtn" style="padding:2px 6px;display:none;" onclick="clearAllSlots(false)">全クリア</button>
       </div>
@@ -743,24 +716,6 @@ body.simple-mode .adv-only { display: none !important; }
       <div class="quick-chip-row" id="recentMachineChips" style="display:none;"></div>
     </div>
 
-    <div class="memo-section adv-only">
-      <div class="slot-label-row">
-        <input type="text" id="slotLabelInput" maxlength="30" placeholder="台番・メモ（任意・例: 101番台 / 角台）" oninput="onSlotLabelInput(this.value)">
-        <button type="button" class="small tag-toggle-btn" id="quickTagsToggleBtn" onclick="toggleQuickTagRow()">タグ▾</button>
-        <span class="slot-store-pill" id="slotStorePill">
-          <span id="slotStoreText"></span>
-          <button type="button" class="slot-store-clear" title="連携店舗を解除" onclick="clearActiveSlotStore()">×</button>
-        </span>
-      </div>
-      <div class="quick-tags-collapse" id="slotQuickTags">
-        <button type="button" class="quick-chip" onclick="appendSlotTag('角台')">+ 角台</button>
-        <button type="button" class="quick-chip" onclick="appendSlotTag('角2')">+ 角2</button>
-        <button type="button" class="quick-chip" onclick="appendSlotTag('上げ狙い')">+ 上げ狙い</button>
-        <button type="button" class="quick-chip" onclick="appendSlotTag('据え置き')">+ 据え置き</button>
-        <button type="button" class="quick-chip" onclick="appendSlotTag('不発リベンジ')">+ 不発リベンジ</button>
-      </div>
-    </div>
-
     <div class="field" style="margin-top:10px;">
       <label>
         <span>ホール配分モデル（事前確率）<button type="button" class="q-btn" onclick="openGlossary('prior')">?</button></span>
@@ -778,9 +733,35 @@ body.simple-mode .adv-only { display: none !important; }
       </div>
     </div>
 
+    <details class="meta-fold adv-only" id="estMetaFold">
+      <summary>
+        <span class="meta-fold-left">
+          <span class="meta-fold-title">台番・メモ・タグ</span>
+          <span class="meta-fold-sum" id="estMetaFoldSummary">未設定（任意）</span>
+        </span>
+      </summary>
+      <div class="meta-fold-body">
+        <div class="memo-section">
+          <div class="slot-label-row">
+            <input type="text" id="slotLabelInput" maxlength="30" placeholder="台番・メモ（任意・例: 101番台 / 角台）" oninput="onSlotLabelInput(this.value)">
+            <button type="button" class="small tag-toggle-btn" id="quickTagsToggleBtn" onclick="toggleQuickTagRow()">タグ▾</button>
+            <span class="slot-store-pill" id="slotStorePill">
+              <span id="slotStoreText"></span>
+              <button type="button" class="slot-store-clear" title="連携店舗を解除" onclick="clearActiveSlotStore()">×</button>
+            </span>
+          </div>
+          <div class="quick-tags-collapse" id="slotQuickTags">
+            <button type="button" class="quick-chip" onclick="appendSlotTag('角台')">+ 角台</button>
+            <button type="button" class="quick-chip" onclick="appendSlotTag('角2')">+ 角2</button>
+            <button type="button" class="quick-chip" onclick="appendSlotTag('上げ狙い')">+ 上げ狙い</button>
+            <button type="button" class="quick-chip" onclick="appendSlotTag('据え置き')">+ 据え置き</button>
+            <button type="button" class="quick-chip" onclick="appendSlotTag('不発リベンジ')">+ 不発リベンジ</button>
+          </div>
+        </div>
+      </div>
+    </details>
+
     <div class="compare-box adv-only" id="slotCompareBox" style="display:none;"></div>
-
-
   </div>
 
   <div class="card">
@@ -793,6 +774,7 @@ body.simple-mode .adv-only { display: none !important; }
     </h2>
     <div id="simpleSpecHint" class="spec-1line simple-only"></div>
     <div id="primaryFields"></div>
+    <div id="primarySummaryBar" class="primary-sum-bar" style="display:none;"></div>
     <div class="field adv-only" id="cherryAccWrap" style="display:none; margin-top:10px; padding-top:8px; border-top:1px solid var(--border);">
       <label><span>チェリー目押し精度（差枚ブドウ逆算の補正）</span></label>
       <select id="cherryAccSelect" onchange="onCherryAccChange()">
@@ -1363,7 +1345,6 @@ let customMachines = {};
 
 let lastPostCache = null;
 let renderedRecentKeys = [];
-let mcDebounceTimer = null;
 let cmImportCandidates = [];
 
 let mpCategory = 'all';
@@ -2748,14 +2729,24 @@ function renderSlotTabsAndCompare() {
     }
   }
 
+  const wtHead = document.getElementById('estWorktabHead');
+  if (wtHead) wtHead.style.display = tabs.length >= 2 ? 'flex' : 'none';
   const cntLbl = document.getElementById('workTabCountLbl');
   if (cntLbl) {
-    cntLbl.textContent = tabs.length === 1
-      ? `判別中の台（1/${MAX_WORK_TABS}台・別台は右の＋から追加）`
-      : `判別中の台（${tabs.length}/${MAX_WORK_TABS}台・異機種混在OK）`;
+    cntLbl.textContent = `判別中の台（${tabs.length}/${MAX_WORK_TABS}台・異機種混在OK）`;
   }
   const clrBtn = document.getElementById('clearAllTabsBtn');
   if (clrBtn) clrBtn.style.display = tabs.length >= 2 ? 'inline-flex' : 'none';
+
+  const metaSumEl = document.getElementById('estMetaFoldSummary');
+  if (metaSumEl) {
+    const mParts = [];
+    const stName = (curTab.store || '').trim();
+    const lbName = (curTab.label || '').trim();
+    if (stName) mParts.push(`店舗: ${stName}`);
+    if (lbName) mParts.push(lbName);
+    metaSumEl.textContent = mParts.length > 0 ? mParts.join(' ｜ ') : '未設定（任意）';
+  }
 
   document.getElementById('primarySlotTag').textContent = (curTab.label || '').trim() || shortMachineName(getMachine(curTab.machineKey).name);
   document.getElementById('sumLblHigh4').textContent = tabs.length >= 2 ? `設定4以上 (${(curTab.label || '').trim() || shortMachineName(getMachine(curTab.machineKey).name)})` : '設定4以上';
@@ -3085,18 +3076,9 @@ function getGapBorderPayout() {
   return 100 + (((gapLoss / 1000) * gp.exch) / (simG * 3)) * 100;
 }
 
-function calcATypeRetreatGames(m, priorArr, allowed, srcInputs, cherryAcc, borderPayout) { return window.SlotBayesCore.calcATypeRetreatGames(m, priorArr, allowed, srcInputs, cherryAcc, borderPayout, { estGrapeWeight: TUNING_EST.estGrapeWeight }); }
-
 function logBinomLik(k, n, p) { return window.SlotBayesCore.logBinomLik(k, n, p); }
 
 function normCdf(z) { return window.SlotBayesCore.normCdf(z); }
-
-function randNorm() {
-  let u = 0, v = 0;
-  while (u === 0) u = Math.random();
-  while (v === 0) v = Math.random();
-  return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
-}
 
 function clearFormError(boxId) { window.SlotAppCore.clearFormError(boxId); }
 
@@ -3351,6 +3333,90 @@ function updateHints(m) {
   });
 }
 
+function renderPrimarySummaryBar(m, hasErr) {
+  const bar = document.getElementById('primarySummaryBar');
+  if (!bar) return;
+  const g = getNum('games') || 0;
+  if (hasErr || g <= 0 || !m) {
+    bar.style.display = 'none';
+    bar.innerHTML = '';
+    return;
+  }
+  const isSimple = currentUiMode === 'simple';
+  let idx4 = Array.isArray(m.settings) ? m.settings.indexOf(4) : -1;
+  if (idx4 < 0 && Array.isArray(m.settings)) idx4 = Math.max(0, Math.floor(m.settings.length / 2));
+
+  if (m.mode === 'juggler' || m.mode === 'custom_a') {
+    const b = getNum('big');
+    const r = getNum('reg');
+    if (b === null && r === null) {
+      bar.style.display = 'none';
+      bar.innerHTML = '';
+      return;
+    }
+    const tot = (b || 0) + (r || 0);
+    const combDen = (b !== null && r !== null && tot > 0) ? (g / tot) : null;
+    const bigDen = (b !== null && b > 0) ? (g / b) : null;
+    const regDen = (r !== null && r > 0) ? (g / r) : null;
+
+    let isGood = false;
+    const bD = m.primary.find(f => f.id === 'big')?.denom;
+    const rD = m.primary.find(f => f.id === 'reg')?.denom;
+    if (combDen !== null && bD && rD && bD[idx4] > 0 && rD[idx4] > 0) {
+      const c4 = 1 / (1 / bD[idx4] + 1 / rD[idx4]);
+      if (combDen <= c4) isGood = true;
+    }
+    let grapePart = '';
+    if (!isSimple && m.mode === 'juggler') {
+      const dVal = getNum('diff');
+      const est = estimateJugglerGrape(m, g, b, r, dVal, getCherryAccuracy());
+      if (est) grapePart = `<span>逆算ブドウ <strong class="gr">1/${est.denom.toFixed(2)}</strong></span>`;
+    }
+    bar.style.display = 'flex';
+    bar.innerHTML = `
+      <span class="primary-sum-main">
+        <span class="primary-sum-lbl">合算</span>
+        <span class="primary-sum-val${isGood ? ' good' : ''}">${combDen !== null ? '1/' + combDen.toFixed(1) : '-'}</span>
+      </span>
+      <span class="primary-sum-sub">
+        <span>BIG <strong class="big">${bigDen !== null ? '1/' + bigDen.toFixed(1) : (b === 0 ? '0回' : '-')}</strong></span>
+        <span>REG <strong class="reg">${regDen !== null ? '1/' + regDen.toFixed(1) : (r === 0 ? '0回' : '-')}</strong></span>
+        ${grapePart}
+      </span>`;
+  } else {
+    const mainF = m.primary.find(x => x.denom && REQUIRED_PRIMARY_IDS.includes(x.id)) || m.primary.find(x => x.denom);
+    const v = mainF ? getNum(mainF.id) : null;
+    if (!mainF || v === null) {
+      bar.style.display = 'none';
+      bar.innerHTML = '';
+      return;
+    }
+    const den = v > 0 ? (g / v) : null;
+    const isGood = !!(den !== null && mainF.denom && mainF.denom[idx4] > 0 && den <= mainF.denom[idx4]);
+    const mainLbl = mainF.label.replace(/（[^）]*）|\([^)]*\)|回数/g, '').trim();
+    const subs = [];
+    if (!isSimple && m.mode === 'kabaneri') {
+      const st = getNum('stHit');
+      if (st !== null) {
+        const rate = v > 0 ? ` (${Math.round((st / v) * 100)}%)` : '';
+        subs.push(`<span>ST突入 <strong class="reg">${st}回${rate}</strong></span>`);
+      }
+    } else if (!isSimple && m.mode === 'tokyoghoul') {
+      const cz = getNum('czHit');
+      if (cz !== null) {
+        subs.push(`<span>CZ <strong class="gr">${cz > 0 ? '1/' + (g / cz).toFixed(1) : '0回'}</strong></span>`);
+      }
+    }
+    bar.style.display = 'flex';
+    bar.innerHTML = `
+      <span class="primary-sum-main">
+        <span class="primary-sum-lbl">${escapeHtml(mainLbl)}</span>
+        <span class="primary-sum-val${isGood ? ' good' : ''}">${den !== null ? '1/' + den.toFixed(1) : '0回'}</span>
+      </span>
+      ${subs.length > 0 ? `<span class="primary-sum-sub">${subs.join('')}</span>` : ''}`;
+  }
+}
+
 function computePosteriorFor(m, priorArr, allowedSettings, addNoBonusGames, srcInputs, cherryAcc, simpleOnly, extraBonus) { return window.SlotBayesCore.computePosteriorFor(m, priorArr, allowedSettings, addNoBonusGames, srcInputs, cherryAcc, simpleOnly, extraBonus, { estGrapeWeight: TUNING_EST.estGrapeWeight }); }
 
 function computePosterior(m, priorArr, allowedSettings, addNoBonusGames) {
@@ -3423,8 +3489,9 @@ function renderFactorBox(m, factors) {
   let alertTag = null, alertCls = '';
   if (isAType) {
     const fBig = factors.find(f => f.id === 'big');
-    const regSum = factors.filter(f => ['reg', 'soloReg', 'cherReg', 'prevReg'].includes(f.id)).reduce((s, f) => s + f.lbf, 0);
-    const hasReg = factors.some(f => ['reg', 'soloReg', 'cherReg', 'prevReg'].includes(f.id));
+    const fReg = factors.find(f => f.id === 'reg');
+    const regSum = fReg ? fReg.lbf : 0;
+    const hasReg = !!fReg;
     const fGrape = factors.find(f => f.id === 'grape');
     if (fBig && fBig.lbf >= 0.35 && ((hasReg && regSum <= -0.35) || (fGrape && fGrape.lbf <= -0.35))) {
       note = '<strong style="color:#fbbf24;">騙し台注意:</strong> BIG先行の寄与が中心で、REGまたは小役が伴っていません。出玉に惑わされず慎重に判断してください。';
@@ -3450,9 +3517,7 @@ function renderGrapeSensitivityBox(m, priorArr, allowedSettings, borderPayout) {
   const big = getNum('big');
   const reg = getNum('reg');
   const diff = getNum('diff');
-  const myGames = getNum('myGames') || 0;
-  const realGrape = getNum('grape');
-  const usingReverseGrape = (m.mode === 'juggler' && games > 0 && big !== null && reg !== null && diff !== null && !(myGames > 0 && realGrape !== null));
+  const usingReverseGrape = (m.mode === 'juggler' && games > 0 && big !== null && reg !== null && diff !== null);
 
   if (!usingReverseGrape) {
     box.style.display = 'none';
@@ -3641,8 +3706,8 @@ function renderEarlyAnalysisBox(m, effPreset, expPayout, borderPayout, games, ea
 
   // 2. 序盤の小役 vs ボーナス分離評価（ジャグラー限定）
   if (m.mode === 'juggler' && factors && factors.length > 0) {
-    const bonSum = factors.filter(f => ['big', 'reg', 'soloReg', 'cherReg', 'prevReg'].includes(f.id)).reduce((s, f) => s + f.lbf, 0);
-    const hasBon = factors.some(f => ['big', 'reg', 'soloReg', 'cherReg', 'prevReg'].includes(f.id));
+    const bonSum = factors.filter(f => f.id === 'big' || f.id === 'reg').reduce((s, f) => s + f.lbf, 0);
+    const hasBon = factors.some(f => f.id === 'big' || f.id === 'reg');
     const fGrape = factors.find(f => f.id === 'grape');
     const lblOf = (v) => v >= 0.35 ? { t: '良好 (高設定寄り)', c: 'num-pos' } : (v <= -0.35 ? { t: '弱い (低設定寄り)', c: 'num-neg' } : { t: '標準域', c: '' });
     const bSt = hasBon ? lblOf(bonSum) : { t: '未入力', c: '' };
@@ -3737,7 +3802,7 @@ function renderEarlyAnalysisBox(m, effPreset, expPayout, borderPayout, games, ea
   }
 }
 
-function renderVerdictBox(m, games, myGames, hasRateInput, contradictions, p4plus, expPayout, allowedSettings, borderPayout, earlyEval) {
+function renderVerdictBox(m, games, contradictions, p4plus, expPayout, allowedSettings, borderPayout, earlyEval) {
   const box = document.getElementById('verdictBox');
   if (!box) return;
   const isConfirmHigh4 = allowedSettings.every(s => s >= 4);
@@ -3750,7 +3815,7 @@ function renderVerdictBox(m, games, myGames, hasRateInput, contradictions, p4plu
     cls = 'danger';
     title = '入力エラーあり';
     desc = '上の赤いアラートを確認して数値を修正してください。';
-  } else if (games <= 0 && myGames <= 0 && !hasRateInput) {
+  } else if (games <= 0) {
     cls = 'info';
     title = 'データ入力待ち';
     desc = '上の「必須」項目（総回転数・当たり回数）を入力すると、台選び・続行の目安がここに表示されます。';
@@ -3923,14 +3988,6 @@ function collectBadDomInputs(m, idPrefix, isSimple) {
       errs.push(`「${f.label}」に不正な文字が含まれています。`);
     }
   });
-  if (!isSimple && idPrefix === 'in_') {
-    (m.details || []).forEach(f => {
-      const el = document.getElementById(idPrefix + f.id);
-      if (el && el.validity && el.validity.badInput) {
-        errs.push(`「${f.label}」に不正な文字が含まれています。`);
-      }
-    });
-  }
   return errs;
 }
 
@@ -3938,7 +3995,6 @@ function validateInputsObj(m, srcInputs, isSimple) {
   const errs = [];
   const isAType = (m.mode === 'juggler' || m.mode === 'custom_a');
   const games = getNumFrom(srcInputs, 'games');
-  const myGames = isSimple ? null : getNumFrom(srcInputs, 'myGames');
 
   m.primary.forEach(f => {
     if (isSimple && !REQUIRED_PRIMARY_IDS.includes(f.id)) return;
@@ -3958,16 +4014,6 @@ function validateInputsObj(m, srcInputs, isSimple) {
     }
   });
 
-  if (!isSimple) {
-    (m.details || []).forEach(f => {
-      const v = getNumFrom(srcInputs, f.id);
-      if (v === null) return;
-      if (!Number.isInteger(v) || v < 0 || v > 15000) {
-        errs.push(`「${f.label}」は 0〜15,000 の整数で入力してください。`);
-      }
-    });
-  }
-
   const gEff = (games !== null && Number.isInteger(games) && games >= 0) ? games : 0;
   const hasPrimaryHit = m.primary.some(f => {
     if (!f.denom) return false;
@@ -3981,9 +4027,6 @@ function validateInputsObj(m, srcInputs, isSimple) {
   }
   if (!isSimple && gEff === 0 && m.mode === 'juggler' && diffVal !== null && diffVal !== 0) {
     errs.push('総回転数が未入力（または0G）のまま差枚数が入力されています。');
-  }
-  if (!isSimple && gEff === 0 && myGames !== null && myGames > 0) {
-    errs.push('自力カウント区間を入力する場合は、総回転数 (G) も入力してください。');
   }
 
   if (gEff > 0) {
@@ -4021,73 +4064,12 @@ function validateInputsObj(m, srcInputs, isSimple) {
         }
       });
     }
-    if (!isSimple && myGames !== null && myGames > gEff) {
-      errs.push(`自力カウント区間 (${myGames}G) が総回転数 (${gEff}G) を超えています。`);
-    }
   }
 
-  if (!isSimple) {
-    const mgEff = (myGames !== null && Number.isInteger(myGames) && myGames >= 0) ? myGames : 0;
-    const hasMyDetailHit = (m.details || []).some(f => {
-      if (f.isTrial || f.isRateTrial || f.rateTrialId) return false;
-      const v = getNumFrom(srcInputs, f.id);
-      return v !== null && v > 0;
-    });
-    if (mgEff === 0 && hasMyDetailHit) {
-      errs.push('自力カウント区間 (G) が未入力（または0G）のまま詳細小役・内訳が入力されています。');
-    }
-
-    if (mgEff > 0) {
-      (m.details || []).forEach(f => {
-        if (f.isTrial || f.isRateTrial || f.rateTrialId) return;
-        const v = getNumFrom(srcInputs, f.id);
-        if (v !== null && v > mgEff) {
-          errs.push(`「${f.label}」(${v}回) が自力カウント区間 (${mgEff}G) を超えています。`);
-        }
-      });
-      if (m.mode === 'juggler') {
-        const grapeVal = getNumFrom(srcInputs, 'grape');
-        if (mgEff >= 50 && grapeVal !== null && grapeVal > mgEff / 2) {
-          errs.push(`ブドウ回数 (${grapeVal}回 / 1/${(mgEff / grapeVal).toFixed(2)}) が異常値です（50G以上では1/2.0未満は計算できません）。`);
-        }
-        const sRaw = getNumFrom(srcInputs, 'soloReg');
-        const cRaw = getNumFrom(srcInputs, 'cherReg');
-        const sR = Math.max(0, sRaw || 0);
-        const cR = Math.max(0, cRaw || 0);
-        const totReg = getNumFrom(srcInputs, 'reg');
-        if (sR + cR > mgEff) {
-          errs.push(`単独REG＋チェリー重複REG (${sR + cR}回) が自力G数 (${mgEff}G) を超えています。`);
-        } else if (totReg !== null && (sR + cR) > totReg) {
-          errs.push(`自力REG内訳の合計 (${sR + cR}回) が総REG回数 (${totReg}回) を超えています。`);
-        } else if (sRaw !== null && cRaw !== null && totReg !== null && gEff > mgEff && (totReg - (sR + cR)) > (gEff - mgEff)) {
-          errs.push(`前任区間のREG回数 (${totReg - (sR + cR)}回) が前任回転数 (${gEff - mgEff}G) を超えています。`);
-        }
-      }
-      if (m.mode === 'tokyoghoul') {
-        const czHit = getNumFrom(srcInputs, 'czHit');
-        const rizeCz = getNumFrom(srcInputs, 'rizeCz');
-        if (czHit !== null && rizeCz !== null && rizeCz > czHit) {
-          errs.push(`上位CZ「大喰いの利世」(${rizeCz}回) がCZ合算回数 (${czHit}回) を超えています。`);
-        }
-      }
-    }
-
-    (m.details || []).forEach(f => {
-      if (!f.rateTrialId) return;
-      const tr = getNumFrom(srcInputs, f.rateTrialId) || 0;
-      const v = getNumFrom(srcInputs, f.id);
-      if (v !== null && v > 0 && tr <= 0) {
-        errs.push(`「${f.label}」の試行回数が未入力（または0回）です。`);
-      } else if (v !== null && v > tr) {
-        errs.push(`「${f.label}」が試行回数を超えています。`);
-      }
-    });
-
-    if (m.mode === 'kabaneri') {
-      const b = getNumFrom(srcInputs, 'bonus'), st = getNumFrom(srcInputs, 'stHit');
-      if (b !== null && st !== null && st > b) {
-        errs.push('ST初当り回数がボーナス初当り回数を超えています。');
-      }
+  if (!isSimple && m.mode === 'kabaneri') {
+    const b = getNumFrom(srcInputs, 'bonus'), st = getNumFrom(srcInputs, 'stHit');
+    if (b !== null && st !== null && st > b) {
+      errs.push('ST初当り回数がボーナス初当り回数を超えています。');
     }
   }
 
@@ -4106,9 +4088,7 @@ function getExtremeInputWarnings() {
   const games = getNum('games');
   if (games !== null && games > 12000) warns.push(`総回転数が ${Math.round(games).toLocaleString()}G と非常に大きいです（桁ミス確認）。`);
   if (!isSimple) {
-    const myGames = getNum('myGames');
     const diff = getNum('diff');
-    if (myGames !== null && myGames > 12000) warns.push(`自力G数が ${Math.round(myGames).toLocaleString()}G と非常に大きいです（桁ミス確認）。`);
     if (diff !== null && Math.abs(diff) > 19000) warns.push(`差枚数が ${diff > 0 ? '+' : ''}${Math.round(diff).toLocaleString()}枚 とコンプリート上限目安(±19,000枚)を超えています（桁ミス確認）。`);
   }
   if (games !== null && games >= 500) {
@@ -4181,9 +4161,8 @@ function recalc(shouldRunMc, skipSave = false) {
     : `低設定比率: ${lowPct}%`;
 
   const games = getNum('games') || 0;
-  const myGames = 0;
-  const hasRateInput = false;
   const contradictions = validateInputContradictions(m);
+  renderPrimarySummaryBar(m, contradictions.length > 0);
 
   if (contradictions.length > 0) {
     lastPostCache = null;
@@ -4198,7 +4177,7 @@ function recalc(shouldRunMc, skipSave = false) {
       .join('');
     document.getElementById('resultBars').innerHTML =
       '<div style="text-align:center;color:#fca5a5;padding:12px;font-size:12px;">入力エラーを解消すると設定別事後確率を表示します。</div>';
-    renderVerdictBox(m, games, myGames, hasRateInput, contradictions, 0, 100, allowedSettings, 100, null);
+    renderVerdictBox(m, games, contradictions, 0, 100, allowedSettings, 100, null);
     ['foldEarly', 'foldEvidence', 'foldSimAt'].forEach(fid => {
       const el = document.getElementById(fid);
       if (el) el.style.display = 'none';
@@ -4233,7 +4212,7 @@ function recalc(shouldRunMc, skipSave = false) {
 
   const extremeWarns = getExtremeInputWarnings();
   let alerts = extremeWarns.map(msg => `<div class="alert warn"><strong>桁ミス注意:</strong> ${escapeHtml(msg)}</div>`);
-  if (!isSimple && m.mode === 'juggler' && games > 0 && !(myGames > 0 && getNum('grape') !== null)) {
+  if (!isSimple && m.mode === 'juggler' && games > 0) {
     const bV = getNum('big'), rV = getNum('reg'), dV = getNum('diff');
     if (bV !== null && rV !== null && dV !== null && !estimateJugglerGrape(m, games, bV, rV, dV, getCherryAccuracy())) {
       alerts.push('<div class="alert warn"><strong>逆算ブドウ範囲外:</strong> 入力された差枚数・BIG/REG回数から逆算されるブドウ回数が範囲外のため、逆算ブドウは計算から除外しています（差枚・BIG/REGの入力値を確認してください）。</div>');
@@ -4241,7 +4220,7 @@ function recalc(shouldRunMc, skipSave = false) {
   }
 
   if (!isSimple) {
-    if (games <= 0 && myGames <= 0 && !hasRateInput) {
+    if (games <= 0) {
       if (alerts.length === 0) {
         alerts.push('<div class="alert info">総回転数と当たり回数を入力すると、自動で設定期待度を算出します。</div>');
       }
@@ -4258,7 +4237,7 @@ function recalc(shouldRunMc, skipSave = false) {
   }
   document.getElementById('alertArea').innerHTML = alerts.join('');
 
-  renderVerdictBox(m, games, myGames, hasRateInput, contradictions, p4plus, expPayout, allowedSettings, borderPayout, earlyEval);
+  renderVerdictBox(m, games, contradictions, p4plus, expPayout, allowedSettings, borderPayout, earlyEval);
 
   const barColors = { 1: '#64748b', 2: '#64748b', 3: '#0ea5e9', 4: '#f59e0b', 5: '#f97316', 6: '#22c55e' };
   const barsHtml = m.settings.map((s, i) => {
@@ -4325,7 +4304,6 @@ function recalc(shouldRunMc, skipSave = false) {
     slotLabel: isSimple ? '' : (curSlot.label || '').trim(),
     slotStore: (curSlot.store || '').trim(),
     games: Math.round(games),
-    myGames: Math.round(myGames),
     p4plus, p56, expPayout, settings: m.settings, probs
   };
 
@@ -4435,8 +4413,11 @@ function openOcrEstModal() {
   }
   renderOcrEstOfflineNotice();
   ocrEstMachineKey = currentMachineKey;
-  ocrEstPrior = currentPreset;
   const m = getMachine(ocrEstMachineKey);
+  const curSlot = getActiveSlot();
+  ocrEstPrior = (currentPreset === 'store_auto')
+    ? getEstResolvedPrior(m, currentPreset, curSlot ? curSlot.store : '', false).shareFallbackPreset
+    : (['strict', 'event', 'flat'].includes(currentPreset) ? currentPreset : 'strict');
   ocrEstImg = null;
   ocrEstTempInputs = {};
   ocrEstPreset = 'light';
@@ -4669,7 +4650,7 @@ function recalcOcrEst() {
     return;
   }
 
-  const priorArr = m.priors[ocrEstPrior];
+  const priorArr = (m.priors && m.priors[ocrEstPrior]) || (m.priors && m.priors.strict);
   const { probs, p4plus, p56, expPayout } = computePosteriorFor(m, priorArr, m.settings, 0, ocrEstTempInputs, 1.0, false);
 
   document.getElementById('ocrEstP4').textContent = (p4plus * 100).toFixed(1) + '%';
