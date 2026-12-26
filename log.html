@@ -4775,27 +4775,29 @@ function renderStats() {
   const actualRateTxt = totalGames > 0 ? (100 + (diffWithGames / (totalGames * 3)) * 100).toFixed(1) + '%' : '-';
   const recoveryTxt = totalInvestYen > 0 ? (totalReturnYen / totalInvestYen * 100).toFixed(1) + '%' : '-';
   const ddDiffTxt = maxDdDiff < 0 ? fmtSign(maxDdDiff, '枚') : '0枚';
+  const actualHourlyTxt = actualHourly !== null ? fmtSign(actualHourly, '円/h') : '-';
+  const expHourlyTxt = expHourly !== null ? fmtSign(expHourly, '円/h') : '-';
 
   document.getElementById('summaryBoxes').innerHTML = `
     <div class="stat-box"><div class="val ${signClass(totalYen)}">${fmtSign(totalYen, '円')}</div><div class="lbl">総現金収支 (${logs.length}戦)</div></div>
     <div class="stat-box"><div class="val ${signClass(totalDiff)}">${fmtSign(totalDiff, '枚')}</div><div class="lbl">総実差枚 (勝率 ${winRate}%)</div></div>
     <div class="stat-box"><div class="val ${signClass(expCount > 0 ? totalExpDiff : null)}">${expCount > 0 ? fmtSign(totalExpDiff, '枚') : '-'}</div><div class="lbl">理論期待差枚 (${expCount}戦)</div></div>
     <div class="stat-box"><div class="val ${signClass(expCount > 0 ? totalLuckDiff : null)}">${expCount > 0 ? fmtSign(totalLuckDiff, '枚') : '-'}</div><div class="lbl">総ヒキ乖離 (運)</div></div>
-    <div class="stat-box"><div class="val ${signClass(actualHourly)}">${actualHourly !== null ? fmtSign(actualHourly, '円/h') : '-'}</div><div class="lbl">実時給 (${totalHours > 0 ? totalHours.toFixed(1) + 'h' : '時間未入力'})</div></div>
-    <div class="stat-box"><div class="val ${signClass(expHourly)}">${expHourly !== null ? fmtSign(expHourly, '円/h') : '-'}</div><div class="lbl">理論期待時給${gPerHour ? ` (${gPerHour}G/h)` : ''}</div></div>
+    <div class="stat-box"><div class="val" style="color:var(--accent);">${actualRateTxt}</div><div class="lbl">実機械割 (${totalGames.toLocaleString()}G)</div></div>
+    <div class="stat-box"><div class="val ${totalInvestYen > 0 ? (totalReturnYen >= totalInvestYen ? 'num-pos' : 'num-neg') : 'num-zero'}">${recoveryTxt}</div><div class="lbl">回収率 (投${fmtYenShort(totalInvestYen)} / 回${fmtYenShort(totalReturnYen)})</div></div>
   `;
 
   const dFold = document.getElementById('statsDetailKpiFold');
   const dSum = document.getElementById('statsDetailKpiSummary');
   const dBoxes = document.getElementById('summaryDetailBoxes');
   if (dFold) dFold.style.display = 'block';
-  if (dSum) dSum.textContent = `実割 ${actualRateTxt}｜回収率 ${recoveryTxt}｜最大DD ${ddDiffTxt}`;
+  if (dSum) dSum.textContent = `実時給 ${actualHourlyTxt}｜期待時給 ${expHourlyTxt}｜最大DD ${ddDiffTxt}`;
   if (dBoxes) {
     dBoxes.innerHTML = `
+      <div class="stat-box"><div class="val ${signClass(actualHourly)}">${actualHourlyTxt}</div><div class="lbl">実時給 (${totalHours > 0 ? totalHours.toFixed(1) + 'h' : '時間未入力'})</div></div>
+      <div class="stat-box"><div class="val ${signClass(expHourly)}">${expHourlyTxt}</div><div class="lbl">理論期待時給${gPerHour ? ` (${gPerHour}G/h)` : ''}</div></div>
       <div class="stat-box"><div class="val ${maxDdDiff < 0 ? 'num-neg' : 'num-zero'}">${ddDiffTxt}</div><div class="lbl">最大落ち込み幅 (差枚)</div></div>
       <div class="stat-box"><div class="val ${maxDdYen < 0 ? 'num-neg' : 'num-zero'}">${maxDdYen < 0 ? fmtSign(maxDdYen, '円') : '0円'}</div><div class="lbl">最大落ち込み幅 (円)</div></div>
-      <div class="stat-box"><div class="val" style="color:var(--accent);">${actualRateTxt}</div><div class="lbl">実機械割 (${totalGames.toLocaleString()}G)</div></div>
-      <div class="stat-box"><div class="val ${totalInvestYen > 0 ? (totalReturnYen >= totalInvestYen ? 'num-pos' : 'num-neg') : 'num-zero'}">${recoveryTxt}</div><div class="lbl">回収率 (投${fmtYenShort(totalInvestYen)} / 回${fmtYenShort(totalReturnYen)})</div></div>
       <div class="stat-box"><div class="val" style="font-size:14px;"><span class="num-pos">${maxWinStreak}連勝</span> / <span class="num-neg">${maxLossStreak}連敗</span></div><div class="lbl">${curWinStreak > 0 ? `現在 ${curWinStreak}連勝中` : (curLossStreak > 0 ? `現在 ${curLossStreak}連敗中` : '最大連勝 / 連敗')}</div></div>
       <div class="stat-box"><div class="val" style="font-size:13px;"><span class="num-pos">${maxWinYen !== null ? '+' + fmtYenShort(maxWinYen) : '-'}</span> / <span class="num-neg">${maxLossYen !== null ? '-' + fmtYenShort(Math.abs(maxLossYen)) : '-'}</span></div><div class="lbl">単戦 最高勝ち / 最大負け</div></div>
     `;
