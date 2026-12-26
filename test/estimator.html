@@ -175,6 +175,9 @@ body.simple-mode .adv-only { display: none !important; }
     background: var(--bg); border: 1px solid var(--border); color: var(--muted);
     border-radius: 8px;
   }
+  .preset-btn[data-preset="store_auto"]:not(.active) {
+    border: 1px dashed rgba(148, 163, 184, 0.48);
+  }
   .preset-btn.active {
     background: var(--accent-dark); color: #fff; border-color: var(--accent);
   }
