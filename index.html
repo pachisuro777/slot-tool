@@ -608,9 +608,42 @@ button, .file-btn {
     display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
     font-size: 11px; font-weight: 700; color: #4ade80; margin-bottom: 6px;
   }
+  .ai-mode-seg {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px;
+    background: rgba(11, 17, 30, 0.55); border: 1px solid rgba(16, 185, 129, 0.35);
+    border-radius: 7px; padding: 3px; margin-bottom: 6px;
+  }
+  .ai-mode-btn {
+    padding: 5px 4px; font-size: 11px; font-weight: 700; text-align: center;
+    background: transparent; border: none; border-radius: 5px; color: var(--muted);
+  }
+  .ai-mode-btn.active { background: var(--green-dark); color: #fff; }
   .ai-bridge-btns { display: flex; gap: 6px; flex-wrap: wrap; }
   .ai-bridge-btns button { flex: 1; min-width: 120px; padding: 6px 8px; font-size: 11px; }
-  .ai-bridge-note { font-size: 10px; color: var(--muted); margin-top: 5px; line-height: 1.4; }
+  .bulk-day-bar {
+    background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.38);
+    border-radius: 8px; padding: 7px 9px; margin-bottom: 6px; font-size: 11px; line-height: 1.45;
+  }
+  .bulk-day-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 5px;
+  }
+  .bulk-day-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .bulk-day-chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px 8px; border-radius: 7px; font-size: 11px; font-weight: 700;
+    background: var(--bg); border: 1px solid var(--border); color: var(--muted);
+  }
+  .bulk-day-chip.on {
+    background: rgba(16, 185, 129, 0.16); border-color: rgba(34, 197, 94, 0.55); color: #bbf7d0;
+  }
+  .bulk-day-chip .day-sub { font-size: 10px; font-weight: 600; opacity: 0.85; }
+  .bulk-day-note { font-size: 10px; color: var(--muted); margin-top: 4px; }
+  .bulk-fmt-hint-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+    background: var(--amber-bg); border: 1px solid rgba(245, 158, 11, 0.5); color: #fde68a;
+    border-radius: 8px; padding: 6px 9px; margin-bottom: 6px; font-size: 11px; line-height: 1.4;
+  }
   .ai-bridge-guide {
     margin-top: 6px;
     background: rgba(11, 17, 30, 0.55);
@@ -1884,35 +1917,41 @@ button, .file-btn {
     <div class="ai-bridge-box">
       <div class="ai-bridge-head">
         <span>外部AI読取ブリッジ（スクショ→AI→貼付）</span>
-        <span id="aiBridgeTargetHint" style="font-size:10px;color:var(--muted);font-weight:600;">全サイト共通・見たまま抽出</span>
+        <span id="aiBridgeTargetHint" style="font-size:10px;color:var(--muted);font-weight:600;">一覧表・見たまま抽出</span>
+      </div>
+      <div class="ai-mode-seg" id="aiBridgeModeSeg">
+        <button type="button" class="ai-mode-btn active" data-aimode="table" onclick="setAiBridgeMode('table')">一覧表用（台データ等）</button>
+        <button type="button" class="ai-mode-btn" data-aimode="unit" onclick="setAiBridgeMode('unit')">個別画面用（P's CUBE等）</button>
       </div>
       <div class="ai-bridge-btns">
-        <button type="button" class="success" onclick="copyAiBulkPrompt()">AI読取プロンプトをコピー</button>
+        <button type="button" class="success" id="aiCopyPromptBtn" onclick="copyAiBulkPrompt()">AIプロンプトをコピー</button>
         <button type="button" class="primary-soft" onclick="pasteBulkFromClipboard()">クリップボードから貼付</button>
       </div>
       <details class="ai-bridge-guide" id="aiBridgeGuideDetails">
-        <summary><span>はじめての使い方（Android・無料版Gemini対応）</span></summary>
+        <summary><span>はじめての使い方（一覧表・個別画面／複数日対応）</span></summary>
         <ol class="ai-bridge-steps">
-          <li>上の枠で<strong>店舗・機種・稼働日</strong>を合わせ、下の<strong>「読取・貼付の列順」</strong>を対象サイトの表と同じ並びへ設定する（店舗×機種ごとに自動記憶）</li>
-          <li><strong>「AI読取プロンプトをコピー」</strong>を押す（全サイト・全機種共通の「見たまま抽出」形式のため、Gboardへ1つ固定すれば毎回コピー不要です）</li>
-          <li>Chromeでデータサイトの<strong>同じ日付タブ（前日分など）</strong>を開き、<strong>右上の「⋮」→「共有」→「ロングスクリーンショット」</strong>で対象台を範囲選択し、確定画面から<strong>「共有」→ Gemini</strong>へ送ってプロンプトを貼付送信</li>
-          <li>回答下の<strong>コピーアイコン（<span class="copy-ico-inline" aria-hidden="true"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="11.5" height="15" rx="1.8"/><path d="M5 7.5V19.7A1.8 1.8 0 0 0 6.8 21.5H16.5"/></svg></span>）</strong>でコピーし、この画面の<strong>「クリップボードから貼付」</strong>を押して、日付とプレビューを確認後に確定登録</li>
+          <li>上の枠で<strong>店舗・機種・稼働日</strong>を合わせる（個別画面の複数日取込時は<strong>「1日前」の実日付</strong>に合わせる）</li>
+          <li><strong>一覧表用</strong>（台データオンライン等）または<strong>個別画面用</strong>（P's CUBE等の1台縦表）を選び、下の<strong>「読取・貼付の列順」</strong>を合わせてプロンプトをコピー（個別画面用は5列系プリセットに対応）</li>
+          <li>スクショ（一覧表はロングスクショ、個別画面は<strong>5〜10台分まとめて添付</strong>推奨）をGeminiへ送り、プロンプトを貼付送信</li>
+          <li>回答下の<strong>コピーアイコン（<span class="copy-ico-inline" aria-hidden="true"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="11.5" height="15" rx="1.8"/><path d="M5 7.5V19.7A1.8 1.8 0 0 0 6.8 21.5H16.5"/></svg></span>）</strong>でコピーし、<strong>「クリップボードから貼付」</strong>を押す（複数日検出時は日別チップで取り込む日を選択して一括登録）</li>
         </ol>
         <div class="ai-bridge-foot">
-          ※1回の範囲指定に収まりきらない場合は、範囲を分けて「保存」し複数枚まとめて添付してください。差枚列がないサイトや「-」・空欄は差枚未入力（null）扱いになります（AT機の高挙動分析には差枚あり画面を推奨）。対象サイトの規約を確認のうえご利用ください。<br>
+          ※個別画面で横スクロール（4〜6日前）を撮った場合も、1〜14日前まで自動換算されます（既登録日は初期OFFで誤上書き防止）。差枚列がないサイトや「-」は差枚未入力（null）扱いになります。対象サイトの規約を確認のうえご利用ください。<br>
           時短のコツ（Gboard固定・辞書登録）は <a href="help.html#ai-bridge-guide">ガイド（項目8）</a> を参照。
         </div>
       </details>
     </div>
     <div class="field" style="margin-bottom:8px;">
-      <label>読取・貼付の列順（対象サイトの表に合わせる・店舗×機種ごとに自動記憶）</label>
+      <label>読取・貼付の列順（対象サイトの表・個別5列に合わせる・店舗×機種ごとに自動記憶）</label>
       <select id="bulkFormatSelect" style="font-size:13px;padding:6px 8px;" onchange="onBulkFormatChange()">
         <option value="std">標準（台番 / 総G / BIG / REG / 差枚・空欄可）</option>
         <option value="site7">サイトセブン系（台番 / BIG / REG / 総G / 差枚・空欄可）</option>
         <option value="at_simple">AT機簡易（台番 / 総G / 初当り / 差枚・空欄可）</option>
-        <option value="atime_at">atime系4列（台番 / 初当り(RB) / ST(ART) / 総G）</option>
-        <option value="atime_at5">atime系5列AT（台番 / 無視(BB) / 初当り(RB) / ST(ART) / 総G）</option>
-        <option value="atime_a">5列Aタイプ（台番 / BIG / REG / 無視(ART) / 総G）</option>
+        <option value="atime_a">5列Aタイプ（台番 / BIG / REG / 無視(AT) / 総G）</option>
+        <option value="atime_at5">5列AT（REG=初当 / AT=ST：台番 / 無視(BB) / 初当(RB) / ST(AT) / 総G）</option>
+        <option value="5col_at_only">5列AT（AT/ARTのみ=初当：台番 / 無視(BB) / 無視(RB) / 初当(AT) / 総G）</option>
+        <option value="5col_at_bb_art">5列AT（BIG=初当 / AT=ST：台番 / 初当(BB) / 無視(RB) / ST(AT) / 総G）</option>
+        <option value="atime_at">4列AT（台番 / 初当り(RB) / ST(ART) / 総G）</option>
         <option value="custom">任意列順（カスタム）</option>
       </select>
     </div>
@@ -1920,9 +1959,10 @@ button, .file-btn {
       <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:11px;">
         <strong style="color:var(--accent);">任意列順の設定（左から順に指定・最大12列）</strong>
         <span style="display:inline-flex;gap:4px;flex-wrap:wrap;">
-          <button type="button" class="small" onclick="applyBulkCustomPreset('atime4')">atime4列</button>
-          <button type="button" class="small" onclick="applyBulkCustomPreset('atime5')">atime5列AT</button>
-          <button type="button" class="small" onclick="applyBulkCustomPreset('5col_br_g')">5列(B/R/-/G)</button>
+          <button type="button" class="small" onclick="applyBulkCustomPreset('5col_br_g')">5列A(B/R/-/G)</button>
+          <button type="button" class="small" onclick="applyBulkCustomPreset('6col_a_nolast')">6列A(最終G無視)</button>
+          <button type="button" class="small" onclick="applyBulkCustomPreset('atime5')">5列AT(-/B/R/G)</button>
+          <button type="button" class="small" onclick="applyBulkCustomPreset('atime4')">4列AT(B/R/G)</button>
           <button type="button" class="small" onclick="applyBulkCustomPreset('8col')">8項目サイト用</button>
           <button type="button" class="small" onclick="applyBulkCustomPreset('a_nodiff')">差枚なしA</button>
         </span>
@@ -1942,15 +1982,15 @@ button, .file-btn {
         <label class="inline-chk"><input type="checkbox" id="bulkCustomDashZeroChk" checked onchange="onBulkCustomColsMutated()"> 単独の「-」「―」を空列として数える（差枚列は未入力・他列は0扱い）</label>
       </div>
       <div style="font-size:10px;color:var(--muted);margin-top:4px;">
-        ※確率表記（1/xxx）は自動で除外されるため列に含めません。差枚未指定時は未入力(-)扱いになります。
+        ※確率表記（1/xxx）は自動で除外されるため列に含めません。行頭の「1日前〜14日前」は日付タグとして自動認識されます。
       </div>
       <div class="bulk-custom-err" id="bulkCustomErr" role="alert"></div>
     </div>
     <div class="field">
-      <label>データ貼り付け（1行1台・複数機種は「【機種名】」見出し行で自動切替）</label>
-      <textarea id="bulkTextarea" rows="5" maxlength="50000" placeholder="例（単一機種／複数機種まとめ両対応）:
-【マイジャグラーⅥ】
-811 11 7 - 3142
+      <label>データ貼り付け（1行1台／行頭「○日前」で複数日自動振分／「【機種名】」で自動切替）</label>
+      <textarea id="bulkTextarea" rows="5" maxlength="50000" placeholder="例（一覧表／個別画面複数日・複数機種まとめ対応）:
+1日前 811 24 19 0 8556
+2日前 811 29 22 0 8100
 【L戦国乙女5】
 521 1 10 2593" oninput="previewBulkText()"></textarea>
     </div>
@@ -2209,6 +2249,7 @@ let state = {
   storeStartDateByStoreId: {},
   eventTagByStoreDate: {},
   predDecayHalfLife: 'auto',
+  aiBridgeMode: 'table',
   autoNextUnit: false,
   lastStoreId: DEFAULT_STORES_LIST[0].id,
   lastMachineId: 'm1',
@@ -2586,6 +2627,7 @@ function loadState() {
         return clean;
       })(),
       predDecayHalfLife: ['auto', '60', '90', '120', '180', '0'].includes(String(parsed.predDecayHalfLife)) ? String(parsed.predDecayHalfLife) : 'auto',
+      aiBridgeMode: parsed.aiBridgeMode === 'unit' ? 'unit' : 'table',
       autoNextUnit: !!parsed.autoNextUnit,
       lastStoreId: stores.some(s => s.id === lastSid && !s.archived) ? lastSid : (stores.find(s => !s.archived) || stores[0]).id,
       lastMachineId: machines.some(m => m.id === lastMid) ? lastMid : machines[0].id,
@@ -5867,6 +5909,8 @@ function applyBulkCustomPreset(name) {
     bulkCustomCols = ['u', 'b', 'r', '-', 'g', '-', '-'];
     const dz = document.getElementById('bulkCustomDashZeroChk');
     if (dz) dz.checked = true;
+  } else if (name === '6col_a_nolast') {
+    bulkCustomCols = ['u', 'b', 'r', '-', 'g', '-'];
   } else if (name === 'a_nodiff') {
     bulkCustomCols = ['u', 'g', 'b', 'r'];
   }
@@ -5886,10 +5930,33 @@ function syncBulkTargetHeaderUI() {
     const star = isFavMachine(m.name) ? '★ ' : '';
     mNameEl.textContent = `${star}${m.name}`;
   }
+  syncAiBridgeModeUI();
+}
+
+function getAiBridgeMode() {
+  return state.aiBridgeMode === 'unit' ? 'unit' : 'table';
+}
+
+function syncAiBridgeModeUI() {
+  const mode = getAiBridgeMode();
+  document.querySelectorAll('#aiBridgeModeSeg .ai-mode-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.aimode === mode);
+  });
   const hintEl = document.getElementById('aiBridgeTargetHint');
   if (hintEl) {
-    hintEl.textContent = '全サイト共通・見たまま抽出';
+    hintEl.textContent = mode === 'unit' ? '個別画面・複数日まとめ抽出' : '一覧表・見たまま抽出';
   }
+  const btn = document.getElementById('aiCopyPromptBtn');
+  if (btn) {
+    btn.textContent = mode === 'unit' ? '個別画面用プロンプトをコピー' : '一覧表用プロンプトをコピー';
+  }
+}
+
+function setAiBridgeMode(mode) {
+  const next = mode === 'unit' ? 'unit' : 'table';
+  state.aiBridgeMode = next;
+  saveState(false);
+  syncAiBridgeModeUI();
 }
 
 function loadBulkSavedFormatForContext() {
@@ -5922,6 +5989,7 @@ function openBulkModal() {
   bulkSectionMeta = { hasHeaders: false, hasMultiOrOther: false, sections: [], unmatchedHeaders: [] };
   bulkSectionOverrides = {};
   bulkUseSectionSavedFmt = true;
+  bulkMultiDayActive = false;
   updateBulkOptSummary();
   syncBulkDateBar();
   document.getElementById('bulkModal').classList.add('open');
@@ -6015,6 +6083,10 @@ function onBulkDateChange() {
   if (!inp) return;
   document.getElementById('inDate').value = inp.value;
   onInputDateChange();
+  if (bulkMultiDayActive && bulkParsedRows.length > 0) {
+    applyBulkMultiDayInitialChecks();
+    renderBulkPreviewTable();
+  }
   syncBulkDateBar();
 }
 
@@ -6023,13 +6095,37 @@ function shiftBulkDate(delta) {
   const next = addDays(cur, delta);
   document.getElementById('inDate').value = next;
   onInputDateChange();
+  if (bulkMultiDayActive && bulkParsedRows.length > 0) {
+    applyBulkMultiDayInitialChecks();
+    renderBulkPreviewTable();
+  }
   syncBulkDateBar();
 }
 function closeBulkModal() {
   document.getElementById('bulkModal').classList.remove('open');
 }
 
-function buildAiBulkPromptText() {
+function buildAiBulkPromptText(modeOpt) {
+  const mode = (modeOpt || getAiBridgeMode()) === 'unit' ? 'unit' : 'table';
+  if (mode === 'unit') {
+    return [
+      '添付したパチスロ個別台データ画面のスクリーンショット（複数枚可）から、読み取れる過去日データを抽出してください。',
+      '',
+      '【出力ルール】',
+      '・1行につき「1台×1日分」とし、左から「○日前 台番 BIG REG AT/ART 累計ゲーム」の6項目を半角スペース区切りのみで出力すること',
+      '　（出力例：1日前 811 24 19 0 8556）',
+      '・説明文、見出し、列名、コードブロックは不要、プレーンテキストのみ出力すること',
+      '・「本日」列、「合成確率（1/xxx）」、「最終ゲーム」、下部の「特賞履歴」や注意書き、サイトロゴ・ボタンは無視すること',
+      '・画面の左端・右端で見切れて数値全体を確認できない列（数値が途切れた列）は、その列ごと出力しないこと',
+      '・横スクロール等で左端の項目名が画面外に消えている場合も、表の行順は上から「BIG / REG / AT・ART / 合成確率 / 累計ゲーム / 最終ゲーム」の固定順として読み取ること',
+      '・台番号の先頭ゼロは省くこと（例：0811 → 811）',
+      '・空欄や「-」の項目は飛ばさず「-」を出力して列位置を保つこと',
+      '・累計ゲーム数が0の日・台は出力しないこと',
+      '・複数の画像に同じ台番号・同じ「○日前」が含まれる場合は、見切れていない完全な方を採用し1行にまとめること',
+      '・複数機種の画像が混在する場合は、機種が変わる先頭に「【機種名】」の見出し行を1行入れて分けること（1機種のみの場合は見出し不要）',
+      '・読み取りに自信がない行は末尾に「 ?」を付けること'
+    ].join('\n');
+  }
   return [
     '添付したパチスロデータ一覧のスクリーンショットから、各台のデータ行の数値を表の左から右へ見たままの順番で抽出してください。',
     '',
@@ -6052,14 +6148,18 @@ function copyAiBulkPrompt() {
     std: '標準',
     site7: 'サイトセブン系',
     at_simple: 'AT機簡易',
-    atime_at: 'atime系4列',
-    atime_at5: 'atime系5列AT',
     atime_a: '5列Aタイプ',
+    atime_at5: '5列AT(REG=初当/AT=ST)',
+    '5col_at_only': '5列AT(AT=初当)',
+    '5col_at_bb_art': '5列AT(BIG=初当/AT=ST)',
+    atime_at: '4列AT',
     custom: 'カスタム列順'
   };
   const curFmt = fSel ? fSel.value : 'std';
-  const promptText = buildAiBulkPromptText();
-  const okMsg = `全サイト共通AI読取プロンプトをコピーしました（現在の列順：${fmtNames[curFmt] || curFmt}）`;
+  const mode = getAiBridgeMode();
+  const promptText = buildAiBulkPromptText(mode);
+  const modeLbl = mode === 'unit' ? '個別画面用（複数日対応）' : '一覧表用';
+  const okMsg = `${modeLbl}AI読取プロンプトをコピーしました（現在の列順：${fmtNames[curFmt] || curFmt}）`;
   const fallback = () => {
     try {
       const ta = document.createElement('textarea');
@@ -6100,10 +6200,12 @@ async function pasteBulkFromClipboard() {
     ta.value = clipText;
     previewBulkText();
     const pastedMachCnt = new Set(bulkParsedRows.map(r => r.machineId)).size;
+    const pastedDayCnt = bulkMultiDayActive ? new Set(bulkParsedRows.map(r => r.relDaysAgo).filter(x => x !== null)).size : 1;
+    const extraTags = [];
+    if (pastedDayCnt >= 2) extraTags.push(`${pastedDayCnt}日分自動振分`);
+    if (pastedMachCnt >= 2) extraTags.push(`${pastedMachCnt}機種自動切替`);
     showToast(bulkParsedRows.length > 0
-      ? (pastedMachCnt >= 2
-          ? `クリップボードから ${bulkParsedRows.length}台分（${pastedMachCnt}機種自動切替）を読み取りました`
-          : `クリップボードから ${bulkParsedRows.length}台分 を読み取りました`)
+      ? `クリップボードから ${bulkParsedRows.length}行${extraTags.length ? '（' + extraTags.join('・') + '）' : ''}を読み取りました`
       : '貼り付けましたが台データ行を検出できませんでした（列順・内容を確認してください）');
   } catch (e) {
     showToast('クリップボード読取が許可されていません。下の入力欄へ直接貼り付けてください');
@@ -6115,16 +6217,55 @@ async function pasteBulkFromClipboard() {
 let bulkSectionMeta = { hasHeaders: false, hasMultiOrOther: false, sections: [], unmatchedHeaders: [] };
 let bulkSectionOverrides = {};
 let bulkUseSectionSavedFmt = true;
+let bulkMultiDayActive = false;
 
 const BULK_FMT_SHORT_NAMES = {
   std: '標準',
   site7: 'サイトセブン',
   at_simple: 'AT簡易',
-  atime_at: 'atime4列',
-  atime_at5: 'atime5列AT',
   atime_a: '5列A',
+  atime_at5: '5列AT(RB/AT)',
+  '5col_at_only': '5列AT(AT初当)',
+  '5col_at_bb_art': '5列AT(BB/AT)',
+  atime_at: '4列AT',
   custom: 'カスタム'
 };
+
+function normMachForBulk(s) {
+  let t = String(s || '')
+    .replace(/[０-９Ａ-Ｚａ-ｚ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/Ⅷ/g, 'VIII').replace(/Ⅶ/g, 'VII').replace(/Ⅵ/g, 'VI')
+    .replace(/Ⅴ/g, 'V').replace(/Ⅳ/g, 'IV').replace(/Ⅲ/g, 'III').replace(/Ⅱ/g, 'II').replace(/Ⅰ/g, 'I');
+  const rMap = { viii: '8', vii: '7', vi: '6', iv: '4', iii: '3', ii: '2', v: '5' };
+  t = t.replace(/([ァ-ヶぁ-んー一-龠\s])(viii|vii|vi|iv|iii|ii|v)(?=$|[\s　（()）\[\]【】])/gi,
+    (_, p1, r) => p1 + (rMap[r.toLowerCase()] || r));
+  return normStr(t);
+}
+
+function extractRelDaysPrefix(rawLine) {
+  const s = String(rawLine || '').trim()
+    .replace(/^[・•\*]+\s*/, '')
+    .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+  const mDay = s.match(/^(\d{1,2})\s*日前(?:[\s:：|｜,、	]+)(.+)$/);
+  if (mDay) {
+    const n = Number(mDay[1]);
+    if (Number.isInteger(n) && n >= 1 && n <= 14) {
+      return { relDaysAgo: n, rest: mDay[2].trim() };
+    }
+  }
+  const mYest = s.match(/^(?:前日|昨日)(?:[\s:：|｜,、	]+)(.+)$/);
+  if (mYest) return { relDaysAgo: 1, rest: mYest[1].trim() };
+  const mTwo = s.match(/^一昨日(?:[\s:：|｜,、	]+)(.+)$/);
+  if (mTwo) return { relDaysAgo: 2, rest: mTwo[1].trim() };
+  return { relDaysAgo: null, rest: rawLine };
+}
+
+function getBulkRowDate(r) {
+  const baseDate = document.getElementById('inDate')?.value || '';
+  if (!r || r.relDaysAgo === null || r.relDaysAgo === undefined) return baseDate;
+  if (!isValidRealDateStr(baseDate)) return baseDate;
+  return addDays(baseDate, -(r.relDaysAgo - 1));
+}
 
 function stripMachineCoreNorm(normText) {
   const s = String(normText || '');
@@ -6133,12 +6274,12 @@ function stripMachineCoreNorm(normText) {
 }
 
 function detectMachineIdFromLine(rawLine, fallbackMid) {
-  const nLine = normStr(rawLine);
+  const nLine = normMachForBulk(rawLine);
   if (!nLine) return fallbackMid;
   let best = null;
   let bestLen = 0;
   state.machines.forEach(m => {
-    const nm = normStr(m.name);
+    const nm = normMachForBulk(m.name);
     if (nm.length >= 2 && nLine.includes(nm) && nm.length > bestLen) {
       best = m.id;
       bestLen = nm.length;
@@ -6151,6 +6292,7 @@ function matchBulkSectionHeader(rawLine) {
   const trimmed = String(rawLine || '').trim();
   if (!trimmed) return { isHeader: false };
   if (/^```/.test(trimmed) || /^[-=─―\s|｜]+$/.test(trimmed)) return { isHeader: false };
+  if (extractRelDaysPrefix(trimmed).relDaysAgo !== null) return { isHeader: false };
 
   let explicit = false;
   let body = trimmed;
@@ -6188,7 +6330,7 @@ function matchBulkSectionHeader(rawLine) {
     .replace(/[:：｜|]+$/g, '')
     .trim();
 
-  const nHdr = normStr(cleanTitle);
+  const nHdr = normMachForBulk(cleanTitle);
   if (nHdr.length < 2) return { isHeader: false };
   if (/^[0-9+\-]+$/.test(nHdr)) return { isHeader: false };
 
@@ -6200,7 +6342,7 @@ function matchBulkSectionHeader(rawLine) {
 
   state.machines.forEach(m => {
     if (!m || !m.name) return;
-    const nm = normStr(m.name);
+    const nm = normMachForBulk(m.name);
     if (nm.length < 2) return;
     const mCore = stripMachineCoreNorm(nm);
     if (nm === nHdr) {
@@ -6289,12 +6431,14 @@ function tokenizeBulkLine(line) {
 }
 
 const BULK_PRESET_COLS = {
-  std:       ['u', 'g', 'b', 'r', 'd'],
-  site7:     ['u', 'b', 'r', 'g', 'd'],
-  at_simple: ['u', 'g', 'b', 'd'],
-  atime_at:  ['u', 'b', 'r', 'g'],
-  atime_at5: ['u', '-', 'b', 'r', 'g'],
-  atime_a:   ['u', 'b', 'r', '-', 'g']
+  std:              ['u', 'g', 'b', 'r', 'd'],
+  site7:            ['u', 'b', 'r', 'g', 'd'],
+  at_simple:        ['u', 'g', 'b', 'd'],
+  atime_a:          ['u', 'b', 'r', '-', 'g'],
+  atime_at5:        ['u', '-', 'b', 'r', 'g'],
+  '5col_at_only':   ['u', '-', '-', 'b', 'g'],
+  '5col_at_bb_art': ['u', 'b', '-', 'r', 'g'],
+  atime_at:         ['u', 'b', 'r', 'g']
 };
 
 function getBulkActiveCols(fmt) {
@@ -6373,13 +6517,14 @@ function parseBulkLines(text, fmt, mixedMode) {
       return;
     }
 
-    const { tokens: allTokens, uncertain } = tokenizeBulkLine(trimmed);
+    const relInfo = extractRelDaysPrefix(trimmed);
+    const { tokens: allTokens, uncertain } = tokenizeBulkLine(relInfo.rest);
     const numCount = allTokens.filter(t => !t.isDash).length;
     if (numCount < 2) return;
 
     const mid = hasHeaders
-      ? (mixedMode ? detectMachineIdFromLine(trimmed, activeSectionMid) : activeSectionMid)
-      : (mixedMode ? detectMachineIdFromLine(trimmed, curMid) : curMid);
+      ? (mixedMode ? detectMachineIdFromLine(relInfo.rest, activeSectionMid) : activeSectionMid)
+      : (mixedMode ? detectMachineIdFromLine(relInfo.rest, curMid) : curMid);
 
     const usePerMachFmt = !!(hasHeaders && bulkUseSectionSavedFmt && mid !== curMid);
     const cfg = resolveBulkFormatConfigForMachine(sid, mid, fmt, baseCols, baseKeepDash, usePerMachFmt);
@@ -6410,11 +6555,21 @@ function parseBulkLines(text, fmt, mixedMode) {
     }
 
     rows.push({
-      checked: true, machineId: mid, unit, games, big, reg, diff,
+      checked: true, relDaysAgo: relInfo.relDaysAgo, machineId: mid, unit, games, big, reg, diff,
       err, uncertain, extraCols, srcColCount: useTokens.length, expectedColCount: cols.length,
       fmtLabel: cfg.label, sectionIdx: activeSectionIdx, badFields: {}
     });
   });
+
+  bulkMultiDayActive = rows.some(r => r.relDaysAgo !== null);
+  if (bulkMultiDayActive) {
+    rows.forEach(r => { if (r.relDaysAgo === null) r.relDaysAgo = 1; });
+    rows.sort((a, b) =>
+      (a.relDaysAgo - b.relDaysAgo) ||
+      (a.sectionIdx - b.sectionIdx) ||
+      ((isFinite(a.unit) ? a.unit : 999999) - (isFinite(b.unit) ? b.unit : 999999))
+    );
+  }
 
   const uniqRowMachs = new Set(rows.map(r => r.machineId));
   const hasMultiOrOther = uniqRowMachs.size >= 2 || (uniqRowMachs.size === 1 && !uniqRowMachs.has(curMid));
@@ -6425,6 +6580,56 @@ function parseBulkLines(text, fmt, mixedMode) {
     unmatchedHeaders: unmatchedHeaders.filter(u => u.count > 0)
   };
   return rows;
+}
+
+function getBulkDayGroupStats() {
+  const sid = getCurrentStoreId();
+  const byRel = new Map();
+  bulkParsedRows.forEach(r => {
+    const rel = r.relDaysAgo !== null ? r.relDaysAgo : 1;
+    if (!byRel.has(rel)) {
+      const dt = getBulkRowDate(r);
+      byRel.set(rel, { rel, date: dt, total: 0, checked: 0, existing: 0 });
+    }
+    const g = byRel.get(rel);
+    g.total++;
+    if (r.checked) g.checked++;
+    if (Number.isInteger(r.unit) && isValidRealDateStr(g.date)) {
+      if (state.records.some(x => x.storeId === sid && x.machineId === r.machineId && x.date === g.date && x.unit === r.unit)) {
+        g.existing++;
+      }
+    }
+  });
+  return Array.from(byRel.values()).sort((a, b) => a.rel - b.rel);
+}
+
+function applyBulkMultiDayInitialChecks() {
+  if (!bulkMultiDayActive || bulkParsedRows.length === 0) return;
+  const groups = getBulkDayGroupStats();
+  const allRegRels = new Set(groups.filter(g => g.total > 0 && g.existing >= g.total).map(g => g.rel));
+  bulkParsedRows.forEach(r => {
+    r.checked = !allRegRels.has(r.relDaysAgo);
+  });
+}
+
+function toggleBulkDayGroup(rel) {
+  const targetRows = bulkParsedRows.filter(r => r.relDaysAgo === rel);
+  if (targetRows.length === 0) return;
+  const nextChecked = !targetRows.every(r => r.checked);
+  targetRows.forEach(r => { r.checked = nextChecked; });
+  renderBulkPreviewTable();
+}
+
+function quickSwitchBulkTo5Col() {
+  const m = getCurrentMachine();
+  const fSel = document.getElementById('bulkFormatSelect');
+  if (!fSel) return;
+  const nextFmt = (m && m.ruleType === 'diff') ? '5col_at_only' : 'atime_a';
+  fSel.value = nextFmt;
+  onBulkFormatChange();
+  showToast(m && m.ruleType === 'diff'
+    ? '列順を「5列AT（AT/ARTのみ=初当）」へ切り替えました（機種仕様に合わせて他5列ATも選択可）'
+    : '列順を「5列Aタイプ」へ切り替えました');
 }
 
 function toggleBulkUseSectionSavedFmt(checked) {
@@ -6457,7 +6662,7 @@ function getBulkBatchDupKeys() {
   const cntMap = {};
   bulkParsedRows.forEach(r => {
     if (!r.checked || !Number.isInteger(r.unit)) return;
-    const k = `${r.machineId}_${r.unit}`;
+    const k = `${getBulkRowDate(r)}_${r.machineId}_${r.unit}`;
     cntMap[k] = (cntMap[k] || 0) + 1;
   });
   return new Set(Object.keys(cntMap).filter(k => cntMap[k] >= 2));
@@ -6467,8 +6672,9 @@ function getBulkMissingUnits() {
   const byMach = {};
   bulkParsedRows.forEach(r => {
     if (!r.checked || !Number.isInteger(r.unit)) return;
-    if (!byMach[r.machineId]) byMach[r.machineId] = new Set();
-    byMach[r.machineId].add(r.unit);
+    const gk = `${getBulkRowDate(r)}_${r.machineId}`;
+    if (!byMach[gk]) byMach[gk] = new Set();
+    byMach[gk].add(r.unit);
   });
   const missing = [];
   Object.values(byMach).forEach(uSet => {
@@ -6501,12 +6707,13 @@ function updateBulkPreviewStatuses() {
     : '';
   const headEl = document.getElementById('bulkPreviewHeader');
   if (headEl) {
-    headEl.innerHTML = `解析結果: ${bulkParsedRows.length}台（直接修正・チェック解除可${hasErr ? '／赤行の矛盾を修正してください' : ''}${extraNote}${dupNote}${uncNote}${missNote}）`;
+    const unitWord = bulkMultiDayActive ? '件（日付→台番順）' : '台';
+    headEl.innerHTML = `解析結果: ${bulkParsedRows.length}${unitWord}（直接修正・チェック解除可${hasErr ? '／赤行の矛盾を修正してください' : ''}${extraNote}${dupNote}${uncNote}${missNote}）`;
   }
   bulkParsedRows.forEach((r, idx) => {
     const td = document.getElementById('bulkRowStatus_' + idx);
     if (!td) return;
-    const isDup = r.checked && Number.isInteger(r.unit) && dupKeySet.has(`${r.machineId}_${r.unit}`);
+    const isDup = r.checked && Number.isInteger(r.unit) && dupKeySet.has(`${getBulkRowDate(r)}_${r.machineId}_${r.unit}`);
     td.innerHTML = r.err
       ? `<span class="badge low">${escapeHtml(r.err)}</span>`
       : ((r.extraCols || 0) > 0
@@ -6537,7 +6744,8 @@ function setBulkRowField(idx, field, rawVal, inputEl) {
   if (!r.badFields) r.badFields = {};
   if (field === 'checked') {
     r.checked = !!rawVal;
-    updateBulkPreviewStatuses();
+    if (bulkMultiDayActive) renderBulkPreviewTable();
+    else updateBulkPreviewStatuses();
     return;
   }
   if (field === 'machineId') {
@@ -6572,11 +6780,19 @@ function updateBulkCommitButtonState() {
   const targets = bulkParsedRows.filter(r => r.checked);
   btn.disabled = !dateOk || targets.length === 0 || targets.some(r => !!r.err);
   if (dateOk && targets.length > 0) {
-    const wdIdx = new Date(date + 'T00:00:00').getDay();
-    const wd = isNaN(wdIdx) ? '' : WEEKDAYS[wdIdx];
-    const shortD = `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}(${wd})`;
     const mCnt = new Set(targets.map(r => r.machineId)).size;
-    btn.textContent = mCnt >= 2 ? `${shortD} に ${targets.length}台(${mCnt}機種)を確定登録` : `${shortD} に ${targets.length}台を確定登録`;
+    const uniqDates = [...new Set(targets.map(r => getBulkRowDate(r)))].filter(isValidRealDateStr).sort();
+    if (bulkMultiDayActive && uniqDates.length >= 2) {
+      const d0 = `${Number(uniqDates[0].slice(5, 7))}/${Number(uniqDates[0].slice(8, 10))}`;
+      const d1 = `${Number(uniqDates[uniqDates.length - 1].slice(5, 7))}/${Number(uniqDates[uniqDates.length - 1].slice(8, 10))}`;
+      btn.textContent = `${uniqDates.length}日分(${d0}〜${d1}) 計${targets.length}件を確定登録`;
+    } else {
+      const targetDt = uniqDates[0] || date;
+      const wdIdx = new Date(targetDt + 'T00:00:00').getDay();
+      const wd = isNaN(wdIdx) ? '' : WEEKDAYS[wdIdx];
+      const shortD = `${Number(targetDt.slice(5, 7))}/${Number(targetDt.slice(8, 10))}(${wd})`;
+      btn.textContent = mCnt >= 2 ? `${shortD} に ${targets.length}台(${mCnt}機種)を確定登録` : `${shortD} に ${targets.length}台を確定登録`;
+    }
   } else {
     btn.textContent = 'チェックした台を確定登録';
   }
@@ -6660,6 +6876,47 @@ function renderBulkPreviewTable() {
     </div>`;
   }
 
+  let dayBarHtml = '';
+  let fmtHintHtml = '';
+  if (bulkMultiDayActive) {
+    const dGroups = getBulkDayGroupStats();
+    const allZeroChecked = dGroups.length > 0 && dGroups.every(g => g.checked === 0);
+    const chipsHtml = dGroups.map(g => {
+      const isOn = g.checked > 0;
+      const isPartial = g.checked > 0 && g.checked < g.total;
+      const mark = isOn ? (isPartial ? '◐' : '✓') : '☐';
+      let shortDt = '';
+      if (isValidRealDateStr(g.date)) {
+        const wdi = new Date(g.date + 'T00:00:00').getDay();
+        shortDt = `${Number(g.date.slice(5, 7))}/${Number(g.date.slice(8, 10))}(${isNaN(wdi) ? '' : WEEKDAYS[wdi]})`;
+      }
+      const regNote = g.existing >= g.total
+        ? '・既登録'
+        : (g.existing > 0 ? `・既登録${g.existing}/${g.total}` : '');
+      return `<button type="button" class="bulk-day-chip${isOn ? ' on' : ''}" onclick="toggleBulkDayGroup(${g.rel})">${mark} ${g.rel}日前 ${escapeHtml(shortDt)} <span class="day-sub">${g.checked}/${g.total}台${regNote}</span></button>`;
+    }).join('');
+    const dayNote = allZeroChecked
+      ? '※すべての検出日が既登録のため初期OFFになっています（上書きする場合は上の日付チップをタップしてON）。'
+      : '※上の「登録先稼働日」を 1日前 の実日付として自動換算しています（既登録日は初期OFF）。';
+    dayBarHtml = `<div class="bulk-day-bar">
+      <div class="bulk-day-head">
+        <strong style="color:var(--accent);">複数日データを検出（${dGroups.length}日分・タップで取込日を切替）</strong>
+      </div>
+      <div class="bulk-day-chips">${chipsHtml}</div>
+      <div class="bulk-day-note">${dayNote}</div>
+    </div>`;
+
+    const is5ColCompatible = ['atime_a', 'atime_at5', '5col_at_only', '5col_at_bb_art'].includes(fmt) ||
+      (fmt === 'custom' && bulkCustomCols.length >= 5);
+    if (!is5ColCompatible && !showMachineCol) {
+      const recLbl = (mCur && mCur.ruleType === 'diff') ? '5列ATへ切替' : '5列Aタイプへ切替';
+      fmtHintHtml = `<div class="bulk-fmt-hint-bar">
+        <span><strong>列順注意:</strong> 個別画面用（台番/BIG/REG/AT/累計G の5列）ですが、現在「${escapeHtml(BULK_FMT_SHORT_NAMES[fmt] || fmt)}」が選択されています。</span>
+        <button type="button" class="small primary" onclick="quickSwitchBulkTo5Col()">${recLbl}</button>
+      </div>`;
+    }
+  }
+
   const showOptMark = !showMachineCol;
   const thCells = dispCols.map(c => {
     const meta = colMeta[c];
@@ -6678,15 +6935,24 @@ function renderBulkPreviewTable() {
     return `<td${dimStyle}><input type="number" inputmode="numeric" min="${meta.min}" max="${meta.max}" class="${meta.cls}"${phAttr} value="${valStr}" oninput="setBulkRowField(${idx},'${meta.field}',this.value,this)" onchange="setBulkRowField(${idx},'${meta.field}',this.value,this)"></td>`;
   }).join('');
 
+  const fmtRowDateCell = (r) => {
+    const dt = getBulkRowDate(r);
+    const shortD = isValidRealDateStr(dt) ? `${Number(dt.slice(5, 7))}/${Number(dt.slice(8, 10))}` : '-';
+    return `<td style="white-space:nowrap;font-size:10px;color:var(--accent);font-weight:700;">${shortD}<span style="color:var(--muted);font-weight:500;">(${r.relDaysAgo}日前)</span></td>`;
+  };
+
   area.innerHTML = `
+    ${fmtHintHtml}
+    ${dayBarHtml}
     ${secBarHtml}
     ${unmatchedHtml}
     <div id="bulkPreviewHeader" style="font-size:11px;color:var(--muted);margin-bottom:4px;"></div>
-    <div class="table-wrap" style="max-height:220px;overflow-y:auto;">
+    <div class="table-wrap" style="max-height:240px;overflow-y:auto;">
       <table>
         <thead>
           <tr>
             <th>取込</th>
+            ${bulkMultiDayActive ? '<th>日付</th>' : ''}
             ${showMachineCol ? '<th>機種</th>' : ''}
             ${thCells}
             <th>状態</th>
@@ -6695,6 +6961,7 @@ function renderBulkPreviewTable() {
         <tbody>
           ${bulkParsedRows.map((r, idx) => `<tr>
             <td style="text-align:center;"><input type="checkbox" style="width:15px;height:15px;" ${r.checked ? 'checked' : ''} onchange="setBulkRowField(${idx},'checked',this.checked,this)"></td>
+            ${bulkMultiDayActive ? fmtRowDateCell(r) : ''}
             ${showMachineCol ? `<td><select class="reassign-sel" style="max-width:125px;" onchange="setBulkRowField(${idx},'machineId',this.value,this)">${state.machines.map(x => `<option value="${escapeHtml(x.id)}" ${x.id === r.machineId ? 'selected' : ''}>${escapeHtml(x.name)}</option>`).join('')}</select></td>` : ''}
             ${renderDataCells(r, idx)}
             <td id="bulkRowStatus_${idx}"></td>
@@ -6712,6 +6979,7 @@ function previewBulkText() {
   const text = document.getElementById('bulkTextarea').value;
   if (!String(text || '').trim()) bulkSectionOverrides = {};
   bulkParsedRows = parseBulkLines(text, fmt, mixedMode);
+  if (bulkMultiDayActive) applyBulkMultiDayInitialChecks();
   renderBulkPreviewTable();
 }
 
@@ -6720,31 +6988,43 @@ function commitBulkRecords(continueNext = false) {
   if (targets.length === 0 || targets.some(r => !!r.err)) return;
   const sid = getCurrentStoreId();
   const date = document.getElementById('inDate').value;
-  const dayType = document.getElementById('inDayType').value;
+  const baseDayType = document.getElementById('inDayType').value;
   const fmt = document.getElementById('bulkFormatSelect').value;
   if (!isValidRealDateStr(date)) { alert('稼働日を実在する日付（2000〜2099年）で設定してください'); return; }
 
+  const targetWithDate = targets.map(r => ({ r, rowDate: getBulkRowDate(r) }));
+  if (targetWithDate.some(x => !isValidRealDateStr(x.rowDate))) {
+    alert('計算後の稼働日に不正な日付が含まれています。登録先稼働日を確認してください');
+    return;
+  }
+  const uniqDates = [...new Set(targetWithDate.map(x => x.rowDate))].sort();
+  const isMultiDates = bulkMultiDayActive && uniqDates.length >= 2;
+  const latestCommitDate = uniqDates[uniqDates.length - 1] || date;
+
   const warns = [];
   const todayS = todayStr();
-  if (date > todayS) warns.push(`稼働日 (${date}) が未来日です。`);
-  if (date === todayS && new Date().getHours() < 21 && targets.length > 0) {
-    const avgBulkG = targets.reduce((s, r) => s + (Number(r.games) || 0), 0) / targets.length;
+  const futureDates = uniqDates.filter(d => d > todayS);
+  if (futureDates.length > 0) warns.push(`稼働日 (${futureDates.join('・')}) が未来日です。`);
+  const todayTargets = targetWithDate.filter(x => x.rowDate === todayS);
+  if (todayTargets.length > 0 && new Date().getHours() < 21) {
+    const avgBulkG = todayTargets.reduce((s, x) => s + (Number(x.r.games) || 0), 0) / todayTargets.length;
     if (avgBulkG >= 2000) {
-      warns.push(`本日付 (${date}) の21時前ですが、平均 ${Math.round(avgBulkG).toLocaleString()}G の高回転データです（前日 ${addDays(date, -1)} のデータを取り違えていませんか？）。`);
+      warns.push(`本日付 (${todayS}) の21時前ですが、平均 ${Math.round(avgBulkG).toLocaleString()}G の高回転データです（前日 ${addDays(todayS, -1)} のデータを取り違えていませんか？）。`);
     }
   }
   (() => {
-    const tgtByMach = new Map();
-    targets.forEach(r => {
-      if (!tgtByMach.has(r.machineId)) tgtByMach.set(r.machineId, []);
-      tgtByMach.get(r.machineId).push(r);
+    const tgtByDateMach = new Map();
+    targetWithDate.forEach(({ r, rowDate }) => {
+      const k = `${rowDate}__${r.machineId}`;
+      if (!tgtByDateMach.has(k)) tgtByDateMach.set(k, { rowDate, mid: r.machineId, rows: [] });
+      tgtByDateMach.get(k).rows.push(r);
     });
-    tgtByMach.forEach((rows, mid) => {
+    tgtByDateMach.forEach(({ rowDate, mid, rows }) => {
       if (rows.length < 3) return;
       const nearByDate = new Map();
       state.records.forEach(x => {
-        if (x.storeId !== sid || x.machineId !== mid || !x.date || x.date === date) return;
-        const gap = Math.abs(daysBetweenDates(x.date, date));
+        if (x.storeId !== sid || x.machineId !== mid || !x.date || x.date === rowDate) return;
+        const gap = Math.abs(daysBetweenDates(x.date, rowDate));
         if (gap <= 3) {
           if (!nearByDate.has(x.date)) nearByDate.set(x.date, new Map());
           nearByDate.get(x.date).set(x.unit, x);
@@ -6769,7 +7049,7 @@ function commitBulkRecords(continueNext = false) {
         }
       });
       if (hitDate) {
-        warns.push(`「${mName}」が別日 (${hitDate}) のデータと ${hitSame}/${hitCommon}台 同一数値です（同じ画面を別日へ重複登録しようとしていませんか？）。`);
+        warns.push(`「${mName}」(${rowDate}) が別日 (${hitDate}) のデータと ${hitSame}/${hitCommon}台 同一数値です（同じ画面を別日へ重複登録しようとしていませんか？）。`);
       }
     });
   })();
@@ -6783,14 +7063,19 @@ function commitBulkRecords(continueNext = false) {
   });
   if (extreme.length > 0) warns.push(`極端な数値（12,000G超・±19,000枚超・異常高確率等）を含む行が ${extreme.length}件 あります。`);
   const batchDupKeys = getBulkBatchDupKeys();
-  if (batchDupKeys.size > 0) warns.push(`今回の一括データ内に同一台番の重複が ${batchDupKeys.size}組 あります（下の行で上書きされます）。`);
-  const dupUnits = targets.filter(r => state.records.some(x => x.storeId === sid && x.machineId === r.machineId && x.date === date && x.unit === r.unit));
+  if (batchDupKeys.size > 0) warns.push(`今回の一括データ内に同一日・同一台番の重複が ${batchDupKeys.size}組 あります（下の行で上書きされます）。`);
+  const dupUnits = targetWithDate.filter(({ r, rowDate }) =>
+    state.records.some(x => x.storeId === sid && x.machineId === r.machineId && x.date === rowDate && x.unit === r.unit)
+  );
   if (dupUnits.length > 0) warns.push(`同一日・同一台番の既存データ ${dupUnits.length}件 を上書きします。`);
   if (warns.length > 0 && !confirm('確認:\n・' + warns.join('\n・') + '\n\n登録を実行しますか？')) return;
 
   const uniqTargetMachs = new Set(targets.map(r => r.machineId));
   const multiMachTag = uniqTargetMachs.size >= 2 ? `/${uniqTargetMachs.size}機種` : '';
-  saveUndoSnapshot(`一括取込(${date} ${targets.length}台${multiMachTag})`);
+  const dateRangeLabel = isMultiDates
+    ? `${uniqDates.length}日分(${uniqDates[0].slice(5)}〜${uniqDates[uniqDates.length - 1].slice(5)})`
+    : (uniqDates[0] || date);
+  saveUndoSnapshot(`一括取込(${dateRangeLabel} ${targets.length}件${multiMachTag})`);
   if (!(bulkSectionMeta && bulkSectionMeta.hasMultiOrOther)) {
     const fmtKey = islandKey(sid, getCurrentMachineId());
     state.bulkFormatByKey[fmtKey] = fmt;
@@ -6800,14 +7085,27 @@ function commitBulkRecords(continueNext = false) {
       state.bulkCustomColsByKey[fmtKey] = { cols: [...bulkCustomCols], dashZero: !!(dz && dz.checked) };
     }
   }
-  targets.forEach(r => {
-    const idx = state.records.findIndex(x => x.storeId === sid && x.machineId === r.machineId && x.date === date && x.unit === r.unit);
+
+  const dayTypeCache = {};
+  const resolveRowDayType = (mid, rowDate) => {
+    if (!bulkMultiDayActive && rowDate === date) return baseDayType;
+    const ck = `${mid}__${rowDate}`;
+    if (dayTypeCache[ck]) return dayTypeCache[ck];
+    const exSame = state.records.find(x => x.storeId === sid && x.machineId === mid && x.date === rowDate);
+    const dtVal = exSame ? exSame.dayType : (rowDate === date ? baseDayType : detectDayType(sid, rowDate).dayType);
+    dayTypeCache[ck] = dtVal;
+    return dtVal;
+  };
+
+  targetWithDate.forEach(({ r, rowDate }) => {
+    const dtVal = resolveRowDayType(r.machineId, rowDate);
+    const idx = state.records.findIndex(x => x.storeId === sid && x.machineId === r.machineId && x.date === rowDate && x.unit === r.unit);
     if (idx >= 0) {
-      state.records[idx] = { ...state.records[idx], dayType, games: r.games, big: r.big, reg: r.reg, diff: r.diff };
+      state.records[idx] = { ...state.records[idx], dayType: dtVal, games: r.games, big: r.big, reg: r.reg, diff: r.diff };
     } else {
       state.records.push({
         id: `rec_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        storeId: sid, machineId: r.machineId, date, dayType,
+        storeId: sid, machineId: r.machineId, date: rowDate, dayType: dtVal,
         unit: r.unit, games: r.games, big: r.big, reg: r.reg, diff: r.diff, memo: ''
       });
     }
@@ -6816,7 +7114,8 @@ function commitBulkRecords(continueNext = false) {
   const prevMach = getCurrentMachine();
   const prevRuleType = prevMach ? prevMach.ruleType : 'comb';
   saveState(true);
-  detectRelocationAfterBulk(sid, date, targets);
+  const latestTargets = targetWithDate.filter(x => x.rowDate === latestCommitDate).map(x => x.r);
+  detectRelocationAfterBulk(sid, latestCommitDate, latestTargets);
   if (continueNext && window.SlotWorkflowHelper && typeof window.SlotWorkflowHelper.getNextUnregisteredMachine === 'function') {
     const nextUnreg = window.SlotWorkflowHelper.getNextUnregisteredMachine(getCurrentMachineId());
     if (nextUnreg) {
@@ -6824,25 +7123,28 @@ function commitBulkRecords(continueNext = false) {
       bulkParsedRows = [];
       bulkSectionMeta = { hasHeaders: false, hasMultiOrOther: false, sections: [], unmatchedHeaders: [] };
       bulkSectionOverrides = {};
+      bulkMultiDayActive = false;
       document.getElementById('bulkPreviewArea').innerHTML = '';
       state.lastMachineId = nextUnreg.id;
       onStoreOrMachineChange(true);
       syncBulkAfterMachineChange(prevRuleType);
       const modalBox = document.querySelector('#bulkModal .modal');
       if (modalBox) modalBox.scrollTop = 0;
-      showToast(`${date} に ${targets.length}台登録 → 次の未登録「${nextUnreg.name}」へ切替ました`);
+      showToast(`${dateRangeLabel} に ${targets.length}件登録 → 次の未登録「${nextUnreg.name}」へ切替ました`);
       return;
     }
     closeBulkModal();
     updateMachineTriggerUI();
     refreshAllViews();
-    showToast(`${date} に ${targets.length}台登録（直近30日の対象機種すべて完了）`);
+    showToast(`${dateRangeLabel} に ${targets.length}件登録（直近30日の対象機種すべて完了）`);
     return;
   }
   closeBulkModal();
   updateMachineTriggerUI();
   refreshAllViews();
-  showToast(uniqTargetMachs.size >= 2 ? `${date} に ${targets.length}台（${uniqTargetMachs.size}機種）を一括登録しました` : `${date} に ${targets.length}台を一括登録しました`);
+  showToast(uniqTargetMachs.size >= 2
+    ? `${dateRangeLabel} に ${targets.length}件（${uniqTargetMachs.size}機種）を一括登録しました`
+    : `${dateRangeLabel} に ${targets.length}件を一括登録しました`);
 }
 
 function getOcrBulkFilterOpts() {
