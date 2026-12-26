@@ -157,6 +157,13 @@
     display: none; white-space: nowrap; flex: 0 0 auto;
   }
   .meta-fold-sep.show { display: block; }
+  .meta-fold-seat {
+    display: none; white-space: nowrap; flex: 0 0 auto;
+  }
+  .meta-fold-seat.show { display: block; }
+  .meta-fold-time-wrap {
+    display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; flex: 0 0 auto;
+  }
   .meta-fold-sum {
     white-space: nowrap; flex: 0 0 auto;
   }
@@ -1065,14 +1072,18 @@
     <details class="meta-fold" id="supMetaFold">
       <summary>
         <span class="meta-fold-left">
-          <span class="timer-dot" id="supMetaTimerDot"></span>
           <span class="meta-fold-title"><span class="adv-only">メモ・着席・時間</span><span class="simple-only">着席・時間</span></span>
           <span class="meta-fold-vals">
             <span class="meta-fold-store adv-only" id="supMetaFoldStore"></span>
             <span class="meta-fold-sep adv-only" id="supMetaSep1">｜</span>
             <span class="meta-fold-memo adv-only" id="supMetaFoldMemo"></span>
             <span class="meta-fold-sep adv-only" id="supMetaSep2">｜</span>
-            <span class="meta-fold-sum" id="supMetaFoldSummary">朝一0G｜未計測</span>
+            <span class="meta-fold-seat show" id="supMetaFoldSeat">朝一0G</span>
+            <span class="meta-fold-sep show" id="supMetaSep3">｜</span>
+            <span class="meta-fold-time-wrap">
+              <span class="timer-dot" id="supMetaTimerDot"></span>
+              <span class="meta-fold-sum" id="supMetaFoldSummary">未計測</span>
+            </span>
           </span>
         </span>
       </summary>
@@ -5531,33 +5542,40 @@ function updateSupMetaFoldSummary(ses, msOpt, tmOpt) {
   if (sep1El) sep1El.classList.toggle('show', !!(stName && lbName));
   if (sep2El) sep2El.classList.toggle('show', !!(stName || lbName));
 
-  const parts = [];
+  let seatTxt = '';
   if (isA) {
     if (s.base.games > 0 || (isAdv && (s.base.big > 0 || s.base.reg > 0))) {
-      parts.push(`途中${s.base.games.toLocaleString()}G`);
+      seatTxt = `途中${s.base.games.toLocaleString()}G`;
     } else {
-      parts.push('朝一0G');
+      seatTxt = '朝一0G';
     }
   } else if (isAdv) {
     const at = s.at || {};
     const hitFields = getAtHitFields(m);
     const hasBH = hitFields.some(f => (Number(at.baseHits && at.baseHits[f.id]) || 0) > 0);
     if (s.base.games > 0 || (at.baseCurGames || 0) > 0 || hasBH) {
-      parts.push(`途中${s.base.games.toLocaleString()}G`);
+      seatTxt = `途中${s.base.games.toLocaleString()}G`;
     } else {
-      parts.push('朝一0G');
+      seatTxt = '朝一0G';
     }
   }
+  const seatEl = document.getElementById('supMetaFoldSeat');
+  const sep3El = document.getElementById('supMetaSep3');
+  if (seatEl) {
+    seatEl.textContent = seatTxt;
+    seatEl.classList.toggle('show', !!seatTxt);
+  }
+  if (sep3El) sep3El.classList.toggle('show', !!seatTxt);
+
   const totMin = Math.floor(ms / 60000);
   const h = Math.floor(totMin / 60);
   const mn = totMin % 60;
   if (!tm.running && ms === 0) {
-    parts.push('未計測');
+    sumEl.textContent = '未計測';
   } else {
     const tStr = h > 0 ? `${h}h${String(mn).padStart(2, '0')}m` : `${mn}m`;
-    parts.push(tm.running ? tStr : `${tStr}(止)`);
+    sumEl.textContent = tm.running ? tStr : `${tStr}(止)`;
   }
-  sumEl.textContent = parts.join('｜');
 }
 
 let lastTapVisual = null;
