@@ -986,7 +986,7 @@ button, .file-btn {
               <th>日区分</th>
               <th>延べ台数</th>
               <th>平均回転</th>
-              <th>平均差枚</th>
+              <th id="thBaseDtDiff">平均差枚</th>
               <th>高挙動率</th>
               <th id="baseColComb">全体合算</th>
             </tr>
@@ -1008,7 +1008,7 @@ button, .file-btn {
               <th>取材・イベント名</th>
               <th>日数(台数)</th>
               <th>平均回転</th>
-              <th>平均差枚</th>
+              <th id="thBaseEvDiff">平均差枚</th>
               <th>高挙動率</th>
             </tr>
           </thead>
@@ -1034,7 +1034,7 @@ button, .file-btn {
               <th>曜日</th>
               <th>延べ台数</th>
               <th>平均回転</th>
-              <th>平均差枚</th>
+              <th id="thBaseWdDiff">平均差枚</th>
               <th>高挙動率</th>
             </tr>
           </thead>
@@ -1138,7 +1138,7 @@ button, .file-btn {
               <th>前日の状態</th>
               <th>標本数</th>
               <th>翌日高挙動率</th>
-              <th>翌日平均差枚</th>
+              <th id="thPrevNextDiff">翌日平均差枚</th>
             </tr>
           </thead>
           <tbody id="prevStatsBody"></tbody>
@@ -1180,8 +1180,8 @@ button, .file-btn {
               <th>延べ台数</th>
               <th>高挙動率 (補正)</th>
               <th id="thPosReg">総REG確率</th>
-              <th>平均差枚</th>
-              <th>プラス率</th>
+              <th id="thPosDiff">平均差枚</th>
+              <th id="thPosPlus">プラス率</th>
             </tr>
           </thead>
           <tbody id="posStatsBody"></tbody>
@@ -1201,7 +1201,7 @@ button, .file-btn {
               <th>高挙動率 (補正)</th>
               <th id="thTailReg">総REG確率</th>
               <th id="thTailDiff">平均差枚</th>
-              <th>プラス率</th>
+              <th id="thTailPlus">プラス率</th>
             </tr>
           </thead>
           <tbody id="tailStatsBody"></tbody>
@@ -1229,7 +1229,7 @@ button, .file-btn {
               <th>台番</th>
               <th>総G</th>
               <th id="thUnfiredKey">REG確率</th>
-              <th>当日差枚</th>
+              <th id="thUnfiredDiff">当日差枚</th>
               <th>翌日結果</th>
             </tr>
           </thead>
@@ -1258,7 +1258,7 @@ button, .file-btn {
               <th>日付</th>
               <th>機種名</th>
               <th>高挙動率</th>
-              <th>平均差枚</th>
+              <th id="thCrossZenDiff">平均差枚</th>
               <th>判定</th>
             </tr>
           </thead>
@@ -1366,7 +1366,7 @@ button, .file-btn {
               <th>順位</th>
               <th>機種名</th>
               <th>補正高挙動率</th>
-              <th>平均差枚</th>
+              <th id="thPredTopDiff">平均差枚</th>
               <th>操作</th>
             </tr>
           </thead>
@@ -1558,19 +1558,28 @@ button, .file-btn {
         <input type="number" id="emrReg" inputmode="numeric" min="0" max="1500" value="300">
       </div>
     </div>
-    <div class="form-grid" id="emrDiffFields" style="display:none;">
-      <div class="field">
-        <label>高挙動 差枚基準 (+枚以上)</label>
-        <input type="number" id="emrDiff" inputmode="numeric" min="-25000" max="25000" value="1500">
+    <div id="emrDiffFields" style="display:none;">
+      <div class="field" style="margin-bottom:8px;">
+        <label>差枚なし時の扱い（AT機・誤学習防止区分）</label>
+        <select id="emrNoDiffMode" onchange="onEmrNoDiffModeChange()">
+          <option value="first">初当り分離取得あり（初当り基準で代替判定）</option>
+          <option value="off">連チャン総数のみ／履歴確認専用（代替判定OFF・誤学習防止）</option>
+        </select>
       </div>
-      <div class="field">
-        <label>初当り基準 (1/X以下・0で無効)</label>
-        <input type="number" id="emrFirst" inputmode="numeric" min="0" max="2000" value="300">
+      <div class="form-grid">
+        <div class="field">
+          <label>高挙動 差枚基準 (+枚以上)</label>
+          <input type="number" id="emrDiff" inputmode="numeric" min="-25000" max="25000" value="1500">
+        </div>
+        <div class="field" id="emrFirstFieldWrap">
+          <label>初当り基準 (1/X以下)</label>
+          <input type="number" id="emrFirst" inputmode="numeric" min="50" max="2000" value="300">
+        </div>
       </div>
     </div>
     <div style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.45;">
       ※変更すると過去の登録データの高挙動・不発台判定にも即座に反映されます（登録済みの数値自体は変更されません）。<br>
-      ※AT機で差枚未入力のデータは、初当り基準が設定されていれば自動で初当り基準にて代替判定します（無効化する場合は初当り基準を 0 にしてください）。
+      ※データランプで初当り回数が分離表示されない（連チャン総数のみの）AT機は「履歴確認専用（代替判定OFF）」にすると、高挙動率や空き台判別・実戦支援の予測連動への誤学習を遮断できます。
     </div>
     <div id="editMachineRuleError" class="form-error-box" role="alert"></div>
     <div class="btn-row">
@@ -1650,14 +1659,23 @@ button, .file-btn {
         <input type="number" id="newMachReg" inputmode="numeric" min="0" max="1500" value="300">
       </div>
     </div>
-    <div class="form-grid" id="newMachDiffFields" style="display:none;">
-      <div class="field">
-        <label>高挙動 差枚基準 (+枚以上)</label>
-        <input type="number" id="newMachDiff" inputmode="numeric" min="-25000" max="25000" value="1500">
+    <div id="newMachDiffFields" style="display:none;">
+      <div class="field" style="margin-bottom:8px;">
+        <label>差枚なし時の扱い（AT機・誤学習防止区分）</label>
+        <select id="newMachNoDiffMode" onchange="onNewMachNoDiffModeChange()">
+          <option value="first">初当り分離取得あり（初当り基準で代替判定）</option>
+          <option value="off">連チャン総数のみ／履歴確認専用（代替判定OFF・誤学習防止）</option>
+        </select>
       </div>
-      <div class="field">
-        <label>初当り基準 (1/X以下・0で無効)</label>
-        <input type="number" id="newMachFirst" inputmode="numeric" min="0" max="2000" value="300">
+      <div class="form-grid">
+        <div class="field">
+          <label>高挙動 差枚基準 (+枚以上)</label>
+          <input type="number" id="newMachDiff" inputmode="numeric" min="-25000" max="25000" value="1500">
+        </div>
+        <div class="field" id="newMachFirstFieldWrap">
+          <label>初当り基準 (1/X以下)</label>
+          <input type="number" id="newMachFirst" inputmode="numeric" min="50" max="2000" value="300">
+        </div>
       </div>
     </div>
     <div id="addMachineError" class="form-error-box" role="alert"></div>
@@ -3305,7 +3323,7 @@ function formatMachineRuleShort(m) {
   if (m.ruleType === 'diff') {
     const dTh = (m.diffThreshold !== undefined && m.diffThreshold !== null && m.diffThreshold !== '') ? Number(m.diffThreshold) : 1500;
     const fTh = Number(m.firstHitThreshold) || 0;
-    const fbTxt = fTh > 0 ? ` (差枚無→初当1/${fTh})` : '';
+    const fbTxt = fTh > 0 ? ` (差枚無→初当1/${fTh})` : ' (差枚無→判定OFF・履歴専用)';
     return `${mg.toLocaleString()}G〜 / 差枚${fmtSign(dTh)}${fbTxt}`;
   }
   const cTh = Number(m.combThreshold) || 135;
@@ -3352,10 +3370,24 @@ function launchEditRuleFromManage() {
   closeMachineManageModal();
   openEditMachineRuleModal();
 }
+function onEmrNoDiffModeChange() {
+  const modeSel = document.getElementById('emrNoDiffMode');
+  const firstIn = document.getElementById('emrFirst');
+  const wrap = document.getElementById('emrFirstFieldWrap');
+  const isOff = modeSel && modeSel.value === 'off';
+  if (firstIn) {
+    firstIn.disabled = !!isOff;
+    if (!isOff && (!firstIn.value.trim() || Number(firstIn.value) <= 0)) {
+      firstIn.value = '300';
+    }
+  }
+  if (wrap) wrap.style.opacity = isOff ? '0.45' : '1';
+}
 function toggleEditMachRuleFields() {
   const rule = document.getElementById('emrRule').value;
   document.getElementById('emrCombFields').style.display = rule === 'comb' ? 'grid' : 'none';
-  document.getElementById('emrDiffFields').style.display = rule === 'diff' ? 'grid' : 'none';
+  document.getElementById('emrDiffFields').style.display = rule === 'diff' ? 'block' : 'none';
+  if (rule === 'diff') onEmrNoDiffModeChange();
 }
 function openEditMachineRuleModal() {
   clearFormError('editMachineRuleError');
@@ -3368,7 +3400,10 @@ function openEditMachineRuleModal() {
   document.getElementById('emrReg').value = String(Number(m.regThreshold) || 0);
   const dVal = (m.diffThreshold !== undefined && m.diffThreshold !== null && m.diffThreshold !== '') ? Number(m.diffThreshold) : 1500;
   document.getElementById('emrDiff').value = String(isFinite(dVal) ? dVal : 1500);
-  document.getElementById('emrFirst').value = String(Number(m.firstHitThreshold) || 0);
+  const fVal = Number(m.firstHitThreshold) || 0;
+  const modeSel = document.getElementById('emrNoDiffMode');
+  if (modeSel) modeSel.value = fVal > 0 ? 'first' : 'off';
+  document.getElementById('emrFirst').value = fVal > 0 ? String(fVal) : '300';
   toggleEditMachRuleFields();
   const hasDef = DEFAULT_MACHINES_LIST.some(d => d.id === m.id);
   document.getElementById('emrResetDefaultBtn').style.display = hasDef ? 'inline-flex' : 'none';
@@ -3389,7 +3424,10 @@ function resetEditMachRuleToDefault() {
   document.getElementById('emrComb').value = String(def.combThreshold ?? 135);
   document.getElementById('emrReg').value = String(def.regThreshold ?? 300);
   document.getElementById('emrDiff').value = String(def.diffThreshold ?? 1500);
-  document.getElementById('emrFirst').value = String(def.firstHitThreshold ?? 300);
+  const defF = Number(def.firstHitThreshold ?? 300) || 0;
+  const modeSel = document.getElementById('emrNoDiffMode');
+  if (modeSel) modeSel.value = defF > 0 ? 'first' : 'off';
+  document.getElementById('emrFirst').value = defF > 0 ? String(defF) : '300';
   toggleEditMachRuleFields();
   showToast('標準の判定基準をフォームへ戻しました（「この基準を保存」で確定）');
 }
@@ -3440,18 +3478,24 @@ function saveMachineRuleEdit() {
       return;
     }
   } else {
-    if (checkBadNum('emrDiff', '差枚基準') || checkBadNum('emrFirst', '初当り基準')) return;
+    if (checkBadNum('emrDiff', '差枚基準')) return;
     const diffStr = document.getElementById('emrDiff').value.trim();
-    const firstStr = document.getElementById('emrFirst').value.trim();
+    const noDiffMode = document.getElementById('emrNoDiffMode')?.value || 'first';
     diffTh = Number(diffStr);
-    firstTh = firstStr === '' ? 0 : Number(firstStr);
     if (diffStr === '' || !Number.isInteger(diffTh) || diffTh < -25000 || diffTh > 25000) {
       showFormError('editMachineRuleError', '高挙動 差枚基準は -25,000〜+25,000 の整数で入力してください', 'emrDiff');
       return;
     }
-    if (!isFinite(firstTh) || (firstTh !== 0 && (firstTh < 50 || firstTh > 2000))) {
-      showFormError('editMachineRuleError', '初当り基準は 0（無効）または 50〜2,000 の数値で入力してください', 'emrFirst');
-      return;
+    if (noDiffMode === 'off') {
+      firstTh = 0;
+    } else {
+      if (checkBadNum('emrFirst', '初当り基準')) return;
+      const firstStr = document.getElementById('emrFirst').value.trim();
+      firstTh = Number(firstStr);
+      if (firstStr === '' || !isFinite(firstTh) || firstTh < 50 || firstTh > 2000) {
+        showFormError('editMachineRuleError', '初当り基準は 50〜2,000 の数値で入力してください（無効化する場合は上の区分で「代替判定OFF」を選択）', 'emrFirst');
+        return;
+      }
     }
   }
 
@@ -3948,10 +3992,24 @@ function deleteCurrentStore() {
   showToast(`店舗「${st.name}」を削除しました`);
 }
 
+function onNewMachNoDiffModeChange() {
+  const modeSel = document.getElementById('newMachNoDiffMode');
+  const firstIn = document.getElementById('newMachFirst');
+  const wrap = document.getElementById('newMachFirstFieldWrap');
+  const isOff = modeSel && modeSel.value === 'off';
+  if (firstIn) {
+    firstIn.disabled = !!isOff;
+    if (!isOff && (!firstIn.value.trim() || Number(firstIn.value) <= 0)) {
+      firstIn.value = '300';
+    }
+  }
+  if (wrap) wrap.style.opacity = isOff ? '0.45' : '1';
+}
 function toggleNewMachRuleFields() {
   const rule = document.getElementById('newMachRule').value;
   document.getElementById('newMachCombFields').style.display = rule === 'comb' ? 'grid' : 'none';
-  document.getElementById('newMachDiffFields').style.display = rule === 'diff' ? 'grid' : 'none';
+  document.getElementById('newMachDiffFields').style.display = rule === 'diff' ? 'block' : 'none';
+  if (rule === 'diff') onNewMachNoDiffModeChange();
 }
 
 function renderHiddenRestoreChips() {
@@ -3994,6 +4052,8 @@ function openAddMachineModal() {
   document.getElementById('newMachComb').value = '135';
   document.getElementById('newMachReg').value = '300';
   document.getElementById('newMachDiff').value = '1500';
+  const nmMode = document.getElementById('newMachNoDiffMode');
+  if (nmMode) nmMode.value = 'first';
   document.getElementById('newMachFirst').value = '300';
   toggleNewMachRuleFields();
   renderHiddenRestoreChips();
@@ -4068,7 +4128,10 @@ function applyMachImportCandidate(idx) {
   document.getElementById('newMachRule').value = it.ruleType;
   document.getElementById('newMachComb').value = String(it.comb);
   document.getElementById('newMachReg').value = String(it.reg);
-  document.getElementById('newMachFirst').value = String(it.first);
+  const impF = Number(it.first) || 0;
+  const nmMode = document.getElementById('newMachNoDiffMode');
+  if (nmMode) nmMode.value = impF > 0 ? 'first' : 'off';
+  document.getElementById('newMachFirst').value = impF > 0 ? String(impF) : '300';
   toggleNewMachRuleFields();
 }
 function confirmAddMachine() {
@@ -4117,18 +4180,24 @@ function confirmAddMachine() {
       return;
     }
   } else {
-    if (checkBadNum('newMachDiff', '差枚基準') || checkBadNum('newMachFirst', '初当り基準')) return;
+    if (checkBadNum('newMachDiff', '差枚基準')) return;
     const diffStr = document.getElementById('newMachDiff').value.trim();
-    const firstStr = document.getElementById('newMachFirst').value.trim();
+    const noDiffMode = document.getElementById('newMachNoDiffMode')?.value || 'first';
     diffTh = Number(diffStr);
-    firstTh = firstStr === '' ? 0 : Number(firstStr);
     if (diffStr === '' || !Number.isInteger(diffTh) || diffTh < -25000 || diffTh > 25000) {
       showFormError('addMachineError', '高挙動 差枚基準は -25,000〜+25,000 の整数で入力してください', 'newMachDiff');
       return;
     }
-    if (!isFinite(firstTh) || (firstTh !== 0 && (firstTh < 50 || firstTh > 2000))) {
-      showFormError('addMachineError', '不発AT 初当り基準は 0（指定なし）または 50〜2,000 の数値で入力してください', 'newMachFirst');
-      return;
+    if (noDiffMode === 'off') {
+      firstTh = 0;
+    } else {
+      if (checkBadNum('newMachFirst', '初当り基準')) return;
+      const firstStr = document.getElementById('newMachFirst').value.trim();
+      firstTh = Number(firstStr);
+      if (firstStr === '' || !isFinite(firstTh) || firstTh < 50 || firstTh > 2000) {
+        showFormError('addMachineError', '初当り基準は 50〜2,000 の数値で入力してください（無効化する場合は上の区分で「代替判定OFF」を選択）', 'newMachFirst');
+        return;
+      }
     }
   }
 
@@ -4578,7 +4647,7 @@ function evalRecord(r, machine) {
     const comb = (r.big + r.reg) > 0 ? r.games / (r.big + r.reg) : Infinity;
     const regP = r.reg > 0 ? r.games / r.reg : Infinity;
     const isHigh = comb <= (m.combThreshold || 135) && (m.regThreshold <= 0 || regP <= m.regThreshold);
-    const unfired = (m.regThreshold > 0 && regP <= m.regThreshold && hasD && r.diff < 0);
+    const unfired = (m.regThreshold > 0 && regP <= m.regThreshold) && (hasD ? (r.diff < 0) : !isHigh);
     return { status: isHigh ? 'high' : 'low', label: isHigh ? '高挙動' : '低挙動', unfired };
   } else {
     const firstP = r.big > 0 ? r.games / r.big : Infinity;
@@ -4601,16 +4670,34 @@ function evalRecord(r, machine) {
 function buildAtFallbackNoticeHtml(recs, m, isAllScope, actionPhrase) {
   if (!Array.isArray(recs) || recs.length === 0) return '';
   let fbCnt = 0;
+  let offNoDiffCnt = 0;
   recs.forEach(r => {
     const mach = isAllScope ? state.machines.find(x => x.id === r.machineId) : m;
-    if (mach && mach.ruleType === 'diff' && evalRecord(r, mach).fallback) fbCnt++;
+    if (!mach || mach.ruleType !== 'diff') return;
+    const ev = evalRecord(r, mach);
+    if (ev.fallback) fbCnt++;
+    else if ((Number(mach.firstHitThreshold) || 0) <= 0) {
+      const hasD = (r.diff !== null && r.diff !== undefined && r.diff !== '' && isFinite(Number(r.diff)));
+      if (!hasD && (Number(r.games) || 0) >= (Number(mach.minGames) || 3000)) offNoDiffCnt++;
+    }
   });
-  if (fbCnt === 0) return '';
-  if (isAllScope) {
-    return `<div class="alert info"><strong>初当り基準で自動代替判定中:</strong> 店舗内の差枚未入力AT機 ${fbCnt}台 を、各機種の初当り基準で自動代替判定しています。</div>`;
+  const out = [];
+  if (fbCnt > 0) {
+    if (isAllScope) {
+      out.push(`<div class="alert info"><strong>初当り基準で自動代替判定中:</strong> 店舗内の差枚未入力AT機 ${fbCnt}台 を、各機種の初当り基準で自動代替判定しています。</div>`);
+    } else {
+      const fTh = m ? (Number(m.firstHitThreshold) || 0) : 0;
+      out.push(`<div class="alert info"><strong>初当り基準で自動代替判定中:</strong> 差枚未入力の ${fbCnt}台 を初当り基準（1/${fTh}以下）で${actionPhrase}（連チャン総数のみ等で誤学習を防ぐ場合は「管理 ⚙ → 判定基準を編集」で履歴確認専用へ切替）。</div>`);
+    }
   }
-  const fTh = m ? (Number(m.firstHitThreshold) || 0) : 0;
-  return `<div class="alert info"><strong>初当り基準で自動代替判定中:</strong> 差枚未入力の ${fbCnt}台 を初当り基準（1/${fTh}以下）で${actionPhrase}（連チャン総数入力等で無効化する場合は「管理 ⚙ → 判定基準を編集」で初当り基準を0に設定）。</div>`;
+  if (offNoDiffCnt > 0) {
+    if (isAllScope) {
+      out.push(`<div class="alert warn"><strong>履歴確認専用AT機（代替判定OFF）:</strong> 差枚未入力の ${offNoDiffCnt}台 は誤学習防止のため高挙動率・予測連動の対象外としています。</div>`);
+    } else {
+      out.push(`<div class="alert warn"><strong>履歴確認専用モード（差枚なし代替判定OFF）:</strong> 差枚未入力の ${offNoDiffCnt}台 は連チャン総数による誤学習を防ぐため高挙動率・予測連動の対象外としています（初当りが分離取得できる場合は「管理 ⚙ → 判定基準を編集」で切替可）。</div>`);
+    }
+  }
+  return out.join('');
 }
 
 function getEventTagForStoreDate(sid, dateStr) {
@@ -7613,6 +7700,9 @@ function renderEventTagStatsCard(scopeRecs, sid, m, isAllScope) {
     tbody.innerHTML = '';
     return;
   }
+  const evHasDiff = rows.some(b => b.diffCnt > 0);
+  const thEvDiff = document.getElementById('thBaseEvDiff');
+  if (thEvDiff) thEvDiff.style.display = evHasDiff ? '' : 'none';
   card.style.display = 'block';
   tbody.innerHTML = rows.map(b => {
     const avgG = Math.round(b.games / b.count);
@@ -7622,7 +7712,7 @@ function renderEventTagStatsCard(scopeRecs, sid, m, isAllScope) {
       <td><span class="badge evtag">${escapeHtml(b.tag)}</span></td>
       <td>${b.dates.size}日 (${b.count}台)</td>
       <td>${avgG.toLocaleString()}G</td>
-      <td class="${signClass(avgD)}">${fmtSign(avgD, '枚')}</td>
+      ${evHasDiff ? `<td class="${signClass(avgD)}">${fmtSign(avgD, '枚')}</td>` : ''}
       <td><strong>${rate}</strong></td>
     </tr>`;
   }).join('');
@@ -7733,6 +7823,12 @@ function renderBaseTab() {
   const wdBody = document.getElementById('weekdayStatsBody');
   const dateHeat = document.getElementById('dateTailHeatmap');
 
+  const scopeHasDiff = scopeRecs.some(r => r.diff !== null && r.diff !== undefined);
+  const thDtDiff = document.getElementById('thBaseDtDiff');
+  const thWdDiff = document.getElementById('thBaseWdDiff');
+  if (thDtDiff) thDtDiff.style.display = (scopeRecs.length === 0 || scopeHasDiff) ? '' : 'none';
+  if (thWdDiff) thWdDiff.style.display = (scopeRecs.length === 0 || scopeHasDiff) ? '' : 'none';
+
   if (scopeRecs.length === 0) {
     const smpBtn = state.records.length === 0
       ? ' <button type="button" class="small primary-soft" style="margin-left:6px;" onclick="loadSampleData(false)">検証用サンプルを投入</button>'
@@ -7807,7 +7903,7 @@ function renderBaseTab() {
         <td><strong>${DAY_TYPE_LABELS[k]}</strong></td>
         <td>${d.count}台</td>
         <td>${avgG.toLocaleString()}G</td>
-        <td class="${signClass(avgDiff)}">${fmtSign(avgDiff)}</td>
+        ${scopeHasDiff ? `<td class="${signClass(avgDiff)}">${fmtSign(avgDiff)}</td>` : ''}
         <td>${rate}</td>
         <td>${comb}</td>
       </tr>`;
@@ -7839,7 +7935,7 @@ function renderBaseTab() {
         <td><strong>${WEEKDAYS[i]}曜</strong></td>
         <td>${w.count}台</td>
         <td>${avgG.toLocaleString()}G</td>
-        <td class="${signClass(avgDiff)}">${fmtSign(avgDiff)}</td>
+        ${scopeHasDiff ? `<td class="${signClass(avgDiff)}">${fmtSign(avgDiff)}</td>` : ''}
         <td>${rate}</td>
       </tr>`;
     }).join('');
@@ -7872,12 +7968,13 @@ function renderBaseTab() {
       }
     });
     const rows = Object.values(byM).sort((a, b) => b.n - a.n);
+    const allMachHasDiff = rows.some(b => b.diffCnt > 0);
     allArea.style.display = 'block';
     allArea.innerHTML = rows.length === 0
       ? '<div class="alert info">対象期間内の店舗データがありません。</div>'
       : `<div class="table-wrap" style="margin-bottom:10px;">
           <table>
-            <thead><tr><th>機種名</th><th>延べ台数</th><th>平均差枚</th><th>プラス率</th><th>高挙動率</th></tr></thead>
+            <thead><tr><th>機種名</th><th>延べ台数</th>${allMachHasDiff ? '<th>平均差枚</th><th>プラス率</th>' : ''}<th>高挙動率</th></tr></thead>
             <tbody>
               ${rows.map(b => {
                 const mach = state.machines.find(x => x.id === b.mid);
@@ -7887,8 +7984,7 @@ function renderBaseTab() {
                 return `<tr>
                   <td><strong>${escapeHtml(mach ? mach.name : b.mid)}</strong></td>
                   <td>${b.n}台</td>
-                  <td class="${signClass(avg)}">${fmtSign(avg, '枚')}</td>
-                  <td>${pr}</td>
+                  ${allMachHasDiff ? `<td class="${signClass(avg)}">${fmtSign(avg, '枚')}</td><td>${pr}</td>` : ''}
                   <td>${hr}</td>
                 </tr>`;
               }).join('')}
@@ -7905,7 +8001,9 @@ function renderBaseTab() {
   const isMachAT = m && m.ruleType === 'diff';
 
   const moreDailyWrap = document.getElementById('baseDailyMoreWrap');
+  const thBaseDiffEl = document.getElementById('thBaseDiff');
   if (machRecs.length === 0) {
+    if (thBaseDiffEl) thBaseDiffEl.style.display = '';
     sumBoxes.innerHTML = '';
     dailyBody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:12px;">データなし</td></tr>';
     if (moreDailyWrap) moreDailyWrap.innerHTML = '';
@@ -7913,10 +8011,12 @@ function renderBaseTab() {
     return;
   }
 
-  let totG = 0, totDiff = 0, diffCnt = 0, posCnt = 0, highCnt = 0, validCnt = 0;
+  let totG = 0, totB = 0, totR = 0, totDiff = 0, diffCnt = 0, posCnt = 0, highCnt = 0, validCnt = 0;
   const diffs = [];
   machRecs.forEach(r => {
     totG += r.games;
+    totB += (Number(r.big) || 0);
+    totR += (Number(r.reg) || 0);
     if (r.diff !== null && r.diff !== undefined) {
       totDiff += r.diff;
       diffCnt++;
@@ -7929,18 +8029,32 @@ function renderBaseTab() {
       if (ev.status === 'high') highCnt++;
     }
   });
-  const avgG = Math.round(totG / machRecs.length);
-  const avgDiff = diffCnt > 0 ? (totDiff / diffCnt) : null;
-  const medDiff = diffs.length > 0 ? calcMedian(diffs) : null;
-  const posRateTxt = diffCnt > 0 ? ((posCnt / diffCnt * 100).toFixed(1) + '%') : '-';
-  const highRate = validCnt > 0 ? (highCnt / validCnt * 100).toFixed(1) + '%' : '-';
+  const machHasDiff = diffCnt > 0;
+  if (thBaseDiffEl) thBaseDiffEl.style.display = machHasDiff ? '' : 'none';
 
-  sumBoxes.innerHTML = `
-    <div class="stat-box"><div class="val">${machRecs.length}台</div><div class="lbl">延べ台数 (平均${avgG.toLocaleString()}G)</div></div>
-    <div class="stat-box"><div class="val ${signClass(avgDiff)}">${fmtSign(avgDiff, '枚')}</div><div class="lbl">平均差枚${diffCnt > 0 && diffCnt < machRecs.length ? ` (${diffCnt}台)` : ''}</div></div>
-    <div class="stat-box"><div class="val ${signClass((isMachAT && diffCnt > 0) ? medDiff : (highCnt > 0 ? 1 : 0))}">${(isMachAT && diffCnt > 0) ? fmtSign(medDiff, '枚') : highRate}</div><div class="lbl">${(isMachAT && diffCnt > 0) ? '差枚中央値' : '高挙動率 (' + highCnt + '/' + validCnt + (isMachAT ? '・初当' : '') + ')'}</div></div>
-    <div class="stat-box"><div class="val">${posRateTxt}</div><div class="lbl">プラス台比率 (${diffCnt > 0 ? posCnt + '/' + diffCnt : '差枚なし'})</div></div>
-  `;
+  const avgG = Math.round(totG / machRecs.length);
+  const avgDiff = machHasDiff ? (totDiff / diffCnt) : null;
+  const medDiff = diffs.length > 0 ? calcMedian(diffs) : null;
+  const posRateTxt = machHasDiff ? ((posCnt / diffCnt * 100).toFixed(1) + '%') : '-';
+  const highRate = validCnt > 0 ? (highCnt / validCnt * 100).toFixed(1) + '%' : '-';
+  const totProbTxt = totG > 0
+    ? (isMachAT ? (totB > 0 ? `1/${(totG / totB).toFixed(1)}` : '-') : ((totB + totR) > 0 ? `1/${(totG / (totB + totR)).toFixed(1)}` : '-'))
+    : '-';
+  const totRegSub = (!isMachAT && totG > 0 && totR > 0) ? ` (REG 1/${(totG / totR).toFixed(0)})` : '';
+
+  sumBoxes.innerHTML = machHasDiff
+    ? `
+      <div class="stat-box"><div class="val">${machRecs.length}台</div><div class="lbl">延べ台数 (平均${avgG.toLocaleString()}G)</div></div>
+      <div class="stat-box"><div class="val ${signClass(avgDiff)}">${fmtSign(avgDiff, '枚')}</div><div class="lbl">平均差枚${diffCnt < machRecs.length ? ` (${diffCnt}台)` : ''}</div></div>
+      <div class="stat-box"><div class="val ${signClass(isMachAT ? medDiff : (highCnt > 0 ? 1 : 0))}">${isMachAT ? fmtSign(medDiff, '枚') : highRate}</div><div class="lbl">${isMachAT ? '差枚中央値' : '高挙動率 (' + highCnt + '/' + validCnt + ')'}</div></div>
+      <div class="stat-box"><div class="val">${posRateTxt}</div><div class="lbl">プラス台比率 (${posCnt}/${diffCnt})</div></div>
+    `
+    : `
+      <div class="stat-box"><div class="val">${machRecs.length}台</div><div class="lbl">延べ台数 (平均${avgG.toLocaleString()}G)</div></div>
+      <div class="stat-box"><div class="val" style="color:var(--accent);">${totProbTxt}</div><div class="lbl">${isMachAT ? '全体初当り' : '全体合算'}${totRegSub}</div></div>
+      <div class="stat-box"><div class="val ${signClass(highCnt > 0 ? 1 : 0)}">${highRate}</div><div class="lbl">高挙動率 (${highCnt}/${validCnt}${isMachAT ? '・初当' : ''})</div></div>
+      <div class="stat-box"><div class="val">${validCnt}台</div><div class="lbl">有効判定台数 (${machRecs.length > 0 ? Math.round(validCnt / machRecs.length * 100) : 0}%)</div></div>
+    `;
 
   const byDate = {};
   machRecs.forEach(r => {
@@ -7980,7 +8094,7 @@ function renderBaseTab() {
       <td>${d.list.length}台</td>
       <td>${Math.round(g / d.list.length).toLocaleString()}</td>
       <td>${probTxt}</td>
-      <td>${diffCell}</td>
+      ${machHasDiff ? `<td>${diffCell}</td>` : ''}
       <td>${vCnt > 0 ? (hCnt / vCnt * 100).toFixed(0) + '% (' + hCnt + '/' + vCnt + ')' : '-'}</td>
     </tr>`;
   }).join('');
@@ -8122,6 +8236,8 @@ function renderCrossTrendCard(sid) {
   if (scopeBadge) scopeBadge.textContent = allRecs.length > 0 ? `${machIds.size}機種・延べ${allRecs.length}台` : 'データなし';
 
   if (allRecs.length === 0) {
+    const thCzEmpty = document.getElementById('thCrossZenDiff');
+    if (thCzEmpty) thCzEmpty.style.display = '';
     if (zenSum) zenSum.textContent = '';
     zenBody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:12px;">店舗内の対象データがありません</td></tr>';
     if (tailHint) tailHint.textContent = '';
@@ -8188,8 +8304,11 @@ function renderCrossTrendCard(sid) {
       ? `検出 ${zenkakuList.length}件（うち全台100%: ${fullCnt}件）`
       : '該当なし';
   }
+  const crossHasDiff = allRecs.some(r => r.diff !== null && r.diff !== undefined);
+  const thCrossZenDiff = document.getElementById('thCrossZenDiff');
+  if (thCrossZenDiff) thCrossZenDiff.style.display = crossHasDiff ? '' : 'none';
   if (zenkakuList.length === 0) {
-    zenBody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:12px;">有効3台以上・高挙動率66.7%以上の全台系候補は未検出です</td></tr>';
+    zenBody.innerHTML = `<tr><td colspan="${crossHasDiff ? 5 : 4}" style="text-align:center;color:var(--muted);padding:12px;">有効3台以上・高挙動率66.7%以上の全台系候補は未検出です</td></tr>`;
   } else {
     zenBody.innerHTML = zenkakuList.slice(0, 20).map(g => {
       const rate = (g.high / g.valid * 100).toFixed(0);
@@ -8204,7 +8323,7 @@ function renderCrossTrendCard(sid) {
         <td><button type="button" class="date-jump-btn" title="この機種・日付のデータ入力へ移動" onclick="jumpToInputDateMachine('${g.date}', '${escapeHtml(g.machineId)}')">${fmtShortDate(g.date, zenMultiY)}</button>${dtSub}${evSub}</td>
         <td><strong>${escapeHtml(g.machName)}</strong></td>
         <td><strong>${rate}%</strong> (${g.high}/${g.valid})</td>
-        <td class="${signClass(avgD)}">${fmtSign(avgD, '枚')}</td>
+        ${crossHasDiff ? `<td class="${signClass(avgD)}">${fmtSign(avgD, '枚')}</td>` : ''}
         <td><span class="badge ${isFull ? 'high' : 'special'}">${isFull ? '全台系濃厚' : '全台系候補'}</span></td>
       </tr>`;
     }).join('');
@@ -8351,11 +8470,25 @@ function renderTrendTab() {
   const matWrap = document.getElementById('recentMatrixWrap');
   const unfBody = document.getElementById('unfiredBody');
 
+  const hasDiff = recs.some(r => r.diff !== null && r.diff !== undefined);
   const thPosReg = document.getElementById('thPosReg');
   const thTailReg = document.getElementById('thTailReg');
+  const thPosDiff = document.getElementById('thPosDiff');
+  const thPosPlus = document.getElementById('thPosPlus');
+  const thTailDiff = document.getElementById('thTailDiff');
+  const thTailPlus = document.getElementById('thTailPlus');
+  const thPrevNextDiff = document.getElementById('thPrevNextDiff');
+  const thUnfiredDiff = document.getElementById('thUnfiredDiff');
+  const showDiffCols = (recs.length === 0 || hasDiff);
   if (thPosReg) thPosReg.style.display = isAT ? 'none' : '';
   if (thTailReg) thTailReg.style.display = isAT ? 'none' : '';
-  const posTailCols = isAT ? 5 : 6;
+  if (thPosDiff) thPosDiff.style.display = showDiffCols ? '' : 'none';
+  if (thPosPlus) thPosPlus.style.display = showDiffCols ? '' : 'none';
+  if (thTailDiff) thTailDiff.style.display = showDiffCols ? '' : 'none';
+  if (thTailPlus) thTailPlus.style.display = showDiffCols ? '' : 'none';
+  if (thPrevNextDiff) thPrevNextDiff.style.display = showDiffCols ? '' : 'none';
+  if (thUnfiredDiff) thUnfiredDiff.textContent = (!isAT && recs.length > 0 && !hasDiff) ? '当日合算' : '当日差枚';
+  const posTailCols = (isAT ? 3 : 4) + (showDiffCols ? 2 : 0);
 
   if (recs.length === 0) {
     alertEl.innerHTML = '<div class="alert info">対象期間・条件のデータがありません。</div>';
@@ -8414,15 +8547,18 @@ function renderTrendTab() {
   if (longNoticeTrend) trendAlerts.push(longNoticeTrend);
   alertEl.innerHTML = trendAlerts.join('');
 
-  prevBody.innerHTML = Object.values(prevBuckets).map(b => {
-    if (b.n === 0) return `<tr><td>${b.lbl}</td><td>0件</td><td>-</td><td>-</td></tr>`;
+  const showPrevDiff = hasDiff || prevBuckets.negDiff.n > 0;
+  if (thPrevNextDiff) thPrevNextDiff.style.display = showPrevDiff ? '' : 'none';
+  const prevRowEntries = Object.entries(prevBuckets).filter(([k, b]) => showPrevDiff || k !== 'negDiff');
+  prevBody.innerHTML = prevRowEntries.map(([, b]) => {
+    if (b.n === 0) return `<tr><td>${b.lbl}</td><td>0件</td><td>-</td>${showPrevDiff ? '<td>-</td>' : ''}</tr>`;
     const avg = b.nextDiffCnt > 0 ? (b.nextDiff / b.nextDiffCnt) : null;
     const hr = b.nextValid > 0 ? `${(b.nextHigh / b.nextValid * 100).toFixed(1)}% (${b.nextHigh}/${b.nextValid})` : '-';
     return `<tr>
       <td>${b.lbl}</td>
       <td>${b.n}件</td>
       <td>${hr}</td>
-      <td class="${signClass(avg)}">${fmtSign(avg, '枚')}</td>
+      ${showPrevDiff ? `<td class="${signClass(avg)}">${fmtSign(avg, '枚')}</td>` : ''}
     </tr>`;
   }).join('');
 
@@ -8480,7 +8616,7 @@ function renderTrendTab() {
   };
   const basePriorRate = calcBasePriorHighRate(recs, m);
   posBody.innerHTML = Object.values(posMap).map(b => {
-    if (b.n === 0) return `<tr><td>${b.k}</td><td>0台</td><td>-</td>${isAT ? '' : '<td>-</td>'}<td>-</td><td>-</td></tr>`;
+    if (b.n === 0) return `<tr><td>${b.k}</td><td>0台</td><td>-</td>${isAT ? '' : '<td>-</td>'}${hasDiff ? '<td>-</td><td>-</td>' : ''}</tr>`;
     const avg = b.diffCnt > 0 ? (b.diff / b.diffCnt) : null;
     const posTxt = b.diffCnt > 0 ? ((b.pos / b.diffCnt * 100).toFixed(0) + '%') : '-';
     const rel = getReliabilityMeta(b.valid);
@@ -8493,8 +8629,7 @@ function renderTrendTab() {
       <td>${b.n}台</td>
       <td>${hr}</td>
       ${fmtTotalRegCell(b.games, b.reg)}
-      <td class="${signClass(avg)}">${fmtSign(avg, '枚')}</td>
-      <td>${posTxt}</td>
+      ${hasDiff ? `<td class="${signClass(avg)}">${fmtSign(avg, '枚')}</td><td>${posTxt}</td>` : ''}
     </tr>`;
   }).join('');
 
@@ -8549,8 +8684,7 @@ function renderTrendTab() {
       <td>${b.n}台</td>
       <td>${hr}</td>
       ${fmtTotalRegCell(b.games, b.reg)}
-      <td class="${signClass(dVal)}">${fmtSign(dVal, '枚')}</td>
-      <td>${posTxt}</td>
+      ${hasDiff ? `<td class="${signClass(dVal)}">${fmtSign(dVal, '枚')}</td><td>${posTxt}</td>` : ''}
     </tr>`;
   }).join('');
 
@@ -8585,23 +8719,38 @@ function renderTrendTab() {
     if (ufMoreWrap) ufMoreWrap.innerHTML = '';
   } else {
     const ufMultiY = hasMultiYearDates(unfiredList.map(r => r.date));
+    const ufHasDiff = unfiredList.some(r => r.diff !== null && r.diff !== undefined);
+    const useUfCombCol = (!isAT && !ufHasDiff);
+    if (thUnfiredDiff) thUnfiredDiff.textContent = useUfCombCol ? '当日合算' : '当日差枚';
     const visUf = unfiredList.slice(0, unfiredLimit);
     unfBody.innerHTML = visUf.map(r => {
       const keyProb = isAT
         ? (r.big > 0 ? `1/${(r.games / r.big).toFixed(1)}` : '-')
         : (r.reg > 0 ? `1/${(r.games / r.reg).toFixed(1)}` : '-');
+      const combProb = (r.games > 0 && (r.big + r.reg) > 0) ? `1/${(r.games / (r.big + r.reg)).toFixed(1)}` : '-';
       const nxt = byKey[`${addDays(r.date, 1)}_${r.unit}`];
       let nxtHtml = '<span style="color:var(--muted);">未登録</span>';
       if (nxt) {
         const nev = evalRecord(nxt, m);
-        nxtHtml = `<span class="badge ${nev.status}">${nev.label}</span> <span class="${signClass(nxt.diff)}">${fmtSign(nxt.diff)}</span>`;
+        const nxtHasD = (nxt.diff !== null && nxt.diff !== undefined);
+        const nxtSub = nxtHasD
+          ? `<span class="${signClass(nxt.diff)}">${fmtSign(nxt.diff)}</span>`
+          : (nxt.games > 0
+              ? (isAT
+                  ? (nxt.big > 0 ? `<span style="color:var(--muted);font-size:10px;">1/${(nxt.games / nxt.big).toFixed(0)}</span>` : '')
+                  : ((nxt.big + nxt.reg) > 0 ? `<span style="color:var(--muted);font-size:10px;">1/${(nxt.games / (nxt.big + nxt.reg)).toFixed(0)}</span>` : ''))
+              : '');
+        nxtHtml = `<span class="badge ${nev.status}">${nev.label}</span>${nxtSub ? ' ' + nxtSub : ''}`;
       }
+      const fifthCell = useUfCombCol
+        ? `<td>${combProb}</td>`
+        : `<td class="${signClass(r.diff)}">${fmtSign(r.diff)}</td>`;
       return `<tr>
         <td><button type="button" class="date-jump-btn" title="この日の該当台へ移動" onclick="jumpToInputDate('${r.date}', ${r.unit})">${fmtShortDate(r.date, ufMultiY)}</button></td>
         <td><button type="button" class="unit-jump-btn" title="この台の全履歴を表示" onclick="openUnitHistoryModal(${r.unit})">#${r.unit}</button></td>
         <td>${r.games.toLocaleString()}</td>
         <td>${keyProb}</td>
-        <td class="${signClass(r.diff)}">${fmtSign(r.diff)}</td>
+        ${fifthCell}
         <td>${nxtHtml}</td>
       </tr>`;
     }).join('');
@@ -8765,6 +8914,8 @@ function renderPredTopMachinesCard(sid, curMid, predDate, predDayType, selectedP
   }
 
   if (targetRecs.length === 0) {
+    const thPmEmpty = document.getElementById('thPredTopDiff');
+    if (thPmEmpty) thPmEmpty.style.display = '';
     if (descEl) descEl.textContent = `${condLabel}に該当する過去データがありません（他の切替タブをお試しください）。`;
     tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:10px;">該当データなし</td></tr>';
     return;
@@ -8822,6 +8973,9 @@ function renderPredTopMachinesCard(sid, curMid, predDate, predDayType, selectedP
     descEl.textContent = `条件: ${condLabel}（計${rows.length}機種・有効${storeValid}台 / 店舗ベース${storeValid > 0 ? (storeHigh / storeValid * 100).toFixed(1) : '-'}%）${fbTxt}`;
   }
 
+  const pmHasDiff = rows.some(bm => bm.diffCnt > 0);
+  const thPredTopDiff = document.getElementById('thPredTopDiff');
+  if (thPredTopDiff) thPredTopDiff.style.display = (rows.length === 0 || pmHasDiff) ? '' : 'none';
   if (rows.length === 0) {
     tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:10px;">有効判定データなし（回転不足・未入力のみ）</td></tr>';
     return;
@@ -8837,7 +8991,7 @@ function renderPredTopMachinesCard(sid, curMid, predDate, predDayType, selectedP
       <td><strong>${idx + 1}位</strong></td>
       <td style="white-space:normal;min-width:115px;"><strong>${escapeHtml(bm.name)}</strong>${zenBadge}</td>
       <td><strong>${(bm.smoothed * 100).toFixed(0)}%</strong> <span style="font-size:10px;color:var(--muted);">(${bm.high}/${bm.valid})</span></td>
-      <td class="${signClass(bm.avgD)}">${fmtSign(bm.avgD, '枚')}</td>
+      ${pmHasDiff ? `<td class="${signClass(bm.avgD)}">${fmtSign(bm.avgD, '枚')}</td>` : ''}
       <td>${actHtml}</td>
     </tr>`;
   }).join('');
@@ -8939,6 +9093,7 @@ function computePredictRanking(recs, allMachineRecs, m, opts) {
     });
     let uDiffCnt = 0, uDiffSum = 0, uWTotDiff = 0, uWDiffSum = 0;
     let uTotG = 0, uTotB = 0, uTotR = 0;
+    let uWTotG = 0, uWTotB = 0, uWTotR = 0;
     let uFirstG = 0, uFirstB = 0, uWFirstG = 0, uWFirstB = 0;
     uRecs.forEach(r => {
       const gNum = Number(r.games) || 0;
@@ -8948,6 +9103,9 @@ function computePredictRanking(recs, allMachineRecs, m, opts) {
       uTotG += gNum;
       uTotB += bNum;
       uTotR += rNum;
+      uWTotG += gNum * w;
+      uWTotB += bNum * w;
+      uWTotR += rNum * w;
       if (gNum > 0 && bNum > 0) {
         uFirstG += gNum;
         uFirstB += bNum;
@@ -8995,7 +9153,26 @@ function computePredictRanking(recs, allMachineRecs, m, opts) {
     } else if (m && m.ruleType === 'comb' && uTotG > 0 && (uTotB + uTotR) > 0) {
       const combStr = `1/${(uTotG / (uTotB + uTotR)).toFixed(1)}`;
       const regStr = uTotR > 0 ? `・REG 1/${(uTotG / uTotR).toFixed(0)}` : '';
-      reasons.push(`通算合算${combStr}${regStr}`);
+      const cTh = Number(m.combThreshold) || 135;
+      const rTh = Number(m.regThreshold) || 0;
+      let ptTag = '';
+      if (uWTotG > 0 && (uWTotB + uWTotR) > 0) {
+        const effCombDenom = uWTotG / (uWTotB + uWTotR);
+        const relComb = (cTh / effCombDenom) - 1;
+        let rel = relComb;
+        if (rTh > 0) {
+          const effRegDenom = uWTotR > 0 ? (uWTotG / uWTotR) : Infinity;
+          const relReg = (isFinite(effRegDenom) && effRegDenom > 0) ? ((rTh / effRegDenom) - 1) : -0.5;
+          rel = relComb * 0.55 + relReg * 0.45;
+        }
+        const shrink = uWTotG / (uWTotG + 4000);
+        const pPts = Math.max(-8, Math.min(10, rel * shrink * 45));
+        score += pPts;
+        if (pPts >= 2) factors.push('combReg');
+        const pPtsR = Math.round(pPts);
+        ptTag = pPtsR !== 0 ? `(${pPtsR > 0 ? '+' : ''}${pPtsR})` : '';
+      }
+      reasons.push(`通算合算${combStr}${regStr}${ptTag}`);
     } else if (m && m.ruleType === 'diff' && uFirstG > 0 && uFirstB > 0) {
       const rawDenom = uFirstG / uFirstB;
       if (fTh > 0 && uWFirstG > 0 && uWFirstB > 0) {
@@ -9039,7 +9216,14 @@ function computePredictRanking(recs, allMachineRecs, m, opts) {
     if (prevEv) {
       if (prevEv.unfired) {
         score += TUNING_PRED.weightUnfired;
-        reasons.push(`前日不発高挙動(${fmtSign(prevRec.diff)})`);
+        const prevHasD = (prevRec.diff !== null && prevRec.diff !== undefined && isFinite(Number(prevRec.diff)));
+        let unfDetail = prevHasD ? fmtSign(prevRec.diff) : '';
+        if (!unfDetail && prevRec.games > 0) {
+          const rTxt = prevRec.reg > 0 ? `REG 1/${(prevRec.games / prevRec.reg).toFixed(0)}` : '';
+          const cTxt = (prevRec.big + prevRec.reg) > 0 ? `合算1/${(prevRec.games / (prevRec.big + prevRec.reg)).toFixed(0)}` : '';
+          unfDetail = [rTxt, cTxt].filter(Boolean).join('・') || 'REG先行';
+        }
+        reasons.push(`前日不発高挙動(${unfDetail})`);
         factors.push('unfired');
       } else if (prevEv.status === 'high' && sueRate >= 0.30) {
         score += TUNING_PRED.weightSue;
@@ -9067,6 +9251,7 @@ function computePredictRanking(recs, allMachineRecs, m, opts) {
 const BT_FACTOR_LABELS = {
   unit: '台実績（高挙動率）',
   diff: '平均差枚（プラス傾向）',
+  combReg: '通算合算・REG（差枚なしA）',
   firstHit: '通算初当り（差枚なしAT）',
   tail: '末尾傾向',
   pos: '位置傾向（角・角2・中）',
@@ -9483,7 +9668,8 @@ function renderPredictTab() {
     const cls = avgDt !== null
       ? (avgDt >= 0 ? 'good' : (avgDt < -150 ? 'danger' : 'info'))
       : (vDt >= 3 && (hDt / vDt) >= 0.25 ? 'good' : 'info');
-    alerts.push(`<div class="alert ${cls}"><strong>${DAY_TYPE_LABELS[predDayType]}の実績 (${sameDtRecs.length}台):</strong> 平均差枚 <strong>${fmtSign(avgDt, '枚')}</strong> ／ 高挙動率 <strong>${rateTxt}</strong></div>`);
+    const dtDiffPart = avgDt !== null ? `平均差枚 <strong>${fmtSign(avgDt, '枚')}</strong> ／ ` : '';
+    alerts.push(`<div class="alert ${cls}"><strong>${DAY_TYPE_LABELS[predDayType]}の実績 (${sameDtRecs.length}台):</strong> ${dtDiffPart}高挙動率 <strong>${rateTxt}</strong></div>`);
   }
   if (selectedPredTag) {
     const tagRecs = recs.filter(r => getEventTagForStoreDate(sid, r.date) === selectedPredTag);
@@ -9495,7 +9681,8 @@ function renderPredictTab() {
       const tHigh = tagRecs.filter(r => evalRecord(r, m).status === 'high').length;
       const tRate = tValid > 0 ? `${(tHigh / tValid * 100).toFixed(1)}% (${tHigh}/${tValid})` : '-';
       const tCls = tValid >= 3 && (tHigh / tValid) >= 0.3 ? 'good' : 'info';
-      alerts.push(`<div class="alert ${tCls}"><strong>取材「${escapeHtml(selectedPredTag)}」の過去実績 (${tDays}日 / ${tagRecs.length}台):</strong> 平均差枚 <strong>${fmtSign(tAvg, '枚')}</strong> ／ 高挙動率 <strong>${tRate}</strong></div>`);
+      const tDiffPart = tAvg !== null ? `平均差枚 <strong>${fmtSign(tAvg, '枚')}</strong> ／ ` : '';
+      alerts.push(`<div class="alert ${tCls}"><strong>取材「${escapeHtml(selectedPredTag)}」の過去実績 (${tDays}日 / ${tagRecs.length}台):</strong> ${tDiffPart}高挙動率 <strong>${tRate}</strong></div>`);
     }
   }
   const fbNoticePred = buildAtFallbackNoticeHtml(recs, m, false, 'スコアへ反映しています');
