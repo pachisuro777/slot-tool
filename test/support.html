@@ -128,35 +128,37 @@
   }
   details.meta-fold > summary {
     padding: 7px 10px; list-style: none; cursor: pointer;
-    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
     user-select: none;
   }
   details.meta-fold > summary::-webkit-details-marker { display: none; }
   details.meta-fold > summary::after { content: "▸"; font-size: 13px; color: var(--muted); flex-shrink: 0; }
   details.meta-fold[open] > summary::after { content: "▾"; color: var(--accent); }
   .meta-fold-left {
-    display: flex; align-items: center; gap: 5px; min-width: 0; flex: 1; overflow: hidden;
+    display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; overflow: hidden;
   }
   .meta-fold-title { font-size: 11px; font-weight: 800; color: var(--accent); white-space: nowrap; flex-shrink: 0; }
+  .meta-fold-vals {
+    display: flex; align-items: center; min-width: 0; flex: 1; overflow: hidden;
+    font-size: 11px; font-weight: 600; color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
   .meta-fold-store {
-    display: none; font-size: 11px; font-weight: 700; color: #7dd3fc;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    display: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     flex: 0 3 auto; min-width: 0;
   }
   .meta-fold-store.show { display: block; }
   .meta-fold-memo {
-    display: none; font-size: 11px; font-weight: 700; color: var(--text);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    display: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     flex: 0 1 auto; min-width: 0;
   }
   .meta-fold-memo.show { display: block; }
-  .meta-fold-store.show + .meta-fold-memo.show::before {
-    content: "｜"; color: var(--muted); font-weight: 500; margin-right: 1px;
+  .meta-fold-sep {
+    display: none; white-space: nowrap; flex: 0 0 auto;
   }
+  .meta-fold-sep.show { display: block; }
   .meta-fold-sum {
-    font-size: 11px; font-weight: 600; color: var(--muted);
-    white-space: nowrap; flex: 0 0 auto; margin-left: auto;
-    font-variant-numeric: tabular-nums;
+    white-space: nowrap; flex: 0 0 auto;
   }
   .meta-fold-body {
     padding: 9px 10px 10px; border-top: 1px dashed var(--border);
@@ -1065,9 +1067,13 @@
         <span class="meta-fold-left">
           <span class="timer-dot" id="supMetaTimerDot"></span>
           <span class="meta-fold-title"><span class="adv-only">メモ・着席・時間</span><span class="simple-only">着席・時間</span></span>
-          <span class="meta-fold-store adv-only" id="supMetaFoldStore"></span>
-          <span class="meta-fold-memo adv-only" id="supMetaFoldMemo"></span>
-          <span class="meta-fold-sum" id="supMetaFoldSummary">朝一0G｜未計測</span>
+          <span class="meta-fold-vals">
+            <span class="meta-fold-store adv-only" id="supMetaFoldStore"></span>
+            <span class="meta-fold-sep adv-only" id="supMetaSep1">｜</span>
+            <span class="meta-fold-memo adv-only" id="supMetaFoldMemo"></span>
+            <span class="meta-fold-sep adv-only" id="supMetaSep2">｜</span>
+            <span class="meta-fold-sum" id="supMetaFoldSummary">朝一0G｜未計測</span>
+          </span>
         </span>
       </summary>
       <div class="meta-fold-body">
@@ -5495,11 +5501,14 @@ function updateSupMetaFoldSummary(ses, msOpt, tmOpt) {
 
   const stEl = document.getElementById('supMetaFoldStore');
   const memoEl = document.getElementById('supMetaFoldMemo');
+  const sep1El = document.getElementById('supMetaSep1');
+  const sep2El = document.getElementById('supMetaSep2');
   const isAdv = currentUiMode !== 'simple';
+  const stName = isAdv ? String(s.store || '').trim() : '';
+  const lbName = isAdv ? String(s.label || '').trim() : '';
   if (stEl) {
-    const stName = isAdv ? String(s.store || '').trim() : '';
     if (stName) {
-      stEl.textContent = stName;
+      stEl.textContent = `店舗: ${stName}`;
       stEl.title = `店舗: ${stName}`;
       stEl.classList.add('show');
     } else {
@@ -5509,7 +5518,6 @@ function updateSupMetaFoldSummary(ses, msOpt, tmOpt) {
     }
   }
   if (memoEl) {
-    const lbName = isAdv ? String(s.label || '').trim() : '';
     if (lbName) {
       memoEl.textContent = lbName;
       memoEl.title = lbName;
@@ -5520,6 +5528,8 @@ function updateSupMetaFoldSummary(ses, msOpt, tmOpt) {
       memoEl.classList.remove('show');
     }
   }
+  if (sep1El) sep1El.classList.toggle('show', !!(stName && lbName));
+  if (sep2El) sep2El.classList.toggle('show', !!(stName || lbName));
 
   const parts = [];
   if (isA) {
