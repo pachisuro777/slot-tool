@@ -120,8 +120,71 @@
     background: rgba(56, 189, 248, 0.16); color: var(--accent); border-color: var(--accent);
   }
   .memo-section {
-    margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+    margin-top: 0; padding-top: 0; border-top: none;
   }
+  details.meta-fold {
+    margin-top: 9px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; overflow: hidden;
+  }
+  details.meta-fold > summary {
+    padding: 7px 10px; list-style: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    user-select: none;
+  }
+  details.meta-fold > summary::-webkit-details-marker { display: none; }
+  details.meta-fold > summary::after { content: "▸"; font-size: 13px; color: var(--muted); flex-shrink: 0; }
+  details.meta-fold[open] > summary::after { content: "▾"; color: var(--accent); }
+  .meta-fold-left {
+    display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; overflow: hidden;
+  }
+  .meta-fold-title { font-size: 11px; font-weight: 800; color: var(--accent); white-space: nowrap; flex-shrink: 0; }
+  .meta-fold-vals {
+    display: flex; align-items: center; min-width: 0; flex: 1; overflow: hidden;
+    font-size: 11px; font-weight: 600; color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .meta-fold-store {
+    display: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    flex: 0 3 auto; min-width: 0;
+  }
+  .meta-fold-store.show { display: block; }
+  .meta-fold-memo {
+    display: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    flex: 0 1 auto; min-width: 0;
+  }
+  .meta-fold-memo.show { display: block; }
+  .meta-fold-sep {
+    display: none; white-space: nowrap; flex: 0 0 auto;
+  }
+  .meta-fold-sep.show { display: block; }
+  .meta-fold-seat {
+    display: none; white-space: nowrap; flex: 0 0 auto;
+  }
+  .meta-fold-seat.show { display: block; }
+  .meta-fold-time-wrap {
+    display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; flex: 0 0 auto;
+  }
+  .meta-fold-sum {
+    white-space: nowrap; flex: 0 0 auto;
+  }
+  .meta-fold-body {
+    padding: 9px 10px 10px; border-top: 1px dashed var(--border);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .meta-fold-body .seat-bar { margin-top: 0; }
+  .meta-fold-body .timer-bar { margin-top: 0; }
+  .tap-comb-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px 10px; margin-bottom: 8px; font-variant-numeric: tabular-nums;
+  }
+  .tap-comb-main { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+  .tap-comb-lbl { font-size: 11px; font-weight: 700; color: var(--muted); }
+  .tap-comb-val { font-size: 16px; font-weight: 900; color: #f8fafc; line-height: 1.15; }
+  .tap-comb-val.good { color: #4ade80; }
+  .tap-comb-sub { font-size: 11px; font-weight: 700; color: var(--muted); display: inline-flex; gap: 8px; flex-wrap: wrap; }
+  .tap-comb-sub strong.big { color: #fca5a5; }
+  .tap-comb-sub strong.reg { color: #fde68a; }
   .slot-label-row {
     display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
   }
@@ -260,6 +323,8 @@
     padding: 7px 4px; font-size: 11px; text-align: center;
     background: var(--bg); border: 1px solid var(--border); color: var(--muted); border-radius: 8px;
   }
+  .preset-btn[data-preset="store_auto"]:not(.active),
+  .preset-btn[data-at-preset="store_auto"]:not(.active) { border: 1px dashed rgba(148, 163, 184, 0.48); }
   .preset-btn.active { background: var(--accent-dark); color: #fff; border-color: var(--accent); }
 
   /* ステータス＆SPRTカード */
@@ -453,6 +518,8 @@
   }
   .ev-kpi-val.big { color: #fca5a5; }
   .ev-kpi-val.reg { color: #fde68a; }
+  .ev-kpi-val.at-cur { color: #7dd3fc; }
+  .ev-kpi-val.at-hot { color: #4ade80; }
   .ev-kpi-delta {
     min-height: 15px; margin-top: 2px; font-size: 10.5px; font-weight: 800; line-height: 1.3;
     font-variant-numeric: tabular-nums; white-space: nowrap; color: transparent;
@@ -649,11 +716,11 @@
     display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; padding-top: 8px; border-top: 1px dashed var(--border);
   }
   .at-hit-chip {
-    display: inline-flex; align-items: center; gap: 5px;
+    display: inline-flex; align-items: center; gap: 6px;
     background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
-    padding: 4px 7px; font-size: 11px;
+    padding: 5px 8px; font-size: 12px;
   }
-  .at-hit-chip button { padding: 2px 6px; font-size: 11px; min-width: 24px; }
+  .at-hit-chip button { padding: 4px 10px; font-size: 14px; font-weight: 800; min-width: 36px; min-height: 34px; }
   .hint-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; text-align: center; }
   .hint-sum-cell { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 6px 4px; }
   .hint-sum-lbl { font-size: 10px; color: var(--muted); }
@@ -805,18 +872,6 @@
   .verdict-box.info .verdict-title { color: #38bdf8; }
   .verdict-desc { font-size: 12px; color: var(--text); line-height: 1.45; }
 
-  .simple-start-fold {
-    margin-top: 8px; background: var(--bg); border: 1px solid var(--border);
-    border-radius: 8px; padding: 7px 10px;
-  }
-  .simple-start-fold > summary {
-    list-style: none; cursor: pointer; font-size: 11px; font-weight: 700;
-    color: var(--accent); display: flex; align-items: center; justify-content: space-between;
-  }
-  .simple-start-fold > summary::-webkit-details-marker { display: none; }
-  .simple-start-fold > summary::after { content: "▸"; color: var(--muted); font-size: 12px; }
-  .simple-start-fold[open] > summary::after { content: "▾"; color: var(--accent); }
-  .simple-start-body { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); }
   .simple-reset-row {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
     flex-wrap: wrap; margin-bottom: 7px; font-size: 12px;
@@ -940,7 +995,7 @@
   <!-- 対象機種・着席ベース -->
   <div class="card">
     <div class="worktab-wrap adv-only">
-      <div class="worktab-head">
+      <div class="worktab-head" id="supWorktabHead" style="display:none;">
         <span id="supTabCountLbl">稼働中の台（1/3台）</span>
         <button type="button" class="small danger" id="clearAllTabsBtn" style="padding:2px 6px;display:none;" onclick="clearAllSessions(false)">全クリア</button>
       </div>
@@ -965,25 +1020,7 @@
       <div class="quick-chip-row" id="recentMachineChips" style="display:none;"></div>
     </div>
 
-    <div class="memo-section adv-only">
-      <div class="slot-label-row">
-        <input type="text" id="supLabelInput" maxlength="30" placeholder="台番・メモ（任意・例: 101番台 / 角台）" oninput="onMetaInput()">
-        <button type="button" class="small tag-toggle-btn" id="supQuickTagsToggleBtn" onclick="toggleSupQuickTags()">タグ▾</button>
-        <span class="slot-store-pill" id="supStorePill">
-          <span id="supStoreText"></span>
-          <button type="button" class="slot-store-clear" title="連携店舗を解除" onclick="clearActiveSupStore()">×</button>
-        </span>
-      </div>
-      <div class="quick-tags-collapse" id="supQuickTags">
-        <button type="button" class="quick-chip" onclick="appendSupTag('角台')">+ 角台</button>
-        <button type="button" class="quick-chip" onclick="appendSupTag('角2')">+ 角2</button>
-        <button type="button" class="quick-chip" onclick="appendSupTag('上げ狙い')">+ 上げ狙い</button>
-        <button type="button" class="quick-chip" onclick="appendSupTag('据え置き')">+ 据え置き</button>
-        <button type="button" class="quick-chip" onclick="appendSupTag('不発リベンジ')">+ 不発リベンジ</button>
-      </div>
-    </div>
-
-    <!-- Aタイプ専用：配分モデル＆着席ベース -->
+    <!-- Aタイプ専用：配分モデル（常時表示） -->
     <div id="aTypeMetaArea">
       <div class="field" style="margin-top:10px;">
         <label>
@@ -1001,51 +1038,9 @@
           <select id="supPriorAutoStoreSel" title="実測データの参照店舗を切替" onchange="onSupPriorAutoStoreChange(this.value)" style="display:none;"></select>
         </div>
       </div>
-
-      <details class="simple-start-fold simple-only" id="simpleAStartFold">
-        <summary><span id="simpleAStartSummary">途中着席設定（打ち始めG数: 0G）</span></summary>
-        <div class="simple-start-body">
-          <div style="display:flex;gap:6px;align-items:center;">
-            <input type="number" id="simBaseGamesIn" inputmode="numeric" min="0" max="15000" placeholder="打ち始めG数 (例: 1500)" style="flex:1;padding:6px 8px;font-size:14px;" oninput="onSimpleBaseGamesInput(this.value)">
-            <button type="button" class="small success" onclick="resetSimpleBaseGames()">朝一0Gセット</button>
-          </div>
-          <div style="font-size:10px;color:var(--muted);margin-top:5px;line-height:1.4;">※入力するとそのG数を差し引いた「自力G数」で収支ログへ送ります（途中着席時はBIG/REG回数は空欄で安全転送します）。</div>
-        </div>
-      </details>
-
-      <div class="seat-bar adv-only">
-        <span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          <span class="seat-pill morning" id="seatSummaryPill">朝一 0G 開始</span>
-        </span>
-        <span style="display:flex;gap:5px;flex-wrap:wrap;">
-          <button type="button" class="small success" onclick="setMorningZeroBase()">朝一0Gセット</button>
-          <button type="button" class="small" id="seatEditToggleBtn" onclick="toggleSeatEdit()">途中着席を設定 ▾</button>
-        </span>
-      </div>
-      <div class="seat-edit-box adv-only" id="seatEditBox">
-        <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">途中稼働台に座ったときのデータカウンター値を入力すると、自力区間と前任者区間を分離して計算します。</div>
-        <div class="form-grid-3">
-          <div class="field">
-            <label>打ち始め G数</label>
-            <input type="number" id="baseGamesIn" inputmode="numeric" min="0" max="15000" placeholder="0" onfocus="selectAllOnFocus(this)" oninput="onBaseInput()">
-          </div>
-          <div class="field">
-            <label>打ち始め BIG</label>
-            <input type="number" id="baseBigIn" inputmode="numeric" min="0" max="200" placeholder="0" onfocus="selectAllOnFocus(this)" oninput="onBaseInput()">
-          </div>
-          <div class="field">
-            <label>打ち始め REG</label>
-            <input type="number" id="baseRegIn" inputmode="numeric" min="0" max="200" placeholder="0" onfocus="selectAllOnFocus(this)" oninput="onBaseInput()">
-          </div>
-        </div>
-        <div class="field" id="baseCurGamesWrap" style="display:none;margin-top:6px;">
-          <label><span>着席時の現在ハマりG（ボーナス間Gオプション用）</span></label>
-          <input type="number" id="baseCurGamesIn" inputmode="numeric" min="0" max="5000" placeholder="0" onfocus="selectAllOnFocus(this)" oninput="onBaseInput()">
-        </div>
-      </div>
     </div>
 
-    <!-- AT機専用：稼働スタイル＆着席ベース -->
+    <!-- AT機専用：稼働スタイル＆配分モデル（常時表示） -->
     <div id="atMetaArea" style="display:none;">
       <div class="field" style="margin-top:10px;">
         <label><span><span class="adv-only">稼働スタイル（期待値計算の前提）<button type="button" class="q-btn" onclick="openGlossary('at_support')">?</button></span><span class="simple-only">稼働スタイル</span></span></label>
@@ -1071,45 +1066,131 @@
           <select id="supAtPriorAutoStoreSel" title="実測データの参照店舗を切替" onchange="onSupPriorAutoStoreChange(this.value)" style="display:none;"></select>
         </div>
       </div>
+    </div>
 
-      <div class="seat-bar adv-only">
-        <span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          <span class="seat-pill morning" id="atSeatSummaryPill">朝一 0G 開始</span>
+    <!-- 補助設定（メモ・途中着席・稼働時間：初期閉じ・リアルタイム1行サマリー） -->
+    <details class="meta-fold" id="supMetaFold">
+      <summary>
+        <span class="meta-fold-left">
+          <span class="meta-fold-title"><span class="adv-only">メモ・着席・時間</span><span class="simple-only">着席・時間</span></span>
+          <span class="meta-fold-vals">
+            <span class="meta-fold-store adv-only" id="supMetaFoldStore"></span>
+            <span class="meta-fold-sep adv-only" id="supMetaSep1">｜</span>
+            <span class="meta-fold-memo adv-only" id="supMetaFoldMemo"></span>
+            <span class="meta-fold-sep adv-only" id="supMetaSep2">｜</span>
+            <span class="meta-fold-seat show" id="supMetaFoldSeat">朝一0G</span>
+            <span class="meta-fold-sep show" id="supMetaSep3">｜</span>
+            <span class="meta-fold-time-wrap">
+              <span class="timer-dot" id="supMetaTimerDot"></span>
+              <span class="meta-fold-sum" id="supMetaFoldSummary">未計測</span>
+            </span>
+          </span>
         </span>
-        <span style="display:flex;gap:5px;flex-wrap:wrap;">
-          <button type="button" class="small success" onclick="setAtMorningZeroBase()">朝一0Gセット</button>
-          <button type="button" class="small" id="atSeatEditToggleBtn" onclick="toggleAtSeatEdit()">途中着席を設定 ▾</button>
-        </span>
-      </div>
-      <div class="seat-edit-box adv-only" id="atSeatEditBox">
-        <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">途中稼働台に着席したときのデータカウンター値・現在ハマりGを入力すると、自力区間と前任者区間を分離します。</div>
-        <div class="form-grid" style="margin-bottom:6px;">
-          <div class="field">
-            <label>打ち始め 通常総G</label>
-            <input type="number" id="atBaseGamesIn" inputmode="numeric" min="0" max="15000" placeholder="0" oninput="onAtBaseInput()">
+      </summary>
+      <div class="meta-fold-body">
+        <div class="memo-section adv-only">
+          <div class="slot-label-row">
+            <input type="text" id="supLabelInput" maxlength="30" placeholder="台番・メモ（任意・例: 101番台 / 角台）" oninput="onMetaInput()">
+            <button type="button" class="small tag-toggle-btn" id="supQuickTagsToggleBtn" onclick="toggleSupQuickTags()">タグ▾</button>
+            <span class="slot-store-pill" id="supStorePill">
+              <span id="supStoreText"></span>
+              <button type="button" class="slot-store-clear" title="連携店舗を解除" onclick="clearActiveSupStore()">×</button>
+            </span>
           </div>
-          <div class="field">
-            <label>着席時の現在ハマりG</label>
-            <input type="number" id="atBaseCurGIn" inputmode="numeric" min="0" max="5000" placeholder="0" oninput="onAtBaseInput()">
+          <div class="quick-tags-collapse" id="supQuickTags">
+            <button type="button" class="quick-chip" onclick="appendSupTag('角台')">+ 角台</button>
+            <button type="button" class="quick-chip" onclick="appendSupTag('角2')">+ 角2</button>
+            <button type="button" class="quick-chip" onclick="appendSupTag('上げ狙い')">+ 上げ狙い</button>
+            <button type="button" class="quick-chip" onclick="appendSupTag('据え置き')">+ 据え置き</button>
+            <button type="button" class="quick-chip" onclick="appendSupTag('不発リベンジ')">+ 不発リベンジ</button>
           </div>
         </div>
-        <div class="form-grid" id="atBaseHitsWrap"></div>
-      </div>
-    </div>
 
-    <div class="timer-bar" id="supTimerBar">
-      <span class="timer-left">
-        <span class="timer-dot" id="supTimerDot"></span>
-        <span class="timer-lbl">稼働時間</span>
-        <span class="timer-val" id="supTimerText">未計測</span>
-      </span>
-      <span class="timer-ctrls">
-        <button type="button" class="small primary-soft" id="supTimerToggleBtn" onclick="toggleSessionTimer()">開始</button>
-        <button type="button" class="small" onclick="adjustSessionTimer(-15)" title="15分戻す">-15m</button>
-        <button type="button" class="small" onclick="adjustSessionTimer(15)" title="15分進める">+15m</button>
-        <button type="button" class="small" id="supTimerResetBtn" onclick="resetSessionTimer()">0</button>
-      </span>
-    </div>
+        <div id="supSeatWrapA">
+          <div class="simple-only" id="simpleAStartWrap">
+            <div style="font-size:11px;font-weight:700;color:var(--accent);margin-bottom:5px;" id="simpleAStartSummary">途中着席設定（打ち始めG数: 0G）</div>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <input type="number" id="simBaseGamesIn" inputmode="numeric" min="0" max="15000" placeholder="打ち始めG数 (例: 1500)" style="flex:1;padding:6px 8px;font-size:14px;" oninput="onSimpleBaseGamesInput(this.value)">
+              <button type="button" class="small success" onclick="resetSimpleBaseGames()">朝一0Gセット</button>
+            </div>
+            <div style="font-size:10px;color:var(--muted);margin-top:5px;line-height:1.4;">※入力するとそのG数を差し引いた「自力G数」で収支ログへ送ります（途中着席時はBIG/REG回数は空欄で安全転送します）。</div>
+          </div>
+
+          <div class="adv-only">
+            <div class="seat-bar">
+              <span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span class="seat-pill morning" id="seatSummaryPill">朝一 0G 開始</span>
+              </span>
+              <span style="display:flex;gap:5px;flex-wrap:wrap;">
+                <button type="button" class="small success" onclick="setMorningZeroBase()">朝一0Gセット</button>
+                <button type="button" class="small" id="seatEditToggleBtn" onclick="toggleSeatEdit()">途中着席を設定 ▾</button>
+              </span>
+            </div>
+            <div class="seat-edit-box" id="seatEditBox">
+              <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">途中稼働台に座ったときのデータカウンター値を入力すると、自力区間と前任者区間を分離して計算します。</div>
+              <div class="form-grid-3">
+                <div class="field">
+                  <label>打ち始め G数</label>
+                  <input type="number" id="baseGamesIn" inputmode="numeric" min="0" max="15000" placeholder="0" onfocus="selectAllOnFocus(this)" oninput="onBaseInput()">
+                </div>
+                <div class="field">
+                  <label>打ち始め BIG</label>
+                  <input type="number" id="baseBigIn" inputmode="numeric" min="0" max="200" placeholder="0" onfocus="selectAllOnFocus(this)" oninput="onBaseInput()">
+                </div>
+                <div class="field">
+                  <label>打ち始め REG</label>
+                  <input type="number" id="baseRegIn" inputmode="numeric" min="0" max="200" placeholder="0" onfocus="selectAllOnFocus(this)" oninput="onBaseInput()">
+                </div>
+              </div>
+              <div class="field" id="baseCurGamesWrap" style="display:none;margin-top:6px;">
+                <label><span>着席時の現在ハマりG（ボーナス間Gオプション用）</span></label>
+                <input type="number" id="baseCurGamesIn" inputmode="numeric" min="0" max="5000" placeholder="0" onfocus="selectAllOnFocus(this)" oninput="onBaseInput()">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="supSeatWrapAt" class="adv-only" style="display:none;">
+          <div class="seat-bar">
+            <span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span class="seat-pill morning" id="atSeatSummaryPill">朝一 0G 開始</span>
+            </span>
+            <span style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button type="button" class="small success" onclick="setAtMorningZeroBase()">朝一0Gセット</button>
+              <button type="button" class="small" id="atSeatEditToggleBtn" onclick="toggleAtSeatEdit()">途中着席を設定 ▾</button>
+            </span>
+          </div>
+          <div class="seat-edit-box" id="atSeatEditBox">
+            <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">途中稼働台に着席したときのデータカウンター値・現在ハマりGを入力すると、自力区間と前任者区間を分離します。</div>
+            <div class="form-grid" style="margin-bottom:6px;">
+              <div class="field">
+                <label>打ち始め 通常総G</label>
+                <input type="number" id="atBaseGamesIn" inputmode="numeric" min="0" max="15000" placeholder="0" oninput="onAtBaseInput()">
+              </div>
+              <div class="field">
+                <label>着席時の現在ハマりG</label>
+                <input type="number" id="atBaseCurGIn" inputmode="numeric" min="0" max="5000" placeholder="0" oninput="onAtBaseInput()">
+              </div>
+            </div>
+            <div class="form-grid" id="atBaseHitsWrap"></div>
+          </div>
+        </div>
+
+        <div class="timer-bar" id="supTimerBar">
+          <span class="timer-left">
+            <span class="timer-dot" id="supTimerDot"></span>
+            <span class="timer-lbl">稼働時間</span>
+            <span class="timer-val" id="supTimerText">未計測</span>
+          </span>
+          <span class="timer-ctrls">
+            <button type="button" class="small primary-soft" id="supTimerToggleBtn" onclick="toggleSessionTimer()">開始</button>
+            <button type="button" class="small" onclick="adjustSessionTimer(-15)" title="15分戻す">-15m</button>
+            <button type="button" class="small" onclick="adjustSessionTimer(15)" title="15分進める">+15m</button>
+            <button type="button" class="small" id="supTimerResetBtn" onclick="resetSessionTimer()">0</button>
+          </span>
+        </div>
+      </div>
+    </details>
   </div>
 
   <!-- AT機本体エリア (v3.1) -->
@@ -1168,7 +1249,10 @@
 
     <!-- 1. 実戦データ入力（AT機：稼働記録 vs 確定・示唆＆小役） -->
     <div class="card adv-only" id="atDetailInputCard">
-      <h2><span>実戦データ入力</span></h2>
+      <h2>
+        <span>実戦データ入力</span>
+        <button type="button" class="small" onclick="openDirectCountModal()">数値で直接入力</button>
+      </h2>
       <button type="button" class="oc-launch-btn" onclick="openOneHandSupModal()">片手集中カウンターを開く（小役・投資・収支直結）</button>
       <div class="mode-seg">
         <button type="button" class="mode-seg-btn active" id="btnAtTabPlay" onclick="setAtInputTab('play')">稼働・当選記録</button>
@@ -1177,6 +1261,7 @@
 
       <!-- タブ1: 稼働・当選記録 -->
       <div id="atPanePlay">
+        <div id="atStatusKpi" class="ev-kpi-wrap"></div>
         <div class="g-bar">
           <span class="g-bar-lbl">現在ハマりG</span>
           <span class="g-input-wrap"><input type="number" id="atCurGamesIn" inputmode="numeric" min="0" max="5000" placeholder="0" onfocus="selectAllOnFocus(this)" oninput="onAtCurGamesInput(this.value)"><button type="button" class="g-clr-btn" title="クリア" onclick="clearGameInput('atCurGamesIn')">×</button></span>
@@ -1260,7 +1345,6 @@
             </div>
           </div>
           <div class="pad-grid" id="atDetailPadGrid"></div>
-          <div style="margin-top:8px;"><button type="button" class="small" style="width:100%;" onclick="openDirectCountModal()">数値で直接入力・編集（マイスロ・物理カウンター等）</button></div>
         </div>
       </div>
     </div>
@@ -1480,6 +1564,7 @@
         <button type="button" class="small" onclick="addTapGames(100)">+100</button>
         <button type="button" class="small" onclick="addTapGames(500)">+500</button>
       </div>
+      <div id="simTapCombBar" class="tap-comb-bar"></div>
       <div class="oc-mode-bar">
         <button type="button" class="oc-undo-btn" id="simTapUndoBtn" onclick="undoLastTap()" disabled>1手戻す</button>
         <div class="oc-toggle-group">
@@ -1510,7 +1595,10 @@
 
     <!-- 実戦データ入力（タップ計測 vs 当選・区切り逆算） -->
     <div class="card adv-only" id="aDetailInputCard">
-      <h2><span>実戦データ入力</span></h2>
+      <h2>
+        <span>実戦データ入力</span>
+        <button type="button" class="small" onclick="openDirectCountModal()">数値で直接入力</button>
+      </h2>
       <button type="button" class="oc-launch-btn" onclick="openOneHandSupModal()">片手集中カウンターを開く（小役・投資・収支直結）</button>
       <div class="mode-seg">
         <button type="button" class="mode-seg-btn active" id="btnModeTap" onclick="setInputMode('tap')">タップ計測（実測）</button>
@@ -1536,6 +1624,7 @@
           <button type="button" class="small" onclick="addTapGames(500)">+500</button>
           <span class="self-g-pill" id="tapSelfGPill">自力 0G</span>
         </div>
+        <div id="tapCombBar" class="tap-comb-bar"></div>
         <div class="pad-grid" id="tapPadGrid"></div>
         <div id="tapGrapeNote" class="grape-mode-note" style="display:none;"></div>
         <details class="fold-panel" id="foldTapMedals" style="margin-top:9px;">
@@ -1566,7 +1655,6 @@
         </details>
         <div style="margin-top:9px;display:flex;gap:6px;flex-wrap:wrap;">
           <button type="button" class="small primary-soft" style="flex:1;" onclick="recordTapCheckpoint()">現在の数値を推移履歴へ記録（グラフ更新）</button>
-          <button type="button" class="small" onclick="openDirectCountModal()">数値で直接入力</button>
         </div>
         <label class="auto-add-chk" id="tapJugExtraWrap" style="margin:8px 0 0 0;display:none;">
           <input type="checkbox" id="useJugExtraTapChk" onchange="toggleUseJugglerExtra(this.checked)">
@@ -2490,6 +2578,7 @@ function appendSupTag(tag) {
   if (el) el.value = nextVal;
   touchActive();
   renderSessionTabs();
+  updateSupMetaFoldSummary(s);
   saveStore();
 }
 
@@ -3406,6 +3495,10 @@ function renderAll() {
   document.getElementById('aTypeMainArea').style.display = isA ? 'block' : 'none';
   document.getElementById('atMetaArea').style.display = isA ? 'none' : 'block';
   document.getElementById('atMainArea').style.display = isA ? 'none' : 'block';
+  const swA = document.getElementById('supSeatWrapA');
+  const swAt = document.getElementById('supSeatWrapAt');
+  if (swA) swA.style.display = isA ? 'block' : 'none';
+  if (swAt) swAt.style.display = isA ? 'none' : 'block';
 
   renderTimerBar(s);
   updateTapSoundUI();
@@ -3653,6 +3746,8 @@ function renderAll() {
 
 function renderSessionTabs() {
   const list = ensureSessions();
+  const wtHead = document.getElementById('supWorktabHead');
+  if (wtHead) wtHead.style.display = list.length >= 2 ? 'flex' : 'none';
   document.getElementById('supTabCountLbl').textContent = `稼働中の台（${list.length}/${MAX_SESSIONS}台）`;
   document.getElementById('clearAllTabsBtn').style.display = list.length >= 2 ? 'inline-flex' : 'none';
 
@@ -3727,6 +3822,36 @@ function renderTapPane(s, m, payload) {
 
   const totG = s.cur.games;
   const sg = payload.selfGames;
+  {
+    const totHit = (Number(s.cur.big) || 0) + (Number(s.cur.reg) || 0);
+    const combDen = (totG > 0 && totHit > 0) ? (totG / totHit) : null;
+    const bigDen = (totG > 0 && s.cur.big > 0) ? (totG / s.cur.big) : null;
+    const regDen = (totG > 0 && s.cur.reg > 0) ? (totG / s.cur.reg) : null;
+    let isGoodComb = false;
+    if (combDen !== null && Array.isArray(m.settings)) {
+      let idx4 = m.settings.indexOf(4);
+      if (idx4 < 0) idx4 = Math.max(0, Math.floor(m.settings.length / 2));
+      const bD = m.primary && m.primary.find(f => f.id === 'big')?.denom;
+      const rD = m.primary && m.primary.find(f => f.id === 'reg')?.denom;
+      if (bD && rD && bD[idx4] > 0 && rD[idx4] > 0) {
+        const c4 = 1 / (1 / bD[idx4] + 1 / rD[idx4]);
+        if (combDen <= c4) isGoodComb = true;
+      }
+    }
+    const combHtml = `
+      <span class="tap-comb-main">
+        <span class="tap-comb-lbl">合算</span>
+        <span class="tap-comb-val${isGoodComb ? ' good' : ''}">${combDen !== null ? '1/' + combDen.toFixed(1) : '-'}</span>
+      </span>
+      <span class="tap-comb-sub">
+        <span>BIG <strong class="big">${bigDen !== null ? '1/' + bigDen.toFixed(1) : '-'}</strong></span>
+        <span>REG <strong class="reg">${regDen !== null ? '1/' + regDen.toFixed(1) : '-'}</strong></span>
+      </span>`;
+    const cBar = document.getElementById('tapCombBar');
+    if (cBar) cBar.innerHTML = combHtml;
+    const scBar = document.getElementById('simTapCombBar');
+    if (scBar) scBar.innerHTML = combHtml;
+  }
   const pads = [];
 
   if (m.mode === 'juggler') {
@@ -4516,6 +4641,7 @@ function onMetaInput() {
   s.label = (document.getElementById('supLabelInput').value || '').trim().slice(0, 30);
   touchActive();
   renderSessionTabs();
+  updateSupMetaFoldSummary(s);
   saveStore();
 }
 
@@ -5369,6 +5495,87 @@ function renderTimerBar(s) {
     }
   }
   if (rstEl) rstEl.disabled = (!tm.running && ms === 0);
+  updateSupMetaFoldSummary(ses, ms, tm);
+}
+
+function updateSupMetaFoldSummary(ses, msOpt, tmOpt) {
+  const s = ses || getActive();
+  if (!s) return;
+  const m = getMachine(s.machineKey);
+  const isA = isATypeMachine(m);
+  const ms = msOpt !== undefined ? msOpt : getSessionElapsedMs(s);
+  const tm = tmOpt || ensureSessionTimer(s);
+  const metaDot = document.getElementById('supMetaTimerDot');
+  if (metaDot) metaDot.classList.toggle('running', !!tm.running);
+  const sumEl = document.getElementById('supMetaFoldSummary');
+  if (!sumEl) return;
+
+  const stEl = document.getElementById('supMetaFoldStore');
+  const memoEl = document.getElementById('supMetaFoldMemo');
+  const sep1El = document.getElementById('supMetaSep1');
+  const sep2El = document.getElementById('supMetaSep2');
+  const isAdv = currentUiMode !== 'simple';
+  const stName = isAdv ? String(s.store || '').trim() : '';
+  const lbName = isAdv ? String(s.label || '').trim() : '';
+  if (stEl) {
+    if (stName) {
+      stEl.textContent = `店舗: ${stName}`;
+      stEl.title = `店舗: ${stName}`;
+      stEl.classList.add('show');
+    } else {
+      stEl.textContent = '';
+      stEl.title = '';
+      stEl.classList.remove('show');
+    }
+  }
+  if (memoEl) {
+    if (lbName) {
+      memoEl.textContent = lbName;
+      memoEl.title = lbName;
+      memoEl.classList.add('show');
+    } else {
+      memoEl.textContent = '';
+      memoEl.title = '';
+      memoEl.classList.remove('show');
+    }
+  }
+  if (sep1El) sep1El.classList.toggle('show', !!(stName && lbName));
+  if (sep2El) sep2El.classList.toggle('show', !!(stName || lbName));
+
+  let seatTxt = '';
+  if (isA) {
+    if (s.base.games > 0 || (isAdv && (s.base.big > 0 || s.base.reg > 0))) {
+      seatTxt = `途中${s.base.games.toLocaleString()}G`;
+    } else {
+      seatTxt = '朝一0G';
+    }
+  } else if (isAdv) {
+    const at = s.at || {};
+    const hitFields = getAtHitFields(m);
+    const hasBH = hitFields.some(f => (Number(at.baseHits && at.baseHits[f.id]) || 0) > 0);
+    if (s.base.games > 0 || (at.baseCurGames || 0) > 0 || hasBH) {
+      seatTxt = `途中${s.base.games.toLocaleString()}G`;
+    } else {
+      seatTxt = '朝一0G';
+    }
+  }
+  const seatEl = document.getElementById('supMetaFoldSeat');
+  const sep3El = document.getElementById('supMetaSep3');
+  if (seatEl) {
+    seatEl.textContent = seatTxt;
+    seatEl.classList.toggle('show', !!seatTxt);
+  }
+  if (sep3El) sep3El.classList.toggle('show', !!seatTxt);
+
+  const totMin = Math.floor(ms / 60000);
+  const h = Math.floor(totMin / 60);
+  const mn = totMin % 60;
+  if (!tm.running && ms === 0) {
+    sumEl.textContent = '未計測';
+  } else {
+    const tStr = h > 0 ? `${h}h${String(mn).padStart(2, '0')}m` : `${mn}m`;
+    sumEl.textContent = tm.running ? tStr : `${tStr}(止)`;
+  }
 }
 
 let lastTapVisual = null;
@@ -5924,7 +6131,8 @@ function renderAtAll(s, m) {
     dHint.textContent = ''; dHint.className = '';
   }
 
-  // Action buttons & hit chips
+  // Top 3-column KPI tiles + Action buttons & hit chips
+  renderAtStatusTiles(s, m, hitFields, effCeil);
   renderAtActionControls(s, m, hitFields);
   // Hint & detail pane
   renderAtHintAndDetails(s, m);
@@ -6212,6 +6420,74 @@ function renderAtAll(s, m) {
     safeRunRenderStep('ATモンテカルロ', () => ensureAtSupportMcFresh(false, 650));
   }
   appendRenderErrorBanner('atAlertArea');
+}
+
+function renderAtStatusTiles(s, m, hitFields, effCeil) {
+  const host = document.getElementById('atStatusKpi');
+  if (!host || isATypeMachine(m)) return;
+
+  const at = s.at;
+  const curG = Number(at.curGames) || 0;
+  const totG = Number(s.cur.games) || 0;
+  const selfG = Math.max(0, totG - (Number(s.base.games) || 0));
+  const pct = effCeil > 0 ? Math.min(100, Math.round((curG / effCeil) * 100)) : 0;
+  const ceilTag = at.ceilMode === 'reset' ? 'リセ' : '天井';
+  const curValCls = pct >= 70 ? ' at-hot' : (pct >= 45 ? ' at-cur' : '');
+  const thrSub2 = at.throughCount > 0
+    ? `<div class="ev-kpi-sub2"><span class="hi">${at.throughCount}スルー</span></div>`
+    : '';
+
+  const mainF = hitFields[0] || null;
+  const mainLbl = mainF ? mainF.label.replace(/（[^）]*）|\([^)]*\)|回数/g, '').trim() : 'AT初当り';
+  const mainCnt = mainF ? (Number(at.curHits[mainF.id]) || 0) : 0;
+  const mainProb = (totG > 0 && mainCnt > 0) ? `1/${(totG / mainCnt).toFixed(1)}` : '-';
+
+  let hitSub2 = '';
+  if (m.mode === 'kabaneri') {
+    const stCnt = Number(at.curHits.stHit) || 0;
+    const stRate = mainCnt > 0 ? ` (${Math.round((stCnt / mainCnt) * 100)}%)` : '';
+    hitSub2 = `<div class="ev-kpi-sub2">ST ${stCnt}${stRate}</div>`;
+  } else if (m.mode === 'tokyoghoul') {
+    const czCnt = Number(at.curHits.czHit) || 0;
+    const czProb = (totG > 0 && czCnt > 0) ? ` (1/${(totG / czCnt).toFixed(0)})` : '';
+    hitSub2 = `<div class="ev-kpi-sub2">CZ ${czCnt}${czProb}</div>`;
+  } else if (hitFields.length >= 2) {
+    const f2 = hitFields[1];
+    const c2 = Number(at.curHits[f2.id]) || 0;
+    const l2 = f2.label.replace(/（[^）]*）|\([^)]*\)|回数/g, '').trim().slice(0, 6);
+    hitSub2 = `<div class="ev-kpi-sub2">${esc(l2)} ${c2}</div>`;
+  }
+
+  const hasBaseHits = hitFields.some(f => (Number(at.baseHits[f.id]) || 0) > 0);
+  const isMidSeat = (s.base.games > 0 || at.baseCurGames > 0 || hasBaseHits);
+  const baseMainCnt = mainF ? (Number(at.baseHits[mainF.id]) || 0) : 0;
+  const selfMainCnt = Math.max(0, mainCnt - baseMainCnt);
+  const selfBarHtml = isMidSeat
+    ? `<div class="ev-kpi-selfbar show">うち自力: ${selfG.toLocaleString()}G / ${esc(mainLbl)}${selfMainCnt}（前任者 ${s.base.games.toLocaleString()}G / ${esc(mainLbl)}${baseMainCnt}）</div>`
+    : '';
+
+  host.innerHTML = `
+    <div class="ev-kpi-grid">
+      <div class="ev-kpi-card">
+        <div class="ev-kpi-lbl">現在ハマり</div>
+        <div class="ev-kpi-val${curValCls}">${curG.toLocaleString()}<span style="font-size:12px;font-weight:700;margin-left:1px;">G</span></div>
+        <div class="ev-kpi-sub">${ceilTag} ${effCeil.toLocaleString()}G (${pct}%)</div>
+        ${thrSub2}
+      </div>
+      <div class="ev-kpi-card">
+        <div class="ev-kpi-lbl">通常総G</div>
+        <div class="ev-kpi-val">${totG.toLocaleString()}<span style="font-size:12px;font-weight:700;margin-left:1px;">G</span></div>
+        <div class="ev-kpi-sub">${s.base.games > 0 ? '自力 ' + selfG.toLocaleString() + 'G' : '朝一 0G〜'}</div>
+      </div>
+      <div class="ev-kpi-card">
+        <div class="ev-kpi-lbl">${esc(mainLbl)}</div>
+        <div class="ev-kpi-val reg">${mainCnt}</div>
+        <div class="ev-kpi-sub">${mainProb}</div>
+        ${hitSub2}
+      </div>
+    </div>
+    ${selfBarHtml}
+  `;
 }
 
 function renderAtActionControls(s, m, hitFields) {
